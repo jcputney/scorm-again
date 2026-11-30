@@ -112,7 +112,7 @@
     "monocart-coverage-reports": "^3.2.1",
     "monocart-reporter": "^2.15.1",
     "oxlint": "1.94.0",
-    "oxlint-tsgolint": "7.0.2007",
+    "oxlint-tsgolint": "7.0.2009",
     "playwright": "1.65.1",
     "prettier": "3.10.1",
     "rollup": "4.68.7",
