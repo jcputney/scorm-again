@@ -47,10 +47,22 @@ const leaf = (n: number): ActivitySettings => ({
   sequencingControls: { flow: false },
 });
 
-it.each([true, false])(
-  "checks a nested forwardOnly cluster before descending (disabled=%s)",
-  (disabled) => {
+it.each([
+  { action: "disabled", skipSibling: false, canDeliver: false },
+  { action: "disabled", skipSibling: true, canDeliver: false },
+  { action: null, skipSibling: false, canDeliver: true },
+  { action: "skip", skipSibling: false, canDeliver: false },
+  { action: "skip", skipSibling: true, canDeliver: true },
+])(
+  "predicts Previous through a nested forwardOnly cluster (rule=$action, skip sibling=$skipSibling)",
+  ({ action, skipSibling, canDeliver }) => {
     const delivered: string[] = [];
+    const skippedSibling: ActivitySettings = {
+      ...leaf(4),
+      sequencingRules: {
+        preConditionRules: [{ conditions: [{ condition: "always" }], action: "skip" }],
+      },
+    };
     const api = new Scorm2004API({
       logLevel: 5,
       sequencing: {
@@ -69,12 +81,13 @@ it.each([true, false])(
                   title: "Inner",
                   sequencingControls: { flow: true, forwardOnly: true },
                   sequencingRules: {
-                    preConditionRules: disabled
-                      ? [{ conditions: [{ condition: "always" }], action: "disabled" }]
+                    preConditionRules: action
+                      ? [{ conditions: [{ condition: "always" }], action }]
                       : [],
                   },
                   children: [leaf(1), leaf(2)],
                 },
+                ...(skipSibling ? [skippedSibling] : []),
               ],
             },
             leaf(3),
@@ -89,8 +102,8 @@ it.each([true, false])(
     expect(api.SetValue("cmi.exit", "normal")).toBe("true");
     expect(api.SetValue("adl.nav.request", "previous")).toBe("true");
     expect(api.Terminate("")).toBe("true");
-    expect(delivered).toEqual(disabled ? ["activity_3"] : ["activity_3", "activity_1"]);
-    expect(prediction).toBe(String(!disabled));
+    expect(delivered).toEqual(canDeliver ? ["activity_3", "activity_1"] : ["activity_3"]);
+    expect(prediction).toBe(String(canDeliver));
   },
 );
 

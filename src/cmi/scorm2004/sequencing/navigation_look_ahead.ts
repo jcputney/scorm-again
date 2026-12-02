@@ -351,6 +351,7 @@ export class NavigationLookAhead {
     const children = activity.getAvailableChildren();
     const reversesDirection =
       !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+    const entersAtChild = fromPreviousSibling && reversesDirection;
 
     // Previous targets have settled state, so their preconditions can be checked.
     // Continue is predicted before End Attempt, which can change its next target's state.
@@ -365,7 +366,7 @@ export class NavigationLookAhead {
           ),
       );
     // UP.2 is applied separately to each action's rule set (SB.2.2).
-    if (!(fromPreviousSibling && reversesDirection)) {
+    if (!entersAtChild) {
       if (matches(RuleActionType.SKIP)) return false;
       if (forward && activity.sequencingControls.stopForwardTraversal) return null;
       if (matches(RuleActionType.DISABLED)) return null;
@@ -384,9 +385,16 @@ export class NavigationLookAhead {
     ) {
       const child = children[i];
       if (!child) continue;
-      const deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
+      const fromPreviousSibling = !childForward && i < children.length - 1;
+      const deliverable = this.isActivityPotentiallyDeliverableBackward(
+        child,
+        childForward,
+        fromPreviousSibling,
+      );
       if (deliverable === null) return null;
-      if (deliverable) return true;
+      // The delivery path still rejects a disabled ancestor after flow
+      // identifies a child, even when backward entry skipped the cluster.
+      if (deliverable) return entersAtChild && matches(RuleActionType.DISABLED) ? null : true;
     }
 
     return false;
