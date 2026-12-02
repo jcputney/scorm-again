@@ -172,8 +172,8 @@ expected to differ:
   explicitly, and a `completedByMeasure` activity that reports no progress
   measure. ADL keeps these activities unknown (CM-06, RU-19b, CO-04c).
   Changing this would stop live content that sets `unknown` from counting as
-  completed. Setting `completionSetByContent` to true turns auto-completion
-  off, so completion stays unknown.
+  completed. Setting `completionSetByContent` to true disables this
+  auto-completion.
 - A rollup rule with `childActivitySet` of `all` or `none` doesn't fire when no
   child contributes to rollup, for example when every child is untracked
   (RB.1.4). ADL's implementation fires it (RU-11).
