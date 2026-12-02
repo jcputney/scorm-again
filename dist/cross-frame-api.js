@@ -213,7 +213,7 @@ this.CrossFrameAPI = (function () {
       function CrossFrameAPI() {
           var targetOrigin = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "*", targetWindow = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : window.parent, options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
           _class_call_check(this, CrossFrameAPI);
-          var _options_timeout, _options_heartbeatInterval, _options_heartbeatTimeout;
+          var _options_timeout, _options_heartbeatInterval, _options_heartbeatTimeout, _options_initialValues;
           __publicField(this, "_cache", /* @__PURE__ */ new Map());
           __publicField(this, "_cacheTimestamps", /* @__PURE__ */ new Map());
           __publicField(this, "_lastError", "0");
@@ -331,6 +331,28 @@ this.CrossFrameAPI = (function () {
           this._timeout = (_options_timeout = options.timeout) !== null && _options_timeout !== void 0 ? _options_timeout : 5e3;
           this._heartbeatInterval = (_options_heartbeatInterval = options.heartbeatInterval) !== null && _options_heartbeatInterval !== void 0 ? _options_heartbeatInterval : 3e4;
           this._heartbeatTimeout = (_options_heartbeatTimeout = options.heartbeatTimeout) !== null && _options_heartbeatTimeout !== void 0 ? _options_heartbeatTimeout : 6e4;
+          var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+          try {
+              for(var _iterator = Object.entries((_options_initialValues = options.initialValues) !== null && _options_initialValues !== void 0 ? _options_initialValues : {})[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                  var _step_value = _sliced_to_array(_step.value, 2), element = _step_value[0], value = _step_value[1];
+                  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+                      this._cache.set(element, String(value));
+                  }
+              }
+          } catch (err) {
+              _didIteratorError = true;
+              _iteratorError = err;
+          } finally{
+              try {
+                  if (!_iteratorNormalCompletion && _iterator.return != null) {
+                      _iterator.return();
+                  }
+              } finally{
+                  if (_didIteratorError) {
+                      throw _iteratorError;
+                  }
+              }
+          }
           if (targetOrigin === "*") {
               console.warn("CrossFrameAPI: Using wildcard origin ('*') allows any origin to receive messages. This is insecure for production use. Specify an explicit origin (e.g., 'https://lms.example.com') to restrict message recipients.");
           }

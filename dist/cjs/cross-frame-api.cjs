@@ -140,6 +140,11 @@ class CrossFrameAPI {
     this._timeout = options.timeout ?? 5e3;
     this._heartbeatInterval = options.heartbeatInterval ?? 3e4;
     this._heartbeatTimeout = options.heartbeatTimeout ?? 6e4;
+    for (const [element, value] of Object.entries(options.initialValues ?? {})) {
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        this._cache.set(element, String(value));
+      }
+    }
     if (targetOrigin === "*") {
       console.warn(
         "CrossFrameAPI: Using wildcard origin ('*') allows any origin to receive messages. This is insecure for production use. Specify an explicit origin (e.g., 'https://lms.example.com') to restrict message recipients."
