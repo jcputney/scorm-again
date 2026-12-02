@@ -207,6 +207,12 @@ export default class CrossFrameAPI {
     this._heartbeatInterval = options.heartbeatInterval ?? 30000;
     this._heartbeatTimeout = options.heartbeatTimeout ?? 60000;
 
+    for (const [element, value] of Object.entries(options.initialValues ?? {})) {
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        this._cache.set(element, String(value));
+      }
+    }
+
     // Warn about wildcard origin security implications
     if (targetOrigin === "*") {
       console.warn(

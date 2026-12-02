@@ -2,7 +2,81 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CrossFrameAPI from "../../src/CrossFrameAPI";
 import CrossFrameLMS from "../../src/CrossFrameLMS";
+import Scorm12API from "../../src/Scorm12API";
+import Scorm2004API from "../../src/Scorm2004API";
 import { MessageData, MessageResponse } from "../../src/types/CrossFrame";
+
+it.each(["1.2", "2004"])(
+  "serves SCORM %s resume data immediately and preserves newer writes during refresh",
+  async (version) => {
+    const isScorm12 = version === "1.2";
+    const lmsOrigin = "https://lms.example.com";
+    const scoOrigin = "https://sco.example.com";
+    const locationKey = isScorm12 ? "cmi.core.lesson_location" : "cmi.location";
+    const suspendKey = "cmi.suspend_data";
+    const requests: MessageData[] = [];
+    const responses: MessageResponse[] = [];
+    const lmsWindow = { postMessage: (message: MessageData) => requests.push(message) } as Window;
+    const scoWindow = {
+      postMessage: (message: MessageResponse) => responses.push(message),
+    } as Window;
+    const deliverRequests = () => {
+      for (const data of requests.splice(0)) {
+        window.dispatchEvent(
+          new MessageEvent("message", { data, origin: scoOrigin, source: scoWindow }),
+        );
+      }
+    };
+    const deliverResponses = () => {
+      for (const data of responses.splice(0)) {
+        window.dispatchEvent(
+          new MessageEvent("message", { data, origin: lmsOrigin, source: lmsWindow }),
+        );
+      }
+    };
+
+    const lmsAPI = isScorm12 ? new Scorm12API() : new Scorm2004API();
+    const preload = (location: string, suspendData: string) =>
+      lmsAPI.loadFromJSON({
+        cmi: {
+          suspend_data: suspendData,
+          ...(isScorm12 ? { core: { lesson_location: location } } : { location }),
+        },
+      });
+    preload("page-5", "saved-resume");
+    const initialValues = lmsAPI.getFlattenedCMI();
+    preload("page-7", "server-resume");
+    const host = new CrossFrameLMS(lmsAPI, scoOrigin);
+    const client = new CrossFrameAPI(lmsOrigin, lmsWindow, { initialValues }) as CrossFrameAPI &
+      Pick<Scorm12API, "LMSInitialize" | "LMSGetValue" | "LMSSetValue"> &
+      Pick<Scorm2004API, "Initialize" | "GetValue" | "SetValue">;
+    const initialize = isScorm12 ? client.LMSInitialize : client.Initialize;
+    const getValue = isScorm12 ? client.LMSGetValue : client.GetValue;
+    const setValue = isScorm12 ? client.LMSSetValue : client.SetValue;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    try {
+      expect(initialize("")).toBe("true");
+      expect(getValue(locationKey)).toBe("page-5");
+      expect(getValue(suspendKey)).toBe("saved-resume");
+      deliverRequests();
+
+      clock.mockReturnValue(2_000);
+      expect(setValue(suspendKey, "new-resume")).toBe("true");
+      deliverResponses();
+      await Promise.resolve();
+      expect(getValue(locationKey)).toBe("page-7");
+      expect(getValue(suspendKey)).toBe("new-resume");
+
+      deliverRequests();
+      deliverResponses();
+      await Promise.resolve();
+    } finally {
+      clock.mockRestore();
+      client.destroy();
+      host.destroy();
+    }
+  },
+);
 
 describe("CrossFrameAPI (cache-first)", () => {
   let client: any;

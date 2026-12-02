@@ -26,6 +26,7 @@ export interface CMIDataForTransfer {
             max?: string;
         };
         progress_measure?: string;
+        progress_measure_was_set?: boolean;
     }>;
 }
 export interface ScoreData {
