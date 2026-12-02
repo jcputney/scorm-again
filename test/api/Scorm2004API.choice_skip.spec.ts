@@ -46,6 +46,54 @@ const leaf = (n: number): ActivitySettings => ({
   title: `Activity ${n}`,
   sequencingControls: { flow: false },
 });
+
+it.each([true, false])(
+  "checks a nested forwardOnly cluster before descending (disabled=%s)",
+  (disabled) => {
+    const delivered: string[] = [];
+    const api = new Scorm2004API({
+      logLevel: 5,
+      sequencing: {
+        activityTree: {
+          id: "root",
+          title: "Root",
+          sequencingControls: { flow: true, choice: true },
+          children: [
+            {
+              id: "outer",
+              title: "Outer",
+              sequencingControls: { flow: true },
+              children: [
+                {
+                  id: "inner",
+                  title: "Inner",
+                  sequencingControls: { flow: true, forwardOnly: true },
+                  sequencingRules: {
+                    preConditionRules: disabled
+                      ? [{ conditions: [{ condition: "always" }], action: "disabled" }]
+                      : [],
+                  },
+                  children: [leaf(1), leaf(2)],
+                },
+              ],
+            },
+            leaf(3),
+          ],
+        },
+        eventListeners: { onActivityDelivery: (activity) => delivered.push(activity.id) },
+      },
+    });
+    expect(api.processNavigationRequest("choice", "activity_3")).toBe(true);
+    expect(api.Initialize("")).toBe("true");
+    const prediction = api.GetValue("adl.nav.request_valid.previous");
+    expect(api.SetValue("cmi.exit", "normal")).toBe("true");
+    expect(api.SetValue("adl.nav.request", "previous")).toBe("true");
+    expect(api.Terminate("")).toBe("true");
+    expect(delivered).toEqual(disabled ? ["activity_3"] : ["activity_3", "activity_1"]);
+    expect(prediction).toBe(String(!disabled));
+  },
+);
+
 // Transcribed from LMSTestPackage_CM-04b/c/imsmanifest.xml, including default Flow=false.
 function tree(c: boolean): ActivitySettings {
   const sco = (n: number): ActivitySettings => ({

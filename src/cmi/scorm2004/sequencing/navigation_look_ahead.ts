@@ -243,7 +243,7 @@ export class NavigationLookAhead {
       for (let i = currentIndex - 1; i >= 0; i--) {
         const sibling = siblings[i];
         if (sibling) {
-          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling);
+          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false, true);
           // @spec SN Book: SB.2.2 - a blocked candidate stops flow; only Skip
           // permits searching earlier candidates (ADL CM-04b).
           if (deliverable === null) return false;
@@ -332,7 +332,8 @@ export class NavigationLookAhead {
    */
   private isActivityPotentiallyDeliverableBackward(
     activity: Activity,
-    forward: boolean = false,
+    forward: boolean,
+    fromPreviousSibling: boolean = false,
   ): boolean | null {
     // @spec SN Book: SB.2.2-1 - Flow=false on the candidate's parent
     // blocks traversal, including when the candidate is inside another cluster.
@@ -345,10 +346,10 @@ export class NavigationLookAhead {
       return false;
     }
 
-    // SB.2.1 enters a forwardOnly cluster at its first available child when
-    // moving Backward. SB.2.2 evaluates the child without testing the cluster.
+    // SB.2.1 descends forward from a forwardOnly cluster. Only entry from
+    // a previous sibling goes straight to the child without evaluating the cluster.
     const children = activity.getAvailableChildren();
-    const entersForwardOnlyCluster =
+    const reversesDirection =
       !forward && activity.sequencingControls.forwardOnly && children.length > 0;
 
     // Previous targets have settled state, so their preconditions can be checked.
@@ -364,7 +365,7 @@ export class NavigationLookAhead {
           ),
       );
     // UP.2 is applied separately to each action's rule set (SB.2.2).
-    if (!entersForwardOnlyCluster) {
+    if (!(fromPreviousSibling && reversesDirection)) {
       if (matches(RuleActionType.SKIP)) return false;
       if (forward && activity.sequencingControls.stopForwardTraversal) return null;
       if (matches(RuleActionType.DISABLED)) return null;
@@ -374,7 +375,7 @@ export class NavigationLookAhead {
       return true;
     }
 
-    const childForward = forward || entersForwardOnlyCluster;
+    const childForward = forward || reversesDirection;
     // Flow traverses the children left after selection and randomization (SR.1/SR.2).
     for (
       let i = childForward ? 0 : children.length - 1;
