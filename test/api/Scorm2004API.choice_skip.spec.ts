@@ -2,6 +2,45 @@ import { describe, expect, it } from "vitest";
 import Scorm2004API from "../../src/Scorm2004API";
 import { ActivitySettings } from "../../src/types/sequencing_types";
 
+it("predicts Previous into the first child of a forwardOnly cluster with a Skip rule", () => {
+  const activityTree: ActivitySettings = {
+    id: "root",
+    title: "Root",
+    sequencingControls: { flow: true, choice: true },
+    children: [
+      {
+        id: "cluster",
+        title: "Cluster",
+        sequencingControls: { flow: true, forwardOnly: true },
+        sequencingRules: {
+          preConditionRules: [
+            { conditions: [{ condition: "always" }], action: "stopForwardTraversal" },
+            { conditions: [{ condition: "always" }], action: "skip" },
+          ],
+        },
+        children: [leaf(1), leaf(2)],
+      },
+      leaf(3),
+    ],
+  };
+  const delivered: string[] = [];
+  const api = new Scorm2004API({
+    logLevel: 5,
+    sequencing: {
+      activityTree,
+      eventListeners: { onActivityDelivery: (activity) => delivered.push(activity.id) },
+    },
+  });
+  expect(api.processNavigationRequest("choice", "activity_3")).toBe(true);
+  expect(api.Initialize("")).toBe("true");
+  const prediction = api.GetValue("adl.nav.request_valid.previous");
+  expect(api.SetValue("cmi.exit", "normal")).toBe("true");
+  expect(api.SetValue("adl.nav.request", "previous")).toBe("true");
+  expect(api.Terminate("")).toBe("true");
+  expect(delivered).toEqual(["activity_3", "activity_1"]);
+  expect(prediction).toBe("true");
+});
+
 const leaf = (n: number): ActivitySettings => ({
   id: `activity_${n}`,
   title: `Activity ${n}`,

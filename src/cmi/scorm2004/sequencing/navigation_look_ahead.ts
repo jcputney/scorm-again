@@ -345,6 +345,12 @@ export class NavigationLookAhead {
       return false;
     }
 
+    // SB.2.1 enters a forwardOnly cluster at its first available child when
+    // moving Backward. SB.2.2 evaluates the child without testing the cluster.
+    const children = activity.getAvailableChildren();
+    const entersForwardOnlyCluster =
+      !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+
     // Previous targets have settled state, so their preconditions can be checked.
     // Continue is predicted before End Attempt, which can change its next target's state.
     const matches = (action: RuleActionType) =>
@@ -358,18 +364,18 @@ export class NavigationLookAhead {
           ),
       );
     // UP.2 is applied separately to each action's rule set (SB.2.2).
-    if (matches(RuleActionType.SKIP)) return false;
-    if (forward && activity.sequencingControls.stopForwardTraversal) return null;
-    if (matches(RuleActionType.DISABLED)) return null;
+    if (!entersForwardOnlyCluster) {
+      if (matches(RuleActionType.SKIP)) return false;
+      if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+      if (matches(RuleActionType.DISABLED)) return null;
+    }
 
     if (activity.children.length === 0) {
       return true;
     }
 
-    // SB.2.1 reverses backward entry into a forwardOnly cluster to Forward.
-    const childForward = forward || activity.sequencingControls.forwardOnly;
+    const childForward = forward || entersForwardOnlyCluster;
     // Flow traverses the children left after selection and randomization (SR.1/SR.2).
-    const children = activity.getAvailableChildren();
     for (
       let i = childForward ? 0 : children.length - 1;
       childForward ? i < children.length : i >= 0;
