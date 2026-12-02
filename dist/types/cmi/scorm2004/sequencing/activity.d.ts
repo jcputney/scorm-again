@@ -63,6 +63,7 @@ export interface ActivityObjectiveReadState extends ActivityObjectiveScoreState 
     normalizedMeasure?: number;
     normalizedMeasureKnown?: boolean;
     progressMeasure?: number;
+    progressMeasureKnown?: boolean;
     completionStatus?: CompletionStatus;
 }
 export type ActivityObjectiveDirtyProperty = "satisfiedStatus" | "normalizedMeasure" | "completionStatus" | "progressMeasure" | "rawScore" | "minScore" | "maxScore";
@@ -390,10 +391,12 @@ export declare class Activity extends BaseCMI {
     getObjectiveStateSnapshot(): {
         primary: ActivityObjectiveState | null;
         objectives: ActivityObjectiveState[];
+        activityCompletionStatus?: CompletionStatus;
     };
     applyObjectiveStateSnapshot(snapshot: {
         primary: ActivityObjectiveState | null;
         objectives: ActivityObjectiveState[];
+        activityCompletionStatus?: CompletionStatus;
     }): void;
     private applyObjectiveScoreSnapshot;
     getAvailableChildren(): Activity[];

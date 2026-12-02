@@ -1,23 +1,23 @@
 (function () {
   'use strict';
 
-  function _array_like_to_array$k(arr, len) {
+  function _array_like_to_array$l(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$c(arr) {
+  function _array_with_holes$d(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$d(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$k(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$l(arr);
   }
   function _iterable_to_array$d(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$c(arr, i) {
+  function _iterable_to_array_limit$d(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -41,25 +41,25 @@
       }
       return _arr;
   }
-  function _non_iterable_rest$c() {
+  function _non_iterable_rest$d() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$d() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$c(arr, i) {
-      return _array_with_holes$c(arr) || _iterable_to_array_limit$c(arr, i) || _unsupported_iterable_to_array$k(arr, i) || _non_iterable_rest$c();
+  function _sliced_to_array$d(arr, i) {
+      return _array_with_holes$d(arr) || _iterable_to_array_limit$d(arr, i) || _unsupported_iterable_to_array$l(arr, i) || _non_iterable_rest$d();
   }
   function _to_consumable_array$d(arr) {
-      return _array_without_holes$d(arr) || _iterable_to_array$d(arr) || _unsupported_iterable_to_array$k(arr) || _non_iterable_spread$d();
+      return _array_without_holes$d(arr) || _iterable_to_array$d(arr) || _unsupported_iterable_to_array$l(arr) || _non_iterable_spread$d();
   }
-  function _unsupported_iterable_to_array$k(o, minLen) {
+  function _unsupported_iterable_to_array$l(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$k(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$l(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$k(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$l(o, minLen);
   }
   var SECONDS_PER_SECOND = 1;
   var SECONDS_PER_MINUTE = 60;
@@ -117,7 +117,7 @@
       var remainder = seconds;
       var designationEntries = Object.entries(designations);
       designationEntries.forEach(function(param) {
-          var _param = _sliced_to_array$c(param, 2), designationsKey = _param[0], current_seconds = _param[1];
+          var _param = _sliced_to_array$d(param, 2), designationsKey = _param[0], current_seconds = _param[1];
           var value = Math.floor(remainder / current_seconds);
           remainder = remainder % current_seconds;
           if (countDecimals(remainder) > 2) {
@@ -177,7 +177,7 @@
       if (!duration || !(duration === null || duration === void 0 ? void 0 : (_duration_match = duration.match) === null || _duration_match === void 0 ? void 0 : _duration_match.call(duration, durationRegex))) {
           return 0;
       }
-      var _ref1 = _sliced_to_array$c((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
+      var _ref1 = _sliced_to_array$d((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
       var result = 0;
       result += Number(seconds) || 0;
       result += Number(minutes) * 60 || 0;
@@ -3551,13 +3551,13 @@
       return RuleEvaluationEngine;
   }();
 
-  function _array_like_to_array$j(arr, len) {
+  function _array_like_to_array$k(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
   function _array_without_holes$c(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$j(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$k(arr);
   }
   function _class_call_check$1b(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
@@ -3584,19 +3584,19 @@
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _to_consumable_array$c(arr) {
-      return _array_without_holes$c(arr) || _iterable_to_array$c(arr) || _unsupported_iterable_to_array$j(arr) || _non_iterable_spread$c();
+      return _array_without_holes$c(arr) || _iterable_to_array$c(arr) || _unsupported_iterable_to_array$k(arr) || _non_iterable_spread$c();
   }
   function _type_of$17(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$j(o, minLen) {
+  function _unsupported_iterable_to_array$k(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$j(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$k(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$j(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$k(o, minLen);
   }
   var __defProp$15 = Object.defineProperty;
   var __defNormalProp$15 = function __defNormalProp(obj, key, value) {
@@ -5992,13 +5992,13 @@
       return SequencingControls;
   }(BaseCMI);
 
-  function _array_like_to_array$i(arr, len) {
+  function _array_like_to_array$j(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
   function _array_without_holes$b(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$i(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$j(arr);
   }
   function _class_call_check$17(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
@@ -6025,15 +6025,15 @@
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _to_consumable_array$b(arr) {
-      return _array_without_holes$b(arr) || _iterable_to_array$b(arr) || _unsupported_iterable_to_array$i(arr) || _non_iterable_spread$b();
+      return _array_without_holes$b(arr) || _iterable_to_array$b(arr) || _unsupported_iterable_to_array$j(arr) || _non_iterable_spread$b();
   }
-  function _unsupported_iterable_to_array$i(o, minLen) {
+  function _unsupported_iterable_to_array$j(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$i(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$j(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$i(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$j(o, minLen);
   }
   var SelectionRandomization = /*#__PURE__*/ function() {
       function SelectionRandomization() {
@@ -6614,13 +6614,20 @@
      * @return {boolean} - True if activity can be delivered
      */ key: "checkActivityProcess",
               value: function checkActivityProcess(activity) {
+                  var ignoreSkip = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
                   if (!activity.isAvailable) {
                       return false;
                   }
                   if (this.ruleEngine.checkLimitConditions(activity)) {
                       return false;
                   }
-                  var deliveryCheck = this.ruleEngine.canDeliverActivity(this.getActivityForEvaluation(activity));
+                  var evaluationActivity = this.getActivityForEvaluation(activity);
+                  var deliveryCheck = ignoreSkip ? {
+                      canDeliver: this.ruleEngine.checkSequencingRules(evaluationActivity, activity.sequencingRules.preConditionRules.filter(function(rule) {
+                          return rule.action === RuleActionType.DISABLED;
+                      })) !== RuleActionType.DISABLED,
+                      wasSkipped: false
+                  } : this.ruleEngine.canDeliverActivity(evaluationActivity);
                   activity.wasSkipped = deliveryCheck.wasSkipped;
                   return deliveryCheck.canDeliver;
               }
@@ -6900,6 +6907,14 @@
       return FlowRequestHandler;
   }();
 
+  function _array_like_to_array$i(arr, len) {
+      if (len == null || len > arr.length) len = arr.length;
+      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+      return arr2;
+  }
+  function _array_with_holes$c(arr) {
+      if (Array.isArray(arr)) return arr;
+  }
   function _class_call_check$14(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
@@ -6916,9 +6931,47 @@
       if (protoProps) _defineProperties$14(Constructor.prototype, protoProps);
       return Constructor;
   }
+  function _iterable_to_array_limit$c(arr, i) {
+      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
+      if (_i == null) return;
+      var _arr = [];
+      var _n = true;
+      var _d = false;
+      var _s, _e;
+      try {
+          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
+              _arr.push(_s.value);
+              if (i && _arr.length === i) break;
+          }
+      } catch (err) {
+          _d = true;
+          _e = err;
+      } finally{
+          try {
+              if (!_n && _i["return"] != null) _i["return"]();
+          } finally{
+              if (_d) throw _e;
+          }
+      }
+      return _arr;
+  }
+  function _non_iterable_rest$c() {
+      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _sliced_to_array$c(arr, i) {
+      return _array_with_holes$c(arr) || _iterable_to_array_limit$c(arr, i) || _unsupported_iterable_to_array$i(arr, i) || _non_iterable_rest$c();
+  }
   function _type_of$11(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  function _unsupported_iterable_to_array$i(o, minLen) {
+      if (!o) return;
+      if (typeof o === "string") return _array_like_to_array$i(o, minLen);
+      var n = Object.prototype.toString.call(o).slice(8, -1);
+      if (n === "Object" && o.constructor) n = o.constructor.name;
+      if (n === "Map" || n === "Set") return Array.from(o);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$i(o, minLen);
   }
   var __defProp$$ = Object.defineProperty;
   var __defNormalProp$$ = function __defNormalProp(obj, key, value) {
@@ -6953,6 +7006,7 @@
      */ key: "handleChoice",
               value: function handleChoice(targetActivityId, currentActivity) {
                   var _this = this;
+                  var predictOnly = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
                   var result = new SequencingResult();
                   var targetActivity = this.activityTree.getActivity(targetActivityId);
                   if (!targetActivity) {
@@ -7007,13 +7061,13 @@
                           }
                       }
                   }
-                  if (!this.traversalService.checkActivityProcess(targetActivity)) {
+                  if (!this.traversalService.checkActivityProcess(targetActivity, targetActivity.children.length > 0)) {
                       result.exception = "SB.2.9-5";
                       return result;
                   }
                   var deliveryTarget = targetActivity;
                   if (targetActivity.children.length > 0) {
-                      var flowResult = this.choiceFlowSubprocess(targetActivity);
+                      var flowResult = this.choiceFlowSubprocess(targetActivity, predictOnly);
                       if (!flowResult) {
                           result.exception = "SB.2.9-7";
                           return result;
@@ -7023,6 +7077,45 @@
                   result.deliveryRequest = DeliveryRequestType.DELIVER;
                   result.targetActivity = deliveryTarget;
                   return result;
+              }
+          },
+          {
+              /**
+     * Preview cluster choice using the same target checks and descent as execution.
+     * @spec SN Book: SB.2.9 / SB.2.9.1 - ignore the chosen cluster's Skip set,
+     * but require a deliverable descendant.
+     */ key: "predictClusterChoice",
+              value: function predictClusterChoice(targetActivity) {
+                  var skippedState = this.activityTree.getAllActivities().map(function(activity) {
+                      return [
+                          activity,
+                          activity.wasSkipped
+                      ];
+                  });
+                  try {
+                      return this.handleChoice(targetActivity.id, null, true);
+                  } finally{
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = skippedState[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var _step_value = _sliced_to_array$c(_step.value, 2), activity = _step_value[0], wasSkipped = _step_value[1];
+                              activity.wasSkipped = wasSkipped;
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
               }
           },
           {
@@ -7102,10 +7195,11 @@
      * @return {Activity | null} - The activity to deliver, or null if flow fails
      */ key: "choiceFlowSubprocess",
               value: function choiceFlowSubprocess(targetActivity) {
+                  var predictOnly = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
                   if (targetActivity.children.length === 0) {
                       return targetActivity;
                   }
-                  return this.choiceFlowTreeTraversal(targetActivity);
+                  return this.choiceFlowTreeTraversal(targetActivity, predictOnly);
               }
           },
           {
@@ -7116,7 +7210,8 @@
      * @return {Activity | null} - A leaf activity for delivery, or null
      */ key: "choiceFlowTreeTraversal",
               value: function choiceFlowTreeTraversal(fromActivity) {
-                  this.traversalService.ensureSelectionAndRandomization(fromActivity);
+                  var predictOnly = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+                  if (!predictOnly) this.traversalService.ensureSelectionAndRandomization(fromActivity);
                   var children = fromActivity.getAvailableChildren();
                   var validChildren = this.constraintValidator.validateFlowConstraints(fromActivity, children);
                   if (!validChildren.valid) {
@@ -7126,7 +7221,7 @@
                   try {
                       for(var _iterator = validChildren.validChildren[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var child = _step.value;
-                          var traversalResult = this.enhancedChoiceTraversal(child);
+                          var traversalResult = this.enhancedChoiceTraversal(child, false, predictOnly);
                           if (traversalResult.activity) {
                               return traversalResult.activity;
                           }
@@ -7157,7 +7252,7 @@
      * @return {ChoiceTraversalResult} - Result with activity or exception
      */ key: "enhancedChoiceTraversal",
               value: function enhancedChoiceTraversal(activity) {
-                  var isBackwardTraversal = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+                  var isBackwardTraversal = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false, predictOnly = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
                   var _activity_parent;
                   if (isBackwardTraversal && activity === this.activityTree.root) {
                       return new ChoiceTraversalResult(null, "SB.2.4-3");
@@ -7175,6 +7270,9 @@
                   if (!traversalValidation.canTraverse) {
                       return new ChoiceTraversalResult(null, null);
                   }
+                  if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity) || !this.traversalService.checkActivityProcess(activity))) {
+                      return new ChoiceTraversalResult(null, null);
+                  }
                   if (activity.children.length === 0) {
                       if (this.traversalService.checkActivityProcess(activity)) {
                           return new ChoiceTraversalResult(activity, null);
@@ -7185,7 +7283,7 @@
                       return new ChoiceTraversalResult(null, "SB.2.4-2");
                   }
                   if (traversalValidation.canTraverseInto) {
-                      var flowResult = this.choiceFlowTreeTraversal(activity);
+                      var flowResult = this.choiceFlowTreeTraversal(activity, predictOnly);
                       return new ChoiceTraversalResult(flowResult, null);
                   }
                   return new ChoiceTraversalResult(null, null);
@@ -7797,6 +7895,13 @@
                               });
                               if (!choiceValidation.valid) {
                                   return choiceValidation;
+                              }
+                              if (targetActivity.children.length > 0) {
+                                  var prediction = this.choiceHandler.predictClusterChoice(targetActivity);
+                                  return {
+                                      valid: prediction.deliveryRequest === DeliveryRequestType.DELIVER,
+                                      exception: prediction.exception
+                                  };
                               }
                               if (!this.traversalService.canDeliver(targetActivity)) {
                                   return {
@@ -12520,6 +12625,9 @@
                   if (state.completionStatus !== void 0) {
                       this._completionStatus = state.completionStatus;
                   }
+                  if (state.progressMeasureKnown !== void 0) {
+                      this._progressMeasureStatus = state.progressMeasureKnown;
+                  }
                   if (state.progressMeasure !== void 0) {
                       this._progressMeasure = state.progressMeasure;
                       this._progressMeasureStatus = true;
@@ -14166,7 +14274,9 @@
                   }
                   this._progressMeasure = progressMeasure;
                   this._progressMeasureStatus = progressMeasureStatus;
-                  this._completionStatus = completionStatus;
+                  var retainEndedCompletion = !this.isActive && this.attemptCount > 0;
+                  this._completionStatus = this.completedByMeasure ? progressMeasureStatus ? progressMeasure >= this.minProgressMeasure ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE : retainEndedCompletion ? this._completionStatus : CompletionStatus.UNKNOWN : completionStatus;
+                  this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
                   if (this._primaryObjective) {
                       this._primaryObjective.satisfiedStatus = satisfiedStatus;
                       this._primaryObjective.measureStatus = measureStatus;
@@ -14202,7 +14312,7 @@
                       progressMeasure: (_this_progressMeasure = this.progressMeasure) !== null && _this_progressMeasure !== void 0 ? _this_progressMeasure : 0,
                       progressMeasureStatus: this.progressMeasureStatus,
                       progressStatus: this._primaryObjective.progressStatus,
-                      completionStatus: this.completionStatus,
+                      completionStatus: this._primaryObjective.completionStatus,
                       satisfiedByMeasure: this._primaryObjective.satisfiedByMeasure,
                       minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure
                   } : null;
@@ -14228,7 +14338,8 @@
                   });
                   return {
                       primary: primarySnapshot,
-                      objectives: additionalSnapshots
+                      objectives: additionalSnapshots,
+                      activityCompletionStatus: this.completionStatus
                   };
               }
           },
@@ -14257,6 +14368,10 @@
                           primary.objective.satisfiedByMeasure = (_state_satisfiedByMeasure = state.satisfiedByMeasure) !== null && _state_satisfiedByMeasure !== void 0 ? _state_satisfiedByMeasure : primary.objective.satisfiedByMeasure;
                           primary.objective.minNormalizedMeasure = state.minNormalizedMeasure !== void 0 ? state.minNormalizedMeasure : primary.objective.minNormalizedMeasure;
                           this.setPrimaryObjectiveState(state.satisfiedStatus, state.measureStatus, state.normalizedMeasure, state.progressMeasure, state.progressMeasureStatus, state.completionStatus, state.progressStatus);
+                          if (snapshot.activityCompletionStatus !== void 0) {
+                              this._completionStatus = snapshot.activityCompletionStatus;
+                              this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
+                          }
                           this.applyObjectiveScoreSnapshot(primary.objective, state);
                           primary.objective.clearAllDirty();
                       }
@@ -16450,7 +16565,6 @@
                   try {
                       for(var _iterator = objectives[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var objective = _step.value;
-                          var mappedProgressMeasure = writeTargets ? void 0 : this.getMappedProgressMeasure(objective, globalObjectives);
                           var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                           try {
                               for(var _iterator1 = objective.mapInfo[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
@@ -16474,7 +16588,7 @@
                                       restrictToFreshWrites: false,
                                       allowSatisfiedStatus: true,
                                       allowNormalizedMeasure: true
-                                  } : void 0, mappedProgressMeasure);
+                                  } : void 0);
                                   this.applyGlobalObjectiveReadState(objective, readState);
                                   if (isPrimary) {
                                       objective.applyToActivity(activity);
@@ -16532,14 +16646,13 @@
                   try {
                       for(var _iterator = objectives[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var objective = _step.value;
-                          var mappedProgressMeasure = this.getMappedProgressMeasure(objective, globalObjectives);
                           var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                           try {
                               for(var _iterator1 = objective.mapInfo[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
                                   var mapInfo = _step1.value;
                                   var targetId = mapInfo.targetObjectiveID || objective.id;
                                   var globalObjective = this.ensureGlobalObjectiveEntry(globalObjectives, targetId, objective);
-                                  this.syncObjectiveState(activity, objective, mapInfo, globalObjective, mappedProgressMeasure);
+                                  this.syncObjectiveState(activity, objective, mapInfo, globalObjective);
                               }
                           } catch (err) {
                               _didIteratorError1 = true;
@@ -16585,12 +16698,12 @@
      * @spec SCORM 2004 4th Ed. SN 3.10.3 - objective mapInfo read/write synchronization
      * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score mapInfo synchronization
      */ key: "syncObjectiveState",
-              value: function syncObjectiveState(activity, objective, mapInfo, globalObjective, mappedProgressMeasure) {
+              value: function syncObjectiveState(activity, objective, mapInfo, globalObjective) {
                   try {
                       var _this_eventCallback, _this;
                       var isPrimary = objective.isPrimary;
                       var localObjective = this.getLocalObjectiveState(activity, objective, isPrimary);
-                      var readState = GlobalObjectiveSynchronizer.getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective, void 0, mappedProgressMeasure);
+                      var readState = GlobalObjectiveSynchronizer.getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective);
                       this.applyGlobalObjectiveReadState(objective, readState);
                       if (objective.isPrimary) {
                           objective.applyToActivity(activity);
@@ -16650,36 +16763,6 @@
                           timestamp: (/* @__PURE__ */ new Date()).toISOString()
                       });
                   }
-              }
-          },
-          {
-              /** Collect only known progress measures read by this objective, never stale local state. */ key: "getMappedProgressMeasure",
-              value: function getMappedProgressMeasure(objective, globalObjectives) {
-                  var progressMeasure;
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = objective.mapInfo[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var mapInfo = _step.value;
-                          var globalObjective = globalObjectives.get(mapInfo.targetObjectiveID || objective.id);
-                          if (mapInfo.readProgressMeasure && (globalObjective === null || globalObjective === void 0 ? void 0 : globalObjective.progressMeasureKnown)) {
-                              progressMeasure = globalObjective.progressMeasure;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return progressMeasure;
               }
           },
           {
@@ -16916,7 +16999,7 @@
      *
      * @spec SCORM 2004 4th Ed. SN 3.10.3 - read maps provide access to mapped global objective fields
      * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score read maps are independent fields
-     */ function getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective, options, mappedProgressMeasure) {
+     */ function getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective, options) {
                   var readState = {};
                   var suppressSatisfiedRead = activity.isActive && mapInfo.writeSatisfiedStatus && !(options === null || options === void 0 ? void 0 : options.allowSatisfiedStatus);
                   var suppressMeasureRead = activity.isActive && mapInfo.writeNormalizedMeasure && !(options === null || options === void 0 ? void 0 : options.allowNormalizedMeasure);
@@ -16943,13 +17026,10 @@
                   if (!(options === null || options === void 0 ? void 0 : options.restrictToFreshWrites) && mapInfo.readCompletionStatus && globalObjective.completionStatusKnown) {
                       readState.completionStatus = globalObjective.completionStatus;
                   }
-                  if (!(options === null || options === void 0 ? void 0 : options.restrictToFreshWrites) && mapInfo.readProgressMeasure && globalObjective.progressMeasureKnown) {
-                      readState.progressMeasure = globalObjective.progressMeasure;
-                  }
-                  var progressMeasure = mappedProgressMeasure !== null && mappedProgressMeasure !== void 0 ? mappedProgressMeasure : readState.progressMeasure;
-                  if (!(options === null || options === void 0 ? void 0 : options.restrictToFreshWrites) && progressMeasure !== void 0) {
-                      if (activity.completedByMeasure) {
-                          readState.completionStatus = progressMeasure >= activity.minProgressMeasure ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE;
+                  if (!(options === null || options === void 0 ? void 0 : options.restrictToFreshWrites) && mapInfo.readProgressMeasure) {
+                      readState.progressMeasureKnown = globalObjective.progressMeasureKnown;
+                      if (globalObjective.progressMeasureKnown) {
+                          readState.progressMeasure = globalObjective.progressMeasure;
                       }
                   }
                   if (!(options === null || options === void 0 ? void 0 : options.restrictToFreshWrites) && mapInfo.readRawScore && globalObjective.rawScoreKnown) {
@@ -17918,7 +17998,8 @@
                                   activityObjective.satisfiedStatusKnown = true;
                               }
                           }
-                          if (cmiObjective.progress_measure && cmiObjective.progress_measure !== "") {
+                          var topLevelPrimaryProgressWasSet = cmiData.progress_measure !== void 0 && cmiData.progress_measure !== "";
+                          if (cmiObjective.progress_measure && cmiObjective.progress_measure !== "" && (cmiObjective.progress_measure_was_set === true || !isPrimaryObjective || !topLevelPrimaryProgressWasSet)) {
                               var progressMeasure = parseFloat(cmiObjective.progress_measure);
                               if (!isNaN(progressMeasure)) {
                                   activityObjective.progressMeasure = progressMeasure;
@@ -17928,6 +18009,9 @@
                           }
                           if (isPrimaryObjective && (hasSuccessStatus || hasExplicitUnknownSuccessStatus || hasNormalizedMeasure || hasCompletionStatus || hasProgressMeasure)) {
                               activityObjective.applyToActivity(activity);
+                              if (activity.completedByMeasure) {
+                                  activityObjective.completionStatus = activity.completionStatus;
+                              }
                               if (hasSuccessStatus) {
                                   activity.successStatus = successStatus ? SuccessStatus.PASSED : SuccessStatus.FAILED;
                               } else if (hasExplicitUnknownSuccessStatus) {
@@ -19716,10 +19800,19 @@
           __publicField$C(this, "sequencingProcess");
           __publicField$C(this, "cache", null);
           __publicField$C(this, "isDirty", true);
+          __publicField$C(this, "checkDeliveryLimits", function() {
+              return true;
+          });
           this.activityTree = activityTree;
           this.sequencingProcess = sequencingProcess;
       }
       _create_class$F(NavigationLookAhead, [
+          {
+              key: "setCheckDeliveryLimitsCallback",
+              value: function setCheckDeliveryLimitsCallback(check) {
+                  this.checkDeliveryLimits = check;
+              }
+          },
           {
               /**
      * Predict if Continue navigation would succeed from current activity
@@ -19738,10 +19831,8 @@
      * @return {boolean} - True if Previous would succeed, false otherwise
      */ key: "predictPreviousEnabled",
               value: function predictPreviousEnabled() {
-                  var _ref;
-                  var _this_cache;
-                  this.ensureCacheValid();
-                  return (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.previousEnabled) !== null && _ref !== void 0 ? _ref : false;
+                  var currentActivity = this.activityTree.currentActivity;
+                  return currentActivity !== null && this.predictPreviousInternal(currentActivity);
               }
           },
           {
@@ -19781,13 +19872,13 @@
      * @return {NavigationPredictions} - Navigation predictions object
      */ key: "getAllPredictions",
               value: function getAllPredictions() {
-                  var _ref, _ref1, _ref2;
-                  var _this_cache, _this_cache1, _this_cache2;
+                  var _ref, _ref1;
+                  var _this_cache, _this_cache1;
                   this.ensureCacheValid();
                   return {
                       continueEnabled: (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false,
-                      previousEnabled: (_ref1 = (_this_cache1 = this.cache) === null || _this_cache1 === void 0 ? void 0 : _this_cache1.previousEnabled) !== null && _ref1 !== void 0 ? _ref1 : false,
-                      availableChoices: Array.from((_ref2 = (_this_cache2 = this.cache) === null || _this_cache2 === void 0 ? void 0 : _this_cache2.availableChoices) !== null && _ref2 !== void 0 ? _ref2 : [])
+                      previousEnabled: this.predictPreviousEnabled(),
+                      availableChoices: Array.from((_ref1 = (_this_cache1 = this.cache) === null || _this_cache1 === void 0 ? void 0 : _this_cache1.availableChoices) !== null && _ref1 !== void 0 ? _ref1 : [])
                   };
               }
           },
@@ -19836,7 +19927,6 @@
                   var currentActivity = this.activityTree.currentActivity;
                   this.cache = {
                       continueEnabled: false,
-                      previousEnabled: false,
                       availableChoices: /* @__PURE__ */ new Set(),
                       choiceEnabledMap: /* @__PURE__ */ new Map(),
                       treeStateHash: treeStateHash
@@ -19846,7 +19936,6 @@
                       return;
                   }
                   this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
-                  this.cache.previousEnabled = this.predictPreviousInternal(currentActivity);
                   this.calculateAvailableChoices();
               }
           },
@@ -19904,8 +19993,10 @@
                   if (currentIndex > 0) {
                       for(var i = currentIndex - 1; i >= 0; i--){
                           var sibling = siblings[i];
-                          if (sibling && this.isActivityPotentiallyDeliverableBackward(sibling)) {
-                              return true;
+                          if (sibling) {
+                              var deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false, true);
+                              if (deliverable === null) return false;
+                              if (deliverable) return true;
                           }
                       }
                   }
@@ -19984,42 +20075,48 @@
               /**
      * Check if activity is potentially deliverable for backward navigation (Previous)
      * @param {Activity} activity - Activity to check
-     * @return {boolean} - True if potentially deliverable
+     * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
      * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
      * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
      * @private
      */ key: "isActivityPotentiallyDeliverableBackward",
-              value: function isActivityPotentiallyDeliverableBackward(activity) {
+              value: function isActivityPotentiallyDeliverableBackward(activity, forward) {
+                  var _this = this;
+                  var fromPreviousSibling = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+                  if (activity.parent && !activity.parent.sequencingControls.flow) {
+                      return null;
+                  }
                   if (!activity.isAvailable) {
                       return false;
                   }
-                  var preConditionResult = activity.sequencingRules.evaluatePreConditionRules(activity, this.sequencingProcess.now, this.sequencingProcess.getAttemptElapsedSecondsHook);
-                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED) {
-                      return false;
+                  var children = activity.getAvailableChildren();
+                  var reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+                  var entersAtChild = fromPreviousSibling && reversesDirection;
+                  var matches = function matches(action) {
+                      return activity.sequencingRules.preConditionRules.some(function(rule) {
+                          return rule.action === action && rule.evaluate(activity, _this.sequencingProcess.now, _this.sequencingProcess.getAttemptElapsedSecondsHook);
+                      });
+                  };
+                  if (!entersAtChild) {
+                      if (matches(RuleActionType.SKIP)) return false;
+                      if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+                      if (matches(RuleActionType.DISABLED)) return null;
                   }
                   if (activity.children.length === 0) {
                       return true;
                   }
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          if (this.isActivityPotentiallyDeliverableBackward(child)) {
-                              return true;
+                  var childForward = forward || reversesDirection;
+                  for(var i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1){
+                      var child = children[i];
+                      if (!child) continue;
+                      var fromPreviousSibling2 = !childForward && i < children.length - 1;
+                      var deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward, fromPreviousSibling2);
+                      if (deliverable === null) return null;
+                      if (deliverable) {
+                          if (entersAtChild && (matches(RuleActionType.DISABLED) || !this.checkDeliveryLimits(activity))) {
+                              return null;
                           }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
+                          return true;
                       }
                   }
                   return false;
@@ -21922,6 +22019,7 @@
   };
   var OverallSequencingProcess = /*#__PURE__*/ function() {
       function OverallSequencingProcess(activityTree, sequencingProcess, rollupProcess) {
+          var _this = this;
           var adlNav = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, eventCallback = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null, options = arguments.length > 5 ? arguments[5] : void 0;
           _class_call_check$B(this, OverallSequencingProcess);
           // Core dependencies
@@ -21979,6 +22077,9 @@
           this.navigationValidityService = new NavigationValidityService(activityTree, sequencingProcess, adlNav, eventCallback);
           this.stateManager = new SequencingStateManager(activityTree, this.globalObjectiveService, rollupProcess, adlNav, eventCallback);
           this.navigationLookAhead = this.navigationValidityService.getNavigationLookAhead();
+          this.navigationLookAhead.setCheckDeliveryLimitsCallback(function(activity) {
+              return _this.deliveryValidator.checkLimitConditions(activity, false);
+          });
           this.setupCallbacks();
       }
       _create_class$B(OverallSequencingProcess, [
@@ -24028,7 +24129,7 @@
                               var _step_value = _sliced_to_array$8(_step.value, 2), objectiveIndex = _step_value[0], baseCmiObj = _step_value[1];
                               var cmiObjective = baseCmiObj;
                               if (cmiObjective.id) {
-                                  var _this_configuration_wasCMIElementSetByContent, _this_configuration, _this_configuration_wasCMIElementSetByContent1, _this_configuration1, _cmiObjective_score, _cmiObjective_score1, _cmiObjective_score2, _cmiObjective_score3;
+                                  var _this_configuration_wasCMIElementSetByContent, _this_configuration, _this_configuration_wasCMIElementSetByContent1, _this_configuration1, _this_configuration_wasCMIElementSetByContent2, _this_configuration2, _cmiObjective_score, _cmiObjective_score1, _cmiObjective_score2, _cmiObjective_score3;
                                   cmiData.objectives.push({
                                       id: cmiObjective.id,
                                       success_status: cmiObjective.success_status,
@@ -24049,6 +24150,7 @@
                                       // initialization from a SCO's explicit objective status write.
                                       completion_status_was_set: ((_this_configuration_wasCMIElementSetByContent1 = (_this_configuration1 = _this1.configuration).wasCMIElementSetByContent) === null || _this_configuration_wasCMIElementSetByContent1 === void 0 ? void 0 : _this_configuration_wasCMIElementSetByContent1.call(_this_configuration1, "cmi.objectives.".concat(objectiveIndex, ".completion_status"))) === true,
                                       progress_measure: cmiObjective.progress_measure,
+                                      progress_measure_was_set: ((_this_configuration_wasCMIElementSetByContent2 = (_this_configuration2 = _this1.configuration).wasCMIElementSetByContent) === null || _this_configuration_wasCMIElementSetByContent2 === void 0 ? void 0 : _this_configuration_wasCMIElementSetByContent2.call(_this_configuration2, "cmi.objectives.".concat(objectiveIndex, ".progress_measure"))) === true,
                                       score: {
                                           scaled: ((_cmiObjective_score = cmiObjective.score) === null || _cmiObjective_score === void 0 ? void 0 : _cmiObjective_score.scaled) || "",
                                           raw: ((_cmiObjective_score1 = cmiObjective.score) === null || _cmiObjective_score1 === void 0 ? void 0 : _cmiObjective_score1.raw) || "",
