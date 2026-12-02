@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Scorm2004API from "../../src/Scorm2004API";
 import { ActivitySettings } from "../../src/types/sequencing_types";
+
+afterEach(() => vi.useRealTimers());
 
 it("predicts Previous into the first child of a forwardOnly cluster with a Skip rule", () => {
   const activityTree: ActivitySettings = {
@@ -53,10 +55,13 @@ it.each([
   { action: null, skipSibling: false, canDeliver: true },
   { action: "skip", skipSibling: false, canDeliver: false },
   { action: "skip", skipSibling: true, canDeliver: true },
-  { action: "skip", skipSibling: true, limited: true, canDeliver: false },
+  { action: "skip", skipSibling: true, limit: "attempt", canDeliver: false },
+  { action: "skip", skipSibling: true, limit: "time", canDeliver: true },
 ])(
-  "predicts Previous through a nested forwardOnly cluster (rule=$action, skip sibling=$skipSibling, limited=$limited)",
-  ({ action, skipSibling, limited, canDeliver }) => {
+  "predicts Previous through a nested forwardOnly cluster (rule=$action, skip sibling=$skipSibling, limit=$limit)",
+  ({ action, skipSibling, limit, canDeliver }) => {
+    const beginTimeLimit = "2024-01-01T12:00:00Z";
+    if (limit === "time") vi.setSystemTime(new Date("2024-01-01T11:00:00Z"));
     const delivered: string[] = [];
     const skippedSibling: ActivitySettings = {
       ...leaf(4),
@@ -81,6 +86,7 @@ it.each([
                   id: "inner",
                   title: "Inner",
                   sequencingControls: { flow: true, forwardOnly: true },
+                  ...(limit === "time" ? { beginTimeLimit } : {}),
                   sequencingRules: {
                     preConditionRules: action
                       ? [{ conditions: [{ condition: "always" }], action }]
@@ -99,10 +105,14 @@ it.each([
     });
     expect(api.processNavigationRequest("choice", "activity_3")).toBe(true);
     expect(api.Initialize("")).toBe("true");
-    if (limited) {
-      const inner = api.getSequencingState().rootActivity.children[0]!.children[0]!;
+    const inner = api.getSequencingState().rootActivity.children[0]!.children[0]!;
+    if (limit === "attempt") {
       inner.attemptLimit = 1;
       inner.attemptCount = 1;
+    }
+    if (limit === "time") {
+      expect(api.GetValue("adl.nav.request_valid.previous")).toBe("false");
+      vi.setSystemTime(new Date(beginTimeLimit));
     }
     const prediction = api.GetValue("adl.nav.request_valid.previous");
     expect(api.SetValue("cmi.exit", "normal")).toBe("true");

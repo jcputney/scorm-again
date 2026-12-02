@@ -8,7 +8,6 @@ import { RuleActionType } from "./sequencing_rules";
  */
 interface NavigationPredictionCache {
   continueEnabled: boolean;
-  previousEnabled: boolean;
   availableChoices: Set<string>;
   choiceEnabledMap: Map<string, boolean>;
   treeStateHash: string;
@@ -44,7 +43,6 @@ export class NavigationLookAhead {
 
   public setCheckDeliveryLimitsCallback(check: (activity: Activity) => boolean): void {
     this.checkDeliveryLimits = check;
-    this.invalidateCache();
   }
 
   /**
@@ -61,8 +59,9 @@ export class NavigationLookAhead {
    * @return {boolean} - True if Previous would succeed, false otherwise
    */
   public predictPreviousEnabled(): boolean {
-    this.ensureCacheValid();
-    return this.cache?.previousEnabled ?? false;
+    // Delivery windows can open or close without a change to the activity tree.
+    const currentActivity = this.activityTree.currentActivity;
+    return currentActivity !== null && this.predictPreviousInternal(currentActivity);
   }
 
   /**
@@ -101,7 +100,7 @@ export class NavigationLookAhead {
     this.ensureCacheValid();
     return {
       continueEnabled: this.cache?.continueEnabled ?? false,
-      previousEnabled: this.cache?.previousEnabled ?? false,
+      previousEnabled: this.predictPreviousEnabled(),
       availableChoices: Array.from(this.cache?.availableChoices ?? []),
     };
   }
@@ -150,7 +149,6 @@ export class NavigationLookAhead {
     // Initialize cache
     this.cache = {
       continueEnabled: false,
-      previousEnabled: false,
       availableChoices: new Set<string>(),
       choiceEnabledMap: new Map<string, boolean>(),
       treeStateHash,
@@ -165,9 +163,6 @@ export class NavigationLookAhead {
 
     // Predict Continue
     this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
-
-    // Predict Previous
-    this.cache.previousEnabled = this.predictPreviousInternal(currentActivity);
 
     // Calculate available choices for all activities
     this.calculateAvailableChoices();
