@@ -35,10 +35,16 @@ export class NavigationLookAhead {
   private sequencingProcess: SequencingProcess;
   private cache: NavigationPredictionCache | null = null;
   private isDirty: boolean = true;
+  private checkDeliveryLimits: (activity: Activity) => boolean = () => true;
 
   constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess) {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
+  }
+
+  public setCheckDeliveryLimitsCallback(check: (activity: Activity) => boolean): void {
+    this.checkDeliveryLimits = check;
+    this.invalidateCache();
   }
 
   /**
@@ -392,9 +398,16 @@ export class NavigationLookAhead {
         fromPreviousSibling,
       );
       if (deliverable === null) return null;
-      // The delivery path still rejects a disabled ancestor after flow
-      // identifies a child, even when backward entry skipped the cluster.
-      if (deliverable) return entersAtChild && matches(RuleActionType.DISABLED) ? null : true;
+      if (deliverable) {
+        // DB.1.1 checks the ancestor even if backward flow entered at its child.
+        if (
+          entersAtChild &&
+          (matches(RuleActionType.DISABLED) || !this.checkDeliveryLimits(activity))
+        ) {
+          return null;
+        }
+        return true;
+      }
     }
 
     return false;

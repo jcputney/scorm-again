@@ -53,9 +53,10 @@ it.each([
   { action: null, skipSibling: false, canDeliver: true },
   { action: "skip", skipSibling: false, canDeliver: false },
   { action: "skip", skipSibling: true, canDeliver: true },
+  { action: "skip", skipSibling: true, limited: true, canDeliver: false },
 ])(
-  "predicts Previous through a nested forwardOnly cluster (rule=$action, skip sibling=$skipSibling)",
-  ({ action, skipSibling, canDeliver }) => {
+  "predicts Previous through a nested forwardOnly cluster (rule=$action, skip sibling=$skipSibling, limited=$limited)",
+  ({ action, skipSibling, limited, canDeliver }) => {
     const delivered: string[] = [];
     const skippedSibling: ActivitySettings = {
       ...leaf(4),
@@ -98,6 +99,11 @@ it.each([
     });
     expect(api.processNavigationRequest("choice", "activity_3")).toBe(true);
     expect(api.Initialize("")).toBe("true");
+    if (limited) {
+      const inner = api.getSequencingState().rootActivity.children[0]!.children[0]!;
+      inner.attemptLimit = 1;
+      inner.attemptCount = 1;
+    }
     const prediction = api.GetValue("adl.nav.request_valid.previous");
     expect(api.SetValue("cmi.exit", "normal")).toBe("true");
     expect(api.SetValue("adl.nav.request", "previous")).toBe("true");

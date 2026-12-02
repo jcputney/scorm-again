@@ -204,6 +204,9 @@ export class OverallSequencingProcess {
     // Use the shared navigation look-ahead from NavigationValidityService
     // This ensures cache invalidation affects the same instance used for predictions
     this.navigationLookAhead = this.navigationValidityService.getNavigationLookAhead();
+    this.navigationLookAhead.setCheckDeliveryLimitsCallback((activity) =>
+      this.deliveryValidator.checkLimitConditions(activity, false),
+    );
 
     // Set up cross-component callbacks
     this.setupCallbacks();
