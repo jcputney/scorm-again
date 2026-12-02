@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import Scorm2004API from "../../src/Scorm2004API";
 import { ActivitySettings } from "../../src/types/sequencing_types";
+import { Activity, ActivityObjective } from "../../src/cmi/scorm2004/sequencing/activity";
+import { CompletionStatus } from "../../src/constants/enums";
 import {
   RuleActionType,
   RuleConditionType,
@@ -11,6 +13,41 @@ import {
   RollupConditionType,
   RollupConsiderationType,
 } from "../../src/cmi/scorm2004/sequencing/rollup_rules";
+
+it("restores mapped primary objective and activity completion independently", () => {
+  const makeActivity = () => {
+    const activity = new Activity("reader", "Reader");
+    activity.completedByMeasure = true;
+    activity.minProgressMeasure = 0.5;
+    activity.primaryObjective = new ActivityObjective("primary", { isPrimary: true });
+    return activity;
+  };
+  const activity = makeActivity();
+  activity.primaryObjective!.applyReadMappedState({
+    completionStatus: CompletionStatus.INCOMPLETE,
+    progressMeasure: 0.8,
+  });
+  activity.primaryObjective!.applyToActivity(activity);
+  expect(activity.completionStatus).toBe(CompletionStatus.COMPLETED);
+  expect(activity.primaryObjective!.completionStatus).toBe(CompletionStatus.INCOMPLETE);
+
+  const snapshot = activity.getObjectiveStateSnapshot();
+  const restored = makeActivity();
+  restored.applyObjectiveStateSnapshot(snapshot);
+  expect(restored.completionStatus).toBe(CompletionStatus.COMPLETED);
+  expect(restored.isCompleted).toBe(true);
+  expect(restored.primaryObjective!.completionStatus).toBe(CompletionStatus.INCOMPLETE);
+
+  // Before activity and objective completion were stored independently, the
+  // primary entry stored the activity's completion.
+  const legacy = makeActivity();
+  legacy.applyObjectiveStateSnapshot({
+    primary: { ...snapshot.primary!, completionStatus: CompletionStatus.COMPLETED },
+    objectives: snapshot.objectives,
+  });
+  expect(legacy.completionStatus).toBe(CompletionStatus.COMPLETED);
+  expect(legacy.primaryObjective!.completionStatus).toBe(CompletionStatus.COMPLETED);
+});
 
 const flow = { choice: false, flow: true };
 const leaf = (n: number, extra: Partial<ActivitySettings> = {}): ActivitySettings => ({

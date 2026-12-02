@@ -2229,6 +2229,7 @@ export class Activity extends BaseCMI {
   public getObjectiveStateSnapshot(): {
     primary: ActivityObjectiveState | null;
     objectives: ActivityObjectiveState[];
+    activityCompletionStatus?: CompletionStatus;
   } {
     const primarySnapshot: ActivityObjectiveState | null = this._primaryObjective
       ? {
@@ -2245,7 +2246,7 @@ export class Activity extends BaseCMI {
           progressMeasure: this.progressMeasure ?? 0,
           progressMeasureStatus: this.progressMeasureStatus,
           progressStatus: this._primaryObjective.progressStatus,
-          completionStatus: this.completionStatus as CompletionStatus,
+          completionStatus: this._primaryObjective.completionStatus,
           satisfiedByMeasure: this._primaryObjective.satisfiedByMeasure,
           minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure,
         }
@@ -2273,6 +2274,7 @@ export class Activity extends BaseCMI {
     return {
       primary: primarySnapshot,
       objectives: additionalSnapshots,
+      activityCompletionStatus: this.completionStatus,
     };
   }
 
@@ -2294,6 +2296,7 @@ export class Activity extends BaseCMI {
   public applyObjectiveStateSnapshot(snapshot: {
     primary: ActivityObjectiveState | null;
     objectives: ActivityObjectiveState[];
+    activityCompletionStatus?: CompletionStatus;
   }): void {
     if (snapshot.primary) {
       const primary = this.getObjectiveById(snapshot.primary.id);
@@ -2314,6 +2317,12 @@ export class Activity extends BaseCMI {
           state.completionStatus,
           state.progressStatus,
         );
+        // Older snapshots used the activity's completion for both values.
+        // Restore the independent activity result when the snapshot includes it.
+        if (snapshot.activityCompletionStatus !== undefined) {
+          this._completionStatus = snapshot.activityCompletionStatus;
+          this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
+        }
         this.applyObjectiveScoreSnapshot(primary.objective, state);
         primary.objective.clearAllDirty();
       }
