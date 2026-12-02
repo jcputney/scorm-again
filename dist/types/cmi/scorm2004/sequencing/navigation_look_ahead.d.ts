@@ -1,3 +1,4 @@
+import { Activity } from "./activity.js";
 import { ActivityTree } from "./activity_tree.js";
 import { SequencingProcess } from "./sequencing_process.js";
 export interface NavigationPredictions {
@@ -10,7 +11,9 @@ export declare class NavigationLookAhead {
     private sequencingProcess;
     private cache;
     private isDirty;
+    private checkDeliveryLimits;
     constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess);
+    setCheckDeliveryLimitsCallback(check: (activity: Activity) => boolean): void;
     predictContinueEnabled(): boolean;
     predictPreviousEnabled(): boolean;
     predictChoiceEnabled(activityId: string): boolean;
