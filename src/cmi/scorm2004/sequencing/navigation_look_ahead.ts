@@ -8,7 +8,6 @@ import { RuleActionType } from "./sequencing_rules";
  */
 interface NavigationPredictionCache {
   continueEnabled: boolean;
-  previousEnabled: boolean;
   availableChoices: Set<string>;
   choiceEnabledMap: Map<string, boolean>;
   treeStateHash: string;
@@ -35,10 +34,15 @@ export class NavigationLookAhead {
   private sequencingProcess: SequencingProcess;
   private cache: NavigationPredictionCache | null = null;
   private isDirty: boolean = true;
+  private checkDeliveryLimits: (activity: Activity) => boolean = () => true;
 
   constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess) {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
+  }
+
+  public setCheckDeliveryLimitsCallback(check: (activity: Activity) => boolean): void {
+    this.checkDeliveryLimits = check;
   }
 
   /**
@@ -55,8 +59,9 @@ export class NavigationLookAhead {
    * @return {boolean} - True if Previous would succeed, false otherwise
    */
   public predictPreviousEnabled(): boolean {
-    this.ensureCacheValid();
-    return this.cache?.previousEnabled ?? false;
+    // Delivery windows can open or close without a change to the activity tree.
+    const currentActivity = this.activityTree.currentActivity;
+    return currentActivity !== null && this.predictPreviousInternal(currentActivity);
   }
 
   /**
@@ -95,7 +100,7 @@ export class NavigationLookAhead {
     this.ensureCacheValid();
     return {
       continueEnabled: this.cache?.continueEnabled ?? false,
-      previousEnabled: this.cache?.previousEnabled ?? false,
+      previousEnabled: this.predictPreviousEnabled(),
       availableChoices: Array.from(this.cache?.availableChoices ?? []),
     };
   }
@@ -144,7 +149,6 @@ export class NavigationLookAhead {
     // Initialize cache
     this.cache = {
       continueEnabled: false,
-      previousEnabled: false,
       availableChoices: new Set<string>(),
       choiceEnabledMap: new Map<string, boolean>(),
       treeStateHash,
@@ -159,9 +163,6 @@ export class NavigationLookAhead {
 
     // Predict Continue
     this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
-
-    // Predict Previous
-    this.cache.previousEnabled = this.predictPreviousInternal(currentActivity);
 
     // Calculate available choices for all activities
     this.calculateAvailableChoices();
@@ -242,8 +243,12 @@ export class NavigationLookAhead {
       // Uses simpler check for backward navigation (reviewing previously visited content)
       for (let i = currentIndex - 1; i >= 0; i--) {
         const sibling = siblings[i];
-        if (sibling && this.isActivityPotentiallyDeliverableBackward(sibling)) {
-          return true;
+        if (sibling) {
+          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false, true);
+          // @spec SN Book: SB.2.2 - a blocked candidate stops flow; only Skip
+          // permits searching earlier candidates (ADL CM-04b).
+          if (deliverable === null) return false;
+          if (deliverable) return true;
         }
       }
     }
@@ -321,39 +326,81 @@ export class NavigationLookAhead {
   /**
    * Check if activity is potentially deliverable for backward navigation (Previous)
    * @param {Activity} activity - Activity to check
-   * @return {boolean} - True if potentially deliverable
+   * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
    * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
    * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
    * @private
    */
-  private isActivityPotentiallyDeliverableBackward(activity: Activity): boolean {
+  private isActivityPotentiallyDeliverableBackward(
+    activity: Activity,
+    forward: boolean,
+    fromPreviousSibling: boolean = false,
+  ): boolean | null {
+    // @spec SN Book: SB.2.2-1 - Flow=false on the candidate's parent
+    // blocks traversal, including when the candidate is inside another cluster.
+    if (activity.parent && !activity.parent.sequencingControls.flow) {
+      return null;
+    }
     // Visibility and hidden-from-choice only affect choice presentation. Flow
     // navigation can still deliver the activity.
     if (!activity.isAvailable) {
       return false;
     }
 
+    // SB.2.1 descends forward from a forwardOnly cluster. Only entry from
+    // a previous sibling goes straight to the child without evaluating the cluster.
+    const children = activity.getAvailableChildren();
+    const reversesDirection =
+      !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+    const entersAtChild = fromPreviousSibling && reversesDirection;
+
     // Previous targets have settled state, so their preconditions can be checked.
     // Continue is predicted before End Attempt, which can change its next target's state.
-    const preConditionResult = activity.sequencingRules.evaluatePreConditionRules(
-      activity,
-      this.sequencingProcess.now,
-      this.sequencingProcess.getAttemptElapsedSecondsHook,
-    );
-    if (
-      preConditionResult === RuleActionType.SKIP ||
-      preConditionResult === RuleActionType.DISABLED
-    ) {
-      return false;
+    const matches = (action: RuleActionType) =>
+      activity.sequencingRules.preConditionRules.some(
+        (rule) =>
+          rule.action === action &&
+          rule.evaluate(
+            activity,
+            this.sequencingProcess.now,
+            this.sequencingProcess.getAttemptElapsedSecondsHook,
+          ),
+      );
+    // UP.2 is applied separately to each action's rule set (SB.2.2).
+    if (!entersAtChild) {
+      if (matches(RuleActionType.SKIP)) return false;
+      if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+      if (matches(RuleActionType.DISABLED)) return null;
     }
 
     if (activity.children.length === 0) {
       return true;
     }
 
-    // For clusters, check if any child is potentially deliverable
-    for (const child of activity.children) {
-      if (this.isActivityPotentiallyDeliverableBackward(child)) {
+    const childForward = forward || reversesDirection;
+    // Flow traverses the children left after selection and randomization (SR.1/SR.2).
+    for (
+      let i = childForward ? 0 : children.length - 1;
+      childForward ? i < children.length : i >= 0;
+      i += childForward ? 1 : -1
+    ) {
+      const child = children[i];
+      if (!child) continue;
+      const fromPreviousSibling = !childForward && i < children.length - 1;
+      const deliverable = this.isActivityPotentiallyDeliverableBackward(
+        child,
+        childForward,
+        fromPreviousSibling,
+      );
+      if (deliverable === null) return null;
+      if (deliverable) {
+        // DB.1.1 checks the ancestor even if backward flow entered at its child.
+        if (
+          entersAtChild &&
+          (matches(RuleActionType.DISABLED) || !this.checkDeliveryLimits(activity))
+        ) {
+          return null;
+        }
         return true;
       }
     }

@@ -8352,6 +8352,9 @@ this.Scorm12API = (function () {
                   if (state.completionStatus !== void 0) {
                       this._completionStatus = state.completionStatus;
                   }
+                  if (state.progressMeasureKnown !== void 0) {
+                      this._progressMeasureStatus = state.progressMeasureKnown;
+                  }
                   if (state.progressMeasure !== void 0) {
                       this._progressMeasure = state.progressMeasure;
                       this._progressMeasureStatus = true;
@@ -9998,7 +10001,9 @@ this.Scorm12API = (function () {
                   }
                   this._progressMeasure = progressMeasure;
                   this._progressMeasureStatus = progressMeasureStatus;
-                  this._completionStatus = completionStatus;
+                  var retainEndedCompletion = !this.isActive && this.attemptCount > 0;
+                  this._completionStatus = this.completedByMeasure ? progressMeasureStatus ? progressMeasure >= this.minProgressMeasure ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE : retainEndedCompletion ? this._completionStatus : CompletionStatus.UNKNOWN : completionStatus;
+                  this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
                   if (this._primaryObjective) {
                       this._primaryObjective.satisfiedStatus = satisfiedStatus;
                       this._primaryObjective.measureStatus = measureStatus;
@@ -10034,7 +10039,7 @@ this.Scorm12API = (function () {
                       progressMeasure: (_this_progressMeasure = this.progressMeasure) !== null && _this_progressMeasure !== void 0 ? _this_progressMeasure : 0,
                       progressMeasureStatus: this.progressMeasureStatus,
                       progressStatus: this._primaryObjective.progressStatus,
-                      completionStatus: this.completionStatus,
+                      completionStatus: this._primaryObjective.completionStatus,
                       satisfiedByMeasure: this._primaryObjective.satisfiedByMeasure,
                       minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure
                   } : null;
@@ -10060,7 +10065,8 @@ this.Scorm12API = (function () {
                   });
                   return {
                       primary: primarySnapshot,
-                      objectives: additionalSnapshots
+                      objectives: additionalSnapshots,
+                      activityCompletionStatus: this.completionStatus
                   };
               }
           },
@@ -10089,6 +10095,10 @@ this.Scorm12API = (function () {
                           primary.objective.satisfiedByMeasure = (_state_satisfiedByMeasure = state.satisfiedByMeasure) !== null && _state_satisfiedByMeasure !== void 0 ? _state_satisfiedByMeasure : primary.objective.satisfiedByMeasure;
                           primary.objective.minNormalizedMeasure = state.minNormalizedMeasure !== void 0 ? state.minNormalizedMeasure : primary.objective.minNormalizedMeasure;
                           this.setPrimaryObjectiveState(state.satisfiedStatus, state.measureStatus, state.normalizedMeasure, state.progressMeasure, state.progressMeasureStatus, state.completionStatus, state.progressStatus);
+                          if (snapshot.activityCompletionStatus !== void 0) {
+                              this._completionStatus = snapshot.activityCompletionStatus;
+                              this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
+                          }
                           this.applyObjectiveScoreSnapshot(primary.objective, state);
                           primary.objective.clearAllDirty();
                       }
