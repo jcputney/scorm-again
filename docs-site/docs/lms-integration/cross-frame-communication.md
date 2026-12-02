@@ -133,13 +133,14 @@ new CrossFrameLMS(api: IBaseAPI, targetOrigin?: string)
 ### CrossFrameAPI Constructor
 
 ```typescript
-new CrossFrameAPI(targetOrigin?: string, targetWindow?: Window)
+new CrossFrameAPI(targetOrigin?: string, targetWindow?: Window, options?: CrossFrameAPIOptions)
 ```
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `targetOrigin` | string | `"*"` | Origin of the parent LMS frame |
 | `targetWindow` | Window | `window.parent` | The parent window to communicate with |
+| `options` | CrossFrameAPIOptions | `{}` | Use `initialValues` to seed the synchronous CMI cache |
 
 ## Security Considerations
 
@@ -202,6 +203,25 @@ api.SetValue("cmi.score.raw", "85");
 // 5. Parent sends result back
 // 6. CrossFrameAPI updates cache with any server-side changes
 ```
+
+### Seed resume data before launch
+
+Some courses read their saved location and suspend data in the same call stack as
+`Initialize`. Load the learner's saved CMI in the LMS, then send
+`api.getFlattenedCMI()` to the content frame as part of your launch handshake.
+In the content frame, pass that snapshot to `initialValues` and expose the
+proxy before running the course.
+
+```typescript
+const proxy = new CrossFrameAPI("https://lms.example.com", window.parent, {
+  initialValues: launchPayload.initialValues,
+});
+window.API_1484_11 = proxy; // Use window.API for SCORM 1.2.
+```
+
+Use the snapshot for the learner and attempt being launched. The cache converts
+string, number, and boolean values to strings. The LMS continues to refresh the
+cache asynchronously after launch.
 
 ### Message Protocol
 

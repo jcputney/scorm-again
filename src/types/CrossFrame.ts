@@ -8,6 +8,8 @@ export interface CrossFrameAPIOptions {
   heartbeatInterval?: number;
   /** Time without heartbeat response before marking connection as lost. Default: 60000 */
   heartbeatTimeout?: number;
+  /** Flattened CMI snapshot for synchronous reads before the LMS responds. Scalar values are converted to strings. */
+  initialValues?: Readonly<Record<string, unknown>>;
 }
 
 /**

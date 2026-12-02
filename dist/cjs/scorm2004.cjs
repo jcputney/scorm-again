@@ -4309,16 +4309,23 @@ class FlowTraversalService {
    * @param {Activity} activity - The activity to check
    * @return {boolean} - True if activity can be delivered
    */
-  checkActivityProcess(activity) {
+  checkActivityProcess(activity, ignoreSkip = false) {
     if (!activity.isAvailable) {
       return false;
     }
     if (this.ruleEngine.checkLimitConditions(activity)) {
       return false;
     }
-    const deliveryCheck = this.ruleEngine.canDeliverActivity(
-      this.getActivityForEvaluation(activity)
-    );
+    const evaluationActivity = this.getActivityForEvaluation(activity);
+    const deliveryCheck = ignoreSkip ? {
+      canDeliver: this.ruleEngine.checkSequencingRules(
+        evaluationActivity,
+        activity.sequencingRules.preConditionRules.filter(
+          (rule) => rule.action === RuleActionType.DISABLED
+        )
+      ) !== RuleActionType.DISABLED,
+      wasSkipped: false
+    } : this.ruleEngine.canDeliverActivity(evaluationActivity);
     activity.wasSkipped = deliveryCheck.wasSkipped;
     return deliveryCheck.canDeliver;
   }
@@ -4551,7 +4558,7 @@ class ChoiceRequestHandler {
    * @param {Activity | null} currentActivity - Current activity (may be null)
    * @return {SequencingResult}
    */
-  handleChoice(targetActivityId, currentActivity) {
+  handleChoice(targetActivityId, currentActivity, predictOnly = false) {
     const result = new SequencingResult();
     const targetActivity = this.activityTree.getActivity(targetActivityId);
     if (!targetActivity) {
@@ -4586,13 +4593,16 @@ class ChoiceRequestHandler {
         return result;
       }
     }
-    if (!this.traversalService.checkActivityProcess(targetActivity)) {
+    if (!this.traversalService.checkActivityProcess(
+      targetActivity,
+      targetActivity.children.length > 0
+    )) {
       result.exception = "SB.2.9-5";
       return result;
     }
     let deliveryTarget = targetActivity;
     if (targetActivity.children.length > 0) {
-      const flowResult = this.choiceFlowSubprocess(targetActivity);
+      const flowResult = this.choiceFlowSubprocess(targetActivity, predictOnly);
       if (!flowResult) {
         result.exception = "SB.2.9-7";
         return result;
@@ -4602,6 +4612,21 @@ class ChoiceRequestHandler {
     result.deliveryRequest = DeliveryRequestType.DELIVER;
     result.targetActivity = deliveryTarget;
     return result;
+  }
+  /**
+   * Preview cluster choice using the same target checks and descent as execution.
+   * @spec SN Book: SB.2.9 / SB.2.9.1 - ignore the chosen cluster's Skip set,
+   * but require a deliverable descendant.
+   */
+  predictClusterChoice(targetActivity) {
+    const skippedState = this.activityTree.getAllActivities().map((activity) => [activity, activity.wasSkipped]);
+    try {
+      return this.handleChoice(targetActivity.id, null, true);
+    } finally {
+      for (const [activity, wasSkipped] of skippedState) {
+        activity.wasSkipped = wasSkipped;
+      }
+    }
   }
   /**
    * Jump Sequencing Request Process (SB.2.13)
@@ -4657,11 +4682,11 @@ class ChoiceRequestHandler {
    * @param {Activity} targetActivity - The target activity for the choice
    * @return {Activity | null} - The activity to deliver, or null if flow fails
    */
-  choiceFlowSubprocess(targetActivity) {
+  choiceFlowSubprocess(targetActivity, predictOnly = false) {
     if (targetActivity.children.length === 0) {
       return targetActivity;
     }
-    return this.choiceFlowTreeTraversal(targetActivity);
+    return this.choiceFlowTreeTraversal(targetActivity, predictOnly);
   }
   /**
    * Choice Flow Tree Traversal (SB.2.9.2)
@@ -4669,15 +4694,15 @@ class ChoiceRequestHandler {
    * @param {Activity} fromActivity - The cluster to traverse from
    * @return {Activity | null} - A leaf activity for delivery, or null
    */
-  choiceFlowTreeTraversal(fromActivity) {
-    this.traversalService.ensureSelectionAndRandomization(fromActivity);
+  choiceFlowTreeTraversal(fromActivity, predictOnly = false) {
+    if (!predictOnly) this.traversalService.ensureSelectionAndRandomization(fromActivity);
     const children = fromActivity.getAvailableChildren();
     const validChildren = this.constraintValidator.validateFlowConstraints(fromActivity, children);
     if (!validChildren.valid) {
       return null;
     }
     for (const child of validChildren.validChildren) {
-      const traversalResult = this.enhancedChoiceTraversal(child);
+      const traversalResult = this.enhancedChoiceTraversal(child, false, predictOnly);
       if (traversalResult.activity) {
         return traversalResult.activity;
       }
@@ -4691,7 +4716,7 @@ class ChoiceRequestHandler {
    * @param {boolean} isBackwardTraversal - Whether this is backward traversal
    * @return {ChoiceTraversalResult} - Result with activity or exception
    */
-  enhancedChoiceTraversal(activity, isBackwardTraversal = false) {
+  enhancedChoiceTraversal(activity, isBackwardTraversal = false, predictOnly = false) {
     if (isBackwardTraversal && activity === this.activityTree.root) {
       return new ChoiceTraversalResult(null, "SB.2.4-3");
     }
@@ -4708,6 +4733,9 @@ class ChoiceRequestHandler {
     if (!traversalValidation.canTraverse) {
       return new ChoiceTraversalResult(null, null);
     }
+    if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity) || !this.traversalService.checkActivityProcess(activity))) {
+      return new ChoiceTraversalResult(null, null);
+    }
     if (activity.children.length === 0) {
       if (this.traversalService.checkActivityProcess(activity)) {
         return new ChoiceTraversalResult(activity, null);
@@ -4718,7 +4746,7 @@ class ChoiceRequestHandler {
       return new ChoiceTraversalResult(null, "SB.2.4-2");
     }
     if (traversalValidation.canTraverseInto) {
-      const flowResult = this.choiceFlowTreeTraversal(activity);
+      const flowResult = this.choiceFlowTreeTraversal(activity, predictOnly);
       return new ChoiceTraversalResult(flowResult, null);
     }
     return new ChoiceTraversalResult(null, null);
@@ -5149,6 +5177,13 @@ class SequencingProcess {
         );
         if (!choiceValidation.valid) {
           return choiceValidation;
+        }
+        if (targetActivity.children.length > 0) {
+          const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
+          return {
+            valid: prediction.deliveryRequest === DeliveryRequestType.DELIVER,
+            exception: prediction.exception
+          };
         }
         if (!this.traversalService.canDeliver(targetActivity)) {
           return { valid: false, exception: "SB.2.9-6" };
@@ -8170,6 +8205,9 @@ class ActivityObjective {
     if (state.completionStatus !== void 0) {
       this._completionStatus = state.completionStatus;
     }
+    if (state.progressMeasureKnown !== void 0) {
+      this._progressMeasureStatus = state.progressMeasureKnown;
+    }
     if (state.progressMeasure !== void 0) {
       this._progressMeasure = state.progressMeasure;
       this._progressMeasureStatus = true;
@@ -9567,7 +9605,9 @@ class Activity extends BaseCMI {
     }
     this._progressMeasure = progressMeasure;
     this._progressMeasureStatus = progressMeasureStatus;
-    this._completionStatus = completionStatus;
+    const retainEndedCompletion = !this.isActive && this.attemptCount > 0;
+    this._completionStatus = this.completedByMeasure ? progressMeasureStatus ? progressMeasure >= this.minProgressMeasure ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE : retainEndedCompletion ? this._completionStatus : CompletionStatus.UNKNOWN : completionStatus;
+    this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
     if (this._primaryObjective) {
       this._primaryObjective.satisfiedStatus = satisfiedStatus;
       this._primaryObjective.measureStatus = measureStatus;
@@ -9600,7 +9640,7 @@ class Activity extends BaseCMI {
       progressMeasure: this.progressMeasure ?? 0,
       progressMeasureStatus: this.progressMeasureStatus,
       progressStatus: this._primaryObjective.progressStatus,
-      completionStatus: this.completionStatus,
+      completionStatus: this._primaryObjective.completionStatus,
       satisfiedByMeasure: this._primaryObjective.satisfiedByMeasure,
       minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure
     } : null;
@@ -9624,7 +9664,8 @@ class Activity extends BaseCMI {
     }));
     return {
       primary: primarySnapshot,
-      objectives: additionalSnapshots
+      objectives: additionalSnapshots,
+      activityCompletionStatus: this.completionStatus
     };
   }
   /**
@@ -9658,6 +9699,10 @@ class Activity extends BaseCMI {
           state.completionStatus,
           state.progressStatus
         );
+        if (snapshot.activityCompletionStatus !== void 0) {
+          this._completionStatus = snapshot.activityCompletionStatus;
+          this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
+        }
         this.applyObjectiveScoreSnapshot(primary.objective, state);
         primary.objective.clearAllDirty();
       }
@@ -11173,7 +11218,6 @@ class GlobalObjectiveSynchronizer {
     const beforeObjectiveSatisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
     const objectives = activity.getAllObjectives();
     for (const objective of objectives) {
-      const mappedProgressMeasure = writeTargets ? void 0 : this.getMappedProgressMeasure(objective, globalObjectives);
       for (const mapInfo of objective.mapInfo) {
         const targetId = mapInfo.targetObjectiveID || objective.id;
         const freshlyWroteSatisfiedStatus = writeTargets?.satisfiedStatus.has(targetId) ?? false;
@@ -11197,8 +11241,7 @@ class GlobalObjectiveSynchronizer {
             restrictToFreshWrites: false,
             allowSatisfiedStatus: true,
             allowNormalizedMeasure: true
-          } : void 0,
-          mappedProgressMeasure
+          } : void 0
         );
         this.applyGlobalObjectiveReadState(objective, readState);
         if (isPrimary) {
@@ -11224,7 +11267,6 @@ class GlobalObjectiveSynchronizer {
   synchronizeGlobalObjectives(activity, globalObjectives) {
     const objectives = activity.getAllObjectives();
     for (const objective of objectives) {
-      const mappedProgressMeasure = this.getMappedProgressMeasure(objective, globalObjectives);
       for (const mapInfo of objective.mapInfo) {
         const targetId = mapInfo.targetObjectiveID || objective.id;
         const globalObjective = this.ensureGlobalObjectiveEntry(
@@ -11232,13 +11274,7 @@ class GlobalObjectiveSynchronizer {
           targetId,
           objective
         );
-        this.syncObjectiveState(
-          activity,
-          objective,
-          mapInfo,
-          globalObjective,
-          mappedProgressMeasure
-        );
+        this.syncObjectiveState(activity, objective, mapInfo, globalObjective);
       }
     }
   }
@@ -11254,7 +11290,7 @@ class GlobalObjectiveSynchronizer {
    * @spec SCORM 2004 4th Ed. SN 3.10.3 - objective mapInfo read/write synchronization
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score mapInfo synchronization
    */
-  syncObjectiveState(activity, objective, mapInfo, globalObjective, mappedProgressMeasure) {
+  syncObjectiveState(activity, objective, mapInfo, globalObjective) {
     try {
       const isPrimary = objective.isPrimary;
       const localObjective = this.getLocalObjectiveState(activity, objective, isPrimary);
@@ -11262,9 +11298,7 @@ class GlobalObjectiveSynchronizer {
         activity,
         objective,
         mapInfo,
-        globalObjective,
-        void 0,
-        mappedProgressMeasure
+        globalObjective
       );
       this.applyGlobalObjectiveReadState(objective, readState);
       if (objective.isPrimary) {
@@ -11324,24 +11358,13 @@ class GlobalObjectiveSynchronizer {
       });
     }
   }
-  /** Collect only known progress measures read by this objective, never stale local state. */
-  getMappedProgressMeasure(objective, globalObjectives) {
-    let progressMeasure;
-    for (const mapInfo of objective.mapInfo) {
-      const globalObjective = globalObjectives.get(mapInfo.targetObjectiveID || objective.id);
-      if (mapInfo.readProgressMeasure && globalObjective?.progressMeasureKnown) {
-        progressMeasure = globalObjective.progressMeasure;
-      }
-    }
-    return progressMeasure;
-  }
   /**
    * Project a global objective through one local objective's read mapInfo.
    *
    * @spec SCORM 2004 4th Ed. SN 3.10.3 - read maps provide access to mapped global objective fields
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score read maps are independent fields
    */
-  static getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective, options, mappedProgressMeasure) {
+  static getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective, options) {
     const readState = {};
     const suppressSatisfiedRead = activity.isActive && mapInfo.writeSatisfiedStatus && !options?.allowSatisfiedStatus;
     const suppressMeasureRead = activity.isActive && mapInfo.writeNormalizedMeasure && !options?.allowNormalizedMeasure;
@@ -11367,13 +11390,10 @@ class GlobalObjectiveSynchronizer {
     if (!options?.restrictToFreshWrites && mapInfo.readCompletionStatus && globalObjective.completionStatusKnown) {
       readState.completionStatus = globalObjective.completionStatus;
     }
-    if (!options?.restrictToFreshWrites && mapInfo.readProgressMeasure && globalObjective.progressMeasureKnown) {
-      readState.progressMeasure = globalObjective.progressMeasure;
-    }
-    const progressMeasure = mappedProgressMeasure ?? readState.progressMeasure;
-    if (!options?.restrictToFreshWrites && progressMeasure !== void 0) {
-      if (activity.completedByMeasure) {
-        readState.completionStatus = progressMeasure >= activity.minProgressMeasure ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE;
+    if (!options?.restrictToFreshWrites && mapInfo.readProgressMeasure) {
+      readState.progressMeasureKnown = globalObjective.progressMeasureKnown;
+      if (globalObjective.progressMeasureKnown) {
+        readState.progressMeasure = globalObjective.progressMeasure;
       }
     }
     if (!options?.restrictToFreshWrites && mapInfo.readRawScore && globalObjective.rawScoreKnown) {
@@ -12255,7 +12275,8 @@ class RteDataTransferService {
           activityObjective.satisfiedStatusKnown = true;
         }
       }
-      if (cmiObjective.progress_measure && cmiObjective.progress_measure !== "") {
+      const topLevelPrimaryProgressWasSet = cmiData.progress_measure !== void 0 && cmiData.progress_measure !== "";
+      if (cmiObjective.progress_measure && cmiObjective.progress_measure !== "" && (cmiObjective.progress_measure_was_set === true || !isPrimaryObjective || !topLevelPrimaryProgressWasSet)) {
         const progressMeasure = parseFloat(cmiObjective.progress_measure);
         if (!isNaN(progressMeasure)) {
           activityObjective.progressMeasure = progressMeasure;
@@ -12265,6 +12286,9 @@ class RteDataTransferService {
       }
       if (isPrimaryObjective && (hasSuccessStatus || hasExplicitUnknownSuccessStatus || hasNormalizedMeasure || hasCompletionStatus || hasProgressMeasure)) {
         activityObjective.applyToActivity(activity);
+        if (activity.completedByMeasure) {
+          activityObjective.completionStatus = activity.completionStatus;
+        }
         if (hasSuccessStatus) {
           activity.successStatus = successStatus ? SuccessStatus.PASSED : SuccessStatus.FAILED;
         } else if (hasExplicitUnknownSuccessStatus) {
@@ -13437,9 +13461,13 @@ class NavigationLookAhead {
   sequencingProcess;
   cache = null;
   isDirty = true;
+  checkDeliveryLimits = () => true;
   constructor(activityTree, sequencingProcess) {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
+  }
+  setCheckDeliveryLimitsCallback(check) {
+    this.checkDeliveryLimits = check;
   }
   /**
    * Predict if Continue navigation would succeed from current activity
@@ -13454,8 +13482,8 @@ class NavigationLookAhead {
    * @return {boolean} - True if Previous would succeed, false otherwise
    */
   predictPreviousEnabled() {
-    this.ensureCacheValid();
-    return this.cache?.previousEnabled ?? false;
+    const currentActivity = this.activityTree.currentActivity;
+    return currentActivity !== null && this.predictPreviousInternal(currentActivity);
   }
   /**
    * Predict if choice to specific activity would succeed
@@ -13490,7 +13518,7 @@ class NavigationLookAhead {
     this.ensureCacheValid();
     return {
       continueEnabled: this.cache?.continueEnabled ?? false,
-      previousEnabled: this.cache?.previousEnabled ?? false,
+      previousEnabled: this.predictPreviousEnabled(),
       availableChoices: Array.from(this.cache?.availableChoices ?? [])
     };
   }
@@ -13532,7 +13560,6 @@ class NavigationLookAhead {
     const currentActivity = this.activityTree.currentActivity;
     this.cache = {
       continueEnabled: false,
-      previousEnabled: false,
       availableChoices: /* @__PURE__ */ new Set(),
       choiceEnabledMap: /* @__PURE__ */ new Map(),
       treeStateHash
@@ -13542,7 +13569,6 @@ class NavigationLookAhead {
       return;
     }
     this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
-    this.cache.previousEnabled = this.predictPreviousInternal(currentActivity);
     this.calculateAvailableChoices();
   }
   /**
@@ -13594,8 +13620,10 @@ class NavigationLookAhead {
     if (currentIndex > 0) {
       for (let i = currentIndex - 1; i >= 0; i--) {
         const sibling = siblings[i];
-        if (sibling && this.isActivityPotentiallyDeliverableBackward(sibling)) {
-          return true;
+        if (sibling) {
+          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false, true);
+          if (deliverable === null) return false;
+          if (deliverable) return true;
         }
       }
     }
@@ -13653,28 +13681,51 @@ class NavigationLookAhead {
   /**
    * Check if activity is potentially deliverable for backward navigation (Previous)
    * @param {Activity} activity - Activity to check
-   * @return {boolean} - True if potentially deliverable
+   * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
    * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
    * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
    * @private
    */
-  isActivityPotentiallyDeliverableBackward(activity) {
+  isActivityPotentiallyDeliverableBackward(activity, forward, fromPreviousSibling = false) {
+    if (activity.parent && !activity.parent.sequencingControls.flow) {
+      return null;
+    }
     if (!activity.isAvailable) {
       return false;
     }
-    const preConditionResult = activity.sequencingRules.evaluatePreConditionRules(
-      activity,
-      this.sequencingProcess.now,
-      this.sequencingProcess.getAttemptElapsedSecondsHook
+    const children = activity.getAvailableChildren();
+    const reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+    const entersAtChild = fromPreviousSibling && reversesDirection;
+    const matches = (action) => activity.sequencingRules.preConditionRules.some(
+      (rule) => rule.action === action && rule.evaluate(
+        activity,
+        this.sequencingProcess.now,
+        this.sequencingProcess.getAttemptElapsedSecondsHook
+      )
     );
-    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED) {
-      return false;
+    if (!entersAtChild) {
+      if (matches(RuleActionType.SKIP)) return false;
+      if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+      if (matches(RuleActionType.DISABLED)) return null;
     }
     if (activity.children.length === 0) {
       return true;
     }
-    for (const child of activity.children) {
-      if (this.isActivityPotentiallyDeliverableBackward(child)) {
+    const childForward = forward || reversesDirection;
+    for (let i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1) {
+      const child = children[i];
+      if (!child) continue;
+      const fromPreviousSibling2 = !childForward && i < children.length - 1;
+      const deliverable = this.isActivityPotentiallyDeliverableBackward(
+        child,
+        childForward,
+        fromPreviousSibling2
+      );
+      if (deliverable === null) return null;
+      if (deliverable) {
+        if (entersAtChild && (matches(RuleActionType.DISABLED) || !this.checkDeliveryLimits(activity))) {
+          return null;
+        }
         return true;
       }
     }
@@ -15046,6 +15097,9 @@ class OverallSequencingProcess {
       eventCallback
     );
     this.navigationLookAhead = this.navigationValidityService.getNavigationLookAhead();
+    this.navigationLookAhead.setCheckDeliveryLimitsCallback(
+      (activity) => this.deliveryValidator.checkLimitConditions(activity, false)
+    );
     this.setupCallbacks();
   }
   /**
@@ -16522,6 +16576,9 @@ class SequencingService {
               `cmi.objectives.${objectiveIndex}.completion_status`
             ) === true,
             progress_measure: cmiObjective.progress_measure,
+            progress_measure_was_set: this.configuration.wasCMIElementSetByContent?.(
+              `cmi.objectives.${objectiveIndex}.progress_measure`
+            ) === true,
             score: {
               scaled: cmiObjective.score?.scaled || "",
               raw: cmiObjective.score?.raw || "",
