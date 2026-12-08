@@ -107,7 +107,6 @@
     "express": "^5.3.0",
     "fast-check": "4.11.0",
     "fflate": "0.8.3",
-    "glob": "15.0.0",
     "jsdom": "31.0.1",
     "monocart-coverage-reports": "^3.2.1",
     "monocart-reporter": "^2.15.1",
