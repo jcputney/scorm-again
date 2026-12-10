@@ -559,7 +559,9 @@ For deterministic initial delivery, set `autoLoadOnInitialize: false`, call and 
 `loadSequencingState(metadata)`, and restore the last structured commit's `globalObjectives` with
 `restoreGlobalObjectiveSnapshot(snapshot)` before starting or resuming sequencing. `autoSaveOn`
 defaults to `"commit"` and includes termination commits; `"navigate"` saves the post-navigation
-state after either direct LMS navigation or content-driven `Terminate()` navigation.
+state after either direct LMS navigation or content-driven `Terminate()` navigation. Check the
+result of `loadSequencingState()`: it resolves `false` when the saved sequencing state was not restored
+(see [the sequencing guide](../sequencing/README.md) for the cases).
 
 ---
 

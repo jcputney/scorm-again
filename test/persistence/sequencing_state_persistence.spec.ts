@@ -429,6 +429,18 @@ describe("SequencingStatePersistence", () => {
       );
     });
 
+    it.each([
+      ["an empty suspension snapshot", {}],
+      ["a suspension snapshot without an activity tree", { currentActivityId: "sco1" }],
+    ])("reports a failed sequencing restore with %s", async (_label, suspensionState) => {
+      const { api, loadState } = createApi();
+      loadState.mockResolvedValue(
+        JSON.stringify({ version: "1.0", sequencing: { version: "2.0" }, suspensionState }),
+      );
+
+      await expect(api.loadSequencingState()).resolves.toBe(false);
+    });
+
     it("successfully loads a normally saved sequencing snapshot", async () => {
       const { api: original, saveState } = createApi();
       expect(original.processNavigationRequest("start")).toBe(true);

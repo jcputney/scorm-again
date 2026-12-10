@@ -298,7 +298,11 @@ export class SequencingStatePersistence {
             typeof overallProcess.restoreSuspensionState === "function"
           ) {
             overallProcess.restoreSuspensionState(state.suspensionState);
-            suspensionStateApplied = Boolean(state.suspensionState);
+            // Only a snapshot that carries the activity tree can stand in for a
+            // rejected nested sequencing state. An empty or partial snapshot
+            // restores no tree state, so it does not count as a fallback.
+            const suspendedTree = state.suspensionState?.activityTree;
+            suspensionStateApplied = typeof suspendedTree === "object" && suspendedTree !== null;
           }
 
           // Restore content delivered flag
