@@ -28109,6 +28109,26 @@ class Scorm2004API extends BaseAPI {
   }
 }
 
+const SCORM_12_METHODS = /* @__PURE__ */ new Set([
+  "LMSInitialize",
+  "LMSFinish",
+  "LMSGetValue",
+  "LMSSetValue",
+  "LMSCommit",
+  "LMSGetLastError",
+  "LMSGetErrorString",
+  "LMSGetDiagnostic"
+]);
+const SCORM_2004_METHODS = /* @__PURE__ */ new Set([
+  "Initialize",
+  "Terminate",
+  "GetValue",
+  "SetValue",
+  "Commit",
+  "GetLastError",
+  "GetErrorString",
+  "GetDiagnostic"
+]);
 class CrossFrameAPI {
   _cache = /* @__PURE__ */ new Map();
   _cacheTimestamps = /* @__PURE__ */ new Map();
@@ -28120,6 +28140,7 @@ class CrossFrameAPI {
   _timeout;
   _heartbeatInterval;
   _heartbeatTimeout;
+  _scormMethods;
   _destroyed = false;
   _connected = true;
   _lastHeartbeatResponse = Date.now();
@@ -28155,6 +28176,7 @@ class CrossFrameAPI {
         const v = Reflect.get(target, prop, receiver);
         return typeof v === "function" ? v.bind(target) : v;
       }
+      if (!target._scormMethods.has(prop)) return void 0;
       const methodName = prop;
       const isGet = methodName.endsWith("GetValue");
       const isSet = methodName.startsWith("LMSSet") || methodName.endsWith("SetValue");
@@ -28244,6 +28266,7 @@ class CrossFrameAPI {
     this._timeout = options.timeout ?? 5e3;
     this._heartbeatInterval = options.heartbeatInterval ?? 3e4;
     this._heartbeatTimeout = options.heartbeatTimeout ?? 6e4;
+    this._scormMethods = options.scormVersion === "1.2" ? SCORM_12_METHODS : options.scormVersion === "2004" ? SCORM_2004_METHODS : /* @__PURE__ */ new Set([...SCORM_12_METHODS, ...SCORM_2004_METHODS]);
     for (const [element, value] of Object.entries(options.initialValues ?? {})) {
       if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
         this._cache.set(element, String(value));

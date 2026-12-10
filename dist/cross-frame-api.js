@@ -132,6 +132,9 @@ this.CrossFrameAPI = (function () {
   function _array_with_holes(arr) {
       if (Array.isArray(arr)) return arr;
   }
+  function _array_without_holes(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array(arr);
+  }
   function _class_call_check(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
@@ -154,6 +157,11 @@ this.CrossFrameAPI = (function () {
       if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
+  }
+  function _iterable_to_array(iter) {
+      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
+          return Array.from(iter);
+      }
   }
   function _iterable_to_array_limit(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
@@ -182,8 +190,14 @@ this.CrossFrameAPI = (function () {
   function _non_iterable_rest() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
+  function _non_iterable_spread() {
+      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
   function _sliced_to_array(arr, i) {
       return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array(arr, i) || _non_iterable_rest();
+  }
+  function _to_consumable_array(arr) {
+      return _array_without_holes(arr) || _iterable_to_array(arr) || _unsupported_iterable_to_array(arr) || _non_iterable_spread();
   }
   function _type_of(obj) {
       "@swc/helpers - typeof";
@@ -209,6 +223,26 @@ this.CrossFrameAPI = (function () {
   var __publicField = function __publicField(obj, key, value) {
       return __defNormalProp(obj, (typeof key === "undefined" ? "undefined" : _type_of(key)) !== "symbol" ? key + "" : key, value);
   };
+  var SCORM_12_METHODS = /* @__PURE__ */ new Set([
+      "LMSInitialize",
+      "LMSFinish",
+      "LMSGetValue",
+      "LMSSetValue",
+      "LMSCommit",
+      "LMSGetLastError",
+      "LMSGetErrorString",
+      "LMSGetDiagnostic"
+  ]);
+  var SCORM_2004_METHODS = /* @__PURE__ */ new Set([
+      "Initialize",
+      "Terminate",
+      "GetValue",
+      "SetValue",
+      "Commit",
+      "GetLastError",
+      "GetErrorString",
+      "GetDiagnostic"
+  ]);
   var CrossFrameAPI = /*#__PURE__*/ function() {
       function CrossFrameAPI() {
           var targetOrigin = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "*", targetWindow = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : window.parent, options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
@@ -224,6 +258,7 @@ this.CrossFrameAPI = (function () {
           __publicField(this, "_timeout");
           __publicField(this, "_heartbeatInterval");
           __publicField(this, "_heartbeatTimeout");
+          __publicField(this, "_scormMethods");
           __publicField(this, "_destroyed", false);
           __publicField(this, "_connected", true);
           __publicField(this, "_lastHeartbeatResponse", Date.now());
@@ -236,6 +271,7 @@ this.CrossFrameAPI = (function () {
                       var v = Reflect.get(target, prop, receiver);
                       return typeof v === "function" ? v.bind(target) : v;
                   }
+                  if (!target._scormMethods.has(prop)) return void 0;
                   var methodName = prop;
                   var isGet = methodName.endsWith("GetValue");
                   var isSet = methodName.startsWith("LMSSet") || methodName.endsWith("SetValue");
@@ -331,6 +367,7 @@ this.CrossFrameAPI = (function () {
           this._timeout = (_options_timeout = options.timeout) !== null && _options_timeout !== void 0 ? _options_timeout : 5e3;
           this._heartbeatInterval = (_options_heartbeatInterval = options.heartbeatInterval) !== null && _options_heartbeatInterval !== void 0 ? _options_heartbeatInterval : 3e4;
           this._heartbeatTimeout = (_options_heartbeatTimeout = options.heartbeatTimeout) !== null && _options_heartbeatTimeout !== void 0 ? _options_heartbeatTimeout : 6e4;
+          this._scormMethods = options.scormVersion === "1.2" ? SCORM_12_METHODS : options.scormVersion === "2004" ? SCORM_2004_METHODS : /* @__PURE__ */ new Set(_to_consumable_array(SCORM_12_METHODS).concat(_to_consumable_array(SCORM_2004_METHODS)));
           var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
           try {
               for(var _iterator = Object.entries((_options_initialValues = options.initialValues) !== null && _options_initialValues !== void 0 ? _options_initialValues : {})[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){

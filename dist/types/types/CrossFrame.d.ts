@@ -3,6 +3,7 @@ export interface CrossFrameAPIOptions {
     heartbeatInterval?: number;
     heartbeatTimeout?: number;
     initialValues?: Readonly<Record<string, unknown>>;
+    scormVersion?: "1.2" | "2004";
 }
 export interface CrossFrameLMSOptions {
     rateLimit?: number;

@@ -10,6 +10,7 @@ export default class CrossFrameAPI {
     private readonly _timeout;
     private readonly _heartbeatInterval;
     private readonly _heartbeatTimeout;
+    private readonly _scormMethods;
     private _destroyed;
     private _connected;
     private _lastHeartbeatResponse;
