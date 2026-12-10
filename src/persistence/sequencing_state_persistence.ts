@@ -2,6 +2,7 @@ import { SequencingStateMetadata, Settings } from "../types/api_types";
 import { CMIObjectivesObject } from "../cmi/scorm2004/objectives";
 import { ADL } from "../cmi/scorm2004/adl";
 import { Sequencing } from "../cmi/scorm2004/sequencing/sequencing";
+import type { Activity } from "../cmi/scorm2004/sequencing/activity";
 import { GlobalObjectiveManager } from "../objectives/global_objective_manager";
 import { SequencingService } from "../services/SequencingService";
 import { LogLevelEnum } from "../constants/enums";
@@ -10,6 +11,43 @@ import { LogLevelEnum } from "../constants/enums";
  * Logging function type
  */
 export type ApiLogFn = (method: string, message: string, level: number) => void;
+
+/**
+ * Check that a saved activity tree node is a complete snapshot of `activity`:
+ * the same id, the tracking fields that Activity.getSuspensionState() has
+ * written for every activity since suspension snapshots were added in 3.0.0,
+ * and a complete snapshot of each of the activity's children in any order.
+ * Selection hides children without removing them and randomization only
+ * reorders them, so a real snapshot of the same course always matches.
+ */
+function isCompleteSuspensionSnapshot(saved: unknown, activity: Activity): boolean {
+  if (typeof saved !== "object" || saved === null) return false;
+  const node = saved as Record<string, unknown>;
+  if (
+    node.id !== activity.id ||
+    typeof node.isActive !== "boolean" ||
+    typeof node.isSuspended !== "boolean" ||
+    typeof node.completionStatus !== "string" ||
+    typeof node.successStatus !== "string" ||
+    typeof node.attemptCount !== "number" ||
+    !Array.isArray(node.children) ||
+    node.children.length !== activity.children.length
+  ) {
+    return false;
+  }
+  const savedChildren = node.children as unknown[];
+  return activity.children.every((child) =>
+    isCompleteSuspensionSnapshot(
+      savedChildren.find(
+        (savedChild) =>
+          typeof savedChild === "object" &&
+          savedChild !== null &&
+          (savedChild as Record<string, unknown>).id === child.id,
+      ),
+      child,
+    ),
+  );
+}
 
 /**
  * Context interface for persistence operations
@@ -273,11 +311,21 @@ export class SequencingStatePersistence {
       }
 
       // Restore sequencing state
+      let sequencingRestoreFailed = false;
+      let suspensionStateApplied = false;
       if (this.context.sequencingService) {
         const overallProcess = this.context.sequencingService.getOverallSequencingProcess();
         if (overallProcess) {
-          if (state.sequencing) {
-            overallProcess.restoreSequencingState(state.sequencing);
+          if (
+            state.sequencing &&
+            overallProcess.restoreSequencingState(state.sequencing) === false
+          ) {
+            sequencingRestoreFailed = true;
+            this.context.apiLog(
+              "deserializeSequencingState",
+              "Failed to restore sequencing state",
+              LogLevelEnum.WARN,
+            );
           }
 
           // Complete suspension snapshots were added after the original 1.0
@@ -288,6 +336,15 @@ export class SequencingStatePersistence {
             typeof overallProcess.restoreSuspensionState === "function"
           ) {
             overallProcess.restoreSuspensionState(state.suspensionState);
+            // Only a complete snapshot of this course's activity tree can stand
+            // in for a rejected nested sequencing state. An empty, partial or
+            // foreign tree does not count as a fallback.
+            if (sequencingRestoreFailed) {
+              const root = this.context.sequencing.activityTree.root;
+              suspensionStateApplied =
+                root !== null &&
+                isCompleteSuspensionSnapshot(state.suspensionState?.activityTree, root);
+            }
           }
 
           // Restore content delivered flag
@@ -396,7 +453,7 @@ export class SequencingStatePersistence {
         }
       }
 
-      return true;
+      return !sequencingRestoreFailed || suspensionStateApplied;
     } catch (error) {
       this.context.apiLog(
         "deserializeSequencingState",

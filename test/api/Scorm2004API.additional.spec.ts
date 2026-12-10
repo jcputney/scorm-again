@@ -2091,6 +2091,7 @@ describe("SCORM 2004 API Additional Tests", (): void => {
         const stateData = JSON.stringify({
           version: "1.0",
           sequencing: {
+            version: "1.0",
             currentActivity: "root",
           },
           globalObjectives: [
@@ -2124,17 +2125,14 @@ describe("SCORM 2004 API Additional Tests", (): void => {
               id: "root",
               title: "Test Course",
             },
-            statePersistence: {
-              stateVersion: "2.0",
-            },
           },
         });
 
         scorm2004API.lmsInitialize();
 
         const stateData = JSON.stringify({
-          version: "1.0",
-          sequencing: {},
+          version: "2.0",
+          sequencing: { version: "1.0" },
         });
 
         // Should still succeed but log warning
@@ -2237,6 +2235,7 @@ describe("SCORM 2004 API Additional Tests", (): void => {
         const stateData = JSON.stringify({
           version: "1.0",
           sequencing: {
+            version: "1.0",
             currentActivity: "root",
           },
           globalObjectiveMap: {
@@ -2291,7 +2290,7 @@ describe("SCORM 2004 API Additional Tests", (): void => {
 
         const stateData = JSON.stringify({
           version: "1.0",
-          sequencing: {},
+          sequencing: { version: "1.0" },
         });
 
         const result = scorm2004API["deserializeSequencingState"](stateData);

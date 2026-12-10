@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import Scorm2004API from "../../src/Scorm2004API";
 import {
   PersistenceContext,
   SequencingStatePersistence,
@@ -362,6 +363,135 @@ describe("SequencingStatePersistence", () => {
       loadFn.mockResolvedValueOnce(JSON.stringify({ version: "1.0" }));
       await expect(persistence.loadSequencingState()).resolves.toBe(true);
       expect(loadFn).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("public API sequencing loads", () => {
+    const createApi = () => {
+      const saveState = vi.fn<(data: string) => Promise<boolean>>().mockResolvedValue(true);
+      const loadState = vi.fn<() => Promise<string | null>>();
+      const onLogMessage = vi.fn();
+      const api = new Scorm2004API({
+        logLevel: LogLevelEnum.WARN,
+        onLogMessage,
+        sequencing: {
+          activityTree: {
+            id: "course",
+            sequencingControls: { flow: true },
+            children: [{ id: "sco1" }, { id: "sco2" }],
+          },
+        },
+        sequencingStatePersistence: {
+          persistence: { saveState, loadState },
+          autoLoadOnInitialize: false,
+          compress: false,
+        },
+      });
+      return { api, saveState, loadState, onLogMessage };
+    };
+
+    it("reports a failed sequencing restore and still restores navigation validity", async () => {
+      const { api, loadState, onLogMessage } = createApi();
+      loadState.mockResolvedValue(
+        JSON.stringify({
+          version: "1.0",
+          sequencing: { version: "2.0" },
+          adlNavState: { request_valid: { choice: { "{target=sco2}": "true" } } },
+        }),
+      );
+
+      await expect(api.loadSequencingState()).resolves.toBe(false);
+      expect(onLogMessage).toHaveBeenCalledWith(
+        LogLevelEnum.WARN,
+        expect.stringMatching(
+          /^deserializeSequencingState\s*:\s*Failed to restore sequencing state/,
+        ),
+      );
+      expect(api.adl.nav.request_valid.choice.getStaticValue("sco2")).toBe("true");
+    });
+
+    it("warns about a failed sequencing restore and succeeds with a suspension snapshot", async () => {
+      const { api: original } = createApi();
+      expect(original.processNavigationRequest("start")).toBe(true);
+      const snapshot = JSON.parse(original.serializeSequencingState());
+      snapshot.sequencing.version = "2.0";
+
+      const { api, loadState, onLogMessage } = createApi();
+      loadState.mockResolvedValue(JSON.stringify(snapshot));
+
+      await expect(api.loadSequencingState()).resolves.toBe(true);
+      expect(JSON.parse(api.serializeSequencingState()).currentActivityId).toBe("sco1");
+      expect(onLogMessage).toHaveBeenCalledWith(
+        LogLevelEnum.WARN,
+        expect.stringMatching(
+          /^deserializeSequencingState\s*:\s*Failed to restore sequencing state/,
+        ),
+      );
+    });
+
+    it.each<[string, (snapshot: any) => void]>([
+      ["an empty suspension snapshot", (s) => (s.suspensionState = {})],
+      [
+        "a suspension snapshot without an activity tree",
+        (s) => delete s.suspensionState.activityTree,
+      ],
+      ["an empty activity tree", (s) => (s.suspensionState.activityTree = {})],
+      [
+        "a tree that holds only the root id",
+        (s) => (s.suspensionState.activityTree = { id: "course" }),
+      ],
+      [
+        "a child without tracking fields",
+        (s) => (s.suspensionState.activityTree.children[0] = { id: "sco1" }),
+      ],
+      [
+        "another course's activity tree",
+        (s) => (s.suspensionState.activityTree.id = "other-course"),
+      ],
+      [
+        "a tree without the current tree's children",
+        (s) => (s.suspensionState.activityTree.children = []),
+      ],
+      [
+        "a child that is not in the current tree",
+        (s) => (s.suspensionState.activityTree.children[0].id = "other-sco"),
+      ],
+    ])("reports a failed sequencing restore with %s", async (_label, corrupt) => {
+      const { api: original } = createApi();
+      expect(original.processNavigationRequest("start")).toBe(true);
+      const snapshot = JSON.parse(original.serializeSequencingState());
+      snapshot.sequencing.version = "2.0";
+      corrupt(snapshot);
+
+      const { api, loadState } = createApi();
+      loadState.mockResolvedValue(JSON.stringify(snapshot));
+
+      await expect(api.loadSequencingState()).resolves.toBe(false);
+    });
+
+    it("falls back to a suspension snapshot whose children are in another order", async () => {
+      const { api: original } = createApi();
+      expect(original.processNavigationRequest("start")).toBe(true);
+      const snapshot = JSON.parse(original.serializeSequencingState());
+      snapshot.sequencing.version = "2.0";
+      snapshot.suspensionState.activityTree.children.reverse();
+
+      const { api, loadState } = createApi();
+      loadState.mockResolvedValue(JSON.stringify(snapshot));
+
+      await expect(api.loadSequencingState()).resolves.toBe(true);
+    });
+
+    it("successfully loads a normally saved sequencing snapshot", async () => {
+      const { api: original, saveState } = createApi();
+      expect(original.processNavigationRequest("start")).toBe(true);
+      await expect(original.saveSequencingState()).resolves.toBe(true);
+
+      const { api, loadState } = createApi();
+      loadState.mockResolvedValue(saveState.mock.calls[0][0]);
+
+      await expect(api.loadSequencingState()).resolves.toBe(true);
+      expect(JSON.parse(api.serializeSequencingState()).currentActivityId).toBe("sco1");
     });
   });
 
