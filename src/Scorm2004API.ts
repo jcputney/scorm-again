@@ -116,6 +116,19 @@ function normalizeCMIIndices(CMIElement: string): string {
 }
 
 /**
+ * Strip leading zeros from numeric collection index segments (#1836).
+ * Elements with a {target=...} part have no collection index, and an activity ID
+ * there may itself contain digit segments (unit.01.part), so they stay as they are.
+ */
+function canonicalizeCMIIndices(CMIElement: string): string {
+  if (typeof CMIElement !== "string" || CMIElement.indexOf("{") !== -1) return CMIElement;
+
+  return CMIElement.split(".")
+    .map((segment) => (/^\d+$/.test(segment) ? segment.replace(/^0+(?=\d)/, "") : segment))
+    .join(".");
+}
+
+/**
  * API class for SCORM 2004
  */
 class Scorm2004API extends BaseAPI {
@@ -946,8 +959,8 @@ class Scorm2004API extends BaseAPI {
    * @return {string} "true" or "false"
    */
   lmsSetValue(element: string, value: any): string {
-    // Read zero-padded collection indexes as plain numbers (cmi.objectives.01.id -> .1.) (#1836)
-    const CMIElement = element.replace(/\.0+(?=\d+(?:\.|$))/g, ".");
+    // Use plain collection indexes for writes, listeners, and logs (#1836).
+    const CMIElement = canonicalizeCMIIndices(element);
     const oldValue = this._peekCMIValue(CMIElement);
 
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);
@@ -1092,6 +1105,7 @@ class Scorm2004API extends BaseAPI {
   }
 
   override setCMIValue(CMIElement: string, value: any): string {
+    CMIElement = canonicalizeCMIIndices(CMIElement);
     if (stringMatches(CMIElement, "cmi\\.objectives\\.\\d+")) {
       const parts = CMIElement.split(".");
       const index = Number(parts[2]);
@@ -1274,7 +1288,7 @@ class Scorm2004API extends BaseAPI {
    */
   protected override checkUninitializedGet(CMIElement: string, returnValue: any): void {
     if (returnValue !== "") return;
-    if (this._setCMIElements.has(CMIElement)) return;
+    if (this._setCMIElements.has(canonicalizeCMIIndices(CMIElement))) return;
     if (this.adl.isConfiguredSharedDataElement(CMIElement)) return;
     if (!NO_DEFAULT_2004_ELEMENTS.has(normalizeCMIIndices(CMIElement))) return;
 

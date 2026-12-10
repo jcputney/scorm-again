@@ -62,11 +62,17 @@ describe("SCORM 2004 LMS request validity maps", () => {
 
     it("restores target IDs containing periods for " + request, () => {
       const api = createAPI();
-      const entries = { "{target=unit.1}": "false", "{target=act1}": "false" };
+      const entries = {
+        "{target=unit.1}": "false",
+        "{target=unit.01.part}": "true",
+        "{target=act1}": "false",
+      };
       api.loadFromJSON({ nav: { request_valid: { [request]: entries } } }, "adl");
       expect(api.adl.nav.request_valid[request].getAll()).toEqual(entries);
       api.Initialize("");
       expect(api.GetValue(`adl.nav.request_valid.${request}.{target=unit.1}`)).toBe("false");
+      // Padded index rewriting (#1836) must leave activity IDs alone.
+      expect(api.GetValue(`adl.nav.request_valid.${request}.{target=unit.01.part}`)).toBe("true");
     });
 
     it("skips invalid JSON values for " + request, () => {
