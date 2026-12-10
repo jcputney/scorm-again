@@ -945,7 +945,9 @@ class Scorm2004API extends BaseAPI {
    * @param {any} value - The value to set
    * @return {string} "true" or "false"
    */
-  lmsSetValue(CMIElement: string, value: any): string {
+  lmsSetValue(element: string, value: any): string {
+    // Read zero-padded collection indexes as plain numbers (cmi.objectives.01.id -> .1.) (#1836)
+    const CMIElement = element.replace(/\.0+(?=\d+(?:\.|$))/g, ".");
     const oldValue = this._peekCMIValue(CMIElement);
 
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);

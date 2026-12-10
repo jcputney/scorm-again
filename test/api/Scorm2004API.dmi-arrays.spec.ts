@@ -55,6 +55,26 @@ describe("DMI array bindings", () => {
     expect(api.lmsGetValue("cmi.interactions.1.id")).toBe("urn:second");
     expect(api.lmsGetValue("cmi.interactions._count")).toBe("2");
   });
+  it("maps zero-padded objective writes to their global objective (#1836)", () => {
+    const api = new Scorm2004API({ logLevel: 5, globalObjectiveIds: ["G0", "G1"] });
+    api.lmsInitialize();
+    expect(api.lmsSetValue("cmi.objectives.00.id", "G1")).toBe("true");
+    expect(api.lmsSetValue("cmi.objectives.01.id", "G0")).toBe("true");
+    expect(api.lmsSetValue("cmi.objectives.01.success_status", "passed")).toBe("true");
+    expect(api.lmsSetValue("cmi.objectives.00.success_status", "failed")).toBe("true");
+    const find = (id: string) => api.globalObjectives.find((o: { id: string }) => o.id === id);
+    expect(find("G0")?.success_status).toBe("passed");
+    expect(find("G1")?.success_status).toBe("failed");
+  });
+  it("records zero-padded writes under the plain element name (#1836)", () => {
+    const api = create();
+    api.lmsSetValue("cmi.objectives.00.id", "urn:objective");
+    api.lmsSetValue("cmi.objectives.00.success_status", "passed");
+    const written = (api as unknown as { _runtimeSetCMIElements: Set<string> })
+      ._runtimeSetCMIElements;
+    expect(written.has("cmi.objectives.0.success_status")).toBe(true);
+    expect(written.has("cmi.objectives.00.success_status")).toBe(false);
+  });
   it.each(["cmi.interactions.-1.id", "cmi.interactions.0a.id"])(
     "rejects non-numeric index in %s with 351",
     (element) => {
