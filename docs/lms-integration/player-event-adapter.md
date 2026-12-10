@@ -61,6 +61,8 @@ interface ScoStatus {
 }
 ```
 
+`score` and `scaledScore` are `null` until the SCO sets a value that parses to a finite number. A score of `"0"` arrives as `0`. Earlier versions passed `NaN` for an unset score, so replace any `Number.isNaN(score)` check with `score === null`.
+
 ### onCourseProgressChange
 
 Called when overall course progress changes.
