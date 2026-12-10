@@ -432,6 +432,8 @@ describe("SequencingStatePersistence", () => {
     it.each([
       ["an empty suspension snapshot", {}],
       ["a suspension snapshot without an activity tree", { currentActivityId: "sco1" }],
+      ["an empty activity tree", { activityTree: {} }],
+      ["another course's activity tree", { activityTree: { id: "other-course" } }],
     ])("reports a failed sequencing restore with %s", async (_label, suspensionState) => {
       const { api, loadState } = createApi();
       loadState.mockResolvedValue(

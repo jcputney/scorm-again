@@ -298,11 +298,19 @@ export class SequencingStatePersistence {
             typeof overallProcess.restoreSuspensionState === "function"
           ) {
             overallProcess.restoreSuspensionState(state.suspensionState);
-            // Only a snapshot that carries the activity tree can stand in for a
-            // rejected nested sequencing state. An empty or partial snapshot
-            // restores no tree state, so it does not count as a fallback.
-            const suspendedTree = state.suspensionState?.activityTree;
-            suspensionStateApplied = typeof suspendedTree === "object" && suspendedTree !== null;
+            // Only a snapshot of this course's activity tree can stand in for a
+            // rejected nested sequencing state. getSuspensionState() always saves
+            // the root activity's id, so an empty, partial or foreign tree does
+            // not count as a fallback.
+            if (sequencingRestoreFailed) {
+              const suspendedTree = state.suspensionState?.activityTree;
+              const rootId = this.context.sequencing.activityTree.root?.id;
+              suspensionStateApplied =
+                typeof suspendedTree === "object" &&
+                suspendedTree !== null &&
+                rootId !== undefined &&
+                suspendedTree.id === rootId;
+            }
           }
 
           // Restore content delivered flag
