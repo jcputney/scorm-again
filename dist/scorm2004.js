@@ -34028,7 +34028,7 @@ this.Scorm2004API = (function () {
                   try {
                       for(var _iterator = Object.entries(snapshot)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var _step_value = _sliced_to_array$1(_step.value, 2), objectiveId = _step_value[0], entry = _step_value[1];
-                          var _entry_id;
+                          var _entry_id, _entry_rawScore, _entry_minScore, _entry_maxScore;
                           if (!entry || (typeof entry === "undefined" ? "undefined" : _type_of$3(entry)) !== "object") {
                               continue;
                           }
@@ -34041,17 +34041,17 @@ this.Scorm2004API = (function () {
                           if (entry.normalizedMeasureKnown === true && normalizedMeasure !== null) {
                               objective.score.scaled = String(normalizedMeasure);
                           }
-                          if (entry.rawScoreKnown === true) {
-                              var _entry_rawScore;
-                              objective.score.raw = String((_entry_rawScore = entry.rawScore) !== null && _entry_rawScore !== void 0 ? _entry_rawScore : "");
+                          var rawScore = (_entry_rawScore = entry.rawScore) !== null && _entry_rawScore !== void 0 ? _entry_rawScore : "";
+                          if (entry.rawScoreKnown === true && rawScore !== "") {
+                              objective.score.raw = String(rawScore);
                           }
-                          if (entry.minScoreKnown === true) {
-                              var _entry_minScore;
-                              objective.score.min = String((_entry_minScore = entry.minScore) !== null && _entry_minScore !== void 0 ? _entry_minScore : "");
+                          var minScore = (_entry_minScore = entry.minScore) !== null && _entry_minScore !== void 0 ? _entry_minScore : "";
+                          if (entry.minScoreKnown === true && minScore !== "") {
+                              objective.score.min = String(minScore);
                           }
-                          if (entry.maxScoreKnown === true) {
-                              var _entry_maxScore;
-                              objective.score.max = String((_entry_maxScore = entry.maxScore) !== null && _entry_maxScore !== void 0 ? _entry_maxScore : "");
+                          var maxScore = (_entry_maxScore = entry.maxScore) !== null && _entry_maxScore !== void 0 ? _entry_maxScore : "";
+                          if (entry.maxScoreKnown === true && maxScore !== "") {
+                              objective.score.max = String(maxScore);
                           }
                           var progressMeasure = this.parseObjectiveNumber(entry.progressMeasure);
                           if (entry.progressMeasureKnown === true && progressMeasure !== null) {

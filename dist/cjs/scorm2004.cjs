@@ -23747,14 +23747,17 @@ class GlobalObjectiveManager {
       if (entry.normalizedMeasureKnown === true && normalizedMeasure !== null) {
         objective.score.scaled = String(normalizedMeasure);
       }
-      if (entry.rawScoreKnown === true) {
-        objective.score.raw = String(entry.rawScore ?? "");
+      const rawScore = entry.rawScore ?? "";
+      if (entry.rawScoreKnown === true && rawScore !== "") {
+        objective.score.raw = String(rawScore);
       }
-      if (entry.minScoreKnown === true) {
-        objective.score.min = String(entry.minScore ?? "");
+      const minScore = entry.minScore ?? "";
+      if (entry.minScoreKnown === true && minScore !== "") {
+        objective.score.min = String(minScore);
       }
-      if (entry.maxScoreKnown === true) {
-        objective.score.max = String(entry.maxScore ?? "");
+      const maxScore = entry.maxScore ?? "";
+      if (entry.maxScoreKnown === true && maxScore !== "") {
+        objective.score.max = String(maxScore);
       }
       const progressMeasure = this.parseObjectiveNumber(entry.progressMeasure);
       if (entry.progressMeasureKnown === true && progressMeasure !== null) {
