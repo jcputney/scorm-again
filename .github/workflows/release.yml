@@ -342,17 +342,28 @@ jobs:
           npm version ${{ steps.next_version.outputs.next_version }} --no-git-tag-version
           echo "Updated package.json to version ${{ steps.next_version.outputs.next_version }}"
 
-      # Authenticate the version-bump push as the PAT owner (a master-ruleset
-      # bypass actor) via the remote URL, scoped to the final steps only. The
-      # PAT is deliberately NOT given to actions/checkout: persisted checkout
-      # credentials sit in .git/config while npm lifecycle scripts run, and a
-      # ruleset-bypassing PAT must not be readable there. Falls back to the
-      # default token until DIST_COMMIT_TOKEN is configured.
+      # The version-bump push uses a deploy key that bypasses the master ruleset.
+      # Write it to disk just before the final push steps and remove it afterward.
+      # It is deliberately NOT given to actions/checkout: persisted checkout
+      # credentials sit in .git/config while npm lifecycle scripts run.
+      # Use HTTPS with the PAT or github.token only if DIST_DEPLOY_KEY is unset.
       - name: Set scoped push credentials
         env:
+          DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
           PUSH_TOKEN: ${{ secrets.DIST_COMMIT_TOKEN || github.token }}
         run: |
-          git remote set-url origin "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git"
+          if [ -n "$DIST_DEPLOY_KEY" ]; then
+            umask 077
+            key_file="$RUNNER_TEMP/dist-deploy-key"
+            known_hosts="$RUNNER_TEMP/dist-deploy-known-hosts"
+            printf '%s\n' "$DIST_DEPLOY_KEY" > "$key_file"
+            printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
+            git remote set-url origin "git@github.com:${{ github.repository }}.git"
+            printf 'GIT_SSH_COMMAND=ssh -i "%s" -o IdentitiesOnly=yes -o UserKnownHostsFile="%s" -o StrictHostKeyChecking=yes\n' \
+              "$key_file" "$known_hosts" >> "$GITHUB_ENV"
+          else
+            git remote set-url origin "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git"
+          fi
 
       # The artifact download leaves dist/ differing from the tag's committed
       # dist, and git-auto-commit's internal checkout of master refuses to
@@ -369,3 +380,7 @@ jobs:
           commit_message: "[skip ci] Bump version to ${{ steps.next_version.outputs.next_version }}"
           file_pattern: "package.json package-lock.json"
           branch: master
+
+      - name: Remove deploy key files
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/dist-deploy-key" "$RUNNER_TEMP/dist-deploy-known-hosts"
