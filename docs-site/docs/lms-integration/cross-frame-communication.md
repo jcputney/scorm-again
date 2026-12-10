@@ -140,7 +140,7 @@ new CrossFrameAPI(targetOrigin?: string, targetWindow?: Window, options?: CrossF
 |-----------|------|---------|-------------|
 | `targetOrigin` | string | `"*"` | Origin of the parent LMS frame |
 | `targetWindow` | Window | `window.parent` | The parent window to communicate with |
-| `options` | CrossFrameAPIOptions | `{}` | Use `initialValues` to seed the synchronous CMI cache |
+| `options` | CrossFrameAPIOptions | `{}` | Use `initialValues` to seed the synchronous CMI cache. Set `scormVersion` to `"1.2"` or `"2004"` to limit the exposed SCORM method names. Leaving it unset exposes both versions. |
 
 ## Security Considerations
 

@@ -8,6 +8,28 @@ import {
 } from "./types/CrossFrame";
 import { global_errors } from "./constants/error_codes";
 
+const SCORM_12_METHODS: ReadonlySet<string> = new Set([
+  "LMSInitialize",
+  "LMSFinish",
+  "LMSGetValue",
+  "LMSSetValue",
+  "LMSCommit",
+  "LMSGetLastError",
+  "LMSGetErrorString",
+  "LMSGetDiagnostic",
+]);
+
+const SCORM_2004_METHODS: ReadonlySet<string> = new Set([
+  "Initialize",
+  "Terminate",
+  "GetValue",
+  "SetValue",
+  "Commit",
+  "GetLastError",
+  "GetErrorString",
+  "GetDiagnostic",
+]);
+
 /**
  * Pending request tracking with timestamp for cache merge protection
  */
@@ -40,6 +62,7 @@ export default class CrossFrameAPI {
   private readonly _timeout: number;
   private readonly _heartbeatInterval: number;
   private readonly _heartbeatTimeout: number;
+  private readonly _scormMethods: ReadonlySet<string>;
 
   private _destroyed = false;
   private _connected = true;
@@ -89,6 +112,7 @@ export default class CrossFrameAPI {
         const v = Reflect.get(target, prop, receiver);
         return typeof v === "function" ? v.bind(target) : v;
       }
+      if (!target._scormMethods.has(prop)) return undefined;
 
       // Otherwise treat prop as a SCORM call
       const methodName = prop;
@@ -206,6 +230,12 @@ export default class CrossFrameAPI {
     this._timeout = options.timeout ?? 5000;
     this._heartbeatInterval = options.heartbeatInterval ?? 30000;
     this._heartbeatTimeout = options.heartbeatTimeout ?? 60000;
+    this._scormMethods =
+      options.scormVersion === "1.2"
+        ? SCORM_12_METHODS
+        : options.scormVersion === "2004"
+          ? SCORM_2004_METHODS
+          : new Set([...SCORM_12_METHODS, ...SCORM_2004_METHODS]);
 
     for (const [element, value] of Object.entries(options.initialValues ?? {})) {
       if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {

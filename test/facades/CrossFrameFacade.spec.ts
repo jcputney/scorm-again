@@ -448,18 +448,93 @@ describe("CrossFrameAPI (cache-first)", () => {
     postSpy.mockRestore();
   });
 
-  it("returns empty string for unknown methods", () => {
-    // Call an unknown method
-    const result = client.UnknownMethod();
+  describe("proxy method exposure", () => {
+    const scorm12Methods = [
+      "LMSInitialize",
+      "LMSFinish",
+      "LMSGetValue",
+      "LMSSetValue",
+      "LMSCommit",
+      "LMSGetLastError",
+      "LMSGetErrorString",
+      "LMSGetDiagnostic",
+    ];
+    const scorm2004Methods = [
+      "Initialize",
+      "Terminate",
+      "GetValue",
+      "SetValue",
+      "Commit",
+      "GetLastError",
+      "GetErrorString",
+      "GetDiagnostic",
+    ];
+    const allMethods = [...scorm12Methods, ...scorm2004Methods];
 
-    // Verify it returns an empty string
-    expect(result).toBe("");
+    afterEach(() => {
+      client.destroy();
+      vi.restoreAllMocks();
+    });
 
-    // Verify a postMessage was still sent
-    expect(postSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ method: "UnknownMethod", params: [] }),
-      "https://lms.example.com",
+    it("returns undefined for an unknown method without posting a message", () => {
+      expect(client.UnknownMethod).toBeUndefined();
+      expect(postSpy).not.toHaveBeenCalled();
+    });
+
+    it("returns undefined for an unknown flag", () => {
+      expect(client.usingDummyApiWhileActualApiIsPresent).toBeUndefined();
+    });
+
+    it("returns undefined for then", () => {
+      expect(client.then).toBeUndefined();
+    });
+
+    it("resolves through Promise.resolve to the same client", async () => {
+      expect(await Promise.resolve(client)).toBe(client);
+    }, 250);
+
+    it("exposes all 16 SCORM methods by default", () => {
+      for (const method of allMethods) {
+        expect(client[method], method).toBeTypeOf("function");
+      }
+    });
+
+    it.each([
+      ["1.2", scorm12Methods, scorm2004Methods],
+      ["2004", scorm2004Methods, scorm12Methods],
+    ] as const)(
+      "exposes only SCORM %s methods when configured",
+      (scormVersion, exposedMethods, hiddenMethods) => {
+        client.destroy();
+        client = new CrossFrameAPI("https://lms.example.com", window.parent, { scormVersion });
+
+        for (const method of exposedMethods) {
+          expect(client[method], method).toBeTypeOf("function");
+        }
+        for (const method of hiddenMethods) {
+          expect(client[method], method).toBeUndefined();
+        }
+      },
     );
+
+    it("preserves access to real members through the proxy", () => {
+      const listener = vi.fn();
+      client.on("connectionLost", listener);
+      client.off("connectionLost", listener);
+      expect(client.destroy).toBeTypeOf("function");
+      expect(client.connected).toBe(true);
+    });
+
+    it("matches the LMS method allowlist except for internal cache warming", () => {
+      const { ALLOWED_METHODS } = CrossFrameLMS as unknown as {
+        ALLOWED_METHODS: ReadonlySet<string>;
+      };
+      const publicMethods = [...ALLOWED_METHODS].filter((method) => method !== "getFlattenedCMI");
+      const exposedMethods = allMethods.filter((method) => typeof client[method] === "function");
+
+      expect(new Set(exposedMethods)).toEqual(new Set(publicMethods));
+      expect(client.getFlattenedCMI).toBeUndefined();
+    });
   });
 
   it("handles errors without numeric codes using GENERAL error code", async () => {

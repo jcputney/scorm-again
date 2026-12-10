@@ -10,6 +10,12 @@ export interface CrossFrameAPIOptions {
   heartbeatTimeout?: number;
   /** Flattened CMI snapshot for synchronous reads before the LMS responds. Scalar values are converted to strings. */
   initialValues?: Readonly<Record<string, unknown>>;
+  /**
+   * Limits which SCORM method names the proxy exposes. When unset, both SCORM 1.2
+   * and SCORM 2004 names are exposed so one instance can serve as both
+   * `window.API` and `window.API_1484_11`.
+   */
+  scormVersion?: "1.2" | "2004";
 }
 
 /**

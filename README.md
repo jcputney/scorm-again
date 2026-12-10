@@ -119,6 +119,9 @@ window.API.LMSCommit();
 
 ### Notes
 
+- Beyond its own members, `CrossFrameAPI` exposes only SCORM method names. Other properties are
+  `undefined`. Set `scormVersion` to `"1.2"` or `"2004"` in the constructor options to expose
+  only that version's methods.
 - No SharedArrayBuffer or Atomics; everything is async under the hood, but sync from the SCORM
   module's perspective.
 - Works in modern browsers. `CrossFrameAPI` needs `Proxy`, which IE11 lacks and which cannot be
