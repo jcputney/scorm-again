@@ -676,8 +676,22 @@ describe("PlayerEventAdapter", () => {
       api.LMSSetValue("cmi.core.lesson_status", "incomplete");
 
       const status = (callbacks.onScoStatusChange as any).mock.calls[0][1] as ScoStatus;
-      // When score.raw is not set, it defaults to "" and parseFloat("") returns NaN
-      expect(status.score).toBeNaN();
+      expect(status.score).toBeNull();
+    });
+
+    it("should emit null for an unset SCORM 1.2 score and preserve zero", () => {
+      expect(api.LMSInitialize("")).toBe("true");
+      expect(api.LMSSetValue("cmi.core.lesson_status", "incomplete")).toBe("true");
+      expect(callbacks.onScoStatusChange).toHaveBeenLastCalledWith(
+        "sco1",
+        expect.objectContaining({ score: null }),
+      );
+
+      expect(api.LMSSetValue("cmi.core.score.raw", "0")).toBe("true");
+      expect(callbacks.onScoStatusChange).toHaveBeenLastCalledWith(
+        "sco1",
+        expect.objectContaining({ score: 0 }),
+      );
     });
   });
 
@@ -745,9 +759,29 @@ describe("PlayerEventAdapter", () => {
       api.SetValue("cmi.completion_status", "incomplete");
 
       const status = (callbacks.onScoStatusChange as any).mock.calls[0][1] as ScoStatus;
-      // When score.raw/scaled is not set, it defaults to "" and parseFloat("") returns NaN
-      expect(status.score).toBeNaN();
-      expect(status.scaledScore).toBeNaN();
+      expect(status.score).toBeNull();
+      expect(status.scaledScore).toBeNull();
+    });
+
+    it("should emit null for unset SCORM 2004 scores and preserve zero", () => {
+      expect(api.Initialize()).toBe("true");
+      expect(api.SetValue("cmi.completion_status", "incomplete")).toBe("true");
+      expect(callbacks.onScoStatusChange).toHaveBeenLastCalledWith(
+        "sco1",
+        expect.objectContaining({ score: null, scaledScore: null }),
+      );
+
+      expect(api.SetValue("cmi.score.raw", "0")).toBe("true");
+      expect(callbacks.onScoStatusChange).toHaveBeenLastCalledWith(
+        "sco1",
+        expect.objectContaining({ score: 0, scaledScore: null }),
+      );
+
+      expect(api.SetValue("cmi.score.scaled", "0")).toBe("true");
+      expect(callbacks.onScoStatusChange).toHaveBeenLastCalledWith(
+        "sco1",
+        expect.objectContaining({ score: 0, scaledScore: 0 }),
+      );
     });
   });
 
