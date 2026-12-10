@@ -1482,7 +1482,7 @@ class CMIValueAccessService {
   handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
     const index = parseInt(structure[idx + 1] || "0", 10);
     const token = structure[idx + 1] ?? "";
-    if (scorm2004 && /^-?\d/.test(token) && (!/^(0|[1-9]\d*)$/.test(token) || index > refObject.childArray.length)) {
+    if (scorm2004 && /^-?\d/.test(token) && (!/^\d+$/.test(token) || index > refObject.childArray.length)) {
       this.context.throwSCORMError(
         CMIElement,
         getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")

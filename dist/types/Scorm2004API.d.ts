@@ -57,7 +57,7 @@ declare class Scorm2004API extends BaseAPI {
     lmsInitialize(parameter?: string): string;
     lmsFinish(parameter?: string): string;
     lmsGetValue(CMIElement: string): string;
-    lmsSetValue(CMIElement: string, value: any): string;
+    lmsSetValue(element: string, value: any): string;
     lmsCommit(parameter?: string): string;
     lmsGetLastError(): string;
     lmsGetErrorString(CMIErrorCode: string | number): string;

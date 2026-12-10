@@ -4883,7 +4883,7 @@ this.Scorm12API = (function () {
                   var _structure_;
                   var index = parseInt(structure[idx + 1] || "0", 10);
                   var token = (_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "";
-                  if (scorm2004 && /^-?\d/.test(token) && (!/^(0|[1-9]\d*)$/.test(token) || index > refObject.childArray.length)) {
+                  if (scorm2004 && /^-?\d/.test(token) && (!/^\d+$/.test(token) || index > refObject.childArray.length)) {
                       this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
                       return {
                           refObject: refObject,

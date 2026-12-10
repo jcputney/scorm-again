@@ -6111,7 +6111,7 @@ class CMIValueAccessService {
   handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
     const index = parseInt(structure[idx + 1] || "0", 10);
     const token = structure[idx + 1] ?? "";
-    if (scorm2004 && /^-?\d/.test(token) && (!/^(0|[1-9]\d*)$/.test(token) || index > refObject.childArray.length)) {
+    if (scorm2004 && /^-?\d/.test(token) && (!/^\d+$/.test(token) || index > refObject.childArray.length)) {
       this.context.throwSCORMError(
         CMIElement,
         getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")
@@ -26722,6 +26722,10 @@ const NO_DEFAULT_2004_ELEMENTS = /* @__PURE__ */ new Set([
 function normalizeCMIIndices(CMIElement) {
   return CMIElement.replace(/\.\d+(?=\.|$)/g, ".N");
 }
+function canonicalizeCMIIndices(CMIElement) {
+  if (typeof CMIElement !== "string" || CMIElement.indexOf("{") !== -1) return CMIElement;
+  return CMIElement.split(".").map((segment) => /^\d+$/.test(segment) ? segment.replace(/^0+(?=\d)/, "") : segment).join(".");
+}
 class Scorm2004API extends BaseAPI {
   _version = "1.0";
   _sequencing;
@@ -27363,7 +27367,8 @@ class Scorm2004API extends BaseAPI {
    * @param {any} value - The value to set
    * @return {string} "true" or "false"
    */
-  lmsSetValue(CMIElement, value) {
+  lmsSetValue(element, value) {
+    const CMIElement = canonicalizeCMIIndices(element);
     const oldValue = this._peekCMIValue(CMIElement);
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);
     if (result === global_constants.SCORM_TRUE) {
@@ -27384,7 +27389,7 @@ class Scorm2004API extends BaseAPI {
         "cmi.objectives",
         "adl.nav.request"
       ];
-      if (sequencingElements.some((element) => CMIElement.startsWith(element))) {
+      if (sequencingElements.some((element2) => CMIElement.startsWith(element2))) {
         this.saveSequencingState().catch(() => {
           this.apiLog("lmsSetValue", "Failed to auto-save sequencing state", LogLevelEnum.WARN);
         });
@@ -27480,6 +27485,7 @@ class Scorm2004API extends BaseAPI {
     }
   }
   setCMIValue(CMIElement, value) {
+    CMIElement = canonicalizeCMIIndices(CMIElement);
     if (stringMatches(CMIElement, "cmi\\.objectives\\.\\d+")) {
       const parts = CMIElement.split(".");
       const index = Number(parts[2]);
@@ -27618,7 +27624,7 @@ class Scorm2004API extends BaseAPI {
    */
   checkUninitializedGet(CMIElement, returnValue) {
     if (returnValue !== "") return;
-    if (this._setCMIElements.has(CMIElement)) return;
+    if (this._setCMIElements.has(canonicalizeCMIIndices(CMIElement))) return;
     if (this.adl.isConfiguredSharedDataElement(CMIElement)) return;
     if (!NO_DEFAULT_2004_ELEMENTS.has(normalizeCMIIndices(CMIElement))) return;
     this.throwSCORMError(

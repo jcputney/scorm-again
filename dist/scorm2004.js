@@ -8959,7 +8959,7 @@ this.Scorm2004API = (function () {
                   var _structure_;
                   var index = parseInt(structure[idx + 1] || "0", 10);
                   var token = (_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "";
-                  if (scorm2004 && /^-?\d/.test(token) && (!/^(0|[1-9]\d*)$/.test(token) || index > refObject.childArray.length)) {
+                  if (scorm2004 && /^-?\d/.test(token) && (!/^\d+$/.test(token) || index > refObject.childArray.length)) {
                       this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
                       return {
                           refObject: refObject,
@@ -35557,6 +35557,12 @@ this.Scorm2004API = (function () {
   function normalizeCMIIndices(CMIElement) {
       return CMIElement.replace(/\.\d+(?=\.|$)/g, ".N");
   }
+  function canonicalizeCMIIndices(CMIElement) {
+      if (typeof CMIElement !== "string" || CMIElement.indexOf("{") !== -1) return CMIElement;
+      return CMIElement.split(".").map(function(segment) {
+          return /^\d+$/.test(segment) ? segment.replace(/^0+(?=\d)/, "") : segment;
+      }).join(".");
+  }
   var Scorm2004API = /*#__PURE__*/ function(BaseAPI) {
       _inherits(Scorm2004API, BaseAPI);
       function Scorm2004API(settings, httpService) {
@@ -36249,9 +36255,10 @@ this.Scorm2004API = (function () {
      * @param {any} value - The value to set
      * @return {string} "true" or "false"
      */ key: "lmsSetValue",
-              value: function lmsSetValue(CMIElement, value) {
+              value: function lmsSetValue(element, value) {
                   var _this = this;
                   var _this_settings_sequencingStatePersistence;
+                  var CMIElement = canonicalizeCMIIndices(element);
                   var oldValue = this._peekCMIValue(CMIElement);
                   var result = this.setValue("SetValue", "Commit", true, CMIElement, value);
                   if (result === global_constants.SCORM_TRUE) {
@@ -36272,8 +36279,8 @@ this.Scorm2004API = (function () {
                           "cmi.objectives",
                           "adl.nav.request"
                       ];
-                      if (sequencingElements.some(function(element) {
-                          return CMIElement.startsWith(element);
+                      if (sequencingElements.some(function(element2) {
+                          return CMIElement.startsWith(element2);
                       })) {
                           this.saveSequencingState().catch(function() {
                               _this.apiLog("lmsSetValue", "Failed to auto-save sequencing state", LogLevelEnum.WARN);
@@ -36388,6 +36395,7 @@ this.Scorm2004API = (function () {
           {
               key: "setCMIValue",
               value: function setCMIValue(CMIElement, value) {
+                  CMIElement = canonicalizeCMIIndices(CMIElement);
                   if (stringMatches(CMIElement, "cmi\\.objectives\\.\\d+")) {
                       var parts = CMIElement.split(".");
                       var index = Number(parts[2]);
@@ -36538,7 +36546,7 @@ this.Scorm2004API = (function () {
               value: function checkUninitializedGet(CMIElement, returnValue) {
                   var _this__error_codes_VALUE_NOT_INITIALIZED;
                   if (returnValue !== "") return;
-                  if (this._setCMIElements.has(CMIElement)) return;
+                  if (this._setCMIElements.has(canonicalizeCMIIndices(CMIElement))) return;
                   if (this.adl.isConfiguredSharedDataElement(CMIElement)) return;
                   if (!NO_DEFAULT_2004_ELEMENTS.has(normalizeCMIIndices(CMIElement))) return;
                   this.throwSCORMError(CMIElement, (_this__error_codes_VALUE_NOT_INITIALIZED = this._error_codes.VALUE_NOT_INITIALIZED) !== null && _this__error_codes_VALUE_NOT_INITIALIZED !== void 0 ? _this__error_codes_VALUE_NOT_INITIALIZED : 403, "The data model element passed to GetValue (".concat(CMIElement, ") has not been initialized."), this.settings.uninitializedGetLogLevel);
