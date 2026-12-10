@@ -36,6 +36,35 @@ describe("DMI array bindings", () => {
     expect(api.lmsGetLastError()).toBe("351");
   });
   it.each([
+    ["cmi.interactions.00.id", "urn:interaction", "cmi.interactions.0.id"],
+    ["cmi.objectives.00.id", "urn:objective", "cmi.objectives.0.id"],
+    ["cmi.comments_from_learner.00.comment", "note", "cmi.comments_from_learner.0.comment"],
+  ])("accepts zero-padded index in %s (#1836)", (element, value, canonical) => {
+    const api = create();
+    expect(api.lmsSetValue(element!, value!)).toBe("true");
+    expect(api.lmsGetLastError()).toBe("0");
+    expect(api.lmsGetValue(canonical!)).toBe(value);
+    expect(api.lmsGetValue(canonical!.split(".").slice(0, 2).join(".") + "._count")).toBe("1");
+  });
+  it("reads zero-padded indexes as numbers for existing and next entries (#1836)", () => {
+    const api = create();
+    expect(api.lmsSetValue("cmi.interactions.0.id", "urn:first")).toBe("true");
+    expect(api.lmsSetValue("cmi.interactions.00.type", "true-false")).toBe("true");
+    expect(api.lmsGetValue("cmi.interactions.0.type")).toBe("true-false");
+    expect(api.lmsSetValue("cmi.interactions.01.id", "urn:second")).toBe("true");
+    expect(api.lmsGetValue("cmi.interactions.1.id")).toBe("urn:second");
+    expect(api.lmsGetValue("cmi.interactions._count")).toBe("2");
+  });
+  it.each(["cmi.interactions.-1.id", "cmi.interactions.0a.id"])(
+    "rejects non-numeric index in %s with 351",
+    (element) => {
+      const api = create();
+      expect(api.lmsSetValue(element, "urn:interaction")).toBe("false");
+      expect(api.lmsGetLastError()).toBe("351");
+      expect(api.lmsGetValue("cmi.interactions._count")).toBe("0");
+    },
+  );
+  it.each([
     "objectives.1.id",
     "objectives.01.id",
     "correct_responses.1.pattern",
