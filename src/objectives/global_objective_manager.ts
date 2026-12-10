@@ -467,20 +467,23 @@ export class GlobalObjectiveManager {
 
       // @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw score
       // restores only when its known flag is true.
-      if (entry.rawScoreKnown === true) {
-        objective.score.raw = String(entry.rawScore ?? "");
+      const rawScore = entry.rawScore ?? "";
+      if (entry.rawScoreKnown === true && rawScore !== "") {
+        objective.score.raw = String(rawScore);
       }
 
       // @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - min score
       // restores only when its known flag is true.
-      if (entry.minScoreKnown === true) {
-        objective.score.min = String(entry.minScore ?? "");
+      const minScore = entry.minScore ?? "";
+      if (entry.minScoreKnown === true && minScore !== "") {
+        objective.score.min = String(minScore);
       }
 
       // @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - max score
       // restores only when its known flag is true.
-      if (entry.maxScoreKnown === true) {
-        objective.score.max = String(entry.maxScore ?? "");
+      const maxScore = entry.maxScore ?? "";
+      if (entry.maxScoreKnown === true && maxScore !== "") {
+        objective.score.max = String(maxScore);
       }
 
       const progressMeasure = this.parseObjectiveNumber(entry.progressMeasure);
