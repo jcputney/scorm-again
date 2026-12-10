@@ -238,6 +238,10 @@ window.API_1484_11.SetValue("cmi.objectives.0.score.scaled", "0.9");
 window.API_1484_11.SetValue("cmi.objectives.0.completion_status", "completed");
 ```
 
+Collection indexes may be zero-padded (`cmi.objectives.01.id` is index 1).
+scorm-again reads them as numbers and uses the plain form (`cmi.objectives.1.id`) in event listeners and log messages.
+Negative or non-numeric indexes (`-1`, `0a`) still fail with error 351.
+
 **See Also:**
 - [SCORM 2004 Data Model Guide](/docs/scorm-standards/scorm2004-guide)
 
@@ -650,6 +654,8 @@ These methods allow you to attach listeners to API events.
 ### `on(event: string, callback: Function): void`
 
 Attaches an event listener to a specific SCORM event.
+
+`SetValue` listeners receive the plain index form, so a listener on `SetValue.cmi.objectives.1.id` also fires for `cmi.objectives.01.id`.
 
 **Parameters:**
 - `event`: Event name (e.g., `"Initialize"`, `"SetValue"`, `"Commit"`)

@@ -484,7 +484,7 @@ export class CMIValueAccessService {
     if (
       scorm2004 &&
       /^-?\d/.test(token) &&
-      (!/^(0|[1-9]\d*)$/.test(token) || index > refObject.childArray.length)
+      (!/^\d+$/.test(token) || index > refObject.childArray.length)
     ) {
       this.context.throwSCORMError(
         CMIElement,
