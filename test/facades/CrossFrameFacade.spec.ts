@@ -78,6 +78,36 @@ it.each(["1.2", "2004"])(
   },
 );
 
+it.each([
+  { error: { message: "Data is read-only", code: "404" }, expected: "404" },
+  { error: { message: "Data is read-only (code 402)", code: "404" }, expected: "404" },
+  { error: { message: "Data is read-only (code 402)", code: "0404" }, expected: "402" },
+  { error: { message: "Data is read-only (code 402)" }, expected: "402" },
+  { error: { message: "Data is read-only" }, expected: "101" },
+])(
+  "reports $expected as the last error for a posted reply with $error",
+  async ({ error, expected }) => {
+    const origin = "https://lms.example.com";
+    const lmsWindow = {
+      postMessage({ messageId, method }: MessageData) {
+        const data = method === "GetValue" ? { messageId, error } : { messageId, result: expected };
+        window.dispatchEvent(new MessageEvent("message", { data, origin, source: lmsWindow }));
+      },
+    } as Window;
+    const client = new CrossFrameAPI(origin, lmsWindow) as CrossFrameAPI &
+      Pick<Scorm2004API, "GetValue" | "GetLastError"> &
+      Pick<Scorm12API, "LMSGetLastError">;
+    try {
+      client.GetValue("cmi.location");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(client.GetLastError()).toBe(expected);
+      expect(client.LMSGetLastError()).toBe(expected);
+    } finally {
+      client.destroy();
+    }
+  },
+);
+
 describe("CrossFrameAPI (cache-first)", () => {
   let client: any;
   let postSpy: any;
