@@ -2,12 +2,11 @@ name: Dependabot auto-merge
 
 # Enables GitHub auto-merge for Dependabot pull requests that are:
 #   1. labelled "automerge" (only the root npm devDependencies carry it), and
-#   2. patch or minor bumps (majors are held for manual review).
+#   2. patch or minor bumps (majors still need human approval).
 #
-# Auto-merge waits for the required "Build & Unit Tests" status check (set by
-# the master ruleset) before merging. The library ships zero runtime
-# dependencies, so the supply-chain surface is the build/release pipeline,
-# which stays human-gated at release time.
+# The master ruleset requires "CI Gate" and one approving review. This workflow
+# supplies that approval for the same PRs it auto-merges.
+# The synchronize event re-approves after a rebase because the ruleset dismisses stale approvals.
 on:
   pull_request:
     types: [opened, reopened, synchronize, labeled]
@@ -27,6 +26,16 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Approve PR (patch/minor, automerge-labelled only)
+        if: >-
+          contains(github.event.pull_request.labels.*.name, 'automerge') &&
+          (steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+           steps.meta.outputs.update-type == 'version-update:semver-minor')
+        run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Enable auto-merge (patch/minor, automerge-labelled only)
         if: >-

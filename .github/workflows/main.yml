@@ -607,15 +607,26 @@ jobs:
       - name: Format code with Prettier
         run: npm run prettier
 
-      # Authenticate the dist/ push as the PAT owner (a master-ruleset bypass
-      # actor) via the remote URL, scoped to the final step only, so the PAT
-      # is never on disk while npm install or the bundle analyzer run. Falls
-      # back to the default token until DIST_COMMIT_TOKEN is configured.
+      # The dist/ push uses a deploy key that bypasses the master ruleset.
+      # Write it to disk just before the push and remove it afterward.
+      # Use HTTPS with the PAT or github.token only if DIST_DEPLOY_KEY is unset.
       - name: Set scoped push credentials
         env:
+          DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
           PUSH_TOKEN: ${{ secrets.DIST_COMMIT_TOKEN || github.token }}
         run: |
-          git remote set-url origin "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git"
+          if [ -n "$DIST_DEPLOY_KEY" ]; then
+            umask 077
+            key_file="$RUNNER_TEMP/dist-deploy-key"
+            known_hosts="$RUNNER_TEMP/dist-deploy-known-hosts"
+            printf '%s\n' "$DIST_DEPLOY_KEY" > "$key_file"
+            printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
+            git remote set-url origin "git@github.com:${{ github.repository }}.git"
+            printf 'GIT_SSH_COMMAND=ssh -i "%s" -o IdentitiesOnly=yes -o UserKnownHostsFile="%s" -o StrictHostKeyChecking=yes\n' \
+              "$key_file" "$known_hosts" >> "$GITHUB_ENV"
+          else
+            git remote set-url origin "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git"
+          fi
 
       - name: Commit and Push Changes
         uses: stefanzweifel/git-auto-commit-action@v7.2.1
@@ -623,3 +634,7 @@ jobs:
           commit_message: "[skip ci] Add changes during build"
           file_pattern: "dist"
           skip_dirty_check: false
+
+      - name: Remove deploy key files
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/dist-deploy-key" "$RUNNER_TEMP/dist-deploy-known-hosts"
