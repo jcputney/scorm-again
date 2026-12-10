@@ -26188,6 +26188,22 @@ class GlobalObjectiveManager {
   }
 }
 
+function isCompleteSuspensionSnapshot(saved, activity) {
+  if (typeof saved !== "object" || saved === null) return false;
+  const node = saved;
+  if (node.id !== activity.id || typeof node.isActive !== "boolean" || typeof node.isSuspended !== "boolean" || typeof node.completionStatus !== "string" || typeof node.successStatus !== "string" || typeof node.attemptCount !== "number" || !Array.isArray(node.children) || node.children.length !== activity.children.length) {
+    return false;
+  }
+  const savedChildren = node.children;
+  return activity.children.every(
+    (child) => isCompleteSuspensionSnapshot(
+      savedChildren.find(
+        (savedChild) => typeof savedChild === "object" && savedChild !== null && savedChild.id === child.id
+      ),
+      child
+    )
+  );
+}
 class SequencingStatePersistence {
   context;
   globalObjectiveManager;
@@ -26384,14 +26400,25 @@ class SequencingStatePersistence {
       if (state.globalObjectiveMap && state.sequencing && !state.sequencing.globalObjectiveMap) {
         state.sequencing.globalObjectiveMap = state.globalObjectiveMap;
       }
+      let sequencingRestoreFailed = false;
+      let suspensionStateApplied = false;
       if (this.context.sequencingService) {
         const overallProcess = this.context.sequencingService.getOverallSequencingProcess();
         if (overallProcess) {
-          if (state.sequencing) {
-            overallProcess.restoreSequencingState(state.sequencing);
+          if (state.sequencing && overallProcess.restoreSequencingState(state.sequencing) === false) {
+            sequencingRestoreFailed = true;
+            this.context.apiLog(
+              "deserializeSequencingState",
+              "Failed to restore sequencing state",
+              LogLevelEnum.WARN
+            );
           }
           if (state.suspensionState !== void 0 && typeof overallProcess.restoreSuspensionState === "function") {
             overallProcess.restoreSuspensionState(state.suspensionState);
+            if (sequencingRestoreFailed) {
+              const root = this.context.sequencing.activityTree.root;
+              suspensionStateApplied = root !== null && isCompleteSuspensionSnapshot(state.suspensionState?.activityTree, root);
+            }
           }
           if (state.sequencing && state.contentDelivered) {
             overallProcess.setContentDelivered(true);
@@ -26464,7 +26491,7 @@ class SequencingStatePersistence {
           if (wasInitialized) requestValid.initialize();
         }
       }
-      return true;
+      return !sequencingRestoreFailed || suspensionStateApplied;
     } catch (error) {
       this.context.apiLog(
         "deserializeSequencingState",

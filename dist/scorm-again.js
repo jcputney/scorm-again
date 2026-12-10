@@ -37520,6 +37520,19 @@
   var __publicField$2 = function __publicField(obj, key, value) {
       return __defNormalProp$2(obj, (typeof key === "undefined" ? "undefined" : _type_of$2(key)) !== "symbol" ? key + "" : key, value);
   };
+  function isCompleteSuspensionSnapshot(saved, activity) {
+      if ((typeof saved === "undefined" ? "undefined" : _type_of$2(saved)) !== "object" || saved === null) return false;
+      var node = saved;
+      if (node.id !== activity.id || typeof node.isActive !== "boolean" || typeof node.isSuspended !== "boolean" || typeof node.completionStatus !== "string" || typeof node.successStatus !== "string" || typeof node.attemptCount !== "number" || !Array.isArray(node.children) || node.children.length !== activity.children.length) {
+          return false;
+      }
+      var savedChildren = node.children;
+      return activity.children.every(function(child) {
+          return isCompleteSuspensionSnapshot(savedChildren.find(function(savedChild) {
+              return (typeof savedChild === "undefined" ? "undefined" : _type_of$2(savedChild)) === "object" && savedChild !== null && savedChild.id === child.id;
+          }), child);
+      });
+  }
   var SequencingStatePersistence = /*#__PURE__*/ function() {
       function SequencingStatePersistence(context, globalObjectiveManager) {
           _class_call_check$2(this, SequencingStatePersistence);
@@ -37761,14 +37774,22 @@
                       if (state.globalObjectiveMap && state.sequencing && !state.sequencing.globalObjectiveMap) {
                           state.sequencing.globalObjectiveMap = state.globalObjectiveMap;
                       }
+                      var sequencingRestoreFailed = false;
+                      var suspensionStateApplied = false;
                       if (this.context.sequencingService) {
                           var overallProcess = this.context.sequencingService.getOverallSequencingProcess();
                           if (overallProcess) {
-                              if (state.sequencing) {
-                                  overallProcess.restoreSequencingState(state.sequencing);
+                              if (state.sequencing && overallProcess.restoreSequencingState(state.sequencing) === false) {
+                                  sequencingRestoreFailed = true;
+                                  this.context.apiLog("deserializeSequencingState", "Failed to restore sequencing state", LogLevelEnum.WARN);
                               }
                               if (state.suspensionState !== void 0 && typeof overallProcess.restoreSuspensionState === "function") {
                                   overallProcess.restoreSuspensionState(state.suspensionState);
+                                  if (sequencingRestoreFailed) {
+                                      var _state_suspensionState;
+                                      var root = this.context.sequencing.activityTree.root;
+                                      suspensionStateApplied = root !== null && isCompleteSuspensionSnapshot((_state_suspensionState = state.suspensionState) === null || _state_suspensionState === void 0 ? void 0 : _state_suspensionState.activityTree, root);
+                                  }
                               }
                               if (state.sequencing && state.contentDelivered) {
                                   overallProcess.setContentDelivered(true);
@@ -37876,7 +37897,7 @@
                               if (wasInitialized) requestValid.initialize();
                           }
                       }
-                      return true;
+                      return !sequencingRestoreFailed || suspensionStateApplied;
                   } catch (error) {
                       this.context.apiLog("deserializeSequencingState", "Error deserializing sequencing state: ".concat(_instanceof$1(error, Error) ? error.message : String(error)), LogLevelEnum.ERROR);
                       return false;
