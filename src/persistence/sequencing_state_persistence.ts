@@ -273,11 +273,21 @@ export class SequencingStatePersistence {
       }
 
       // Restore sequencing state
+      let sequencingRestoreFailed = false;
+      let suspensionStateApplied = false;
       if (this.context.sequencingService) {
         const overallProcess = this.context.sequencingService.getOverallSequencingProcess();
         if (overallProcess) {
-          if (state.sequencing) {
-            overallProcess.restoreSequencingState(state.sequencing);
+          if (
+            state.sequencing &&
+            overallProcess.restoreSequencingState(state.sequencing) === false
+          ) {
+            sequencingRestoreFailed = true;
+            this.context.apiLog(
+              "deserializeSequencingState",
+              "Failed to restore sequencing state",
+              LogLevelEnum.WARN,
+            );
           }
 
           // Complete suspension snapshots were added after the original 1.0
@@ -288,6 +298,7 @@ export class SequencingStatePersistence {
             typeof overallProcess.restoreSuspensionState === "function"
           ) {
             overallProcess.restoreSuspensionState(state.suspensionState);
+            suspensionStateApplied = Boolean(state.suspensionState);
           }
 
           // Restore content delivered flag
@@ -396,7 +407,7 @@ export class SequencingStatePersistence {
         }
       }
 
-      return true;
+      return !sequencingRestoreFailed || suspensionStateApplied;
     } catch (error) {
       this.context.apiLog(
         "deserializeSequencingState",
