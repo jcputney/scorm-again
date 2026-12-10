@@ -83,6 +83,7 @@ export declare class PlayerEventAdapter {
     private emitScoStatusChange;
     private emitCourseProgressChange;
     private getScoStatus;
+    private parseScore;
     private mapLessonStatusToCompletion;
     private mapLessonStatusToSuccess;
     private calculateCourseProgress;
