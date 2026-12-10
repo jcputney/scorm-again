@@ -609,14 +609,18 @@ this.CrossFrameAPI = (function () {
               value: function _capture(method, err) {
                   var _ref;
                   var errorMessage = "Unknown error";
+                  var explicitCode;
                   if (_instanceof(err, Error)) {
                       errorMessage = err.message;
                   } else if ((typeof err === "undefined" ? "undefined" : _type_of(err)) === "object" && err !== null && "message" in err) {
                       errorMessage = String(err.message);
                   }
+                  if ((typeof err === "undefined" ? "undefined" : _type_of(err)) === "object" && err !== null && "code" in err && typeof err.code === "string" && /^\d{3}$/.test(err.code)) {
+                      explicitCode = err.code;
+                  }
                   console.error("CrossFrameAPI ".concat(method, " error:"), err);
                   var match = /(?:error code|code)?\s*(\d{3})\b/i.exec(errorMessage);
-                  var code = (_ref = match === null || match === void 0 ? void 0 : match[1]) !== null && _ref !== void 0 ? _ref : String(global_errors.GENERAL);
+                  var code = (_ref = explicitCode !== null && explicitCode !== void 0 ? explicitCode : match === null || match === void 0 ? void 0 : match[1]) !== null && _ref !== void 0 ? _ref : String(global_errors.GENERAL);
                   this._lastError = code;
                   this._cache.set("error_".concat(code), errorMessage);
               }

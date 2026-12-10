@@ -323,14 +323,18 @@ class CrossFrameAPI {
    */
   _capture(method, err) {
     let errorMessage = "Unknown error";
+    let explicitCode;
     if (err instanceof Error) {
       errorMessage = err.message;
     } else if (typeof err === "object" && err !== null && "message" in err) {
       errorMessage = String(err.message);
     }
+    if (typeof err === "object" && err !== null && "code" in err && typeof err.code === "string" && /^\d{3}$/.test(err.code)) {
+      explicitCode = err.code;
+    }
     console.error(`CrossFrameAPI ${method} error:`, err);
     const match = /(?:error code|code)?\s*(\d{3})\b/i.exec(errorMessage);
-    const code = match?.[1] ?? String(global_errors.GENERAL);
+    const code = explicitCode ?? match?.[1] ?? String(global_errors.GENERAL);
     this._lastError = code;
     this._cache.set(`error_${code}`, errorMessage);
   }
