@@ -451,17 +451,27 @@ export default class CrossFrameAPI {
    */
   private _capture(method: string, err: unknown): void {
     let errorMessage = "Unknown error";
+    let explicitCode: string | undefined;
 
     if (err instanceof Error) {
       errorMessage = err.message;
     } else if (typeof err === "object" && err !== null && "message" in err) {
       errorMessage = String((err as { message: unknown }).message);
     }
+    if (
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      typeof err.code === "string" &&
+      /^\d{3}$/.test(err.code)
+    ) {
+      explicitCode = err.code;
+    }
 
     console.error(`CrossFrameAPI ${method} error:`, err);
-    // Match SCORM error codes (3 digits) from error messages
+    // Fall back to matching SCORM error codes (3 digits) from error messages.
     const match = /(?:error code|code)?\s*(\d{3})\b/i.exec(errorMessage);
-    const code = match?.[1] ?? String(global_errors.GENERAL);
+    const code = explicitCode ?? match?.[1] ?? String(global_errors.GENERAL);
     this._lastError = code;
     this._cache.set(`error_${code}`, errorMessage);
   }
