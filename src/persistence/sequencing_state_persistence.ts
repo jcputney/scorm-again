@@ -2,6 +2,7 @@ import { SequencingStateMetadata, Settings } from "../types/api_types";
 import { CMIObjectivesObject } from "../cmi/scorm2004/objectives";
 import { ADL } from "../cmi/scorm2004/adl";
 import { Sequencing } from "../cmi/scorm2004/sequencing/sequencing";
+import type { Activity } from "../cmi/scorm2004/sequencing/activity";
 import { GlobalObjectiveManager } from "../objectives/global_objective_manager";
 import { SequencingService } from "../services/SequencingService";
 import { LogLevelEnum } from "../constants/enums";
@@ -12,22 +13,39 @@ import { LogLevelEnum } from "../constants/enums";
 export type ApiLogFn = (method: string, message: string, level: number) => void;
 
 /**
- * Check that a saved activity tree node has the tracking fields that
- * Activity.getSuspensionState() has written for every activity since
- * suspension snapshots were added in 3.0.0, and that its children do too.
+ * Check that a saved activity tree node is a complete snapshot of `activity`:
+ * the same id, the tracking fields that Activity.getSuspensionState() has
+ * written for every activity since suspension snapshots were added in 3.0.0,
+ * and a complete snapshot of each of the activity's children in any order.
+ * Selection hides children without removing them and randomization only
+ * reorders them, so a real snapshot of the same course always matches.
  */
-function isActivitySuspensionSnapshot(node: unknown): boolean {
-  if (typeof node !== "object" || node === null) return false;
-  const activity = node as Record<string, unknown>;
-  return (
-    typeof activity.id === "string" &&
-    typeof activity.isActive === "boolean" &&
-    typeof activity.isSuspended === "boolean" &&
-    typeof activity.completionStatus === "string" &&
-    typeof activity.successStatus === "string" &&
-    typeof activity.attemptCount === "number" &&
-    Array.isArray(activity.children) &&
-    activity.children.every(isActivitySuspensionSnapshot)
+function isCompleteSuspensionSnapshot(saved: unknown, activity: Activity): boolean {
+  if (typeof saved !== "object" || saved === null) return false;
+  const node = saved as Record<string, unknown>;
+  if (
+    node.id !== activity.id ||
+    typeof node.isActive !== "boolean" ||
+    typeof node.isSuspended !== "boolean" ||
+    typeof node.completionStatus !== "string" ||
+    typeof node.successStatus !== "string" ||
+    typeof node.attemptCount !== "number" ||
+    !Array.isArray(node.children) ||
+    node.children.length !== activity.children.length
+  ) {
+    return false;
+  }
+  const savedChildren = node.children as unknown[];
+  return activity.children.every((child) =>
+    isCompleteSuspensionSnapshot(
+      savedChildren.find(
+        (savedChild) =>
+          typeof savedChild === "object" &&
+          savedChild !== null &&
+          (savedChild as Record<string, unknown>).id === child.id,
+      ),
+      child,
+    ),
   );
 }
 
@@ -322,12 +340,10 @@ export class SequencingStatePersistence {
             // in for a rejected nested sequencing state. An empty, partial or
             // foreign tree does not count as a fallback.
             if (sequencingRestoreFailed) {
-              const suspendedTree = state.suspensionState?.activityTree;
-              const rootId = this.context.sequencing.activityTree.root?.id;
+              const root = this.context.sequencing.activityTree.root;
               suspensionStateApplied =
-                rootId !== undefined &&
-                isActivitySuspensionSnapshot(suspendedTree) &&
-                suspendedTree.id === rootId;
+                root !== null &&
+                isCompleteSuspensionSnapshot(state.suspensionState?.activityTree, root);
             }
           }
 

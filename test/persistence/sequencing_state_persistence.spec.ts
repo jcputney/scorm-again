@@ -448,6 +448,14 @@ describe("SequencingStatePersistence", () => {
         "another course's activity tree",
         (s) => (s.suspensionState.activityTree.id = "other-course"),
       ],
+      [
+        "a tree without the current tree's children",
+        (s) => (s.suspensionState.activityTree.children = []),
+      ],
+      [
+        "a child that is not in the current tree",
+        (s) => (s.suspensionState.activityTree.children[0].id = "other-sco"),
+      ],
     ])("reports a failed sequencing restore with %s", async (_label, corrupt) => {
       const { api: original } = createApi();
       expect(original.processNavigationRequest("start")).toBe(true);
@@ -459,6 +467,19 @@ describe("SequencingStatePersistence", () => {
       loadState.mockResolvedValue(JSON.stringify(snapshot));
 
       await expect(api.loadSequencingState()).resolves.toBe(false);
+    });
+
+    it("falls back to a suspension snapshot whose children are in another order", async () => {
+      const { api: original } = createApi();
+      expect(original.processNavigationRequest("start")).toBe(true);
+      const snapshot = JSON.parse(original.serializeSequencingState());
+      snapshot.sequencing.version = "2.0";
+      snapshot.suspensionState.activityTree.children.reverse();
+
+      const { api, loadState } = createApi();
+      loadState.mockResolvedValue(JSON.stringify(snapshot));
+
+      await expect(api.loadSequencingState()).resolves.toBe(true);
     });
 
     it("successfully loads a normally saved sequencing snapshot", async () => {
