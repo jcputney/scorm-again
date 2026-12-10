@@ -373,8 +373,8 @@ export class PlayerEventAdapter {
       return {
         completion: cmi?.completion_status || "unknown",
         success: cmi?.success_status || "unknown",
-        score: cmi?.score?.raw != null ? parseFloat(cmi.score.raw) : null,
-        scaledScore: cmi?.score?.scaled != null ? parseFloat(cmi.score.scaled) : null,
+        score: this.parseScore(cmi?.score?.raw),
+        scaledScore: this.parseScore(cmi?.score?.scaled),
         location: cmi?.location || "",
         timeSpent: this.parseTime2004(cmi?.total_time || "PT0S"),
       };
@@ -383,12 +383,17 @@ export class PlayerEventAdapter {
       return {
         completion: this.mapLessonStatusToCompletion(lessonStatus),
         success: this.mapLessonStatusToSuccess(lessonStatus),
-        score: cmi?.core?.score?.raw != null ? parseFloat(cmi.core.score.raw) : null,
+        score: this.parseScore(cmi?.core?.score?.raw),
         scaledScore: null,
         location: cmi?.core?.lesson_location || "",
         timeSpent: this.parseTime12(cmi?.core?.total_time || "0000:00:00.00"),
       };
     }
+  }
+
+  private parseScore(value: string | null | undefined): number | null {
+    const score = parseFloat(value ?? "");
+    return Number.isFinite(score) ? score : null;
   }
 
   private mapLessonStatusToCompletion(status: string): ScoStatus["completion"] {
