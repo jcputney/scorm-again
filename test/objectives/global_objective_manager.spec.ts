@@ -889,6 +889,44 @@ describe("GlobalObjectiveManager", () => {
   });
 
   describe("restoreGlobalObjectiveSnapshot", () => {
+    it.each([
+      { field: "raw", scores: { rawScoreKnown: true }, expectedMin: "10" },
+      {
+        field: "min",
+        scores: { minScore: null as unknown as GlobalObjectiveMapEntry["minScore"] },
+        expectedMin: "",
+      },
+      { field: "max", scores: { maxScoreKnown: true, maxScore: "" }, expectedMin: "10" },
+    ] as const)(
+      "restores the objective when the known $field score is missing",
+      ({ field, scores, expectedMin }) => {
+        manager.restoreGlobalObjectiveSnapshot({
+          objective: {
+            id: "objective",
+            completionStatus: "completed",
+            completionStatusKnown: true,
+            minScore: "10",
+            minScoreKnown: true,
+            ...scores,
+          },
+        });
+
+        expect(manager.globalObjectives).toHaveLength(1);
+        const [objective] = manager.globalObjectives;
+        expect(objective?.completion_status).toBe("completed");
+        expect(objective?.score.min).toBe(expectedMin);
+        expect(objective?.score[field]).toBe("");
+      },
+    );
+
+    it("preserves the persisted raw score formatting", () => {
+      manager.restoreGlobalObjectiveSnapshot({
+        objective: { id: "objective", rawScoreKnown: true, rawScore: "75.50" },
+      });
+
+      expect(manager.globalObjectives[0]?.score.raw).toBe("75.50");
+    });
+
     it("merges persisted scores into the sequencing map and RTE objective cache", () => {
       const mockProcess = createMockOverallProcess();
       mockContext.sequencingService = {
