@@ -429,16 +429,34 @@ describe("SequencingStatePersistence", () => {
       );
     });
 
-    it.each([
-      ["an empty suspension snapshot", {}],
-      ["a suspension snapshot without an activity tree", { currentActivityId: "sco1" }],
-      ["an empty activity tree", { activityTree: {} }],
-      ["another course's activity tree", { activityTree: { id: "other-course" } }],
-    ])("reports a failed sequencing restore with %s", async (_label, suspensionState) => {
+    it.each<[string, (snapshot: any) => void]>([
+      ["an empty suspension snapshot", (s) => (s.suspensionState = {})],
+      [
+        "a suspension snapshot without an activity tree",
+        (s) => delete s.suspensionState.activityTree,
+      ],
+      ["an empty activity tree", (s) => (s.suspensionState.activityTree = {})],
+      [
+        "a tree that holds only the root id",
+        (s) => (s.suspensionState.activityTree = { id: "course" }),
+      ],
+      [
+        "a child without tracking fields",
+        (s) => (s.suspensionState.activityTree.children[0] = { id: "sco1" }),
+      ],
+      [
+        "another course's activity tree",
+        (s) => (s.suspensionState.activityTree.id = "other-course"),
+      ],
+    ])("reports a failed sequencing restore with %s", async (_label, corrupt) => {
+      const { api: original } = createApi();
+      expect(original.processNavigationRequest("start")).toBe(true);
+      const snapshot = JSON.parse(original.serializeSequencingState());
+      snapshot.sequencing.version = "2.0";
+      corrupt(snapshot);
+
       const { api, loadState } = createApi();
-      loadState.mockResolvedValue(
-        JSON.stringify({ version: "1.0", sequencing: { version: "2.0" }, suspensionState }),
-      );
+      loadState.mockResolvedValue(JSON.stringify(snapshot));
 
       await expect(api.loadSequencingState()).resolves.toBe(false);
     });

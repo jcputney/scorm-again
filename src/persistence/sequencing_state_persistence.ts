@@ -12,6 +12,26 @@ import { LogLevelEnum } from "../constants/enums";
 export type ApiLogFn = (method: string, message: string, level: number) => void;
 
 /**
+ * Check that a saved activity tree node has the tracking fields that
+ * Activity.getSuspensionState() has written for every activity since
+ * suspension snapshots were added in 3.0.0, and that its children do too.
+ */
+function isActivitySuspensionSnapshot(node: unknown): boolean {
+  if (typeof node !== "object" || node === null) return false;
+  const activity = node as Record<string, unknown>;
+  return (
+    typeof activity.id === "string" &&
+    typeof activity.isActive === "boolean" &&
+    typeof activity.isSuspended === "boolean" &&
+    typeof activity.completionStatus === "string" &&
+    typeof activity.successStatus === "string" &&
+    typeof activity.attemptCount === "number" &&
+    Array.isArray(activity.children) &&
+    activity.children.every(isActivitySuspensionSnapshot)
+  );
+}
+
+/**
  * Context interface for persistence operations
  */
 export interface PersistenceContext {
@@ -298,17 +318,15 @@ export class SequencingStatePersistence {
             typeof overallProcess.restoreSuspensionState === "function"
           ) {
             overallProcess.restoreSuspensionState(state.suspensionState);
-            // Only a snapshot of this course's activity tree can stand in for a
-            // rejected nested sequencing state. getSuspensionState() always saves
-            // the root activity's id, so an empty, partial or foreign tree does
-            // not count as a fallback.
+            // Only a complete snapshot of this course's activity tree can stand
+            // in for a rejected nested sequencing state. An empty, partial or
+            // foreign tree does not count as a fallback.
             if (sequencingRestoreFailed) {
               const suspendedTree = state.suspensionState?.activityTree;
               const rootId = this.context.sequencing.activityTree.root?.id;
               suspensionStateApplied =
-                typeof suspendedTree === "object" &&
-                suspendedTree !== null &&
                 rootId !== undefined &&
+                isActivitySuspensionSnapshot(suspendedTree) &&
                 suspendedTree.id === rootId;
             }
           }
