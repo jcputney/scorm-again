@@ -115,15 +115,17 @@ describe("CrossFrameAPI (cache-first)", () => {
   beforeEach(() => {
     // Suppress console warnings during tests
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    client = new CrossFrameAPI("https://lms.example.com");
+    client = new CrossFrameAPI("https://lms.example.com", window.parent, {
+      initialValues: {
+        "cmi.core.lesson_status": "incomplete",
+        error_301: "General Session Timeout",
+        diag_101: "Detailed information about general exception",
+      },
+    });
     postSpy = vi.spyOn(window.parent, "postMessage").mockImplementation(() => {});
-    // seed cache & errors
-    client._cache.clear();
-    client._lastError = "0";
   });
 
   it("LMSGetValue returns cache + posts", () => {
-    client._cache.set("cmi.core.lesson_status", "incomplete");
     const v = client.LMSGetValue("cmi.core.lesson_status");
     expect(v).toBe("incomplete");
     expect(postSpy).toHaveBeenCalledWith(
@@ -135,7 +137,7 @@ describe("CrossFrameAPI (cache-first)", () => {
   it("LMSSetValue sync-caches and posts", () => {
     const r = client.LMSSetValue("cmi.score.raw", 95);
     expect(r).toBe("true");
-    expect(client._cache.get("cmi.score.raw")).toBe("95");
+    expect(client.LMSGetValue("cmi.score.raw")).toBe("95");
     expect(postSpy).toHaveBeenCalledWith(
       expect.objectContaining({ method: "LMSSetValue", params: ["cmi.score.raw", 95] }),
       "https://lms.example.com",
@@ -149,7 +151,7 @@ describe("CrossFrameAPI (cache-first)", () => {
     client.LMSGetValue("cmi.core.lesson_status");
     await new Promise((r) => setTimeout(r, 0));
     expect(client._lastError).toBe("402");
-    expect(client._cache.get("error_402")).toContain("Custom error");
+    expect(client.GetErrorString("402")).toContain("Custom error");
   });
 
   it("handles timeout in _post method", async () => {
@@ -410,7 +412,7 @@ describe("CrossFrameAPI (cache-first)", () => {
   it("handles getFlattenedCMI call", async () => {
     // Mock the _post method to return a flattened CMI object
     const flattenedCMI = {
-      "cmi.core.lesson_status": "incomplete",
+      "cmi.core.lesson_status": "passed",
       "cmi.core.score.raw": "80",
       "cmi.core.student_id": "12345",
     };
@@ -424,9 +426,9 @@ describe("CrossFrameAPI (cache-first)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     // Verify the cache was updated with the flattened CMI values
-    expect(client._cache.get("cmi.core.lesson_status")).toBe("incomplete");
-    expect(client._cache.get("cmi.core.score.raw")).toBe("80");
-    expect(client._cache.get("cmi.core.student_id")).toBe("12345");
+    expect(client.LMSGetValue("cmi.core.lesson_status")).toBe("passed");
+    expect(client.LMSGetValue("cmi.core.score.raw")).toBe("80");
+    expect(client.LMSGetValue("cmi.core.student_id")).toBe("12345");
   });
 
   it("handles getFlattenedCMI error", async () => {
@@ -442,7 +444,7 @@ describe("CrossFrameAPI (cache-first)", () => {
 
     // Verify the error was captured
     expect(client._lastError).toBe("500");
-    expect(client._cache.get("error_500")).toContain("Server error");
+    expect(client.GetErrorString("500")).toContain("Server error");
   });
 
   it("updates cache when GetValue resolves successfully", async () => {
@@ -456,7 +458,7 @@ describe("CrossFrameAPI (cache-first)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     // Verify the cache was updated with the result
-    expect(client._cache.get("cmi.core.lesson_status")).toBe("completed");
+    expect(client.LMSGetValue("cmi.core.lesson_status")).toBe("completed");
     expect(client._lastError).toBe("0");
 
     postSpy.mockRestore();
@@ -581,7 +583,7 @@ describe("CrossFrameAPI (cache-first)", () => {
 
     // Verify the error was captured with the GENERAL error code (101)
     expect(client._lastError).toBe("101");
-    expect(client._cache.get("error_101")).toBe("Non-numeric error message");
+    expect(client.GetErrorString("101")).toBe("Non-numeric error message");
 
     postSpy.mockRestore();
   });
@@ -600,17 +602,17 @@ describe("CrossFrameAPI (cache-first)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     // Verify the cache was updated with the error string
-    expect(client._cache.get("error_403")).toBe("Error: Data Model Element Not Initialized");
+    expect(client.GetErrorString("403")).toBe("Error: Data Model Element Not Initialized");
 
     // Test LMSGetErrorString
     postSpy.mockClear();
-    const lmsErrorString = client.LMSGetErrorString("404");
+    expect(client.LMSGetErrorString("404")).toBe("");
 
     // Wait for the async call to complete
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     // Verify the cache was updated
-    expect(client._cache.get("error_404")).toBeDefined();
+    expect(client.LMSGetErrorString("404")).toBe("Error: Data Model Element Not Initialized");
 
     postSpy.mockRestore();
   });
@@ -629,25 +631,22 @@ describe("CrossFrameAPI (cache-first)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     // Verify the cache was updated with the diagnostic info
-    expect(client._cache.get("diag_401")).toBe("Detailed diagnostic information for error 401");
+    expect(client.GetDiagnostic("401")).toBe("Detailed diagnostic information for error 401");
 
     // Test LMSGetDiagnostic
     postSpy.mockClear();
-    const lmsDiagnostic = client.LMSGetDiagnostic("402");
+    expect(client.LMSGetDiagnostic("402")).toBe("");
 
     // Wait for the async call to complete
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     // Verify the cache was updated
-    expect(client._cache.get("diag_402")).toBeDefined();
+    expect(client.LMSGetDiagnostic("402")).toBe("Detailed diagnostic information for error 401");
 
     postSpy.mockRestore();
   });
 
   it("returns cached error strings when available", () => {
-    // Pre-populate cache with error string
-    client._cache.set("error_301", "General Session Timeout");
-
     // Test GetErrorString with cached value
     const errorString = client.GetErrorString("301");
     expect(errorString).toBe("General Session Timeout");
@@ -658,9 +657,6 @@ describe("CrossFrameAPI (cache-first)", () => {
   });
 
   it("returns cached diagnostic info when available", () => {
-    // Pre-populate cache with diagnostic info
-    client._cache.set("diag_101", "Detailed information about general exception");
-
     // Test GetDiagnostic with cached value
     const diagnostic = client.GetDiagnostic("101");
     expect(diagnostic).toBe("Detailed information about general exception");
@@ -1123,6 +1119,9 @@ describe("CrossFrameAPI - New Features", () => {
 
   it("cleans up on destroy()", () => {
     const removeListenerSpy = vi.spyOn(window, "removeEventListener");
+    const getValue = (client as CrossFrameAPI & Pick<Scorm2004API, "GetValue">).GetValue;
+    (client as CrossFrameAPI & Pick<Scorm2004API, "SetValue">).SetValue("cmi.location", "page-1");
+    expect(getValue("cmi.location")).toBe("page-1");
 
     // Add a pending request
     // eslint-disable-next-line
@@ -1140,9 +1139,7 @@ describe("CrossFrameAPI - New Features", () => {
     // eslint-disable-next-line
     // @ts-ignore
     expect(client["_pending"].size).toBe(0);
-    // eslint-disable-next-line
-    // @ts-ignore
-    expect(client["_cache"].size).toBe(0);
+    expect(getValue("cmi.location")).toBe("");
     // eslint-disable-next-line
     // @ts-ignore
     expect(client["_destroyed"]).toBe(true);
@@ -1154,44 +1151,6 @@ describe("CrossFrameAPI - New Features", () => {
     // eslint-disable-next-line
     // @ts-ignore
     await expect(client["_post"]("LMSGetValue", [])).rejects.toThrow("CrossFrameAPI destroyed");
-  });
-
-  it("protects cache from stale getFlattenedCMI responses", async () => {
-    // Set a value locally
-    // eslint-disable-next-line
-    // @ts-ignore
-    client["_cache"].set("cmi.score.raw", "95");
-    // eslint-disable-next-line
-    // @ts-ignore
-    client["_cacheTimestamps"].set("cmi.score.raw", Date.now());
-
-    // Simulate a getFlattenedCMI response with older data
-    const requestTime = Date.now() - 1000; // Request was sent 1 second ago
-
-    // Simulate the merge logic
-    const serverData = { "cmi.score.raw": "80", "cmi.score.min": "0" };
-    Object.entries(serverData).forEach(([key, val]) => {
-      // eslint-disable-next-line
-      // @ts-ignore
-      const localModTime = client["_cacheTimestamps"].get(key) ?? 0;
-      if (localModTime < requestTime) {
-        // eslint-disable-next-line
-        // @ts-ignore
-        client["_cache"].set(key, val);
-        // eslint-disable-next-line
-        // @ts-ignore
-        client["_cacheTimestamps"].delete(key);
-      }
-    });
-
-    // Local value should be preserved (was modified after request)
-    // eslint-disable-next-line
-    // @ts-ignore
-    expect(client["_cache"].get("cmi.score.raw")).toBe("95");
-    // Server value should be applied (wasn't locally modified)
-    // eslint-disable-next-line
-    // @ts-ignore
-    expect(client["_cache"].get("cmi.score.min")).toBe("0");
   });
 
   it("CF-API-01: does not create multiple heartbeat intervals when _startHeartbeat called multiple times", () => {

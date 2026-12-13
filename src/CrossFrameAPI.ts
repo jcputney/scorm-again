@@ -6,6 +6,7 @@ import {
   MessageData,
   MessageResponse,
 } from "./types/CrossFrame";
+import { CrossFrameCMICache } from "./services/CrossFrameCMICache";
 import { global_errors } from "./constants/error_codes";
 
 const SCORM_12_METHODS: ReadonlySet<string> = new Set([
@@ -52,8 +53,7 @@ interface PendingRequest {
  * postMessage to the LMS frame to refresh cache and error state.
  */
 export default class CrossFrameAPI {
-  private _cache = new Map<string, string>();
-  private _cacheTimestamps = new Map<string, number>();
+  private readonly _cache: CrossFrameCMICache;
   private _lastError = "0";
   private _pending = new Map<string, PendingRequest>();
   private _counter = 0;
@@ -133,9 +133,7 @@ export default class CrossFrameAPI {
 
         // Synchronous cache update for setter calls
         if (isSet && args.length >= 2) {
-          const key = args[0] as string;
-          target._cache.set(key, String(args[1]));
-          target._cacheTimestamps.set(key, Date.now());
+          target._cache.write(args[0] as string, args[1]);
           target._lastError = "0";
         }
 
@@ -147,22 +145,16 @@ export default class CrossFrameAPI {
           ._post(methodName, args)
           .then((res) => {
             if (isGet && args.length >= 1) {
-              const key = args[0] as string;
-              // Only update if not locally modified after request was sent
-              const localModTime = target._cacheTimestamps.get(key) ?? 0;
-              if (localModTime < requestTime) {
-                target._cache.set(key, String(res));
-                target._cacheTimestamps.delete(key);
-              }
+              target._cache.applyRead(args[0] as string, res, requestTime);
               target._lastError = "0";
             }
             if (isErrorString && args.length >= 1) {
               const code = String(args[0]);
-              target._cache.set(`error_${code}`, String(res));
+              target._cache.storeMessage(`error_${code}`, String(res));
             }
             if (isDiagnostic && args.length >= 1) {
               const code = String(args[0]);
-              target._cache.set(`diag_${code}`, String(res));
+              target._cache.storeMessage(`diag_${code}`, String(res));
             }
             if (methodName === "GetLastError" || methodName === "LMSGetLastError") {
               target._lastError = String(res);
@@ -172,15 +164,15 @@ export default class CrossFrameAPI {
 
         // Return synchronously
         if (isGet && args.length >= 1) {
-          return target._cache.get(args[0] as string) ?? "";
+          return target._cache.read(args[0] as string);
         }
         if (isErrorString && args.length >= 1) {
           const code = String(args[0]);
-          return target._cache.get(`error_${code}`) ?? "";
+          return target._cache.read(`error_${code}`);
         }
         if (isDiagnostic && args.length >= 1) {
           const code = String(args[0]);
-          return target._cache.get(`diag_${code}`) ?? "";
+          return target._cache.read(`diag_${code}`);
         }
         if (isInit || isFinish || isCommit || isSet) {
           // Immediately return "true"
@@ -189,17 +181,7 @@ export default class CrossFrameAPI {
           target
             ._post("getFlattenedCMI", [])
             .then((all: unknown) => {
-              if (all && typeof all === "object") {
-                const entries = Object.entries(all as Record<string, string>);
-                entries.forEach(([key, val]) => {
-                  // Only update if not locally modified after request was sent
-                  const localModTime = target._cacheTimestamps.get(key) ?? 0;
-                  if (localModTime < requestTime) {
-                    target._cache.set(key, val);
-                    target._cacheTimestamps.delete(key);
-                  }
-                });
-              }
+              target._cache.applySnapshot(all, requestTime);
               // reset error
               target._lastError = "0";
             })
@@ -237,11 +219,7 @@ export default class CrossFrameAPI {
           ? SCORM_2004_METHODS
           : new Set([...SCORM_12_METHODS, ...SCORM_2004_METHODS]);
 
-    for (const [element, value] of Object.entries(options.initialValues ?? {})) {
-      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-        this._cache.set(element, String(value));
-      }
-    }
+    this._cache = new CrossFrameCMICache(options.initialValues ?? {});
 
     // Warn about wildcard origin security implications
     if (targetOrigin === "*") {
@@ -278,7 +256,6 @@ export default class CrossFrameAPI {
     }
     this._pending.clear();
     this._cache.clear();
-    this._cacheTimestamps.clear();
     this._eventListeners.clear();
   }
 
@@ -473,6 +450,6 @@ export default class CrossFrameAPI {
     const match = /(?:error code|code)?\s*(\d{3})\b/i.exec(errorMessage);
     const code = explicitCode ?? match?.[1] ?? String(global_errors.GENERAL);
     this._lastError = code;
-    this._cache.set(`error_${code}`, errorMessage);
+    this._cache.storeMessage(`error_${code}`, errorMessage);
   }
 }
