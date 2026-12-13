@@ -1379,9 +1379,10 @@ describe("Overall Sequencing Process (OP.1)", () => {
   describe("Phase 1: Navigation Request Process Gaps", () => {
     describe("JUMP navigation", () => {
       it.each([
-        [0, 5, "PT0S", "PT100S", true],
+        [null, 5, "PT0S", "PT100S", true],
+        [0, 5, "PT0S", "PT0S", false],
         [2, 2, "PT0S", "PT0S", false],
-        [0, 0, "PT20S", "PT0S", false],
+        [null, 0, "PT20S", "PT0S", false],
       ] as const)(
         "agrees with delivery for limit %s, count %s, absolute %s, experienced %s",
         (limit, count, absolute, experienced, expected) => {

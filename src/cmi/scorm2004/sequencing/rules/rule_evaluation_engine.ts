@@ -1,3 +1,4 @@
+import { checkAttemptLimit } from "./attempt_limit";
 import { Activity } from "../activity";
 import { SequencingRule, RuleActionType } from "../sequencing_rules";
 import { SequencingRequestType } from "./sequencing_request_types";
@@ -205,16 +206,8 @@ export class RuleEvaluationEngine {
    * @return {boolean} - True if limit conditions are violated
    */
   public checkLimitConditions(activity: Activity): boolean {
-    // @spec SCORM 2004 4th Ed. SN UP.1 step 1: an active or suspended activity has an attempt in progress
-    // and is not subject to limit conditions; only a new attempt is (SB.2.6 Resume All, DB.2).
-    if (activity.isActive || activity.isSuspended) {
-      return false;
-    }
-
-    // Check attempt limit
-    if (activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit) {
-      return true;
-    }
+    const attempt = checkAttemptLimit(activity);
+    if (attempt !== "check-time") return attempt === "blocked";
 
     // Check attempt absolute duration limit
     if (activity.attemptAbsoluteDurationLimit !== null) {

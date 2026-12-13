@@ -234,6 +234,26 @@ describe("RuleEvaluationEngine", () => {
   });
 
   describe("checkLimitConditions", () => {
+    it.each([
+      ["zero", { attemptLimit: 0 }],
+      ["at limit", { attemptLimit: 1, attemptCount: 1 }],
+      ["above limit", { attemptLimit: 1, attemptCount: 2 }],
+      [
+        "attempt duration",
+        { attemptAbsoluteDurationLimit: "PT1S", attemptExperiencedDuration: "PT1S" },
+      ],
+      [
+        "activity duration",
+        { activityAbsoluteDurationLimit: "PT1S", activityExperiencedDuration: "PT1S" },
+      ],
+    ] as const)("exempts untracked activities from %s checks", (_, settings) => {
+      Object.assign(activity, settings);
+      expect(engine.checkLimitConditions(activity)).toBe(true);
+      activity.sequencingControls.tracked = false;
+
+      expect(engine.checkLimitConditions(activity)).toBe(false);
+    });
+
     /** @spec SCORM 2004 4th Ed. SN UP.1: active attempts are exempt from limit checks. */
     it("does not report a limit violation until the active attempt ends", () => {
       activity.attemptLimit = 2;
