@@ -1,3 +1,9 @@
+import {
+  RuleActionType,
+  RuleCondition,
+  RuleConditionType,
+  SequencingRule,
+} from "../../../../src/cmi/scorm2004/sequencing/sequencing_rules";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   NavigationRequestType,
@@ -142,6 +148,22 @@ describe("Content Delivery Environment Activity Data Subprocess (DB.2.2)", () =>
   });
 
   describe("Suspended Activity Resume", () => {
+    it("resumes the Golf pre-test at its limit with a Disabled attemptLimitExceeded rule", () => {
+      const disabled = new SequencingRule(RuleActionType.DISABLED);
+      disabled.addCondition(new RuleCondition(RuleConditionType.ATTEMPT_LIMIT_EXCEEDED));
+      lesson1.sequencingRules.addPreConditionRule(disabled);
+      lesson1.attemptLimit = 1;
+      lesson1.attemptCount = 1;
+      lesson1.isSuspended = true;
+      activityTree.suspendedActivity = lesson1;
+
+      const result = overallProcess.processNavigationRequest(NavigationRequestType.RESUME_ALL);
+      expect(result.valid).toBe(true);
+      expect(result.targetActivity).toBe(lesson1);
+      expect(lesson1.isSuspended).toBe(false);
+      expect(lesson1.attemptCount).toBe(1);
+    });
+
     it("should NOT increment attempt count when resuming suspended activity", () => {
       // Manually set up a suspended state scenario
       root.attemptCount = 1;
