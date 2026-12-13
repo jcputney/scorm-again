@@ -1075,8 +1075,9 @@ const CorrectResponses = {
     delimiter: "[,]",
     unique: false,
     duplicate: false,
-    // SPM is a minimum supported size, not a maximum on localized text.
-    format: scorm2004_regex.CMILangString
+    // stripCorrectResponsePrefixes validates complete language tags on each item.
+    // The remaining text can start with an unclosed "{lang=" and exceed 250 characters.
+    format: scorm2004_regex.CMIFeedback
   },
   "long-fill-in": {
     max: 1,
@@ -1192,6 +1193,12 @@ function getDeliveryGeneration(activity) {
 }
 function advanceDeliveryGeneration(activity) {
   deliveryGenerations.set(activity, getDeliveryGeneration(activity) + 1);
+}
+
+function checkAttemptLimit(activity) {
+  if (activity.isActive || activity.isSuspended) return "continuing";
+  if (!activity.sequencingControls.tracked) return "untracked";
+  return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
 }
 
 function isTimeLimitExceeded(activity, now, getElapsedSeconds) {
@@ -2014,12 +2021,8 @@ class RuleEvaluationEngine {
    * @return {boolean} - True if limit conditions are violated
    */
   checkLimitConditions(activity) {
-    if (activity.isActive || activity.isSuspended) {
-      return false;
-    }
-    if (activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit) {
-      return true;
-    }
+    const attempt = checkAttemptLimit(activity);
+    if (attempt !== "check-time") return attempt === "blocked";
     if (activity.attemptAbsoluteDurationLimit !== null) {
       const attemptLimitMs = this.parseDuration(activity.attemptAbsoluteDurationLimit);
       if (attemptLimitMs > 0) {
@@ -2149,6 +2152,10 @@ class RuleEvaluationEngine {
     if (this.checkLimitConditions(activity)) {
       return { canDeliver: false, wasSkipped: false };
     }
+    return this.evaluateDeliveryPreconditions(activity);
+  }
+  /** Evaluate only the preconditions once UP.1 has accepted the activity. */
+  evaluateDeliveryPreconditions(activity) {
     const preConditionResult = this.checkSequencingRules(
       activity,
       activity.sequencingRules.preConditionRules
@@ -2336,21 +2343,20 @@ class DeliveryValidator {
   checkLimitConditions(activity, emitEvent = true) {
     let result = true;
     let failureReason = "";
-    if (activity.isActive || activity.isSuspended) {
+    const attempt = checkAttemptLimit(activity);
+    if (attempt === "continuing" || attempt === "untracked") {
       if (emitEvent)
         this.fireEvent("onLimitConditionCheck", {
           activity,
           result: true,
           failureReason: "",
-          attemptInProgress: true
+          attemptInProgress: attempt === "continuing"
         });
       return true;
     }
-    if (activity.attemptLimit !== null && activity.attemptLimit > 0) {
-      if (activity.attemptCount >= activity.attemptLimit) {
-        result = false;
-        failureReason = "Attempt limit exceeded";
-      }
+    if (attempt === "blocked") {
+      result = false;
+      failureReason = "Attempt limit exceeded";
     }
     if (result && activity.attemptAbsoluteDurationLimit) {
       const limitDuration = getDurationAsSeconds(
@@ -3384,6 +3390,75 @@ function findPreventingActivationAncestor(target) {
   return null;
 }
 
+const checkValidFormat = memoize(
+  (CMIElement, value, regexPattern, errorCode, errorClass, allowEmptyString) => {
+    if (typeof value !== "string") {
+      return false;
+    }
+    const formatRegex = new RegExp(regexPattern);
+    const matches = value.match(formatRegex);
+    if (allowEmptyString && value === "") {
+      return true;
+    }
+    if (!matches || matches[0] === "") {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    return true;
+  },
+  // Custom key function that excludes the error class from the cache key
+  // since it can't be stringified and doesn't affect the validation result
+  (CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) => {
+    const valueKey = typeof value === "string" ? value : `[${typeof value}]`;
+    return `${CMIElement}:${valueKey}:${regexPattern}:${errorCode}:${allowEmptyString || false}`;
+  },
+  // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
+  { maxEntries: 1e3, maxKeyLength: 2e3 }
+);
+const checkValidRange = memoize(
+  (CMIElement, value, rangePattern, errorCode, errorClass) => {
+    const ranges = rangePattern.split("#");
+    value = Number(value);
+    if (isNaN(value)) {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    const minBound = ranges[0];
+    const maxBound = ranges[1];
+    const hasMinimum = minBound !== void 0 && minBound !== "";
+    const hasMaximum = maxBound !== void 0 && maxBound !== "" && maxBound !== "*";
+    if (hasMinimum && value < Number(minBound)) {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    if (hasMaximum && value > Number(maxBound)) {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    return true;
+  },
+  // Custom key function that excludes the error class from the cache key
+  // since it can't be stringified and doesn't affect the validation result
+  (CMIElement, value, rangePattern, errorCode, _errorClass) => `${CMIElement}:${value}:${rangePattern}:${errorCode}`,
+  { maxEntries: 1e3 }
+);
+
+function check2004ValidFormat(CMIElement, value, regexPattern, allowEmptyString) {
+  return checkValidFormat(
+    CMIElement,
+    value,
+    regexPattern,
+    scorm2004_errors.TYPE_MISMATCH,
+    Scorm2004ValidationError,
+    allowEmptyString
+  );
+}
+function check2004ValidRange(CMIElement, value, rangePattern) {
+  return checkValidRange(
+    CMIElement,
+    value,
+    rangePattern,
+    scorm2004_errors.VALUE_OUT_OF_RANGE,
+    Scorm2004ValidationError
+  );
+}
+
 var SelectionTiming = /* @__PURE__ */ ((SelectionTiming2) => {
   SelectionTiming2["NEVER"] = "never";
   SelectionTiming2["ONCE"] = "once";
@@ -3835,3415 +3910,6 @@ class SequencingControls extends BaseCMI {
     this.jsonString = false;
     return result;
   }
-}
-
-class SelectionRandomization {
-  /**
-   * Select Children Process (SR.1)
-   * Selects a subset of child activities based on selection controls
-   * @param {Activity} activity - The parent activity whose children need to be selected
-   * @return {Activity[]} - The selected child activities
-   */
-  static selectChildrenProcess(activity) {
-    const controls = activity.sequencingControls;
-    const children = [...activity.children];
-    if (controls.selectionTiming === SelectionTiming.NEVER) {
-      return children;
-    }
-    if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
-      return children;
-    }
-    if (controls.selectionTiming !== SelectionTiming.ONCE && !controls.selectionCountStatus) {
-      return children;
-    }
-    const selectCount = controls.selectCount;
-    if (selectCount === null || selectCount >= children.length) {
-      if (controls.selectionTiming === SelectionTiming.ONCE) {
-        controls.selectionCountStatus = true;
-      }
-      return children;
-    }
-    const selectedChildren = [];
-    const availableIndices = children.map((_, index) => index);
-    for (let i = 0; i < selectCount; i++) {
-      if (availableIndices.length === 0) break;
-      const randomIndex = Math.floor(Math.random() * availableIndices.length);
-      const childIndex = availableIndices[randomIndex];
-      if (childIndex !== void 0 && children[childIndex]) {
-        selectedChildren.push(children[childIndex]);
-      }
-      availableIndices.splice(randomIndex, 1);
-    }
-    if (controls.selectionTiming === SelectionTiming.ONCE) {
-      controls.selectionCountStatus = true;
-    }
-    for (const child of children) {
-      if (!selectedChildren.includes(child)) {
-        child.isHiddenFromChoice = true;
-        child.isAvailable = false;
-      }
-    }
-    return selectedChildren;
-  }
-  /**
-   * Randomize Children Process (SR.2)
-   * Randomizes the order of child activities based on randomization controls
-   * @param {Activity} activity - The parent activity whose children need to be randomized
-   * @return {Activity[]} - The randomized child activities
-   */
-  static randomizeChildrenProcess(activity) {
-    const controls = activity.sequencingControls;
-    const children = [...activity.children];
-    if (controls.randomizationTiming === RandomizationTiming.NEVER) {
-      return children;
-    }
-    if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
-      return children;
-    }
-    if (!controls.randomizeChildren) {
-      return children;
-    }
-    const randomizedChildren = [...children];
-    for (let i = randomizedChildren.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tempI = randomizedChildren[i];
-      const tempJ = randomizedChildren[j];
-      if (tempI && tempJ) {
-        randomizedChildren[i] = tempJ;
-        randomizedChildren[j] = tempI;
-      }
-    }
-    if (controls.randomizationTiming === RandomizationTiming.ONCE) {
-      controls.reorderChildren = true;
-    }
-    activity.children.length = 0;
-    activity.children.push(...randomizedChildren);
-    return randomizedChildren;
-  }
-  /**
-   * Apply selection and randomization to an activity
-   * This combines both SR.1 and SR.2 processes
-   * @param {Activity} activity - The parent activity
-   * @param {boolean} isNewAttempt - Whether this is a new attempt on the activity
-   * @return {Activity[]} - The processed child activities
-   */
-  static applySelectionAndRandomization(activity, isNewAttempt = false) {
-    const controls = activity.sequencingControls;
-    if (!isNewAttempt && (activity.isActive || activity.isSuspended)) {
-      if (controls.selectionTiming === SelectionTiming.NEVER) {
-        const processedChildren2 = activity.getAvailableChildren();
-        const childIds = new Set(activity.children.map((child) => child.id));
-        const processedIds = new Set(processedChildren2.map((child) => child.id));
-        if (processedChildren2.length !== activity.children.length || processedIds.size !== childIds.size || [...childIds].some((id) => !processedIds.has(id))) {
-          activity.setProcessedChildren([...activity.children]);
-        }
-      }
-      return activity.getAvailableChildren();
-    }
-    let shouldApplySelection = false;
-    let shouldApplyRandomization = false;
-    if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
-      shouldApplySelection = isNewAttempt;
-      if (isNewAttempt) {
-        controls.selectionCountStatus = true;
-      }
-    } else if (controls.selectionTiming === SelectionTiming.ONCE) {
-      shouldApplySelection = !controls.selectionCountStatus;
-    }
-    if (controls.randomizationTiming === RandomizationTiming.ON_EACH_NEW_ATTEMPT) {
-      shouldApplyRandomization = isNewAttempt;
-      if (isNewAttempt) {
-        controls.reorderChildren = false;
-      }
-    } else if (controls.randomizationTiming === RandomizationTiming.ONCE) {
-      shouldApplyRandomization = !controls.reorderChildren;
-    }
-    if (shouldApplySelection) {
-      this.selectChildrenProcess(activity);
-    }
-    if (shouldApplyRandomization) {
-      this.randomizeChildrenProcess(activity);
-    }
-    let processedChildren;
-    if (controls.selectionTiming === SelectionTiming.NEVER) {
-      if (isNewAttempt || shouldApplyRandomization) {
-        processedChildren = [...activity.children];
-      } else {
-        processedChildren = activity.getAvailableChildren();
-      }
-    } else {
-      processedChildren = activity.children.filter((child) => child.isAvailable);
-    }
-    activity.setProcessedChildren(processedChildren);
-    return processedChildren;
-  }
-  /**
-   * Check if selection is needed for an activity
-   * @param {Activity} activity - The activity to check
-   * @return {boolean} - True if selection is needed
-   */
-  static isSelectionNeeded(activity) {
-    const controls = activity.sequencingControls;
-    if (controls.selectionTiming === SelectionTiming.NEVER) {
-      return false;
-    }
-    if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
-      return false;
-    }
-    return controls.selectCount !== null && controls.selectCount < activity.children.length;
-  }
-  /**
-   * Check if randomization is needed for an activity
-   * @param {Activity} activity - The activity to check
-   * @return {boolean} - True if randomization is needed
-   */
-  static isRandomizationNeeded(activity) {
-    const controls = activity.sequencingControls;
-    if (controls.randomizationTiming === RandomizationTiming.NEVER) {
-      return false;
-    }
-    if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
-      return false;
-    }
-    return controls.randomizeChildren;
-  }
-}
-
-class FlowTraversalService {
-  constructor(activityTree, ruleEngine) {
-    this.activityTree = activityTree;
-    this.ruleEngine = ruleEngine;
-  }
-  activityTree;
-  ruleEngine;
-  activityEvaluationCallback = null;
-  /**
-   * Supply a disposable objective view for candidate preconditions.
-   * @spec SCORM 2004 SN 4th Ed. SB.2.2 / SM.7 - evaluate mapped objectives without ending attempts.
-   */
-  setActivityEvaluationCallback(callback) {
-    this.activityEvaluationCallback = callback;
-  }
-  /** @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 - speculative rules use projected objective state. */
-  getActivityForEvaluation(activity, target = activity) {
-    return this.activityEvaluationCallback?.(activity, target) ?? activity;
-  }
-  /**
-   * Flow Subprocess (SB.2.3)
-   * Traverses the activity tree in the specified direction to find a deliverable activity
-   * @param {Activity} fromActivity - The activity to flow from
-   * @param {FlowSubprocessMode} direction - The flow direction
-   * @return {FlowSubprocessResult} - Result containing the deliverable activity
-   * @spec SN Book: SB.2.3 step 4.3 - returns the SB.2.2 result without retrying a blocked candidate.
-   * @spec SN Book: SB.2.3 (Flow Subprocess) - preserves the SB.2.1 effective traversal direction for SB.2.2.
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - evaluates candidates using the effective direction returned by SB.2.1.
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - skipped candidates keep children bypassed when SB.2.3 resumes traversal.
-   */
-  flowSubprocess(fromActivity, direction) {
-    return this.continueFlowActivityTraversal(fromActivity, direction, true, null);
-  }
-  /**
-   * Flow Tree Traversal Subprocess (SB.2.1)
-   * Traverses the activity tree to find the next activity in the specified direction
-   * @param {Activity} fromActivity - The activity to traverse from
-   * @param {FlowSubprocessMode} direction - The traversal direction
-   * @param {boolean} skipChildren - Whether to skip checking children
-   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
-   * @return {FlowTreeTraversalResult} - The next activity and flags
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal into a forwardOnly cluster selects the first available child and reverses traversal direction to Forward.
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - cluster descent is delegated to SB.2.1 with Consider Children true.
-   */
-  flowTreeTraversalSubprocess(fromActivity, direction, skipChildren = false, forwardTraversalBoundary = null) {
-    if (direction === FlowSubprocessMode.FORWARD) {
-      return this.traverseForward(fromActivity, skipChildren, forwardTraversalBoundary);
-    } else {
-      return this.traverseBackward(fromActivity, skipChildren);
-    }
-  }
-  /**
-   * Traverse forward in the activity tree
-   * @param {Activity} fromActivity - Starting activity
-   * @param {boolean} skipChildren - Whether to skip children
-   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
-   * @return {FlowTreeTraversalResult}
-   * @spec SCORM 2004 SN 4th Ed. SB.2.1 / SB.2.2 - candidate traversal preserves attempts until DB.2 accepts delivery.
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - a reversed Forward traversal from a forwardOnly cluster remains within that cluster.
-   */
-  traverseForward(fromActivity, skipChildren, forwardTraversalBoundary = null) {
-    if (forwardTraversalBoundary && !this.isDescendantOfOrSelf(fromActivity, forwardTraversalBoundary)) {
-      return { activity: null, endSequencingSession: false };
-    }
-    if (!forwardTraversalBoundary && skipChildren && this.isActivityLastOverall(fromActivity)) {
-      if (this.activityTree.root) {
-        this.terminateDescendentAttempts(this.activityTree.root);
-      }
-      return { activity: null, endSequencingSession: true };
-    }
-    if (!skipChildren) {
-      this.ensureSelectionAndRandomization(fromActivity);
-      const children = fromActivity.getAvailableChildren();
-      if (children.length > 0) {
-        return { activity: children[0] || null, endSequencingSession: false };
-      }
-    }
-    let current = fromActivity;
-    while (current) {
-      const nextSibling = this.activityTree.getNextSibling(current);
-      if (nextSibling) {
-        return { activity: nextSibling, endSequencingSession: false };
-      }
-      if (forwardTraversalBoundary && (current === forwardTraversalBoundary || current.parent === forwardTraversalBoundary)) {
-        return { activity: null, endSequencingSession: false };
-      }
-      current = current.parent;
-    }
-    if (this.activityTree.root) {
-      this.terminateDescendentAttempts(this.activityTree.root);
-    }
-    return { activity: null, endSequencingSession: true };
-  }
-  /**
-   * Traverse backward in the activity tree
-   * @param {Activity} fromActivity - Starting activity
-   * @param {boolean} skipChildren - Whether to skip children
-   * @return {FlowTreeTraversalResult}
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal with Consider Children true enters the last available child.
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal into a forwardOnly cluster selects the first available child and reverses traversal direction to Forward.
-   */
-  traverseBackward(fromActivity, skipChildren) {
-    if (fromActivity.parent && fromActivity.parent.sequencingControls.forwardOnly) {
-      return { activity: null, endSequencingSession: false, exception: "SB.2.1-4" };
-    }
-    if (!skipChildren) {
-      this.ensureSelectionAndRandomization(fromActivity);
-      const children = fromActivity.getAvailableChildren();
-      if (children.length > 0) {
-        if (fromActivity.sequencingControls.forwardOnly) {
-          return {
-            activity: children[0] || null,
-            endSequencingSession: false,
-            direction: FlowSubprocessMode.FORWARD,
-            forwardOnlyCluster: fromActivity
-          };
-        }
-        return {
-          activity: children[children.length - 1] || null,
-          endSequencingSession: false
-        };
-      }
-    }
-    const previousSibling = this.activityTree.getPreviousSibling(fromActivity);
-    if (previousSibling) {
-      return this.getBackwardTraversalEntry(previousSibling);
-    }
-    let current = fromActivity;
-    let ancestorIterations = 0;
-    const maxIterations = 1e4;
-    while (current && current.parent) {
-      if (++ancestorIterations > maxIterations) {
-        throw new Error("Infinite loop detected in backward traversal");
-      }
-      const parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
-      if (parentPreviousSibling) {
-        return this.getBackwardTraversalEntry(parentPreviousSibling);
-      }
-      current = current.parent;
-    }
-    return { activity: null, endSequencingSession: false };
-  }
-  /**
-   * Get the activity entered by backward traversal.
-   * @param {Activity} activity - The activity
-   * @return {FlowTreeTraversalResult} - The entered activity and effective direction
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal selects the previous sibling candidate before SB.2.2 evaluates cluster traversal rules.
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - entering a forwardOnly cluster while moving Backward uses the first available child and changes direction to Forward.
-   */
-  getBackwardTraversalEntry(activity) {
-    this.ensureSelectionAndRandomization(activity);
-    const children = activity.getAvailableChildren();
-    if (children.length > 0 && activity.sequencingControls.forwardOnly) {
-      return {
-        activity: children[0] || null,
-        endSequencingSession: false,
-        direction: FlowSubprocessMode.FORWARD,
-        forwardOnlyCluster: activity
-      };
-    }
-    return {
-      activity,
-      endSequencingSession: false
-    };
-  }
-  /**
-   * Check whether an activity is the same as or beneath an ancestor.
-   * @param {Activity} activity - The activity to check
-   * @param {Activity} ancestor - The expected ancestor
-   * @return {boolean} - True when activity is within ancestor
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - bounds Forward traversal after a forwardOnly direction reversal to the entered cluster.
-   */
-  isDescendantOfOrSelf(activity, ancestor) {
-    let current = activity;
-    while (current) {
-      if (current === ancestor) {
-        return true;
-      }
-      current = current.parent;
-    }
-    return false;
-  }
-  /**
-   * Flow Activity Traversal Subprocess (SB.2.2)
-   * Checks if an activity can be delivered and flows into clusters if needed
-   * @param {Activity} activity - The activity to check
-   * @param {boolean} _direction - Direction (unused but part of spec)
-   * @param {boolean} considerChildren - Whether to consider children
-   * @param {FlowSubprocessMode} mode - The flow mode
-   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
-   * @return {Activity | null} - The deliverable activity or null
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - checks the Skipped rule set before considering children.
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - clusters enter children through SB.2.1 using the active traversal direction.
-   */
-  flowActivityTraversalSubprocess(activity, _direction, considerChildren, mode, forwardTraversalBoundary = null) {
-    const result = this.evaluateFlowActivity(
-      activity,
-      considerChildren,
-      mode,
-      forwardTraversalBoundary
-    );
-    return result.deliverable ? result.identifiedActivity : null;
-  }
-  /**
-   * Evaluate a flow candidate while retaining its exception and session-end result.
-   * @spec SN Book: SB.2.2 steps 3, 5.1, 6 - only skipped candidates traverse onward; blocked candidates stop before cluster descent.
-   */
-  evaluateFlowActivity(activity, considerChildren, mode, forwardTraversalBoundary, enteredBackward = false) {
-    const parent = activity.parent;
-    if (parent && !parent.sequencingControls.flow) {
-      return new FlowSubprocessResult(activity, false, "SB.2.2-1");
-    }
-    if (this.checkSkippedRuleSet(activity)) {
-      return this.continueFlowActivityTraversal(
-        activity,
-        mode,
-        true,
-        forwardTraversalBoundary,
-        enteredBackward
-      );
-    }
-    if (mode === FlowSubprocessMode.FORWARD && activity.sequencingControls.stopForwardTraversal) {
-      return new FlowSubprocessResult(activity, false, "SB.2.2-2");
-    }
-    if (!this.checkActivityProcess(activity)) {
-      return new FlowSubprocessResult(activity, false, "SB.2.2-2");
-    }
-    if (activity.children.length === 0) {
-      return new FlowSubprocessResult(activity, true);
-    }
-    if (considerChildren) {
-      return this.continueFlowActivityTraversal(activity, mode, false, forwardTraversalBoundary);
-    }
-    return new FlowSubprocessResult(activity, false);
-  }
-  /**
-   * Continue SB.2.2 evaluation from the next SB.2.1 flow candidate.
-   * @param {Activity} fromActivity - The activity to flow from
-   * @param {FlowSubprocessMode} mode - The flow mode
-   * @param {boolean} skipChildren - Whether SB.2.1 should skip children of the start activity
-   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
-   * @return {FlowSubprocessResult} - The candidate evaluation or tree traversal failure
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - recursively evaluates successive SB.2.1 candidates when a candidate cannot be delivered.
-   * @spec SN Book: SB.2.2 steps 3, 6.3.3; SB.2.3 step 4.3 - propagate recursive results; only skip and cluster descent request another candidate.
-   * @spec SN Book: SB.2.1 step 3.1 - preserve session end on genuine tree exhaustion.
-   */
-  continueFlowActivityTraversal(fromActivity, mode, skipChildren, forwardTraversalBoundary, enteredBackward = false) {
-    const boundaryChildren = forwardTraversalBoundary?.getAvailableChildren() ?? [];
-    if (enteredBackward && skipChildren && forwardTraversalBoundary && fromActivity.parent === forwardTraversalBoundary && fromActivity === boundaryChildren[boundaryChildren.length - 1]) {
-      fromActivity = forwardTraversalBoundary;
-      mode = FlowSubprocessMode.BACKWARD;
-      forwardTraversalBoundary = null;
-      enteredBackward = false;
-    }
-    const traversalResult = this.flowTreeTraversalSubprocess(
-      fromActivity,
-      mode,
-      skipChildren,
-      forwardTraversalBoundary
-    );
-    if (!traversalResult.activity) {
-      const exception = traversalResult.exception || (mode === FlowSubprocessMode.BACKWARD ? "SB.2.1-3" : fromActivity.children.length > 0 && fromActivity.getAvailableChildren().length === 0 ? "SB.2.1-2" : null);
-      return new FlowSubprocessResult(
-        fromActivity,
-        false,
-        exception,
-        traversalResult.endSequencingSession
-      );
-    }
-    return this.evaluateFlowActivity(
-      traversalResult.activity,
-      true,
-      traversalResult.direction || mode,
-      traversalResult.forwardOnlyCluster || forwardTraversalBoundary,
-      !!traversalResult.forwardOnlyCluster || enteredBackward
-    );
-  }
-  /**
-   * Check whether the Skipped pre-condition rule set applies to an activity.
-   * @param {Activity} activity - The activity to check
-   * @return {boolean} - True when the Skipped rule set applies
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - evaluates only the Skipped sequencing rule set before cluster descent.
-   */
-  checkSkippedRuleSet(activity) {
-    const skippedRules = activity.sequencingRules.preConditionRules.filter(
-      (rule) => rule.action === RuleActionType.SKIP
-    );
-    const wasSkipped = this.ruleEngine.checkSequencingRules(
-      this.getActivityForEvaluation(activity),
-      skippedRules
-    ) === RuleActionType.SKIP;
-    activity.wasSkipped = wasSkipped;
-    return wasSkipped;
-  }
-  /**
-   * Check Activity Process (SB.2.3)
-   * Validates if an activity can be delivered
-   * @param {Activity} activity - The activity to check
-   * @return {boolean} - True if activity can be delivered
-   */
-  checkActivityProcess(activity, ignoreSkip = false) {
-    if (!activity.isAvailable) {
-      return false;
-    }
-    if (this.ruleEngine.checkLimitConditions(activity)) {
-      return false;
-    }
-    const evaluationActivity = this.getActivityForEvaluation(activity);
-    const deliveryCheck = ignoreSkip ? {
-      canDeliver: this.ruleEngine.checkSequencingRules(
-        evaluationActivity,
-        activity.sequencingRules.preConditionRules.filter(
-          (rule) => rule.action === RuleActionType.DISABLED
-        )
-      ) !== RuleActionType.DISABLED,
-      wasSkipped: false
-    } : this.ruleEngine.canDeliverActivity(evaluationActivity);
-    activity.wasSkipped = deliveryCheck.wasSkipped;
-    return deliveryCheck.canDeliver;
-  }
-  /**
-   * Ensure selection and randomization is applied to an activity
-   * @param {Activity} activity - The activity to process
-   */
-  ensureSelectionAndRandomization(activity) {
-    if (activity.getAvailableChildren() === activity.children && (SelectionRandomization.isSelectionNeeded(activity) || SelectionRandomization.isRandomizationNeeded(activity))) {
-      SelectionRandomization.applySelectionAndRandomization(activity, activity.isNewAttempt);
-    }
-  }
-  /**
-   * Check if activity is the last activity in the tree (forward preorder)
-   * @param {Activity} activity - The activity to check
-   * @return {boolean} - True if last in tree
-   */
-  isActivityLastOverall(activity) {
-    if (activity.children.length > 0) {
-      return false;
-    }
-    let current = activity;
-    while (current) {
-      if (this.activityTree.getNextSibling(current)) {
-        return false;
-      }
-      current = current.parent;
-    }
-    return true;
-  }
-  /**
-   * Terminate descendent attempts (simplified version)
-   * Full version with exit rules is in SequencingProcess
-   * @param {Activity} activity - The activity
-   */
-  terminateDescendentAttempts(activity) {
-    activity.isActive = false;
-    for (const child of activity.children) {
-      this.terminateDescendentAttempts(child);
-    }
-  }
-  /**
-   * Find the first deliverable activity from a cluster
-   * Used for START and RETRY_ALL requests
-   * @param {Activity} cluster - The cluster activity
-   * @return {Activity | null} - The first deliverable activity
-   * @spec SN Book: SB.2.5 step 3.2; SB.2.2 steps 3, 5.1 - only Skipped candidates permit traversal past a failed candidate.
-   */
-  findFirstDeliverableActivity(cluster) {
-    const result = this.findFirstDeliverableActivityResult(cluster);
-    return result.deliverable ? result.identifiedActivity : null;
-  }
-  /**
-   * Enter a cluster through one Flow Subprocess, retaining any traversal exception.
-   * @param {Activity} cluster - The activity to enter
-   * @param {Activity | null} boundary - Optional boundary for a cluster Retry
-   * @return {FlowSubprocessResult} - Delivery candidate or the original flow failure
-   * @spec SN Book: SB.2.5 steps 3.2, 3.2.1 (Start Sequencing Request Process) - flow Forward with Consider Children true exactly once.
-   * @spec SN Book: SB.2.10 step 3 (Retry Sequencing Request Process) - enter the retried cluster and retain the Flow Subprocess result.
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - child selection and randomization occur when traversal enters the cluster.
-   */
-  findFirstDeliverableActivityResult(cluster, boundary = null) {
-    if (cluster.children.length === 0) {
-      const deliverable = this.checkActivityProcess(cluster);
-      return new FlowSubprocessResult(cluster, deliverable, deliverable ? null : "SB.2.2-2");
-    }
-    return this.continueFlowActivityTraversal(cluster, FlowSubprocessMode.FORWARD, false, boundary);
-  }
-  /**
-   * Can activity be delivered (public wrapper)
-   * @param {Activity} activity - The activity
-   * @return {boolean} - True if can be delivered
-   */
-  canDeliver(activity) {
-    return this.checkActivityProcess(activity);
-  }
-}
-
-class FlowRequestHandler {
-  constructor(activityTree, traversalService) {
-    this.activityTree = activityTree;
-    this.traversalService = traversalService;
-  }
-  activityTree;
-  traversalService;
-  /**
-   * Start Sequencing Request Process (SB.2.5)
-   * Initiates a new sequencing session from the root
-   * @return {SequencingResult}
-   * @spec SN Book: SB.2.5 steps 3.2, 3.2.1 (Start Sequencing Request Process) - apply Flow once and preserve its exception.
-   */
-  handleStart() {
-    const result = new SequencingResult();
-    if (!this.activityTree.root) {
-      result.exception = "SB.2.5-1";
-      return result;
-    }
-    if (this.activityTree.currentActivity) {
-      result.exception = "SB.2.5-2";
-      return result;
-    }
-    const flowResult = this.traversalService.findFirstDeliverableActivityResult(
-      this.activityTree.root
-    );
-    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
-      result.exception = flowResult.exception || "SB.2.5-3";
-      return result;
-    }
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = flowResult.identifiedActivity;
-    return result;
-  }
-  /**
-   * Resume All Sequencing Request Process (SB.2.6)
-   * Resumes a suspended sequencing session
-   * @return {SequencingResult}
-   */
-  handleResumeAll() {
-    const result = new SequencingResult();
-    if (!this.activityTree.suspendedActivity) {
-      result.exception = "SB.2.6-1";
-      return result;
-    }
-    if (this.activityTree.currentActivity) {
-      result.exception = "SB.2.6-2";
-      return result;
-    }
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = this.activityTree.suspendedActivity;
-    return result;
-  }
-  /**
-   * Continue Sequencing Request Process (SB.2.7)
-   * Navigates to the next activity in forward flow
-   * @param {Activity} currentActivity - The current activity
-   * @return {SequencingResult}
-   */
-  handleContinue(currentActivity) {
-    const result = new SequencingResult();
-    if (currentActivity.isActive) {
-      result.exception = "SB.2.7-1";
-      return result;
-    }
-    if (currentActivity.parent && !currentActivity.parent.sequencingControls.flow) {
-      result.exception = "SB.2.7-2";
-      return result;
-    }
-    const flowResult = this.traversalService.flowSubprocess(
-      currentActivity,
-      FlowSubprocessMode.FORWARD
-    );
-    result.endSequencingSession = flowResult.endSequencingSession;
-    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
-      result.exception = flowResult.exception || "SB.2.7-2";
-      return result;
-    }
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = flowResult.identifiedActivity;
-    return result;
-  }
-  /**
-   * Previous Sequencing Request Process (SB.2.8)
-   * Navigates to the previous activity in backward flow
-   * @param {Activity} currentActivity - The current activity
-   * @return {SequencingResult}
-   */
-  handlePrevious(currentActivity) {
-    const result = new SequencingResult();
-    if (currentActivity.isActive) {
-      result.exception = "SB.2.8-1";
-      return result;
-    }
-    if (currentActivity.parent && !currentActivity.parent.sequencingControls.flow) {
-      result.exception = "SB.2.8-2";
-      return result;
-    }
-    const forwardOnlyViolation = this.checkForwardOnlyViolation(currentActivity);
-    if (forwardOnlyViolation) {
-      result.exception = forwardOnlyViolation;
-      return result;
-    }
-    const flowResult = this.traversalService.flowSubprocess(
-      currentActivity,
-      FlowSubprocessMode.BACKWARD
-    );
-    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
-      result.exception = flowResult.exception || "SB.2.8-3";
-      return result;
-    }
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = flowResult.identifiedActivity;
-    return result;
-  }
-  /**
-   * Check forwardOnly violation at all ancestor levels
-   * @param {Activity} activity - The activity to check
-   * @return {string | null} - Exception code or null
-   */
-  checkForwardOnlyViolation(activity) {
-    let current = activity.parent;
-    while (current) {
-      if (current.sequencingControls.forwardOnly) {
-        return "SB.2.9-5";
-      }
-      current = current.parent;
-    }
-    return null;
-  }
-}
-
-class ChoiceRequestHandler {
-  constructor(activityTree, constraintValidator, traversalService, treeQueries, getNow, getElapsedSeconds) {
-    this.activityTree = activityTree;
-    this.constraintValidator = constraintValidator;
-    this.traversalService = traversalService;
-    this.treeQueries = treeQueries;
-    this.getNow = getNow;
-    this.getElapsedSeconds = getElapsedSeconds;
-  }
-  activityTree;
-  constraintValidator;
-  traversalService;
-  treeQueries;
-  getNow;
-  getElapsedSeconds;
-  /**
-   * Choice Sequencing Request Process (SB.2.9)
-   * Processes a choice navigation request to a specific activity
-   * @param {string} targetActivityId - The target activity ID
-   * @param {Activity | null} currentActivity - Current activity (may be null)
-   * @return {SequencingResult}
-   */
-  handleChoice(targetActivityId, currentActivity, predictOnly = false) {
-    const result = new SequencingResult();
-    const targetActivity = this.activityTree.getActivity(targetActivityId);
-    if (!targetActivity) {
-      result.exception = "SB.2.9-1";
-      return result;
-    }
-    if (currentActivity && currentActivity.isActive) {
-      result.exception = "SB.2.9-6";
-      return result;
-    }
-    const validation = this.constraintValidator.validateChoice(currentActivity, targetActivity, {
-      checkAvailability: true
-    });
-    if (!validation.valid) {
-      result.exception = validation.exception;
-      return result;
-    }
-    for (const pathActivity of this.treeQueries.getPathToRoot(targetActivity)) {
-      const evaluationActivity = this.traversalService.getActivityForEvaluation(
-        pathActivity,
-        targetActivity
-      );
-      const hiddenByRule = pathActivity.sequencingRules.preConditionRules.some(
-        (rule) => rule.action === RuleActionType.HIDE_FROM_CHOICE && rule.evaluate(
-          evaluationActivity,
-          this.getNow?.() ?? (() => /* @__PURE__ */ new Date()),
-          this.getElapsedSeconds?.() ?? null
-        ) === true
-      );
-      if (hiddenByRule) {
-        result.exception = "SB.2.9-4";
-        return result;
-      }
-    }
-    if (!this.traversalService.checkActivityProcess(
-      targetActivity,
-      targetActivity.children.length > 0
-    )) {
-      result.exception = "SB.2.9-5";
-      return result;
-    }
-    let deliveryTarget = targetActivity;
-    if (targetActivity.children.length > 0) {
-      const flowResult = this.choiceFlowSubprocess(targetActivity, predictOnly);
-      if (!flowResult) {
-        result.exception = "SB.2.9-7";
-        return result;
-      }
-      deliveryTarget = flowResult;
-    }
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = deliveryTarget;
-    return result;
-  }
-  /**
-   * Preview cluster choice using the same target checks and descent as execution.
-   * @spec SN Book: SB.2.9 / SB.2.9.1 - ignore the chosen cluster's Skip set,
-   * but require a deliverable descendant.
-   */
-  predictClusterChoice(targetActivity) {
-    const skippedState = this.activityTree.getAllActivities().map((activity) => [activity, activity.wasSkipped]);
-    try {
-      return this.handleChoice(targetActivity.id, null, true);
-    } finally {
-      for (const [activity, wasSkipped] of skippedState) {
-        activity.wasSkipped = wasSkipped;
-      }
-    }
-  }
-  /**
-   * Jump Sequencing Request Process (SB.2.13)
-   * Processes a jump navigation request (SCORM 2004 4th Edition)
-   * Jump bypasses most sequencing rules
-   * @param {string} targetActivityId - The target activity ID
-   * @return {SequencingResult}
-   */
-  handleJump(targetActivityId) {
-    const result = new SequencingResult();
-    const targetActivity = this.activityTree.getActivity(targetActivityId);
-    if (!targetActivity) {
-      result.exception = "SB.2.13-1";
-      return result;
-    }
-    if (!this.treeQueries.isInTree(targetActivity)) {
-      result.exception = "SB.2.13-2";
-      return result;
-    }
-    if (!targetActivity.isAvailable) {
-      result.exception = "SB.2.13-3";
-      return result;
-    }
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = targetActivity;
-    return result;
-  }
-  /**
-   * Get all activities available for choice navigation
-   * @return {Activity[]} - Array of available activities
-   */
-  getAvailableChoices() {
-    const allActivities = this.activityTree.getAllActivities();
-    const currentActivity = this.activityTree.currentActivity;
-    const availableActivities = [];
-    for (const activity of allActivities) {
-      if (activity.isHiddenFromChoice || !activity.isAvailable || !activity.isVisible) {
-        continue;
-      }
-      if (activity.parent && !activity.parent.sequencingControls.choice) {
-        continue;
-      }
-      const validation = this.constraintValidator.validateChoice(currentActivity, activity);
-      if (validation.valid) {
-        availableActivities.push(activity);
-      }
-    }
-    return availableActivities;
-  }
-  /**
-   * Choice Flow Subprocess (SB.2.9.1)
-   * Handles the flow logic specific to choice navigation requests
-   * @param {Activity} targetActivity - The target activity for the choice
-   * @return {Activity | null} - The activity to deliver, or null if flow fails
-   */
-  choiceFlowSubprocess(targetActivity, predictOnly = false) {
-    if (targetActivity.children.length === 0) {
-      return targetActivity;
-    }
-    return this.choiceFlowTreeTraversal(targetActivity, predictOnly);
-  }
-  /**
-   * Choice Flow Tree Traversal (SB.2.9.2)
-   * Traverses into a cluster to find a deliverable leaf
-   * @param {Activity} fromActivity - The cluster to traverse from
-   * @return {Activity | null} - A leaf activity for delivery, or null
-   */
-  choiceFlowTreeTraversal(fromActivity, predictOnly = false) {
-    if (!predictOnly) this.traversalService.ensureSelectionAndRandomization(fromActivity);
-    const children = fromActivity.getAvailableChildren();
-    const validChildren = this.constraintValidator.validateFlowConstraints(fromActivity, children);
-    if (!validChildren.valid) {
-      return null;
-    }
-    for (const child of validChildren.validChildren) {
-      const traversalResult = this.enhancedChoiceTraversal(child, false, predictOnly);
-      if (traversalResult.activity) {
-        return traversalResult.activity;
-      }
-    }
-    return null;
-  }
-  /**
-   * Enhanced Choice Activity Traversal (SB.2.4)
-   * Traverses with stopForwardTraversal and forwardOnly checks
-   * @param {Activity} activity - The activity to traverse
-   * @param {boolean} isBackwardTraversal - Whether this is backward traversal
-   * @return {ChoiceTraversalResult} - Result with activity or exception
-   */
-  enhancedChoiceTraversal(activity, isBackwardTraversal = false, predictOnly = false) {
-    if (isBackwardTraversal && activity === this.activityTree.root) {
-      return new ChoiceTraversalResult(null, "SB.2.4-3");
-    }
-    if (!activity.isAvailable) {
-      return new ChoiceTraversalResult(null, null);
-    }
-    if (activity.isHiddenFromChoice) {
-      return new ChoiceTraversalResult(null, null);
-    }
-    if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
-      return new ChoiceTraversalResult(null, "SB.2.4-1");
-    }
-    const traversalValidation = this.constraintValidator.validateTraversalConstraints(activity);
-    if (!traversalValidation.canTraverse) {
-      return new ChoiceTraversalResult(null, null);
-    }
-    if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity) || !this.traversalService.checkActivityProcess(activity))) {
-      return new ChoiceTraversalResult(null, null);
-    }
-    if (activity.children.length === 0) {
-      if (this.traversalService.checkActivityProcess(activity)) {
-        return new ChoiceTraversalResult(activity, null);
-      }
-      return new ChoiceTraversalResult(null, null);
-    }
-    if (activity.parent?.sequencingControls.constrainChoice && !traversalValidation.canTraverseInto) {
-      return new ChoiceTraversalResult(null, "SB.2.4-2");
-    }
-    if (traversalValidation.canTraverseInto) {
-      const flowResult = this.choiceFlowTreeTraversal(activity, predictOnly);
-      return new ChoiceTraversalResult(flowResult, null);
-    }
-    return new ChoiceTraversalResult(null, null);
-  }
-}
-
-class ExitRequestHandler {
-  constructor(activityTree, ruleEngine) {
-    this.activityTree = activityTree;
-    this.ruleEngine = ruleEngine;
-  }
-  activityTree;
-  ruleEngine;
-  /**
-   * Exit Sequencing Request Process (SB.2.11)
-   * @param {Activity} currentActivity - The current activity
-   * @return {SequencingResult}
-   */
-  handleExit(currentActivity) {
-    const result = new SequencingResult();
-    if (!currentActivity.parent) {
-      result.exception = "SB.2.11-1";
-      return result;
-    }
-    if (!currentActivity.parent.sequencingControls.choiceExit) {
-      result.exception = "SB.2.11-2";
-      return result;
-    }
-    this.terminateDescendentAttempts(currentActivity);
-    return result;
-  }
-  /**
-   * Exit All Sequencing Request Process
-   * @return {SequencingResult}
-   */
-  handleExitAll() {
-    const result = new SequencingResult();
-    if (this.activityTree.root) {
-      this.terminateDescendentAttempts(this.activityTree.root);
-    }
-    return result;
-  }
-  /**
-   * Abandon Sequencing Request Process
-   * @param {Activity} currentActivity - The current activity
-   * @return {SequencingResult}
-   */
-  handleAbandon(currentActivity) {
-    const result = new SequencingResult();
-    currentActivity.isActive = false;
-    this.activityTree.currentActivity = currentActivity.parent;
-    return result;
-  }
-  /**
-   * Abandon All Sequencing Request Process
-   * @return {SequencingResult}
-   */
-  handleAbandonAll() {
-    const result = new SequencingResult();
-    this.activityTree.currentActivity = null;
-    return result;
-  }
-  /**
-   * Suspend All Sequencing Request Process (SB.2.15)
-   * @param {Activity} currentActivity - The current activity
-   * @return {SequencingResult}
-   */
-  handleSuspendAll(currentActivity) {
-    const result = new SequencingResult();
-    if (currentActivity === this.activityTree.root) {
-      result.exception = "SB.2.15-1";
-      return result;
-    }
-    currentActivity.isSuspended = true;
-    this.activityTree.suspendedActivity = currentActivity;
-    this.activityTree.currentActivity = null;
-    return result;
-  }
-  /**
-   * Terminate descendent attempts with exit rule evaluation
-   * @param {Activity} activity - The activity
-   * @param {boolean} skipExitRules - Whether to skip exit rules
-   */
-  terminateDescendentAttempts(activity, skipExitRules = false) {
-    let exitAction = null;
-    if (!skipExitRules) {
-      exitAction = this.ruleEngine.evaluateExitRules(activity);
-    }
-    activity.isActive = false;
-    for (const child of activity.children) {
-      this.terminateDescendentAttempts(child, skipExitRules);
-    }
-    if (exitAction && !skipExitRules) {
-      this.processDeferredExitAction(exitAction, activity);
-    }
-  }
-  /**
-   * Process deferred exit action
-   * @param {RuleActionType} exitAction - The exit action
-   * @param {Activity} activity - The activity
-   */
-  processDeferredExitAction(exitAction, activity) {
-    switch (exitAction) {
-      case RuleActionType.EXIT:
-        break;
-      case RuleActionType.EXIT_PARENT:
-        if (activity.parent && activity.parent.isActive) {
-          this.terminateDescendentAttempts(activity.parent, true);
-        }
-        break;
-      case RuleActionType.EXIT_ALL:
-        if (this.activityTree.root && this.activityTree.root !== activity) {
-          const allActivities = this.activityTree.getAllActivities();
-          const anyActive = allActivities.some((a) => a.isActive);
-          if (anyActive) {
-            this.terminateDescendentAttempts(this.activityTree.root, true);
-          }
-        }
-        break;
-    }
-  }
-}
-
-class RetryRequestHandler {
-  constructor(activityTree, traversalService) {
-    this.activityTree = activityTree;
-    this.traversalService = traversalService;
-  }
-  activityTree;
-  traversalService;
-  /**
-   * Retry Sequencing Request Process (SB.2.10)
-   * @param {Activity} currentActivity - The current activity
-   * @return {SequencingResult}
-   * @spec SN Book: SB.2.10 step 3 (Retry Sequencing Request Process) - apply Flow once to a cluster and preserve its failure.
-   */
-  handleRetry(currentActivity) {
-    const result = new SequencingResult();
-    if (currentActivity.isActive || currentActivity.isSuspended) {
-      result.exception = "SB.2.10-2";
-      return result;
-    }
-    if (currentActivity.children.length > 0) {
-      const flowResult = this.traversalService.findFirstDeliverableActivityResult(
-        currentActivity,
-        currentActivity
-      );
-      if (!flowResult.deliverable || !flowResult.identifiedActivity) {
-        result.exception = flowResult.exception || "SB.2.10-3";
-        return result;
-      }
-      result.deliveryRequest = DeliveryRequestType.DELIVER;
-      result.targetActivity = flowResult.identifiedActivity;
-      return result;
-    }
-    this.terminateDescendentAttempts(currentActivity);
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = currentActivity;
-    return result;
-  }
-  /**
-   * Retry All Sequencing Request Process
-   * Clears current activity and restarts from the root
-   * @return {SequencingResult}
-   * @spec SN Book: SB.2.10; SB.2.5 steps 3.2, 3.2.1 - restart with one Forward Flow Subprocess and retain its exception.
-   */
-  handleRetryAll() {
-    this.activityTree.currentActivity = null;
-    if (!this.activityTree.root) {
-      const result2 = new SequencingResult();
-      result2.exception = "SB.2.10-1";
-      return result2;
-    }
-    const flowResult = this.traversalService.findFirstDeliverableActivityResult(
-      this.activityTree.root
-    );
-    const result = new SequencingResult();
-    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
-      result.exception = flowResult.exception || "SB.2.10-3";
-      return result;
-    }
-    result.deliveryRequest = DeliveryRequestType.DELIVER;
-    result.targetActivity = flowResult.identifiedActivity;
-    return result;
-  }
-  /**
-   * Terminate descendent attempts (simplified)
-   * @param {Activity} activity - The activity
-   */
-  terminateDescendentAttempts(activity) {
-    activity.isActive = false;
-    for (const child of activity.children) {
-      this.terminateDescendentAttempts(child);
-    }
-  }
-}
-
-class SequencingProcess {
-  activityTree;
-  // Extracted services
-  treeQueries;
-  constraintValidator;
-  ruleEngine;
-  traversalService;
-  activityEvaluationCallback = null;
-  // Request handlers
-  flowHandler;
-  choiceHandler;
-  exitHandler;
-  retryHandler;
-  // Time function (exposed for testing)
-  _now;
-  /**
-   * Get/set the current time function (used for testing time-dependent logic)
-   */
-  get now() {
-    return this._now;
-  }
-  set now(fn) {
-    this._now = fn;
-    RuleCondition.setNowProvider(fn);
-    this.ruleEngine = new RuleEvaluationEngine({
-      now: fn,
-      getAttemptElapsedSecondsHook: this._getAttemptElapsedSecondsHook
-    });
-    this.traversalService = new FlowTraversalService(this.activityTree, this.ruleEngine);
-    this.applyTraversalCallbacks();
-    this.flowHandler = new FlowRequestHandler(this.activityTree, this.traversalService);
-    this.choiceHandler = new ChoiceRequestHandler(
-      this.activityTree,
-      this.constraintValidator,
-      this.traversalService,
-      this.treeQueries,
-      () => this.now,
-      () => this.getAttemptElapsedSecondsHook
-    );
-    this.retryHandler = new RetryRequestHandler(this.activityTree, this.traversalService);
-    this.exitHandler = new ExitRequestHandler(this.activityTree, this.ruleEngine);
-  }
-  _getAttemptElapsedSecondsHook;
-  /**
-   * Get/set the elapsed seconds hook (used for time-based rules)
-   */
-  // Null, not undefined, so RuleCondition.evaluate skips another process's static hook.
-  get getAttemptElapsedSecondsHook() {
-    return this._getAttemptElapsedSecondsHook ?? null;
-  }
-  set getAttemptElapsedSecondsHook(fn) {
-    this._getAttemptElapsedSecondsHook = fn;
-    RuleCondition.setElapsedSecondsHook(fn);
-    this.ruleEngine = new RuleEvaluationEngine({
-      now: this._now,
-      getAttemptElapsedSecondsHook: fn
-    });
-    this.traversalService = new FlowTraversalService(this.activityTree, this.ruleEngine);
-    this.applyTraversalCallbacks();
-    this.flowHandler = new FlowRequestHandler(this.activityTree, this.traversalService);
-    this.choiceHandler = new ChoiceRequestHandler(
-      this.activityTree,
-      this.constraintValidator,
-      this.traversalService,
-      this.treeQueries,
-      () => this.now,
-      () => this.getAttemptElapsedSecondsHook
-    );
-    this.retryHandler = new RetryRequestHandler(this.activityTree, this.traversalService);
-    this.exitHandler = new ExitRequestHandler(this.activityTree, this.ruleEngine);
-  }
-  constructor(activityTree, _sequencingRules, _sequencingControls, _adlNav = null, options) {
-    this.activityTree = activityTree;
-    this._now = options?.now || (() => /* @__PURE__ */ new Date());
-    this._getAttemptElapsedSecondsHook = options?.getAttemptElapsedSeconds;
-    this.treeQueries = new ActivityTreeQueries(activityTree);
-    this.ruleEngine = new RuleEvaluationEngine({
-      now: this._now,
-      getAttemptElapsedSecondsHook: this._getAttemptElapsedSecondsHook
-    });
-    this.constraintValidator = new ChoiceConstraintValidator(activityTree, this.treeQueries);
-    this.traversalService = new FlowTraversalService(activityTree, this.ruleEngine);
-    this.flowHandler = new FlowRequestHandler(activityTree, this.traversalService);
-    this.choiceHandler = new ChoiceRequestHandler(
-      activityTree,
-      this.constraintValidator,
-      this.traversalService,
-      this.treeQueries,
-      () => this.now,
-      () => this.getAttemptElapsedSecondsHook
-    );
-    this.exitHandler = new ExitRequestHandler(activityTree, this.ruleEngine);
-    this.retryHandler = new RetryRequestHandler(activityTree, this.traversalService);
-  }
-  /**
-   * Main Sequencing Request Process (SB.2.12)
-   * This is the main entry point for all navigation requests
-   * @param {SequencingRequestType} request - The sequencing request
-   * @param {string | null} targetActivityId - Target activity ID (for CHOICE and JUMP)
-   * @return {SequencingResult}
-   */
-  sequencingRequestProcess(request, targetActivityId = null) {
-    const currentActivity = this.activityTree.currentActivity;
-    switch (request) {
-      case SequencingRequestType.START:
-        return this.flowHandler.handleStart();
-      case SequencingRequestType.RESUME_ALL:
-        return this.flowHandler.handleResumeAll();
-      case SequencingRequestType.CONTINUE:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.flowHandler.handleContinue(currentActivity);
-      case SequencingRequestType.PREVIOUS:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.flowHandler.handlePrevious(currentActivity);
-      case SequencingRequestType.CHOICE:
-        if (!targetActivityId) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-5");
-        }
-        return this.choiceHandler.handleChoice(targetActivityId, currentActivity);
-      case SequencingRequestType.JUMP:
-        if (!targetActivityId) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-5");
-        }
-        return this.choiceHandler.handleJump(targetActivityId);
-      case SequencingRequestType.EXIT:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.exitHandler.handleExit(currentActivity);
-      case SequencingRequestType.EXIT_ALL:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.exitHandler.handleExitAll();
-      case SequencingRequestType.ABANDON:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.exitHandler.handleAbandon(currentActivity);
-      case SequencingRequestType.ABANDON_ALL:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.exitHandler.handleAbandonAll();
-      case SequencingRequestType.SUSPEND_ALL:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.exitHandler.handleSuspendAll(currentActivity);
-      case SequencingRequestType.RETRY:
-        if (!currentActivity) {
-          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
-        }
-        return this.retryHandler.handleRetry(currentActivity);
-      case SequencingRequestType.RETRY_ALL:
-        return this.retryHandler.handleRetryAll();
-      default:
-        return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-6");
-    }
-  }
-  /**
-   * Evaluate post-condition rules for the current activity
-   * @param {Activity} activity - The activity to evaluate
-   * @return {PostConditionResult} - The post-condition result
-   */
-  evaluatePostConditionRules(activity) {
-    return this.ruleEngine.evaluatePostConditions(activity);
-  }
-  /**
-   * Check if an activity can be delivered
-   * @param {Activity} activity - The activity to check
-   * @return {boolean} - True if the activity can be delivered
-   */
-  canActivityBeDelivered(activity) {
-    return this.traversalService.canDeliver(activity);
-  }
-  /**
-   * Validate navigation request before expensive operations
-   * @param {SequencingRequestType} request - The navigation request
-   * @param {string | null} targetActivityId - Target activity ID
-   * @param {Activity | null} currentActivity - Current activity
-   * @return {{valid: boolean, exception: string | null}} - Validation result
-   */
-  validateNavigationRequest(request, targetActivityId = null, currentActivity = null) {
-    const validRequestTypes = Object.values(SequencingRequestType);
-    if (!validRequestTypes.includes(request)) {
-      return { valid: false, exception: "SB.2.12-6" };
-    }
-    switch (request) {
-      case SequencingRequestType.CONTINUE:
-      case SequencingRequestType.PREVIOUS: {
-        if (!currentActivity) {
-          return { valid: false, exception: "SB.2.12-1" };
-        }
-        if (currentActivity.isActive) {
-          return {
-            valid: false,
-            exception: request === SequencingRequestType.CONTINUE ? "SB.2.7-1" : "SB.2.8-1"
-          };
-        }
-        if (currentActivity.parent && !currentActivity.parent.sequencingControls.flow) {
-          return {
-            valid: false,
-            exception: request === SequencingRequestType.CONTINUE ? "SB.2.7-2" : "SB.2.8-2"
-          };
-        }
-        if (request === SequencingRequestType.PREVIOUS) {
-          const forwardOnlyViolation = this.constraintValidator.checkForwardOnlyViolation(currentActivity);
-          if (!forwardOnlyViolation.valid) {
-            return forwardOnlyViolation;
-          }
-        }
-        break;
-      }
-      case SequencingRequestType.CHOICE: {
-        if (!targetActivityId) {
-          return { valid: false, exception: "SB.2.12-5" };
-        }
-        const targetActivity = this.activityTree.getActivity(targetActivityId);
-        if (!targetActivity) {
-          return { valid: false, exception: "SB.2.9-1" };
-        }
-        const choiceValidation = this.constraintValidator.validateChoice(
-          currentActivity,
-          targetActivity,
-          { checkAvailability: true }
-        );
-        if (!choiceValidation.valid) {
-          return choiceValidation;
-        }
-        if (targetActivity.children.length > 0) {
-          const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
-          return {
-            valid: prediction.deliveryRequest === DeliveryRequestType.DELIVER,
-            exception: prediction.exception
-          };
-        }
-        if (!this.traversalService.canDeliver(targetActivity)) {
-          return { valid: false, exception: "SB.2.9-6" };
-        }
-        const preConditionResult = this.ruleEngine.checkSequencingRules(
-          targetActivity,
-          targetActivity.sequencingRules.preConditionRules
-        );
-        if (preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-          return { valid: false, exception: "SB.2.9-4" };
-        }
-        break;
-      }
-      case SequencingRequestType.JUMP: {
-        if (!targetActivityId) {
-          return { valid: false, exception: "SB.2.12-5" };
-        }
-        const jumpTarget = this.activityTree.getActivity(targetActivityId);
-        if (!jumpTarget) {
-          return { valid: false, exception: "SB.2.13-1" };
-        }
-        if (!this.treeQueries.isInTree(jumpTarget)) {
-          return { valid: false, exception: "SB.2.13-2" };
-        }
-        if (!jumpTarget.isAvailable) {
-          return { valid: false, exception: "SB.2.13-3" };
-        }
-        if (jumpTarget.children.length > 0) {
-          return { valid: false, exception: "DB.1.1-1" };
-        }
-        const validator = new DeliveryValidator(
-          this.activityTree,
-          null,
-          { now: () => this.now() },
-          () => this.ruleEngine
-        );
-        for (let activity = jumpTarget; activity; activity = activity.parent) {
-          const evaluationActivity = this.traversalService.getActivityForEvaluation(
-            activity,
-            jumpTarget
-          );
-          if (!validator.checkActivity(activity, evaluationActivity, false)) {
-            return { valid: false, exception: "DB.1.1-3" };
-          }
-        }
-        break;
-      }
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Get all available activities that can be selected via choice navigation
-   * @return {Activity[]} - Array of activities available for choice
-   */
-  getAvailableChoices() {
-    return this.choiceHandler.getAvailableChoices();
-  }
-  // Expose services for advanced use cases
-  getTreeQueries() {
-    return this.treeQueries;
-  }
-  getConstraintValidator() {
-    return this.constraintValidator;
-  }
-  getRuleEngine() {
-    return this.ruleEngine;
-  }
-  getTraversalService() {
-    return this.traversalService;
-  }
-  /** @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 / SM.7 - candidate evaluation uses a disposable objective view. */
-  setActivityEvaluationCallback(callback) {
-    this.activityEvaluationCallback = callback;
-    this.applyTraversalCallbacks();
-  }
-  applyTraversalCallbacks() {
-    if (this.activityEvaluationCallback) {
-      this.traversalService.setActivityEvaluationCallback(this.activityEvaluationCallback);
-    }
-  }
-}
-
-class ActivityDeliveryService {
-  eventService;
-  loggingService;
-  callbacks;
-  currentDeliveredActivity = null;
-  currentDeliveredAttemptCount = null;
-  currentDeliveredGeneration = null;
-  pendingDelivery = null;
-  constructor(eventService, loggingService, callbacks = {}) {
-    this.eventService = eventService;
-    this.loggingService = loggingService;
-    this.callbacks = callbacks;
-  }
-  /**
-   * Process a sequencing result and handle activity delivery
-   * @param {SequencingResult} result - The sequencing result to process
-   */
-  processSequencingResult(result) {
-    if (result.exception) {
-      this.loggingService.error(`Sequencing error: ${result.exception}`);
-      this.callbacks.onSequencingError?.(result.exception);
-      return;
-    }
-    if (result.deliveryRequest === DeliveryRequestType.DELIVER && result.targetActivity) {
-      this.deliverActivity(result.targetActivity);
-    } else {
-      this.loggingService.info("Sequencing completed with no delivery request");
-    }
-    this.callbacks.onSequencingComplete?.(result);
-  }
-  /**
-   * Unload the previous content and notify the host once per DB.2 delivery,
-   * including resumed deliveries of the same attempt. Duplicate processing is skipped.
-   * @param {Activity} activity - The activity to deliver
-   */
-  deliverActivity(activity) {
-    const generation = getDeliveryGeneration(activity);
-    if (this.currentDeliveredActivity === activity && this.currentDeliveredAttemptCount === activity.attemptCount && this.currentDeliveredGeneration === generation) {
-      this.loggingService.info(`Skipping delivery - activity already delivered: ${activity.id}`);
-      return;
-    }
-    if (this.currentDeliveredActivity) {
-      this.unloadActivity(this.currentDeliveredActivity);
-    }
-    this.pendingDelivery = activity;
-    this.loggingService.info(`Delivering activity: ${activity.id} - ${activity.title}`);
-    this.currentDeliveredActivity = activity;
-    this.currentDeliveredAttemptCount = activity.attemptCount;
-    this.currentDeliveredGeneration = generation;
-    this.pendingDelivery = null;
-    activity.isActive = true;
-    this.callbacks.onDeliverActivity?.(activity);
-    this.eventService.processListeners("ActivityDelivery", activity.id, activity);
-  }
-  /**
-   * Unload an activity
-   * @param {Activity} activity - The activity to unload
-   */
-  unloadActivity(activity) {
-    this.loggingService.info(`Unloading activity: ${activity.id} - ${activity.title}`);
-    this.eventService.processListeners("ActivityUnload", activity.id, activity);
-    this.callbacks.onUnloadActivity?.(activity);
-    activity.isActive = false;
-  }
-  /**
-   * Get the currently delivered activity
-   * @return {Activity | null}
-   */
-  getCurrentDeliveredActivity() {
-    return this.currentDeliveredActivity;
-  }
-  /**
-   * Get the pending delivery activity
-   * @return {Activity | null}
-   */
-  getPendingDelivery() {
-    return this.pendingDelivery;
-  }
-  /**
-   * Update delivery callbacks
-   * @param {ActivityDeliveryCallbacks} callbacks - The new callbacks
-   */
-  updateCallbacks(callbacks) {
-    this.callbacks = { ...this.callbacks, ...callbacks };
-  }
-  /**
-   * Reset the delivery service
-   */
-  reset() {
-    if (this.currentDeliveredActivity) {
-      this.unloadActivity(this.currentDeliveredActivity);
-    }
-    this.currentDeliveredActivity = null;
-    this.currentDeliveredAttemptCount = null;
-    this.currentDeliveredGeneration = null;
-    this.pendingDelivery = null;
-  }
-}
-
-class AsynchronousHttpService {
-  reportsRequestCompletion = true;
-  settings;
-  error_codes;
-  /**
-   * Constructor for AsynchronousHttpService
-   * @param {Settings} settings - The settings object
-   * @param {ErrorCode} error_codes - The error codes object
-   */
-  constructor(settings, error_codes) {
-    this.settings = settings;
-    this.error_codes = error_codes;
-  }
-  /**
-   * Sends HTTP requests asynchronously to the LMS
-   * Returns immediate success - actual result handled via events
-   *
-   * WARNING: This is NOT SCORM-compliant. Always returns optimistic success immediately.
-   * The actual HTTP request happens in the background, and success/failure is reported
-   * via CommitSuccess/CommitError events, but NOT to the SCO's commit call.
-   *
-   * @param {string} url - The URL endpoint to send the request to
-   * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
-   * @param {boolean} immediate - Whether to send the request immediately without waiting
-   * @param {Function} apiLog - Function to log API messages with appropriate levels
-   * @param {Function} processListeners - Function to trigger event listeners for commit events
-   * @param {CommitMetadata} metadata - Metadata describing the captured commit
-   * @param {Function} onRequestComplete - Callback invoked after the background request settles
-   * @return {ResultObject} - Immediate optimistic success result
-   */
-  processHttpRequest(url, params, immediate = false, apiLog, processListeners, metadata, onRequestComplete) {
-    void this._performAsyncRequest(
-      url,
-      params,
-      immediate,
-      apiLog,
-      processListeners,
-      metadata,
-      onRequestComplete
-    );
-    return {
-      result: global_constants.SCORM_TRUE,
-      errorCode: 0
-    };
-  }
-  /**
-   * Performs the async request in the background
-   * @param {string} url - The URL to send the request to
-   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-   * @param {boolean} immediate - Whether this is an immediate request
-   * @param apiLog - Function to log API messages
-   * @param {Function} processListeners - Function to process event listeners
-   * @param {CommitMetadata} metadata - Metadata describing the captured commit
-   * @param {Function} onRequestComplete - Callback invoked after the request settles
-   * @private
-   */
-  async _performAsyncRequest(url, params, immediate, apiLog, processListeners, metadata, onRequestComplete) {
-    try {
-      const handledParams = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
-      const processedParams = handledParams;
-      let response;
-      if (immediate && this.settings.asyncModeBeaconBehavior !== "never") {
-        response = await this.performBeacon(url, processedParams);
-      } else {
-        response = await this.performFetch(url, processedParams);
-      }
-      const result = await this.transformResponse(response, processListeners);
-      if (this._isSuccessResponse(response, result)) {
-        processListeners("CommitSuccess");
-      } else {
-        processListeners("CommitError", void 0, result.errorCode);
-      }
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      apiLog("processHttpRequest", `Async request failed: ${message}`, LogLevelEnum.ERROR);
-      processListeners("CommitError", void 0, this.error_codes.GENERAL_COMMIT_FAILURE || 391);
-    } finally {
-      onRequestComplete?.();
-    }
-  }
-  /**
-   * Prepares the request body and content type based on params type
-   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-   * @return {Object} - Object containing body and contentType
-   * @private
-   */
-  _prepareRequestBody(params) {
-    const body = params instanceof Array ? params.join("&") : JSON.stringify(params);
-    const contentType = params instanceof Array ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
-    return { body, contentType };
-  }
-  /**
-   * Perform the fetch request to the LMS
-   * @param {string} url - The URL to send the request to
-   * @param {StringKeyMap|Array} params - The parameters to include in the request
-   * @return {Promise<Response>} - The response from the LMS
-   * @private
-   */
-  async performFetch(url, params) {
-    if (this.settings.asyncModeBeaconBehavior === "always") {
-      return this.performBeacon(url, params);
-    }
-    return this._sendFetch(url, params);
-  }
-  /**
-   * Send the request to the LMS with fetch
-   * @param {string} url - The URL to send the request to
-   * @param {StringKeyMap|Array} params - The parameters to include in the request
-   * @return {Promise<Response>} - The response from the LMS
-   * @private
-   */
-  _sendFetch(url, params) {
-    const { body, contentType } = this._prepareRequestBody(params);
-    const init = {
-      method: "POST",
-      mode: this.settings.fetchMode,
-      body,
-      headers: {
-        ...this.settings.xhrHeaders,
-        "Content-Type": contentType
-      },
-      keepalive: true
-    };
-    if (this.settings.xhrWithCredentials) {
-      init.credentials = "include";
-    }
-    return fetch(url, init);
-  }
-  /**
-   * Perform the beacon request to the LMS
-   * @param {string} url - The URL to send the request to
-   * @param {StringKeyMap|Array} params - The parameters to include in the request
-   * @return {Promise<Response>} - A promise that resolves with a mock Response object
-   * @private
-   */
-  async performBeacon(url, params) {
-    if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
-      return this._sendFetch(url, params);
-    }
-    const { body, contentType } = this._prepareRequestBody(params);
-    const beaconContentType = Array.isArray(params) ? contentType : this.settings.terminationCommitContentType;
-    this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
-    const beaconSuccess = navigator.sendBeacon(url, new Blob([body], { type: beaconContentType }));
-    return Promise.resolve({
-      status: beaconSuccess ? 200 : 0,
-      ok: beaconSuccess,
-      json: async () => ({
-        result: beaconSuccess ? "true" : "false",
-        errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
-      }),
-      text: async () => JSON.stringify({
-        result: beaconSuccess ? "true" : "false",
-        errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
-      })
-    });
-  }
-  _warnIfBeaconContentTypeUnsafe(url, contentType) {
-    if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
-      this.settings.onLogMessage?.(
-        LogLevelEnum.WARN,
-        `sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "${contentType}" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.`
-      );
-    }
-  }
-  /**
-   * Transforms the response from the LMS to a ResultObject
-   * @param {Response} response - The response from the LMS
-   * @param {Function} processListeners - Function to process event listeners
-   * @return {Promise<ResultObject>} - The transformed response
-   * @private
-   */
-  async transformResponse(response, processListeners) {
-    let result;
-    try {
-      result = typeof this.settings.responseHandler === "function" ? await this.settings.responseHandler(response) : await response.json();
-    } catch (parseError) {
-      const responseText = await response.text().catch(() => "Unable to read response text");
-      return {
-        result: global_constants.SCORM_FALSE,
-        errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
-        errorMessage: `Failed to parse LMS response: ${parseError instanceof Error ? parseError.message : String(parseError)}`,
-        errorDetails: JSON.stringify({
-          status: response.status,
-          statusText: response.statusText,
-          url: response.url,
-          responseText: responseText.substring(0, 500),
-          // Limit response text to avoid huge logs
-          parseError: parseError instanceof Error ? parseError.message : String(parseError)
-        })
-      };
-    }
-    if (!Object.hasOwnProperty.call(result, "errorCode")) {
-      result.errorCode = this._isSuccessResponse(response, result) ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391;
-    }
-    if (!this._isSuccessResponse(response, result)) {
-      result.errorDetails = {
-        status: response.status,
-        statusText: response.statusText,
-        url: response.url,
-        ...result.errorDetails
-        // Preserve any existing error details
-      };
-    }
-    return result;
-  }
-  /**
-   * Determines if a response is successful based on status code and result
-   * @param {Response} response - The HTTP response
-   * @param {ResultObject} result - The parsed result object
-   * @return {boolean} - Whether the response is successful
-   * @private
-   */
-  _isSuccessResponse(response, result) {
-    const value = result.result;
-    return response.status >= 200 && response.status <= 299 && (value === true || value === "true" || value === global_constants.SCORM_TRUE);
-  }
-  /**
-   * Updates the service settings
-   * @param {Settings} settings - The new settings
-   */
-  updateSettings(settings) {
-    this.settings = settings;
-  }
-}
-
-const TARGET_ATTRIBUTE_PREFIX = "{target=";
-function getErrorCode(errorCodes, key) {
-  const code = errorCodes[key];
-  if (code === void 0) {
-    if (typeof console !== "undefined" && console.warn) {
-      console.warn(`CMIValueAccessService: Unknown error code key: ${key}`);
-    }
-    return errorCodes["GENERAL"] ?? 0;
-  }
-  return code;
-}
-class CMIValueAccessService {
-  context;
-  constructor(context) {
-    this.context = context;
-  }
-  /**
-   * Gets the appropriate error code for undefined data model elements.
-   * Both SCORM 2004 and SCORM 1.2 use UNDEFINED_DATA_MODEL (401): an
-   * unrecognized element is "Not implemented", not a general exception. SCORM
-   * 1.2 previously returned GENERAL (101) here, which is non-conformant — the
-   * ADL 1.2 CTS and the SCORM 1.2 RTE spec expect 401 for an unknown element.
-   */
-  getUndefinedDataModelErrorCode() {
-    return getErrorCode(this.context.errorCodes, "UNDEFINED_DATA_MODEL");
-  }
-  /**
-   * Sets a value on a CMI element path
-   *
-   * @param {string} methodName - The API method name for logging
-   * @param {boolean} scorm2004 - Whether this is SCORM 2004
-   * @param {string} CMIElement - The CMI element path
-   * @param {string} value - The value to set (all SCORM values are strings)
-   * @return {string} "true" or "false"
-   */
-  setCMIValue(methodName, scorm2004, CMIElement, value) {
-    if (!CMIElement || CMIElement === "") {
-      if (scorm2004) {
-        this.context.throwSCORMError(
-          CMIElement,
-          getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"),
-          "The data model element was not specified"
-        );
-      }
-      return global_constants.SCORM_FALSE;
-    }
-    this.context.setLastErrorCode("0");
-    const structure = splitCMIElement(CMIElement);
-    let refObject = this.context.getDataModel();
-    let returnValue = global_constants.SCORM_FALSE;
-    let foundFirstIndex = false;
-    const invalidErrorMessage = `The data model element passed to ${methodName} (${CMIElement}) is not a valid SCORM data model element.`;
-    const invalidErrorCode = this.getUndefinedDataModelErrorCode();
-    const createdEntries = [];
-    try {
-      for (let idx = 0; idx < structure.length; idx++) {
-        const attribute = structure[idx];
-        if (idx === structure.length - 1) {
-          returnValue = this.setFinalAttribute(
-            refObject,
-            attribute,
-            value,
-            CMIElement,
-            scorm2004,
-            invalidErrorCode,
-            invalidErrorMessage
-          );
-          break;
-        } else {
-          const traverseResult = this.traverseToNextLevel(
-            refObject,
-            structure,
-            idx,
-            value,
-            CMIElement,
-            scorm2004,
-            foundFirstIndex,
-            invalidErrorCode,
-            invalidErrorMessage,
-            createdEntries
-          );
-          if (traverseResult.error) {
-            break;
-          }
-          refObject = traverseResult.refObject;
-          idx = traverseResult.idx;
-          foundFirstIndex = traverseResult.foundFirstIndex;
-        }
-      }
-    } finally {
-      if (scorm2004 && returnValue !== global_constants.SCORM_TRUE) {
-        for (const collection of createdEntries.reverse()) collection.childArray.pop();
-      }
-    }
-    if (returnValue === global_constants.SCORM_FALSE) {
-      this.context.apiLog(
-        methodName,
-        `There was an error setting the value for: ${CMIElement}, value of: ${value}`,
-        LogLevelEnum.WARN
-      );
-    }
-    return returnValue;
-  }
-  /**
-   * Gets a value from a CMI element path
-   *
-   * @param {string} methodName - The API method name for logging
-   * @param {boolean} scorm2004 - Whether this is SCORM 2004
-   * @param {string} CMIElement - The CMI element path
-   * @return The value at the element path, or empty string on error (per SCORM spec)
-   */
-  getCMIValue(methodName, scorm2004, CMIElement) {
-    if (!CMIElement || CMIElement === "") {
-      if (scorm2004) {
-        this.context.throwSCORMError(
-          CMIElement,
-          getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
-          "The data model element was not specified"
-        );
-      }
-      return "";
-    }
-    if (scorm2004 && CMIElement.endsWith("._version") && CMIElement !== "cmi._version") {
-      this.context.throwSCORMError(
-        CMIElement,
-        getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
-        "The _version keyword was used incorrectly"
-      );
-      return "";
-    }
-    this.context.setLastErrorCode("0");
-    const structure = splitCMIElement(CMIElement);
-    let refObject = this.context.getDataModel();
-    let attribute = null;
-    let foundFirstIndex = false;
-    const uninitializedErrorMessage = `The data model element passed to ${methodName} (${CMIElement}) has not been initialized.`;
-    const invalidErrorMessage = `The data model element passed to ${methodName} (${CMIElement}) is not a valid SCORM data model element.`;
-    const invalidErrorCode = this.getUndefinedDataModelErrorCode();
-    for (let idx = 0; idx < structure.length; idx++) {
-      attribute = structure[idx];
-      const validationResult = this.validateGetAttribute(
-        refObject,
-        attribute,
-        CMIElement,
-        scorm2004,
-        invalidErrorCode,
-        invalidErrorMessage,
-        idx === structure.length - 1
-      );
-      if (validationResult.returnValue !== void 0) {
-        return validationResult.returnValue;
-      }
-      if (validationResult.error) {
-        return "";
-      }
-      if (attribute !== void 0 && attribute !== null) {
-        refObject = refObject[attribute];
-        if (refObject === void 0) {
-          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-          break;
-        }
-      } else {
-        this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-        break;
-      }
-      if (refObject instanceof CMIArray) {
-        const arrayResult = this.handleGetArrayAccess(
-          refObject,
-          structure,
-          idx,
-          CMIElement,
-          scorm2004,
-          foundFirstIndex,
-          uninitializedErrorMessage
-        );
-        if (arrayResult.error) {
-          return "";
-        }
-        refObject = arrayResult.refObject;
-        idx = arrayResult.idx;
-        foundFirstIndex = arrayResult.foundFirstIndex;
-      }
-    }
-    if (refObject === null || refObject === void 0) {
-      if (!scorm2004) {
-        if (attribute === "_children") {
-          this.context.throwSCORMError(
-            CMIElement,
-            getErrorCode(this.context.errorCodes, "CHILDREN_ERROR"),
-            void 0
-          );
-        } else if (attribute === "_count") {
-          this.context.throwSCORMError(
-            CMIElement,
-            getErrorCode(this.context.errorCodes, "COUNT_ERROR"),
-            void 0
-          );
-        }
-      }
-      return "";
-    }
-    return refObject;
-  }
-  /**
-   * Sets the final attribute value in the CMI path
-   */
-  setFinalAttribute(refObject, attribute, value, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage) {
-    if (scorm2004 && attribute?.startsWith(TARGET_ATTRIBUTE_PREFIX)) {
-      if (this.context.isInitialized()) {
-        this.context.throwSCORMError(
-          CMIElement,
-          getErrorCode(this.context.errorCodes, "READ_ONLY_ELEMENT")
-        );
-        return global_constants.SCORM_FALSE;
-      }
-      if ("setStaticValue" in refObject && typeof refObject.setStaticValue === "function") {
-        refObject.setStaticValue(attribute, value);
-      }
-      return global_constants.SCORM_TRUE;
-    }
-    if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-      return global_constants.SCORM_FALSE;
-    }
-    if (stringMatches(CMIElement, "\\.correct_responses\\.\\d+$") && this.context.isInitialized() && attribute !== "pattern") {
-      this.context.validateCorrectResponse(CMIElement, value);
-      if (this.context.getLastErrorCode() !== "0") {
-        this.context.throwSCORMError(
-          CMIElement,
-          getErrorCode(this.context.errorCodes, "TYPE_MISMATCH")
-        );
-        return global_constants.SCORM_FALSE;
-      }
-    }
-    if (!scorm2004 || this.context.getLastErrorCode() === "0") {
-      if (typeof attribute === "undefined" || attribute === "__proto__" || attribute === "constructor") {
-        this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-        return global_constants.SCORM_FALSE;
-      }
-      if (scorm2004 && attribute === "id" && this.context.isInitialized()) {
-        const duplicateError = this.context.checkForDuplicateId(CMIElement, value);
-        if (duplicateError) {
-          this.context.throwSCORMError(
-            CMIElement,
-            getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")
-          );
-          return global_constants.SCORM_FALSE;
-        }
-      }
-      refObject[attribute] = value;
-      return global_constants.SCORM_TRUE;
-    }
-    return global_constants.SCORM_FALSE;
-  }
-  /**
-   * Traverses to the next level in the CMI path
-   */
-  traverseToNextLevel(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
-    const attribute = structure[idx];
-    if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-      return { refObject, idx, foundFirstIndex, error: true };
-    }
-    refObject = refObject[attribute];
-    if (!refObject) {
-      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-      return { refObject, idx, foundFirstIndex, error: true };
-    }
-    if (refObject instanceof CMIArray) {
-      const arrayResult = this.handleSetArrayAccess(
-        refObject,
-        structure,
-        idx,
-        value,
-        CMIElement,
-        scorm2004,
-        foundFirstIndex,
-        invalidErrorCode,
-        invalidErrorMessage,
-        createdEntries
-      );
-      if (arrayResult.error) {
-        return { refObject, idx, foundFirstIndex, error: true };
-      }
-      return arrayResult;
-    }
-    return { refObject, idx, foundFirstIndex, error: false };
-  }
-  /**
-   * Handles array access during set operations
-   */
-  handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
-    const index = parseInt(structure[idx + 1] || "0", 10);
-    const token = structure[idx + 1] ?? "";
-    if (scorm2004 && /^-?\d/.test(token) && (!/^\d+$/.test(token) || index > refObject.childArray.length)) {
-      this.context.throwSCORMError(
-        CMIElement,
-        getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")
-      );
-      return { refObject, idx, foundFirstIndex, error: true };
-    }
-    if (!isNaN(index)) {
-      const item = refObject.childArray[index];
-      if (item) {
-        return {
-          refObject: item,
-          idx: idx + 1,
-          foundFirstIndex: true,
-          error: false
-        };
-      } else {
-        if (index > refObject.childArray.length) {
-          const errorCode = scorm2004 ? getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE") : getErrorCode(this.context.errorCodes, "ARGUMENT_ERROR");
-          this.context.throwSCORMError(
-            CMIElement,
-            errorCode,
-            `Cannot set array element at index ${index}. Array indices must be sequential. Current array length is ${refObject.childArray.length}, expected index ${refObject.childArray.length}.`
-          );
-          return { refObject, idx, foundFirstIndex, error: true };
-        }
-        const newChild = this.context.getChildElement(CMIElement, value, foundFirstIndex);
-        if (!newChild) {
-          if (this.context.getLastErrorCode() === "0") {
-            this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-          }
-          return { refObject, idx, foundFirstIndex, error: true };
-        } else {
-          if (refObject.initialized) newChild.initialize();
-          refObject.childArray[index] = newChild;
-          createdEntries.push(refObject);
-          return {
-            refObject: newChild,
-            idx: idx + 1,
-            foundFirstIndex: true,
-            error: false
-          };
-        }
-      }
-    }
-    return { refObject, idx, foundFirstIndex, error: false };
-  }
-  /**
-   * Validates an attribute during get operations
-   */
-  validateGetAttribute(refObject, attribute, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage, isFinalAttribute) {
-    if (!scorm2004) {
-      if (isFinalAttribute) {
-        if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-          if (attribute === "_children") {
-            this.context.throwSCORMError(
-              CMIElement,
-              getErrorCode(this.context.errorCodes, "CHILDREN_ERROR")
-            );
-          } else if (attribute === "_count") {
-            this.context.throwSCORMError(
-              CMIElement,
-              getErrorCode(this.context.errorCodes, "COUNT_ERROR")
-            );
-          } else {
-            this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-          }
-          return { error: true };
-        }
-      }
-    } else {
-      const attrStr = String(attribute);
-      if (attrStr.startsWith(TARGET_ATTRIBUTE_PREFIX) && typeof refObject._isTargetValid == "function") {
-        const target = attrStr.substring(TARGET_ATTRIBUTE_PREFIX.length, attrStr.length - 1);
-        return { error: false, returnValue: refObject._isTargetValid(target) };
-      } else if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-        if (attribute === "_children") {
-          this.context.throwSCORMError(
-            CMIElement,
-            getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
-            "The data model element does not have children"
-          );
-          return { error: true };
-        } else if (attribute === "_count") {
-          this.context.throwSCORMError(
-            CMIElement,
-            getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
-            "The data model element is not a collection and therefore does not have a count"
-          );
-          return { error: true };
-        }
-        this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-        return { error: true };
-      }
-    }
-    return { error: false };
-  }
-  /**
-   * Handles array access during get operations
-   */
-  handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
-    const index = parseInt(structure[idx + 1] || "", 10);
-    if (!isNaN(index)) {
-      const item = refObject.childArray[index];
-      if (index < refObject.childArray.length && item) {
-        return {
-          refObject: item,
-          idx: idx + 1,
-          foundFirstIndex: true,
-          error: false
-        };
-      } else if (scorm2004) {
-        this.context.throwSCORMError(
-          CMIElement,
-          getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
-          uninitializedErrorMessage
-        );
-        return {
-          refObject,
-          idx,
-          foundFirstIndex,
-          error: true
-        };
-      } else {
-        const collectionPath = structure.slice(0, idx + 1).join(".");
-        const interactionSubcollectionCount = collectionPath === "cmi.interactions" && index === refObject.childArray.length && /^cmi\.interactions\.\d+\.(objectives|correct_responses)\._count$/.test(CMIElement);
-        if (interactionSubcollectionCount) {
-          const child = this.context.getChildElement(CMIElement, "", foundFirstIndex);
-          if (child) {
-            if (refObject.initialized) child.initialize();
-            return {
-              refObject: child,
-              idx: idx + 1,
-              foundFirstIndex: true,
-              error: false
-            };
-          }
-        }
-        const interactionCollection = collectionPath === "cmi.interactions" || /^cmi\.interactions\.\d+\.(objectives|correct_responses)$/.test(collectionPath);
-        this.context.throwSCORMError(
-          CMIElement,
-          getErrorCode(
-            this.context.errorCodes,
-            interactionCollection ? "WRITE_ONLY_ELEMENT" : "ARGUMENT_ERROR"
-          )
-        );
-        return {
-          refObject,
-          idx,
-          foundFirstIndex,
-          error: true
-        };
-      }
-    }
-    return {
-      refObject,
-      idx,
-      foundFirstIndex,
-      error: false
-    };
-  }
-}
-function splitCMIElement(element) {
-  const targetPath = element.match(/^(.*)\.(\{target=[^{}]*\})$/);
-  return targetPath ? [...targetPath[1].split("."), targetPath[2]] : element.split(".");
-}
-
-class LoggingService {
-  static _instance;
-  _logLevel = LogLevelEnum.ERROR;
-  _logHandler;
-  /**
-   * Private constructor to prevent direct instantiation
-   */
-  constructor() {
-    this._logHandler = defaultLogHandler;
-  }
-  /**
-   * Get the singleton instance of LoggingService
-   *
-   * @returns {LoggingService} The singleton instance
-   */
-  static getInstance() {
-    if (!LoggingService._instance) {
-      LoggingService._instance = new LoggingService();
-    }
-    return LoggingService._instance;
-  }
-  /**
-   * Set the log level
-   *
-   * @param {LogLevel} level - The log level to set
-   */
-  setLogLevel(level) {
-    this._logLevel = level;
-  }
-  /**
-   * Get the current log level
-   *
-   * @returns {LogLevel} The current log level
-   */
-  getLogLevel() {
-    return this._logLevel;
-  }
-  /**
-   * Set a custom log handler
-   *
-   * @param {Function} handler - The function to handle log messages
-   */
-  setLogHandler(handler) {
-    this._logHandler = handler;
-  }
-  /**
-   * Log a message if the message level is greater than or equal to the current log level
-   *
-   * @param {LogLevel} messageLevel - The level of the message
-   * @param {string} logMessage - The message to log
-   *
-   * @security LOG-INJECTION
-   * Be aware that logMessage is passed through to the log handler without sanitization.
-   * When logging user-controlled data (e.g., SCORM CMI values from content, URL parameters,
-   * postMessage payloads), consider the following risks:
-   *
-   * 1. Log injection: Malicious input containing newlines or ANSI codes could pollute logs
-   *    or create fake log entries that mislead security monitoring.
-   *
-   * 2. Information disclosure: Sensitive data in logs may be exposed to unauthorized viewers
-   *    with log access (developers, support staff, aggregation systems).
-   *
-   * 3. Log storage exhaustion: Extremely large or repeated values could fill disk space
-   *    or cause performance degradation in log processing systems.
-   *
-   * Defensive patterns:
-   * - Truncate long values before logging (e.g., logMessage.substring(0, 500))
-   * - Strip or escape newlines and control characters
-   * - Redact sensitive fields (PII, credentials, session tokens)
-   * - Implement custom log handlers that sanitize before writing to external systems
-   * - Use structured logging formats (JSON) that escape values properly
-   *
-   * Example of safe logging for user-controlled data:
-   * ```typescript
-   * const sanitized = userInput.replace(/[\r\n\x00-\x1F\x7F]/g, '').substring(0, 200);
-   * loggingService.info(`User input: ${sanitized}`);
-   * ```
-   */
-  log(messageLevel, logMessage) {
-    if (this.shouldLog(messageLevel)) {
-      this._logHandler(messageLevel, logMessage);
-    }
-  }
-  /**
-   * Log a message at ERROR level
-   *
-   * @param {string} logMessage - The message to log
-   */
-  error(logMessage) {
-    this.log(LogLevelEnum.ERROR, logMessage);
-  }
-  /**
-   * Log a message at WARN level
-   *
-   * @param {string} logMessage - The message to log
-   */
-  warn(logMessage) {
-    this.log(LogLevelEnum.WARN, logMessage);
-  }
-  /**
-   * Log a message at INFO level
-   *
-   * @param {string} logMessage - The message to log
-   */
-  info(logMessage) {
-    this.log(LogLevelEnum.INFO, logMessage);
-  }
-  /**
-   * Log a message at DEBUG level
-   *
-   * @param {string} logMessage - The message to log
-   */
-  debug(logMessage) {
-    this.log(LogLevelEnum.DEBUG, logMessage);
-  }
-  /**
-   * Determine if a message should be logged based on its level and the current log level
-   *
-   * @param {LogLevel} messageLevel - The level of the message
-   * @returns {boolean} Whether the message should be logged
-   */
-  shouldLog(messageLevel) {
-    const numericMessageLevel = this.getNumericLevel(messageLevel);
-    const numericLogLevel = this.getNumericLevel(this._logLevel);
-    return numericMessageLevel >= numericLogLevel;
-  }
-  /**
-   * Convert a log level to its numeric value
-   *
-   * @param {LogLevel} level - The log level to convert
-   * @returns {number} The numeric value of the log level
-   */
-  getNumericLevel(level) {
-    if (level === void 0) return LogLevelEnum.NONE;
-    if (typeof level === "number") return level;
-    const normalized = typeof level === "string" ? level.toUpperCase() : level;
-    switch (normalized) {
-      case "1":
-      case "DEBUG":
-        return LogLevelEnum.DEBUG;
-      case "2":
-      case "INFO":
-        return LogLevelEnum.INFO;
-      case "3":
-      case "WARN":
-        return LogLevelEnum.WARN;
-      case "4":
-      case "ERROR":
-        return LogLevelEnum.ERROR;
-      case "5":
-      case "NONE":
-        return LogLevelEnum.NONE;
-      default:
-        return LogLevelEnum.ERROR;
-    }
-  }
-}
-function getLoggingService() {
-  return LoggingService.getInstance();
-}
-
-class ErrorHandlingService {
-  _lastErrorCode = "0";
-  _lastDiagnostic = "";
-  _errorCodes;
-  _apiLog;
-  _getLmsErrorMessageDetails;
-  _loggingService;
-  /**
-   * Constructor for ErrorHandlingService
-   *
-   * @param {ErrorCode} errorCodes - The error codes object
-   * @param {Function} apiLog - Function for logging API calls
-   * @param {Function} getLmsErrorMessageDetails - Function for getting error message details
-   * @param {ILoggingService} loggingService - Optional logging service instance
-   */
-  constructor(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
-    this._errorCodes = errorCodes;
-    this._apiLog = apiLog;
-    this._getLmsErrorMessageDetails = getLmsErrorMessageDetails;
-    this._loggingService = loggingService || getLoggingService();
-  }
-  /**
-   * Get the last error code
-   *
-   * @return {string} - The last error code
-   */
-  get lastErrorCode() {
-    return this._lastErrorCode;
-  }
-  /**
-   * Set the last error code
-   *
-   * @param {string} errorCode - The error code to set
-   */
-  set lastErrorCode(errorCode) {
-    this._lastErrorCode = errorCode;
-  }
-  /**
-   * Get the last custom diagnostic message
-   *
-   * @return {string} - The last custom diagnostic message, or empty string if none
-   */
-  get lastDiagnostic() {
-    return this._lastDiagnostic;
-  }
-  /**
-   * Throws a SCORM error
-   *
-   * @param {string} CMIElement
-   * @param {number} errorNumber - The error number
-   * @param {string} message - The error message
-   * @throws {ValidationError} - If throwException is true, throws a ValidationError
-   */
-  throwSCORMError(CMIElement, errorNumber, message, messageLevel = LogLevelEnum.ERROR) {
-    this._lastDiagnostic = message || "";
-    if (!message) {
-      message = this._getLmsErrorMessageDetails(errorNumber, true);
-    }
-    const formattedMessage = `SCORM Error ${errorNumber}: ${message}${CMIElement ? ` [Element: ${CMIElement}]` : ""}`;
-    this._apiLog("throwSCORMError", errorNumber + ": " + message, messageLevel, CMIElement);
-    this._loggingService.log(messageLevel, formattedMessage);
-    this._lastErrorCode = String(errorNumber);
-  }
-  /**
-   * Clears the last SCORM error code on success.
-   *
-   * @param {string} success - Whether the operation was successful
-   */
-  clearSCORMError(success) {
-    if (success !== void 0 && success !== global_constants.SCORM_FALSE) {
-      this._lastErrorCode = "0";
-    }
-  }
-  /**
-   * Handles exceptions that occur when accessing or setting CMI values.
-   *
-   * This method provides centralized error handling for exceptions that occur during
-   * CMI data operations. It differentiates between different types of errors and
-   * handles them appropriately:
-   *
-   * 1. ValidationError: These are expected errors from the validation system that
-   *    indicate a specific SCORM error condition (like invalid data format or range).
-   *    For these errors, the method:
-   *    - Sets the lastErrorCode to the error code from the ValidationError
-   *    - Returns SCORM_FALSE to indicate failure to the caller
-   *
-   * 2. Standard JavaScript Error: For general JavaScript errors (like TypeError,
-   *    ReferenceError, etc.), the method:
-   *    - Logs the error message with stack trace to the logging service
-   *    - Sets a general SCORM error
-   *    - Returns SCORM_FALSE to indicate failure
-   *
-   * 3. Unknown exceptions: For any other type of exception that doesn't match the
-   *    above categories, the method:
-   *    - Logs the entire exception object to the logging service
-   *    - Sets a general SCORM error
-   *    - Returns SCORM_FALSE to indicate failure
-   *
-   * This method is critical for maintaining SCORM compliance by ensuring that
-   * all errors are properly translated into the appropriate SCORM error codes.
-   *
-   * @param {string} CMIElement
-   * @param {ValidationError|Error|unknown} e - The exception that was thrown
-   * @param {string} returnValue - The default return value (typically an empty string)
-   * @return {string} - Either the original returnValue or SCORM_FALSE if an error occurred
-   *
-   * @example
-   * try {
-   *   const value = getCMIValue("cmi.core.score.raw");
-   *   return value;
-   * } catch (e) {
-   *   return handleValueAccessException(e, "");
-   * }
-   */
-  handleValueAccessException(CMIElement, e, returnValue) {
-    if (e instanceof ValidationError) {
-      const validationError = e;
-      this._lastErrorCode = String(validationError.errorCode);
-      this._lastDiagnostic = "";
-      const errorMessage = `Validation Error ${validationError.errorCode}: ${validationError.message} [Element: ${CMIElement}]`;
-      this._loggingService.warn(errorMessage);
-      returnValue = global_constants.SCORM_FALSE;
-    } else if (e instanceof Error) {
-      const errorType = e.constructor.name;
-      const errorMessage = `${errorType}: ${e.message} [Element: ${CMIElement}]`;
-      const stackTrace = e.stack || "";
-      this._loggingService.error(`${errorMessage}
-${stackTrace}`);
-      this.throwSCORMError(
-        CMIElement,
-        this._errorCodes.GENERAL,
-        `${errorType}: ${e.message}`
-      );
-      returnValue = global_constants.SCORM_FALSE;
-    } else {
-      const errorMessage = `Unknown error occurred while accessing [Element: ${CMIElement}]`;
-      this._loggingService.error(errorMessage);
-      try {
-        const errorDetails = JSON.stringify(e);
-        this._loggingService.error(`Error details: ${errorDetails}`);
-      } catch (jsonError) {
-        this._loggingService.error("Could not stringify error object for details");
-      }
-      this.throwSCORMError(CMIElement, this._errorCodes.GENERAL, "Unknown error");
-      returnValue = global_constants.SCORM_FALSE;
-    }
-    return returnValue;
-  }
-  /**
-   * Get the error codes object
-   *
-   * @return {ErrorCode} - The error codes object
-   */
-  get errorCodes() {
-    return this._errorCodes;
-  }
-}
-function createErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
-  return new ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService);
-}
-
-class EventService {
-  // Map of function names to listeners for faster lookups
-  listenerMap = /* @__PURE__ */ new Map();
-  // Total count of listeners for logging
-  listenerCount = 0;
-  // Function to log API messages
-  apiLog;
-  /**
-   * Constructor for EventService
-   * @param {Function} apiLog - Function to log API messages
-   */
-  constructor(apiLog) {
-    this.apiLog = apiLog;
-  }
-  /**
-   * Parses a listener name into its components
-   *
-   * @param {string} listenerName - The name of the listener
-   * @returns {ParsedListener|null} - The parsed listener information or null if invalid
-   */
-  parseListenerName(listenerName) {
-    if (!listenerName) return null;
-    const listenerSplit = listenerName.split(".");
-    const functionName = listenerSplit[0];
-    let CMIElement = null;
-    if (listenerSplit.length > 1) {
-      CMIElement = listenerName.replace(`${functionName}.`, "");
-    }
-    return { functionName: functionName ?? listenerName, CMIElement };
-  }
-  /**
-   * Provides a mechanism for attaching to a specific SCORM event
-   *
-   * @param {string} listenerName - The name of the listener
-   * @param {Function} callback - The callback function to execute when the event occurs
-   */
-  on(listenerName, callback) {
-    if (!callback) return;
-    const listenerFunctions = listenerName.split(" ");
-    for (const listenerFunction of listenerFunctions) {
-      const parsedListener = this.parseListenerName(listenerFunction);
-      if (!parsedListener) continue;
-      const { functionName, CMIElement } = parsedListener;
-      const listeners = this.listenerMap.get(functionName) ?? [];
-      listeners.push({
-        functionName,
-        CMIElement,
-        callback
-      });
-      this.listenerMap.set(functionName, listeners);
-      this.listenerCount++;
-      this.apiLog(
-        "on",
-        `Added event listener: ${this.listenerCount}`,
-        LogLevelEnum.INFO,
-        functionName
-      );
-    }
-  }
-  /**
-   * Provides a mechanism for detaching a specific SCORM event listener
-   *
-   * @param {string} listenerName - The name of the listener to remove
-   * @param {Function} callback - The callback function to remove
-   */
-  off(listenerName, callback) {
-    if (!callback) return;
-    const listenerFunctions = listenerName.split(" ");
-    for (const listenerFunction of listenerFunctions) {
-      const parsedListener = this.parseListenerName(listenerFunction);
-      if (!parsedListener) continue;
-      const { functionName, CMIElement } = parsedListener;
-      const listeners = this.listenerMap.get(functionName);
-      if (!listeners) continue;
-      const removeIndex = listeners.findIndex(
-        (obj) => obj.CMIElement === CMIElement && obj.callback === callback
-      );
-      if (removeIndex !== -1) {
-        listeners.splice(removeIndex, 1);
-        this.listenerCount--;
-        if (listeners.length === 0) {
-          this.listenerMap.delete(functionName);
-        }
-        this.apiLog(
-          "off",
-          `Removed event listener: ${this.listenerCount}`,
-          LogLevelEnum.INFO,
-          functionName
-        );
-      }
-    }
-  }
-  /**
-   * Provides a mechanism for clearing all listeners from a specific SCORM event
-   *
-   * Note: clear() differs from off() in CMIElement matching behavior:
-   * - clear() with CMIElement=null removes ALL listeners for the function
-   * - off() requires exact CMIElement match AND callback match
-   * This allows clear() to remove all listeners at once, while off() is surgical.
-   *
-   * @param {string} listenerName - The name of the listener to clear
-   */
-  clear(listenerName) {
-    const listenerFunctions = listenerName.split(" ");
-    for (const listenerFunction of listenerFunctions) {
-      const parsedListener = this.parseListenerName(listenerFunction);
-      if (!parsedListener) continue;
-      const { functionName, CMIElement } = parsedListener;
-      if (this.listenerMap.has(functionName)) {
-        const listeners = this.listenerMap.get(functionName);
-        const newListeners = CMIElement === null ? [] : listeners.filter((obj) => obj.CMIElement !== CMIElement);
-        this.listenerCount -= listeners.length - newListeners.length;
-        if (newListeners.length === 0) {
-          this.listenerMap.delete(functionName);
-        } else {
-          this.listenerMap.set(functionName, newListeners);
-        }
-      }
-    }
-  }
-  /**
-   * Processes any 'on' listeners that have been created
-   *
-   * @param {string} functionName - The name of the function that triggered the event
-   * @param {string} CMIElement - The CMI element that was affected
-   * @param {any} value - The value that was set
-   * @param {CommitEventContext} context - Optional context for commit lifecycle events
-   */
-  processListeners(functionName, CMIElement, value, context) {
-    this.apiLog(functionName, value, LogLevelEnum.INFO, CMIElement);
-    const listeners = this.listenerMap.get(functionName);
-    if (!listeners) return;
-    for (const listener of listeners) {
-      const listenerHasCMIElement = !!listener.CMIElement;
-      let CMIElementsMatch = false;
-      if (CMIElement && listener.CMIElement) {
-        if (listener.CMIElement.endsWith("*")) {
-          const prefix = listener.CMIElement.slice(0, -1);
-          CMIElementsMatch = CMIElement.startsWith(prefix);
-        } else {
-          CMIElementsMatch = listener.CMIElement === CMIElement;
-        }
-      }
-      if (!listenerHasCMIElement || CMIElementsMatch) {
-        this.apiLog(
-          "processListeners",
-          `Processing listener: ${listener.functionName}`,
-          LogLevelEnum.DEBUG,
-          CMIElement
-        );
-        if (functionName.startsWith("Sequence")) {
-          listener.callback(value);
-        } else if (functionName === "CommitError") {
-          if (context !== void 0) {
-            listener.callback(value, context);
-          } else {
-            listener.callback(value);
-          }
-        } else if (functionName === "CommitSuccess") {
-          if (context !== void 0) {
-            listener.callback(context);
-          } else {
-            listener.callback();
-          }
-        } else {
-          listener.callback(CMIElement, value);
-        }
-      }
-    }
-  }
-  /**
-   * Resets the event service by clearing all listeners
-   */
-  reset() {
-    this.listenerMap.clear();
-    this.listenerCount = 0;
-  }
-}
-
-class SynchronousHttpService {
-  settings;
-  error_codes;
-  /**
-   * Constructor for SynchronousHttpService
-   * @param {InternalSettings} settings - The settings object
-   * @param {ErrorCode} error_codes - The error codes object
-   */
-  constructor(settings, error_codes) {
-    this.settings = settings;
-    this.error_codes = error_codes;
-  }
-  /**
-   * Sends synchronous HTTP requests to the LMS
-   * @param {string} url - The URL endpoint to send the request to
-   * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
-   * @param {boolean} immediate - Whether this is a termination commit (use sendBeacon)
-   * @param {Function} _apiLog - Function to log API messages (unused in synchronous mode - errors returned directly)
-   * @param {Function} _processListeners - Function to trigger event listeners (unused in synchronous mode - no async events)
-   * @param {CommitMetadata} metadata - Metadata describing the captured commit
-   * @param {Function} _onRequestComplete - Completion callback (unused because requests settle before return)
-   * @return {ResultObject} - The result of the request (synchronous)
-   *
-   * @remarks
-   * The apiLog and processListeners parameters are part of the IHttpService interface contract
-   * but are not used by SynchronousHttpService because:
-   * - Synchronous XHR blocks until complete, so errors are returned directly to the caller
-   * - No async events need to be triggered (CommitSuccess/CommitError) since results are synchronous
-   * - AsynchronousHttpService uses these parameters to handle background request results
-   */
-  processHttpRequest(url, params, immediate = false, _apiLog, _processListeners, metadata, _onRequestComplete) {
-    if (immediate) {
-      return this._handleImmediateRequest(url, params, metadata);
-    }
-    return this._performSyncXHR(url, params, metadata);
-  }
-  /**
-   * Handles an immediate request using sendBeacon, or a synchronous XHR when sendBeacon is missing
-   * @param {string} url - The URL to send the request to
-   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-   * @param {CommitMetadata} metadata - Metadata describing the captured commit
-   * @return {ResultObject} - The result based on beacon success
-   * @private
-   */
-  _handleImmediateRequest(url, params, metadata) {
-    if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
-      return this._performSyncXHR(url, params, metadata);
-    }
-    const handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
-    const requestPayload = handledPayload ?? params;
-    const { body } = this._prepareRequestBody(requestPayload);
-    const beaconContentType = this.settings.terminationCommitContentType;
-    this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
-    const beaconSuccess = navigator.sendBeacon(url, new Blob([body], { type: beaconContentType }));
-    return {
-      result: beaconSuccess ? "true" : "false",
-      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
-    };
-  }
-  _warnIfBeaconContentTypeUnsafe(url, contentType) {
-    if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
-      this.settings.onLogMessage?.(
-        LogLevelEnum.WARN,
-        `sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "${contentType}" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.`
-      );
-    }
-  }
-  /**
-   * Performs a synchronous XMLHttpRequest
-   * @param {string} url - The URL to send the request to
-   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-   * @param {CommitMetadata} metadata - Metadata describing the captured commit
-   * @return {ResultObject} - The result of the request
-   * @private
-   */
-  _performSyncXHR(url, params, metadata) {
-    const handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
-    const requestPayload = handledPayload ?? params;
-    const { body, contentType } = this._prepareRequestBody(requestPayload);
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", url, false);
-    xhr.setRequestHeader("Content-Type", contentType);
-    Object.entries(this.settings.xhrHeaders).forEach(([key, value]) => {
-      xhr.setRequestHeader(key, String(value));
-    });
-    if (this.settings.xhrWithCredentials) {
-      xhr.withCredentials = true;
-    }
-    try {
-      xhr.send(body);
-      return this.settings.xhrResponseHandler(xhr);
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      return {
-        result: global_constants.SCORM_FALSE,
-        errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
-        errorMessage: message
-      };
-    }
-  }
-  performAsyncRequest(url, params, metadata) {
-    return new Promise((resolve) => {
-      const failure = (error) => resolve({
-        result: global_constants.SCORM_FALSE,
-        errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
-        ...error instanceof Error ? { errorMessage: error.message } : {}
-      });
-      try {
-        const handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
-        const requestPayload = handledPayload ?? params;
-        const { body, contentType } = this._prepareRequestBody(requestPayload);
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", url, true);
-        xhr.setRequestHeader("Content-Type", contentType);
-        Object.entries(this.settings.xhrHeaders).forEach(([key, value]) => {
-          xhr.setRequestHeader(key, String(value));
-        });
-        if (this.settings.xhrWithCredentials) {
-          xhr.withCredentials = true;
-        }
-        xhr.onload = () => {
-          try {
-            resolve(this.settings.xhrResponseHandler(xhr));
-          } catch (error) {
-            failure(error);
-          }
-        };
-        xhr.onerror = () => failure();
-        xhr.ontimeout = () => failure();
-        xhr.send(body);
-      } catch (error) {
-        failure(error);
-      }
-    });
-  }
-  /**
-   * Prepares the request body and content type based on params type
-   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-   * @return {Object} - Object containing body and contentType
-   * @private
-   */
-  _prepareRequestBody(params) {
-    const body = params instanceof Array ? params.join("&") : JSON.stringify(params);
-    const contentType = params instanceof Array ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
-    return { body, contentType };
-  }
-  /**
-   * Updates the service settings
-   * @param {InternalSettings} settings - The new settings
-   */
-  updateSettings(settings) {
-    this.settings = settings;
-  }
-}
-
-class OfflineStorageService {
-  /**
-   * Constructor for OfflineStorageService
-   * @param {Settings} settings - The settings object
-   * @param {ErrorCode} error_codes - The error codes object
-   * @param {Function} apiLog - The logging function
-   */
-  constructor(settings, error_codes, apiLog, httpService, getLearnerId = () => "", processListeners = () => {
-  }) {
-    this.apiLog = apiLog;
-    this.httpService = httpService;
-    this.getLearnerId = getLearnerId;
-    this.processListeners = processListeners;
-    this.settings = settings;
-    this.error_codes = error_codes;
-    this.boundOnlineStatusChangeHandler = this.handleOnlineStatusChange.bind(this);
-    this.boundCustomNetworkStatusHandler = this.handleCustomNetworkStatus.bind(this);
-    window.addEventListener("online", this.boundOnlineStatusChangeHandler);
-    window.addEventListener("offline", this.boundOnlineStatusChangeHandler);
-    window.addEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
-  }
-  apiLog;
-  httpService;
-  getLearnerId;
-  processListeners;
-  settings;
-  error_codes;
-  storeName = "scorm_again_offline_data";
-  syncQueue = "scorm_again_sync_queue";
-  isOnline = navigator.onLine;
-  syncInProgress = false;
-  boundOnlineStatusChangeHandler;
-  boundCustomNetworkStatusHandler;
-  /**
-   * Handle changes in online status
-   */
-  handleOnlineStatusChange() {
-    const wasOnline = this.isOnline;
-    this.isOnline = navigator.onLine;
-    if (!wasOnline && this.isOnline) {
-      this.syncAfterReconnect();
-    } else if (wasOnline && !this.isOnline) {
-      this.apiLog(
-        "OfflineStorageService",
-        "Device is offline, data will be stored locally",
-        LogLevelEnum.INFO
-      );
-    }
-  }
-  /**
-   * Handle custom network status events from external code
-   * This allows mobile apps or other external code to programmatically update network status
-   * @param {Event} event - The custom event containing network status
-   */
-  handleCustomNetworkStatus(event) {
-    if (!(event instanceof CustomEvent)) {
-      this.apiLog(
-        "OfflineStorageService",
-        "Invalid network status event received",
-        LogLevelEnum.WARN
-      );
-      return;
-    }
-    const { online } = event.detail;
-    if (typeof online !== "boolean") {
-      this.apiLog(
-        "OfflineStorageService",
-        "Invalid online status value in custom event",
-        LogLevelEnum.WARN
-      );
-      return;
-    }
-    const wasOnline = this.isOnline;
-    this.isOnline = online;
-    this.apiLog(
-      "OfflineStorageService",
-      `Network status updated via custom event: ${online ? "online" : "offline"}`,
-      LogLevelEnum.INFO
-    );
-    if (!wasOnline && this.isOnline) {
-      this.syncAfterReconnect();
-    } else if (wasOnline && !this.isOnline) {
-      this.apiLog(
-        "OfflineStorageService",
-        "Device is offline, data will be stored locally",
-        LogLevelEnum.INFO
-      );
-    }
-  }
-  /**
-   * Sync queued data when the device comes back online.
-   */
-  syncAfterReconnect() {
-    if (!this.hasQueuedData(this.settings.courseId)) {
-      this.apiLog(
-        "OfflineStorageService",
-        "Device is back online, nothing to sync",
-        LogLevelEnum.INFO
-      );
-      return;
-    }
-    this.apiLog(
-      "OfflineStorageService",
-      "Device is back online, attempting to sync...",
-      LogLevelEnum.INFO
-    );
-    this.syncOfflineData().then(
-      (success) => {
-        if (success) {
-          this.apiLog("OfflineStorageService", "Sync completed successfully", LogLevelEnum.INFO);
-        } else {
-          this.apiLog("OfflineStorageService", "Sync failed", LogLevelEnum.ERROR);
-        }
-      },
-      (error) => {
-        this.apiLog("OfflineStorageService", `Error during sync: ${error}`, LogLevelEnum.ERROR);
-      }
-    );
-  }
-  /**
-   * Store commit data offline
-   * @param {string} courseId - Identifier for the course
-   * @param {CommitObject} commitData - The data to store offline
-   * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
-   * @returns {ResultObject} - Result of the storage operation
-   */
-  storeOffline(courseId, commitData, metadata) {
-    try {
-      const queueItem = {
-        id: `${courseId}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-        courseId,
-        learnerId: metadata?.learnerId ?? this.getLearnerId(),
-        timestamp: Date.now(),
-        data: commitData,
-        syncAttempts: 0,
-        ...metadata?.isTerminateCommit !== void 0 ? { isTerminateCommit: metadata.isTerminateCommit } : {},
-        ...metadata?.sequence !== void 0 ? { sequence: metadata.sequence } : {}
-      };
-      const currentQueue = this.getFromStorage(this.syncQueue) || [];
-      currentQueue.push(queueItem);
-      this.saveToStorage(this.syncQueue, currentQueue);
-      this.saveToStorage(`${this.storeName}_${courseId}`, commitData);
-      this.apiLog(
-        "OfflineStorageService",
-        `Stored data offline for course ${courseId}`,
-        LogLevelEnum.INFO
-      );
-      return {
-        result: global_constants.SCORM_TRUE,
-        errorCode: 0
-      };
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      const isQuotaError = errorMessage.includes("storage quota");
-      this.apiLog(
-        "OfflineStorageService",
-        isQuotaError ? `storage quota exceeded - cannot store offline data for course ${courseId}` : `Error storing offline data: ${error}`,
-        LogLevelEnum.ERROR
-      );
-      return {
-        result: global_constants.SCORM_FALSE,
-        errorCode: this.error_codes.GENERAL ?? 0
-      };
-    }
-  }
-  /**
-   * Get the stored offline data for a course
-   * @param {string} courseId - Identifier for the course
-   * @returns {Promise<CommitObject|null>} - The stored data or null if not found
-   */
-  async getOfflineData(courseId) {
-    try {
-      const data = this.getFromStorage(`${this.storeName}_${courseId}`);
-      return data || null;
-    } catch (error) {
-      this.apiLog(
-        "OfflineStorageService",
-        `Error retrieving offline data: ${error}`,
-        LogLevelEnum.ERROR
-      );
-      return null;
-    }
-  }
-  getPendingOfflineData(courseId, learnerId) {
-    const queue = this.getFromStorage(this.syncQueue) || [];
-    return queue.filter((item) => item.courseId === courseId && item.learnerId === learnerId).map((item) => item.data);
-  }
-  /**
-   * Synchronize offline data with the LMS when connection is available
-   * @returns {Promise<boolean>} - Success status of synchronization
-   */
-  async syncOfflineData() {
-    if (this.syncInProgress || !this.isOnline) {
-      return false;
-    }
-    this.syncInProgress = true;
-    let started = false;
-    let success = false;
-    try {
-      const syncQueue = this.getFromStorage(this.syncQueue) || [];
-      const learnerId = this.getLearnerId();
-      const matches = (item) => item.courseId === this.settings.courseId && (item.learnerId === void 0 || item.learnerId === learnerId);
-      const matchingCount = syncQueue.filter(matches).length;
-      if (matchingCount === 0) {
-        return false;
-      }
-      started = true;
-      this.processListeners("OfflineDataSyncing");
-      let allAccepted = true;
-      this.apiLog(
-        "OfflineStorageService",
-        `Found ${matchingCount} items to sync`,
-        LogLevelEnum.INFO
-      );
-      const remainingQueue = [];
-      for (const item of syncQueue) {
-        if (!matches(item)) {
-          remainingQueue.push(item);
-          continue;
-        }
-        const maxAttempts = this.settings.maxSyncAttempts ?? 5;
-        if (item.syncAttempts >= maxAttempts) {
-          this.apiLog(
-            "OfflineStorageService",
-            `Removing abandoned item ${item.id} after ${maxAttempts} failed sync attempts`,
-            LogLevelEnum.WARN
-          );
-          allAccepted = false;
-          continue;
-        }
-        try {
-          const syncResult = await this.sendDataToLMS(item.data, {
-            ...item.isTerminateCommit !== void 0 ? { isTerminateCommit: item.isTerminateCommit } : {},
-            ...item.sequence !== void 0 ? { sequence: item.sequence } : {}
-          });
-          if (syncResult.result === true || syncResult.result === global_constants.SCORM_TRUE) {
-            this.apiLog(
-              "OfflineStorageService",
-              `Successfully synced item ${item.id}`,
-              LogLevelEnum.INFO
-            );
-          } else {
-            allAccepted = false;
-            item.syncAttempts++;
-            remainingQueue.push(item);
-            this.apiLog(
-              "OfflineStorageService",
-              `Failed to sync item ${item.id}, attempt #${item.syncAttempts}`,
-              LogLevelEnum.WARN
-            );
-          }
-        } catch (error) {
-          allAccepted = false;
-          item.syncAttempts++;
-          remainingQueue.push(item);
-          this.apiLog(
-            "OfflineStorageService",
-            `Error syncing item ${item.id}: ${error}`,
-            LogLevelEnum.ERROR
-          );
-        }
-      }
-      this.saveToStorage(this.syncQueue, remainingQueue);
-      for (const courseId of new Set(syncQueue.filter(matches).map((item) => item.courseId))) {
-        if (!remainingQueue.some((item) => item.courseId === courseId)) {
-          this.removeFromStorage(`${this.storeName}_${courseId}`);
-        }
-      }
-      this.apiLog(
-        "OfflineStorageService",
-        `Sync completed. ${syncQueue.length - remainingQueue.length} items synced, ${remainingQueue.length} items remaining`,
-        LogLevelEnum.INFO
-      );
-      success = allAccepted;
-      return success;
-    } catch (error) {
-      if (!started) {
-        started = true;
-        this.processListeners("OfflineDataSyncing");
-      }
-      this.apiLog(
-        "OfflineStorageService",
-        `Error during sync process: ${error}`,
-        LogLevelEnum.ERROR
-      );
-      return false;
-    } finally {
-      this.syncInProgress = false;
-      if (started) {
-        this.processListeners(success ? "OfflineDataSynced" : "OfflineDataSyncFailed");
-      }
-    }
-  }
-  /**
-   * Send data to the LMS when online
-   * @param {CommitObject} data - The data to send to the LMS
-   * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
-   * @returns {Promise<ResultObject>} - Result of the sync operation
-   */
-  async sendDataToLMS(data, metadata) {
-    const configuredCommitUrl = this.settings.lmsCommitUrl;
-    if (!configuredCommitUrl) {
-      return {
-        result: global_constants.SCORM_FALSE,
-        errorCode: this.error_codes.GENERAL || 101
-      };
-    }
-    try {
-      const lmsCommitUrl = String(configuredCommitUrl);
-      const requestUrl = metadata?.isTerminateCommit && this.settings.terminateCommitParam ? appendQueryParam(lmsCommitUrl, this.settings.terminateCommitParam, "true") : lmsCommitUrl;
-      const commitMetadata = {
-        isTerminateCommit: metadata?.isTerminateCommit ?? false,
-        trigger: "offline-replay",
-        ...metadata?.sequence !== void 0 ? { sequence: metadata.sequence } : {}
-      };
-      const httpService = this.httpService;
-      if (httpService instanceof SynchronousHttpService && !("reportsRequestCompletion" in httpService && httpService.reportsRequestCompletion)) {
-        return await httpService.performAsyncRequest(requestUrl, data, commitMetadata);
-      }
-      if (httpService) {
-        return await new Promise((resolve, reject) => {
-          try {
-            const result2 = httpService.processHttpRequest(
-              requestUrl,
-              data,
-              false,
-              this.apiLog,
-              (event, _element, errorCode) => {
-                if (event === "CommitSuccess") resolve({ result: "true", errorCode: 0 });
-                if (event === "CommitError") resolve({ result: "false", errorCode });
-              },
-              commitMetadata,
-              // A deferring service settles each request through this callback. If it sent
-              // no commit event first, the replay counts as failed and stays queued.
-              () => resolve({
-                result: "false",
-                errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391
-              })
-            );
-            if (!httpService.reportsRequestCompletion) resolve(result2);
-          } catch (error) {
-            reject(error);
-          }
-        });
-      }
-      const processedData = this.settings.requestHandler(data, commitMetadata) ?? data;
-      const init = {
-        method: "POST",
-        mode: this.settings.fetchMode,
-        body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
-        headers: {
-          ...this.settings.xhrHeaders,
-          "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
-        }
-      };
-      if (this.settings.xhrWithCredentials) {
-        init.credentials = "include";
-      }
-      const response = await fetch(requestUrl, init);
-      const result = typeof this.settings.responseHandler === "function" ? await this.settings.responseHandler(response) : await response.json();
-      if (response.status >= 200 && response.status <= 299 && (result.result === true || result.result === global_constants.SCORM_TRUE)) {
-        if (!Object.hasOwnProperty.call(result, "errorCode")) {
-          result.errorCode = 0;
-        }
-        return result;
-      } else {
-        if (!Object.hasOwnProperty.call(result, "errorCode")) {
-          result.errorCode = this.error_codes.GENERAL;
-        }
-        return result;
-      }
-    } catch (error) {
-      this.apiLog(
-        "OfflineStorageService",
-        `Error sending data to LMS: ${error}`,
-        LogLevelEnum.ERROR
-      );
-      return {
-        result: global_constants.SCORM_FALSE,
-        errorCode: this.error_codes.GENERAL || 101
-      };
-    }
-  }
-  /**
-   * Check if the device is currently online
-   * @returns {boolean} - Online status
-   */
-  isDeviceOnline() {
-    return this.isOnline;
-  }
-  // noinspection JSValidateJSDoc
-  /**
-   * Get item from localStorage
-   * @param {string} key - The key to retrieve
-   * @returns {T|null} - The retrieved data
-   */
-  getFromStorage(key) {
-    const storedData = localStorage.getItem(key);
-    if (storedData) {
-      try {
-        return JSON.parse(storedData);
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  }
-  /**
-   * Save item to localStorage
-   * @param {string} key - The key to store under
-   * @param {any} data - The data to store
-   * @returns {void}
-   * @throws {Error} Re-throws QuotaExceededError for handling upstream
-   */
-  saveToStorage(key, data) {
-    try {
-      localStorage.setItem(key, JSON.stringify(data));
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "QuotaExceededError") {
-        throw new Error("storage quota exceeded - localStorage is full", { cause: error });
-      }
-      throw error;
-    }
-  }
-  removeFromStorage(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "QuotaExceededError") {
-        throw new Error("storage quota exceeded - localStorage is full", { cause: error });
-      }
-      throw error;
-    }
-  }
-  /**
-   * Check if there is pending offline data for a course
-   * @param {string} courseId - Identifier for the course
-   * @returns {Promise<boolean>} - Whether there is pending data
-   */
-  async hasPendingOfflineData(courseId) {
-    return this.hasQueuedData(courseId);
-  }
-  /**
-   * Check for queued data matching the course and current learner.
-   */
-  hasQueuedData(courseId) {
-    const queue = this.getFromStorage(this.syncQueue) || [];
-    const learnerId = this.getLearnerId();
-    return queue.some(
-      (item) => item.courseId === courseId && (item.learnerId === void 0 || item.learnerId === learnerId)
-    );
-  }
-  /**
-   * Update the service settings
-   * @param {Settings} settings - The new settings
-   */
-  updateSettings(settings) {
-    this.settings = settings;
-  }
-  /**
-   * Clean up event listeners
-   * Should be called when the service is no longer needed
-   */
-  destroy() {
-    window.removeEventListener("online", this.boundOnlineStatusChangeHandler);
-    window.removeEventListener("offline", this.boundOnlineStatusChangeHandler);
-    window.removeEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
-  }
-}
-
-const checkValidFormat = memoize(
-  (CMIElement, value, regexPattern, errorCode, errorClass, allowEmptyString) => {
-    if (typeof value !== "string") {
-      return false;
-    }
-    const formatRegex = new RegExp(regexPattern);
-    const matches = value.match(formatRegex);
-    if (allowEmptyString && value === "") {
-      return true;
-    }
-    if (!matches || matches[0] === "") {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    return true;
-  },
-  // Custom key function that excludes the error class from the cache key
-  // since it can't be stringified and doesn't affect the validation result
-  (CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) => {
-    const valueKey = typeof value === "string" ? value : `[${typeof value}]`;
-    return `${CMIElement}:${valueKey}:${regexPattern}:${errorCode}:${allowEmptyString || false}`;
-  },
-  // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
-  { maxEntries: 1e3, maxKeyLength: 2e3 }
-);
-const checkValidRange = memoize(
-  (CMIElement, value, rangePattern, errorCode, errorClass) => {
-    const ranges = rangePattern.split("#");
-    value = Number(value);
-    if (isNaN(value)) {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    const minBound = ranges[0];
-    const maxBound = ranges[1];
-    const hasMinimum = minBound !== void 0 && minBound !== "";
-    const hasMaximum = maxBound !== void 0 && maxBound !== "" && maxBound !== "*";
-    if (hasMinimum && value < Number(minBound)) {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    if (hasMaximum && value > Number(maxBound)) {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    return true;
-  },
-  // Custom key function that excludes the error class from the cache key
-  // since it can't be stringified and doesn't affect the validation result
-  (CMIElement, value, rangePattern, errorCode, _errorClass) => `${CMIElement}:${value}:${rangePattern}:${errorCode}`,
-  { maxEntries: 1e3 }
-);
-
-function check2004ValidFormat(CMIElement, value, regexPattern, allowEmptyString) {
-  return checkValidFormat(
-    CMIElement,
-    value,
-    regexPattern,
-    scorm2004_errors.TYPE_MISMATCH,
-    Scorm2004ValidationError,
-    allowEmptyString
-  );
-}
-function check2004ValidRange(CMIElement, value, rangePattern) {
-  return checkValidRange(
-    CMIElement,
-    value,
-    rangePattern,
-    scorm2004_errors.VALUE_OUT_OF_RANGE,
-    Scorm2004ValidationError
-  );
 }
 
 var RollupActionType = /* @__PURE__ */ ((RollupActionType2) => {
@@ -10192,6 +6858,4094 @@ class Activity extends BaseCMI {
   }
 }
 
+class GlobalObjectiveSynchronizer {
+  eventCallback;
+  /**
+   * Create a new GlobalObjectiveSynchronizer
+   *
+   * @param eventCallback - Optional callback for firing events
+   */
+  constructor(eventCallback) {
+    this.eventCallback = eventCallback || null;
+  }
+  /**
+   * Process global objective mapping for shared objectives
+   * Handles cross-activity objective synchronization and global state management
+   *
+   * IMPORTANT: Uses two-pass approach to ensure correct synchronization order:
+   * 1. WRITE pass: All activities write their local state TO global objectives
+   * 2. READ pass: All activities read FROM global objectives into local state
+   *
+   * This ensures that when activity A writes to a global and activity B reads from it,
+   * B will see A's data regardless of tree traversal order.
+   *
+   * @param activity - The root activity to start processing from
+   * @param globalObjectives - Global objective map
+   */
+  processGlobalObjectiveMapping(activity, globalObjectives) {
+    try {
+      this.eventCallback?.("global_objective_processing_started", {
+        activityId: activity.id,
+        globalObjectiveCount: globalObjectives.size
+      });
+      const allActivities = [];
+      this.collectActivitiesRecursive(activity, allActivities);
+      for (const act of allActivities) {
+        this.syncGlobalObjectivesWritePhase(act, globalObjectives);
+      }
+      const changedActivities = [];
+      for (const act of allActivities) {
+        if (this.syncGlobalObjectivesReadPhase(act, globalObjectives)) {
+          changedActivities.push(act);
+        }
+      }
+      this.eventCallback?.("global_objective_processing_completed", {
+        activityId: activity.id,
+        processedObjectives: globalObjectives.size,
+        changedActivityCount: changedActivities.length
+      });
+      return changedActivities;
+    } catch (error) {
+      this.eventCallback?.("global_objective_processing_error", {
+        activityId: activity.id,
+        error: error instanceof Error ? error.message : String(error)
+      });
+      return [];
+    }
+  }
+  /**
+   * Collect all activities in the tree recursively
+   *
+   * @param activity - Current activity
+   * @param result - Array to collect activities into
+   */
+  collectActivitiesRecursive(activity, result) {
+    result.push(activity);
+    for (const child of activity.children) {
+      this.collectActivitiesRecursive(child, result);
+    }
+  }
+  /**
+   * Write phase: Write local objective state TO global objectives
+   *
+   * @param activity - The activity to process
+   * @param globalObjectives - Global objective map
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10.3 - write mapInfo transfers local objective state to global objectives
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score write maps
+   */
+  syncGlobalObjectivesWritePhase(activity, globalObjectives) {
+    if (activity.isActive || !this.canWriteGlobalObjectives(activity)) {
+      return;
+    }
+    const objectives = activity.getAllObjectives();
+    for (const objective of objectives) {
+      const dirtyFieldsToClear = /* @__PURE__ */ new Set();
+      for (const mapInfo of objective.mapInfo) {
+        const targetId = mapInfo.targetObjectiveID || objective.id;
+        const globalObjective = this.ensureGlobalObjectiveEntry(
+          globalObjectives,
+          targetId,
+          objective
+        );
+        if (mapInfo.writeSatisfiedStatus && this.hasKnownSatisfiedStatus(activity, objective) && objective.isDirty("satisfiedStatus")) {
+          globalObjective.satisfiedStatus = objective.satisfiedStatus;
+          globalObjective.satisfiedStatusKnown = true;
+          dirtyFieldsToClear.add("satisfiedStatus");
+        }
+        if (mapInfo.writeNormalizedMeasure && objective.measureStatus && objective.isDirty("normalizedMeasure")) {
+          globalObjective.normalizedMeasure = objective.normalizedMeasure;
+          globalObjective.normalizedMeasureKnown = true;
+          dirtyFieldsToClear.add("normalizedMeasure");
+          if (mapInfo.writeSatisfiedStatus && objective.satisfiedByMeasure) {
+            const threshold = objective.minNormalizedMeasure ?? 1;
+            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
+            globalObjective.satisfiedStatusKnown = true;
+            dirtyFieldsToClear.add("satisfiedStatus");
+          }
+        }
+        if (mapInfo.writeCompletionStatus && objective.isDirty("completionStatus")) {
+          globalObjective.completionStatus = objective.completionStatus;
+          globalObjective.completionStatusKnown = objective.completionStatus !== CompletionStatus.UNKNOWN;
+          dirtyFieldsToClear.add("completionStatus");
+        }
+        if (mapInfo.writeRawScore && objective.rawScoreKnown && objective.isDirty("rawScore")) {
+          globalObjective.rawScore = objective.rawScore;
+          globalObjective.rawScoreKnown = true;
+          dirtyFieldsToClear.add("rawScore");
+        }
+        if (mapInfo.writeMinScore && objective.minScoreKnown && objective.isDirty("minScore")) {
+          globalObjective.minScore = objective.minScore;
+          globalObjective.minScoreKnown = true;
+          dirtyFieldsToClear.add("minScore");
+        }
+        if (mapInfo.writeMaxScore && objective.maxScoreKnown && objective.isDirty("maxScore")) {
+          globalObjective.maxScore = objective.maxScore;
+          globalObjective.maxScoreKnown = true;
+          dirtyFieldsToClear.add("maxScore");
+        }
+        if (mapInfo.writeProgressMeasure && objective.progressMeasureStatus && objective.isDirty("progressMeasure")) {
+          globalObjective.progressMeasure = objective.progressMeasure;
+          globalObjective.progressMeasureKnown = true;
+          dirtyFieldsToClear.add("progressMeasure");
+        }
+        if (mapInfo.updateAttemptData) {
+          this.updateActivityAttemptData(activity, globalObjective, objective);
+        }
+      }
+      for (const property of dirtyFieldsToClear) {
+        objective.clearDirty(property);
+      }
+    }
+  }
+  /**
+   * Transfer the terminating activity's final local objective state to its
+   * write-mapped globals. Unknown local state clears the corresponding global
+   * status instead of leaving a value from the prior attempt visible.
+   *
+   * @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map
+   * @spec SCORM 2004 SN 4th Ed. TM.1.1 Objective Progress Information
+   */
+  syncTerminatedActivityWritePhase(activity, globalObjectives) {
+    const writeTargets = {
+      satisfiedStatus: /* @__PURE__ */ new Set(),
+      normalizedMeasure: /* @__PURE__ */ new Set()
+    };
+    if (!this.canWriteGlobalObjectives(activity)) {
+      return writeTargets;
+    }
+    for (const objective of activity.getAllObjectives()) {
+      for (const mapInfo of objective.mapInfo) {
+        const targetId = mapInfo.targetObjectiveID || objective.id;
+        const globalObjective = this.ensureGlobalObjectiveEntry(
+          globalObjectives,
+          targetId,
+          objective
+        );
+        if (mapInfo.writeSatisfiedStatus && !this.isMeasureSatisfactionDeferred(activity, objective)) {
+          writeTargets.satisfiedStatus.add(targetId);
+          if (this.hasKnownSatisfiedStatus(activity, objective)) {
+            globalObjective.satisfiedStatus = objective.satisfiedStatus;
+            globalObjective.satisfiedStatusKnown = true;
+          } else {
+            globalObjective.satisfiedStatus = false;
+            globalObjective.satisfiedStatusKnown = false;
+          }
+          objective.clearDirty("satisfiedStatus");
+        }
+        if (mapInfo.writeNormalizedMeasure) {
+          writeTargets.normalizedMeasure.add(targetId);
+          if (objective.measureStatus) {
+            globalObjective.normalizedMeasure = objective.normalizedMeasure;
+            globalObjective.normalizedMeasureKnown = true;
+          } else {
+            globalObjective.normalizedMeasure = 0;
+            globalObjective.normalizedMeasureKnown = false;
+          }
+          objective.clearDirty("normalizedMeasure");
+        }
+      }
+    }
+    return writeTargets;
+  }
+  /**
+   * Read phase: Read FROM global objectives into local state
+   *
+   * @param activity - The activity to process
+   * @param globalObjectives - Global objective map
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10.3 - read mapInfo transfers global objective state into the local view
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score read maps
+   */
+  syncGlobalObjectivesReadPhase(activity, globalObjectives) {
+    return this.syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives);
+  }
+  /**
+   * Read mapped global state into a newly initialized activity attempt.
+   *
+   * A read/write map normally suppresses reads while its activity is active so an in-progress
+   * attempt remains the source of the next write. During DB.2 delivery, however, the local
+   * attempt has just been initialized and must receive its mapped global state before content
+   * and sequencing inspect it.
+   *
+   * @spec SCORM 2004 SN 4th Ed. DB.2 and 3.10.3 Objective Map read timing
+   */
+  syncGlobalObjectivesDeliveryReadPhase(activity, globalObjectives) {
+    return this.syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives, void 0, true);
+  }
+  /**
+   * Read only objective fields freshly written by a terminating descendant.
+   *
+   * Active write-mapped objectives normally suppress reads so a new attempt cannot revive its
+   * predecessor's state. A descendant write is different: active ancestors need that new state
+   * before their own post-condition rules are evaluated.
+   *
+   * @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map write timing
+   */
+  syncFreshlyWrittenGlobalObjectivesReadPhase(activity, globalObjectives, writeTargets) {
+    return this.syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives, writeTargets);
+  }
+  syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives, writeTargets, allowActiveWriteMappedRead = false) {
+    const beforeStatus = activity.captureRollupStatus();
+    const beforeObjectiveSatisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
+    const objectives = activity.getAllObjectives();
+    for (const objective of objectives) {
+      for (const mapInfo of objective.mapInfo) {
+        const targetId = mapInfo.targetObjectiveID || objective.id;
+        const freshlyWroteSatisfiedStatus = writeTargets?.satisfiedStatus.has(targetId) ?? false;
+        const freshlyWroteNormalizedMeasure = writeTargets?.normalizedMeasure.has(targetId) ?? false;
+        if (writeTargets && !freshlyWroteSatisfiedStatus && !freshlyWroteNormalizedMeasure) {
+          continue;
+        }
+        const globalObjective = globalObjectives.get(targetId);
+        if (!globalObjective) continue;
+        const isPrimary = objective.isPrimary;
+        const readState = GlobalObjectiveSynchronizer.getGlobalObjectiveReadState(
+          activity,
+          objective,
+          mapInfo,
+          globalObjective,
+          writeTargets ? {
+            restrictToFreshWrites: true,
+            allowSatisfiedStatus: freshlyWroteSatisfiedStatus,
+            allowNormalizedMeasure: freshlyWroteNormalizedMeasure
+          } : allowActiveWriteMappedRead ? {
+            restrictToFreshWrites: false,
+            allowSatisfiedStatus: true,
+            allowNormalizedMeasure: true
+          } : void 0
+        );
+        this.applyGlobalObjectiveReadState(objective, readState);
+        if (isPrimary) {
+          objective.applyToActivity(activity);
+        }
+        this.eventCallback?.("objective_synchronized", {
+          activityId: activity.id,
+          objectiveId: objective.id,
+          globalState: globalObjective,
+          synchronizationTime: (/* @__PURE__ */ new Date()).toISOString()
+        });
+      }
+    }
+    return !Activity.compareRollupStatus(beforeStatus, activity.captureRollupStatus()) || beforeObjectiveSatisfiedStatusKnown !== activity.objectiveSatisfiedStatusKnown;
+  }
+  /**
+   * Synchronize global objectives with activity-specific objectives
+   * Combined read/write operation for backward compatibility
+   *
+   * @param activity - The activity to synchronize
+   * @param globalObjectives - Global objective map
+   */
+  synchronizeGlobalObjectives(activity, globalObjectives) {
+    const objectives = activity.getAllObjectives();
+    for (const objective of objectives) {
+      for (const mapInfo of objective.mapInfo) {
+        const targetId = mapInfo.targetObjectiveID || objective.id;
+        const globalObjective = this.ensureGlobalObjectiveEntry(
+          globalObjectives,
+          targetId,
+          objective
+        );
+        this.syncObjectiveState(activity, objective, mapInfo, globalObjective);
+      }
+    }
+  }
+  /**
+   * Synchronize objective state between local and global
+   * Full sync operation with both read and write
+   *
+   * @param activity - The activity
+   * @param objective - The objective to sync
+   * @param mapInfo - Map info for this objective
+   * @param globalObjective - The global objective
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10.3 - objective mapInfo read/write synchronization
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score mapInfo synchronization
+   */
+  syncObjectiveState(activity, objective, mapInfo, globalObjective) {
+    try {
+      const isPrimary = objective.isPrimary;
+      const localObjective = this.getLocalObjectiveState(activity, objective, isPrimary);
+      const readState = GlobalObjectiveSynchronizer.getGlobalObjectiveReadState(
+        activity,
+        objective,
+        mapInfo,
+        globalObjective
+      );
+      this.applyGlobalObjectiveReadState(objective, readState);
+      if (objective.isPrimary) {
+        objective.applyToActivity(activity);
+      }
+      if (this.canWriteGlobalObjectives(activity)) {
+        if (mapInfo.writeSatisfiedStatus && this.hasKnownSatisfiedStatus(activity, objective)) {
+          globalObjective.satisfiedStatus = objective.satisfiedStatus;
+          globalObjective.satisfiedStatusKnown = true;
+        }
+        if (mapInfo.writeNormalizedMeasure && objective.measureStatus) {
+          globalObjective.normalizedMeasure = objective.normalizedMeasure;
+          globalObjective.normalizedMeasureKnown = true;
+          if (mapInfo.writeSatisfiedStatus && objective.satisfiedByMeasure && !this.isMeasureSatisfactionDeferred(activity, objective)) {
+            const threshold = objective.minNormalizedMeasure ?? 1;
+            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
+            globalObjective.satisfiedStatusKnown = true;
+          }
+        }
+        if (mapInfo.writeCompletionStatus && objective.completionStatus !== CompletionStatus.UNKNOWN) {
+          globalObjective.completionStatus = objective.completionStatus;
+          globalObjective.completionStatusKnown = true;
+        }
+        if (mapInfo.writeRawScore && objective.rawScoreKnown) {
+          globalObjective.rawScore = objective.rawScore;
+          globalObjective.rawScoreKnown = true;
+        }
+        if (mapInfo.writeMinScore && objective.minScoreKnown) {
+          globalObjective.minScore = objective.minScore;
+          globalObjective.minScoreKnown = true;
+        }
+        if (mapInfo.writeMaxScore && objective.maxScoreKnown) {
+          globalObjective.maxScore = objective.maxScore;
+          globalObjective.maxScoreKnown = true;
+        }
+        if (mapInfo.writeProgressMeasure && objective.progressMeasureStatus) {
+          globalObjective.progressMeasure = objective.progressMeasure;
+          globalObjective.progressMeasureKnown = true;
+        }
+        if (mapInfo.updateAttemptData) {
+          this.updateActivityAttemptData(activity, globalObjective, objective);
+        }
+      }
+      this.eventCallback?.("objective_synchronized", {
+        activityId: activity.id,
+        objectiveId: objective.id,
+        localState: localObjective,
+        globalState: globalObjective,
+        synchronizationTime: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    } catch (error) {
+      this.eventCallback?.("objective_sync_error", {
+        activityId: activity.id,
+        objectiveId: objective.id,
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    }
+  }
+  /**
+   * Project a global objective through one local objective's read mapInfo.
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10.3 - read maps provide access to mapped global objective fields
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score read maps are independent fields
+   */
+  static getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective, options) {
+    const readState = {};
+    const suppressSatisfiedRead = activity.isActive && mapInfo.writeSatisfiedStatus && !options?.allowSatisfiedStatus;
+    const suppressMeasureRead = activity.isActive && mapInfo.writeNormalizedMeasure && !options?.allowNormalizedMeasure;
+    if (mapInfo.readSatisfiedStatus && (!options?.restrictToFreshWrites || options.allowSatisfiedStatus) && !suppressSatisfiedRead && !objective.satisfiedByMeasure) {
+      readState.satisfiedStatusKnown = globalObjective.satisfiedStatusKnown;
+      if (globalObjective.satisfiedStatusKnown) {
+        readState.satisfiedStatus = globalObjective.satisfiedStatus;
+      }
+    }
+    if (mapInfo.readNormalizedMeasure && (!options?.restrictToFreshWrites || options.allowNormalizedMeasure) && !suppressMeasureRead) {
+      readState.normalizedMeasureKnown = globalObjective.normalizedMeasureKnown;
+      if (globalObjective.normalizedMeasureKnown) {
+        readState.normalizedMeasure = globalObjective.normalizedMeasure;
+      }
+      if (objective.satisfiedByMeasure) {
+        readState.satisfiedStatusKnown = globalObjective.normalizedMeasureKnown;
+        if (globalObjective.normalizedMeasureKnown) {
+          const threshold = objective.minNormalizedMeasure ?? 1;
+          readState.satisfiedStatus = globalObjective.normalizedMeasure >= threshold;
+        }
+      }
+    }
+    if (!options?.restrictToFreshWrites && mapInfo.readCompletionStatus && globalObjective.completionStatusKnown) {
+      readState.completionStatus = globalObjective.completionStatus;
+    }
+    if (!options?.restrictToFreshWrites && mapInfo.readProgressMeasure) {
+      readState.progressMeasureKnown = globalObjective.progressMeasureKnown;
+      if (globalObjective.progressMeasureKnown) {
+        readState.progressMeasure = globalObjective.progressMeasure;
+      }
+    }
+    if (!options?.restrictToFreshWrites && mapInfo.readRawScore && globalObjective.rawScoreKnown) {
+      readState.rawScore = globalObjective.rawScore;
+    }
+    if (!options?.restrictToFreshWrites && mapInfo.readMinScore && globalObjective.minScoreKnown) {
+      readState.minScore = globalObjective.minScore;
+    }
+    if (!options?.restrictToFreshWrites && mapInfo.readMaxScore && globalObjective.maxScoreKnown) {
+      readState.maxScore = globalObjective.maxScore;
+    }
+    return readState;
+  }
+  /**
+   * Apply read-mapped state to an objective without marking those fields dirty.
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10.3 - read maps are access to global state, not local writes
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score read maps do not imply score writes
+   */
+  applyGlobalObjectiveReadState(objective, readState) {
+    objective.applyReadMappedState(readState);
+  }
+  /**
+   * Ensure global objective entry exists
+   *
+   * @param globalObjectives - Global objectives map
+   * @param targetId - Target objective ID
+   * @param objective - Source objective
+   * @returns The global objective entry
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10.3 - global objective entries hold mapped objective state
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - global entries hold score-map state
+   */
+  ensureGlobalObjectiveEntry(globalObjectives, targetId, objective) {
+    if (!globalObjectives.has(targetId)) {
+      globalObjectives.set(targetId, {
+        id: targetId,
+        satisfiedStatus: false,
+        satisfiedStatusKnown: false,
+        normalizedMeasure: 0,
+        normalizedMeasureKnown: false,
+        // @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score fields
+        // remain unknown until their corresponding write map explicitly writes them.
+        rawScore: "",
+        rawScoreKnown: false,
+        minScore: "",
+        minScoreKnown: false,
+        maxScore: "",
+        maxScoreKnown: false,
+        progressMeasure: 0,
+        progressMeasureKnown: false,
+        completionStatus: CompletionStatus.UNKNOWN,
+        completionStatusKnown: false,
+        satisfiedByMeasure: objective.satisfiedByMeasure,
+        minNormalizedMeasure: objective.minNormalizedMeasure
+      });
+    }
+    return globalObjectives.get(targetId);
+  }
+  /**
+   * Create default map info for an objective
+   * Default map info should only WRITE to global objectives, not READ
+   * Reading should only happen when explicitly configured via mapInfo
+   * This prevents unintended overwrites of RTE-transferred data
+   *
+   * @param objective - The objective to create default map info for
+   * @returns Default map info
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10.3 - mapInfo defaults are applied before objective synchronization
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score maps require explicit read/write flags
+   */
+  createDefaultMapInfo(objective) {
+    return {
+      targetObjectiveID: objective.id,
+      readSatisfiedStatus: false,
+      writeSatisfiedStatus: true,
+      readNormalizedMeasure: false,
+      writeNormalizedMeasure: true,
+      readCompletionStatus: false,
+      writeCompletionStatus: true,
+      readProgressMeasure: false,
+      writeProgressMeasure: true,
+      readRawScore: false,
+      writeRawScore: false,
+      readMinScore: false,
+      writeMinScore: false,
+      readMaxScore: false,
+      writeMaxScore: false,
+      updateAttemptData: objective.isPrimary
+    };
+  }
+  isMeasureSatisfactionDeferred(activity, objective) {
+    return objective.satisfiedByMeasure && activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
+  }
+  /**
+   * Return whether the local objective has known satisfaction state to write.
+   *
+   * @spec SCORM 2004 4th Ed. SN 4.2.1 Tracking Model - Objective Progress
+   * Status identifies whether Objective Satisfied Status is known; Objective
+   * Measure Status is independent measure knowledge.
+   */
+  hasKnownSatisfiedStatus(activity, objective) {
+    if (this.isMeasureSatisfactionDeferred(activity, objective)) {
+      return false;
+    }
+    if (objective.satisfiedByMeasure) {
+      return objective.measureStatus;
+    }
+    return objective.progressStatus || objective.satisfiedStatusKnown;
+  }
+  /**
+   * Return whether this activity is allowed to write tracked state to globals.
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.13.1 Tracked - when False, the LMS
+   * "does not initialize, manage or access any tracking status information".
+   */
+  canWriteGlobalObjectives(activity) {
+    return activity.sequencingControls.tracked !== false;
+  }
+  /**
+   * Get local objective state
+   *
+   * @param activity - The activity
+   * @param objective - The objective
+   * @param isPrimary - Whether this is the primary objective
+   * @returns Local objective state
+   *
+   * @spec SCORM 2004 4th Ed. SN 3.10 Objective Description - local objective state used for synchronization
+   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - local score fields are part of mapped objective state
+   */
+  getLocalObjectiveState(activity, objective, isPrimary) {
+    if (isPrimary) {
+      return {
+        id: objective.id,
+        satisfiedStatus: activity.objectiveSatisfiedStatus,
+        measureStatus: activity.objectiveMeasureStatus,
+        normalizedMeasure: activity.objectiveNormalizedMeasure,
+        rawScore: objective.rawScore,
+        rawScoreKnown: objective.rawScoreKnown,
+        minScore: objective.minScore,
+        minScoreKnown: objective.minScoreKnown,
+        maxScore: objective.maxScore,
+        maxScoreKnown: objective.maxScoreKnown,
+        progressMeasure: activity.progressMeasure,
+        progressMeasureStatus: activity.progressMeasureStatus,
+        completionStatus: activity.completionStatus,
+        scaledPassingScore: activity.scaledPassingScore
+      };
+    }
+    return {
+      id: objective.id,
+      satisfiedStatus: objective.satisfiedStatus,
+      measureStatus: objective.measureStatus,
+      normalizedMeasure: objective.normalizedMeasure,
+      rawScore: objective.rawScore,
+      rawScoreKnown: objective.rawScoreKnown,
+      minScore: objective.minScore,
+      minScoreKnown: objective.minScoreKnown,
+      maxScore: objective.maxScore,
+      maxScoreKnown: objective.maxScoreKnown,
+      progressMeasure: objective.progressMeasure,
+      progressMeasureStatus: objective.progressMeasureStatus,
+      completionStatus: objective.completionStatus,
+      scaledPassingScore: objective.minNormalizedMeasure
+    };
+  }
+  /**
+   * Update activity attempt data based on global objective state
+   *
+   * @param activity - The activity to update
+   * @param globalObjective - Global objective state
+   * @param objective - The local objective
+   */
+  updateActivityAttemptData(activity, globalObjective, objective) {
+    try {
+      if (!objective.isPrimary && !globalObjective.updateAttemptData) {
+        return;
+      }
+      const hasCompletionRollupRules = activity.rollupRules.rules.some(
+        (rule) => rule.action === "completed" || rule.action === "incomplete"
+      );
+      if (globalObjective.satisfiedStatusKnown && globalObjective.satisfiedStatus) {
+        if (!hasCompletionRollupRules && !activity.sequencingControls.completionSetByContent && !activity.attemptProgressStatus && (activity.completionStatus === CompletionStatus.UNKNOWN || activity.completionStatus === CompletionStatus.INCOMPLETE)) {
+          activity.completionStatus = CompletionStatus.COMPLETED;
+        }
+        if (activity.successStatus === "unknown") {
+          activity.successStatus = "passed";
+        }
+      }
+      if (globalObjective.attemptCount && globalObjective.attemptCount > activity.attemptCount) {
+        activity.attemptCount = globalObjective.attemptCount;
+      }
+      if (globalObjective.progressMeasureKnown && globalObjective.progressMeasure !== void 0) {
+        activity.attemptCompletionAmount = globalObjective.progressMeasure;
+      }
+      if (globalObjective.attemptAbsoluteDuration) {
+        activity.attemptAbsoluteDuration = globalObjective.attemptAbsoluteDuration;
+      }
+      if (globalObjective.attemptExperiencedDuration) {
+        activity.attemptExperiencedDuration = globalObjective.attemptExperiencedDuration;
+      }
+      if (globalObjective.activityAbsoluteDuration) {
+        activity.activityAbsoluteDuration = globalObjective.activityAbsoluteDuration;
+      }
+      if (globalObjective.activityExperiencedDuration) {
+        activity.activityExperiencedDuration = globalObjective.activityExperiencedDuration;
+      }
+      if (globalObjective.location !== void 0) {
+        activity.location = globalObjective.location;
+      }
+      if (globalObjective.suspendData !== void 0) {
+        activity.isSuspended = globalObjective.suspendData.length > 0;
+      }
+    } catch (error) {
+      this.eventCallback?.("attempt_data_update_error", {
+        activityId: activity.id,
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    }
+  }
+}
+
+const objectiveProjections = /* @__PURE__ */ new WeakMap();
+function createObjectiveProjection(activityTree, globalObjectives) {
+  const context = new ObjectiveEvaluationContext(activityTree, globalObjectives);
+  const project = (activity, target) => context.project(activity, target);
+  objectiveProjections.set(project, true);
+  return project;
+}
+function isObjectiveProjection(callback) {
+  return objectiveProjections.has(callback);
+}
+class ObjectiveEvaluationContext {
+  constructor(activityTree, globalObjectives) {
+    this.activityTree = activityTree;
+    this.globalObjectives = globalObjectives;
+    this.treeQueries = new ActivityTreeQueries(activityTree);
+  }
+  activityTree;
+  globalObjectives;
+  synchronizer = new GlobalObjectiveSynchronizer();
+  treeQueries;
+  /**
+   * Overlay the old branch's write maps on copied global entries, then read them
+   * into a disposable candidate. No end-attempt, rollup or live writer runs here.
+   * @spec SCORM 2004 SN 4th Ed. UP.3 / SM.7 - exclude the common ancestor and preserve live attempt state.
+   */
+  project(activity, target = activity) {
+    const current = this.activityTree.currentActivity;
+    const commonAncestor = this.treeQueries.findCommonAncestor(current, target);
+    if (!current || current === commonAncestor) {
+      return activity;
+    }
+    const leaving = [];
+    let ancestor = current.parent;
+    while (ancestor && ancestor !== commonAncestor) {
+      if (ancestor.isActive) leaving.push(ancestor);
+      ancestor = ancestor.parent;
+    }
+    if (leaving.length === 0) return activity;
+    const projectedGlobals = new Map(this.globalObjectives);
+    for (const cluster of leaving) {
+      for (const objective of cluster.getAllObjectives()) {
+        for (const map of objective.mapInfo) {
+          const targetId = map.targetObjectiveID || objective.id;
+          const entry = projectedGlobals.get(targetId);
+          if (entry) projectedGlobals.set(targetId, { ...entry });
+        }
+      }
+      this.synchronizer.syncTerminatedActivityWritePhase(
+        cluster.createObjectiveEvaluationView(),
+        projectedGlobals
+      );
+    }
+    const view = activity.createObjectiveEvaluationView();
+    this.synchronizer.syncGlobalObjectivesReadPhase(view, projectedGlobals);
+    return view;
+  }
+}
+
+class SelectionRandomization {
+  /**
+   * Select Children Process (SR.1)
+   * Selects a subset of child activities based on selection controls
+   * @param {Activity} activity - The parent activity whose children need to be selected
+   * @return {Activity[]} - The selected child activities
+   */
+  static selectChildrenProcess(activity) {
+    const controls = activity.sequencingControls;
+    const children = [...activity.children];
+    if (controls.selectionTiming === SelectionTiming.NEVER) {
+      return children;
+    }
+    if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
+      return children;
+    }
+    if (controls.selectionTiming !== SelectionTiming.ONCE && !controls.selectionCountStatus) {
+      return children;
+    }
+    const selectCount = controls.selectCount;
+    if (selectCount === null || selectCount >= children.length) {
+      if (controls.selectionTiming === SelectionTiming.ONCE) {
+        controls.selectionCountStatus = true;
+      }
+      return children;
+    }
+    const selectedChildren = [];
+    const availableIndices = children.map((_, index) => index);
+    for (let i = 0; i < selectCount; i++) {
+      if (availableIndices.length === 0) break;
+      const randomIndex = Math.floor(Math.random() * availableIndices.length);
+      const childIndex = availableIndices[randomIndex];
+      if (childIndex !== void 0 && children[childIndex]) {
+        selectedChildren.push(children[childIndex]);
+      }
+      availableIndices.splice(randomIndex, 1);
+    }
+    if (controls.selectionTiming === SelectionTiming.ONCE) {
+      controls.selectionCountStatus = true;
+    }
+    for (const child of children) {
+      if (!selectedChildren.includes(child)) {
+        child.isHiddenFromChoice = true;
+        child.isAvailable = false;
+      }
+    }
+    return selectedChildren;
+  }
+  /**
+   * Randomize Children Process (SR.2)
+   * Randomizes the order of child activities based on randomization controls
+   * @param {Activity} activity - The parent activity whose children need to be randomized
+   * @return {Activity[]} - The randomized child activities
+   */
+  static randomizeChildrenProcess(activity) {
+    const controls = activity.sequencingControls;
+    const children = [...activity.children];
+    if (controls.randomizationTiming === RandomizationTiming.NEVER) {
+      return children;
+    }
+    if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
+      return children;
+    }
+    if (!controls.randomizeChildren) {
+      return children;
+    }
+    const randomizedChildren = [...children];
+    for (let i = randomizedChildren.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tempI = randomizedChildren[i];
+      const tempJ = randomizedChildren[j];
+      if (tempI && tempJ) {
+        randomizedChildren[i] = tempJ;
+        randomizedChildren[j] = tempI;
+      }
+    }
+    if (controls.randomizationTiming === RandomizationTiming.ONCE) {
+      controls.reorderChildren = true;
+    }
+    activity.children.length = 0;
+    activity.children.push(...randomizedChildren);
+    return randomizedChildren;
+  }
+  /**
+   * Apply selection and randomization to an activity
+   * This combines both SR.1 and SR.2 processes
+   * @param {Activity} activity - The parent activity
+   * @param {boolean} isNewAttempt - Whether this is a new attempt on the activity
+   * @return {Activity[]} - The processed child activities
+   */
+  static applySelectionAndRandomization(activity, isNewAttempt = false) {
+    const controls = activity.sequencingControls;
+    if (!isNewAttempt && (activity.isActive || activity.isSuspended)) {
+      if (controls.selectionTiming === SelectionTiming.NEVER) {
+        const processedChildren2 = activity.getAvailableChildren();
+        const childIds = new Set(activity.children.map((child) => child.id));
+        const processedIds = new Set(processedChildren2.map((child) => child.id));
+        if (processedChildren2.length !== activity.children.length || processedIds.size !== childIds.size || [...childIds].some((id) => !processedIds.has(id))) {
+          activity.setProcessedChildren([...activity.children]);
+        }
+      }
+      return activity.getAvailableChildren();
+    }
+    let shouldApplySelection = false;
+    let shouldApplyRandomization = false;
+    if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
+      shouldApplySelection = isNewAttempt;
+      if (isNewAttempt) {
+        controls.selectionCountStatus = true;
+      }
+    } else if (controls.selectionTiming === SelectionTiming.ONCE) {
+      shouldApplySelection = !controls.selectionCountStatus;
+    }
+    if (controls.randomizationTiming === RandomizationTiming.ON_EACH_NEW_ATTEMPT) {
+      shouldApplyRandomization = isNewAttempt;
+      if (isNewAttempt) {
+        controls.reorderChildren = false;
+      }
+    } else if (controls.randomizationTiming === RandomizationTiming.ONCE) {
+      shouldApplyRandomization = !controls.reorderChildren;
+    }
+    if (shouldApplySelection) {
+      this.selectChildrenProcess(activity);
+    }
+    if (shouldApplyRandomization) {
+      this.randomizeChildrenProcess(activity);
+    }
+    let processedChildren;
+    if (controls.selectionTiming === SelectionTiming.NEVER) {
+      if (isNewAttempt || shouldApplyRandomization) {
+        processedChildren = [...activity.children];
+      } else {
+        processedChildren = activity.getAvailableChildren();
+      }
+    } else {
+      processedChildren = activity.children.filter((child) => child.isAvailable);
+    }
+    activity.setProcessedChildren(processedChildren);
+    return processedChildren;
+  }
+  /**
+   * Check if selection is needed for an activity
+   * @param {Activity} activity - The activity to check
+   * @return {boolean} - True if selection is needed
+   */
+  static isSelectionNeeded(activity) {
+    const controls = activity.sequencingControls;
+    if (controls.selectionTiming === SelectionTiming.NEVER) {
+      return false;
+    }
+    if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
+      return false;
+    }
+    return controls.selectCount !== null && controls.selectCount < activity.children.length;
+  }
+  /**
+   * Check if randomization is needed for an activity
+   * @param {Activity} activity - The activity to check
+   * @return {boolean} - True if randomization is needed
+   */
+  static isRandomizationNeeded(activity) {
+    const controls = activity.sequencingControls;
+    if (controls.randomizationTiming === RandomizationTiming.NEVER) {
+      return false;
+    }
+    if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
+      return false;
+    }
+    return controls.randomizeChildren;
+  }
+}
+
+class FlowTraversalService {
+  constructor(activityTree, ruleEngine) {
+    this.activityTree = activityTree;
+    this.ruleEngine = ruleEngine;
+  }
+  activityTree;
+  ruleEngine;
+  activityEvaluationCallback = null;
+  /**
+   * Supply a disposable objective view for candidate preconditions.
+   * @spec SCORM 2004 SN 4th Ed. SB.2.2 / SM.7 - evaluate mapped objectives without ending attempts.
+   */
+  setActivityEvaluationCallback(callback) {
+    this.activityEvaluationCallback = callback;
+  }
+  /** @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 - speculative rules use projected objective state. */
+  getActivityForEvaluation(activity, target = activity) {
+    return this.activityEvaluationCallback?.(activity, target) ?? activity;
+  }
+  /**
+   * Flow Subprocess (SB.2.3)
+   * Traverses the activity tree in the specified direction to find a deliverable activity
+   * @param {Activity} fromActivity - The activity to flow from
+   * @param {FlowSubprocessMode} direction - The flow direction
+   * @return {FlowSubprocessResult} - Result containing the deliverable activity
+   * @spec SN Book: SB.2.3 step 4.3 - returns the SB.2.2 result without retrying a blocked candidate.
+   * @spec SN Book: SB.2.3 (Flow Subprocess) - preserves the SB.2.1 effective traversal direction for SB.2.2.
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - evaluates candidates using the effective direction returned by SB.2.1.
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - skipped candidates keep children bypassed when SB.2.3 resumes traversal.
+   */
+  flowSubprocess(fromActivity, direction) {
+    return this.continueFlowActivityTraversal(fromActivity, direction, true, null);
+  }
+  /**
+   * Flow Tree Traversal Subprocess (SB.2.1)
+   * Traverses the activity tree to find the next activity in the specified direction
+   * @param {Activity} fromActivity - The activity to traverse from
+   * @param {FlowSubprocessMode} direction - The traversal direction
+   * @param {boolean} skipChildren - Whether to skip checking children
+   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
+   * @return {FlowTreeTraversalResult} - The next activity and flags
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal into a forwardOnly cluster selects the first available child and reverses traversal direction to Forward.
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - cluster descent is delegated to SB.2.1 with Consider Children true.
+   */
+  flowTreeTraversalSubprocess(fromActivity, direction, skipChildren = false, forwardTraversalBoundary = null) {
+    if (direction === FlowSubprocessMode.FORWARD) {
+      return this.traverseForward(fromActivity, skipChildren, forwardTraversalBoundary);
+    } else {
+      return this.traverseBackward(fromActivity, skipChildren);
+    }
+  }
+  /**
+   * Traverse forward in the activity tree
+   * @param {Activity} fromActivity - Starting activity
+   * @param {boolean} skipChildren - Whether to skip children
+   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
+   * @return {FlowTreeTraversalResult}
+   * @spec SCORM 2004 SN 4th Ed. SB.2.1 / SB.2.2 - candidate traversal preserves attempts until DB.2 accepts delivery.
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - a reversed Forward traversal from a forwardOnly cluster remains within that cluster.
+   */
+  traverseForward(fromActivity, skipChildren, forwardTraversalBoundary = null) {
+    if (forwardTraversalBoundary && !this.isDescendantOfOrSelf(fromActivity, forwardTraversalBoundary)) {
+      return { activity: null, endSequencingSession: false };
+    }
+    if (!forwardTraversalBoundary && skipChildren && this.isActivityLastOverall(fromActivity)) {
+      if (this.activityTree.root) {
+        this.terminateDescendentAttempts(this.activityTree.root);
+      }
+      return { activity: null, endSequencingSession: true };
+    }
+    if (!skipChildren) {
+      this.ensureSelectionAndRandomization(fromActivity);
+      const children = fromActivity.getAvailableChildren();
+      if (children.length > 0) {
+        return { activity: children[0] || null, endSequencingSession: false };
+      }
+    }
+    let current = fromActivity;
+    while (current) {
+      const nextSibling = this.activityTree.getNextSibling(current);
+      if (nextSibling) {
+        return { activity: nextSibling, endSequencingSession: false };
+      }
+      if (forwardTraversalBoundary && (current === forwardTraversalBoundary || current.parent === forwardTraversalBoundary)) {
+        return { activity: null, endSequencingSession: false };
+      }
+      current = current.parent;
+    }
+    if (this.activityTree.root) {
+      this.terminateDescendentAttempts(this.activityTree.root);
+    }
+    return { activity: null, endSequencingSession: true };
+  }
+  /**
+   * Traverse backward in the activity tree
+   * @param {Activity} fromActivity - Starting activity
+   * @param {boolean} skipChildren - Whether to skip children
+   * @return {FlowTreeTraversalResult}
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal with Consider Children true enters the last available child.
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal into a forwardOnly cluster selects the first available child and reverses traversal direction to Forward.
+   */
+  traverseBackward(fromActivity, skipChildren) {
+    if (fromActivity.parent && fromActivity.parent.sequencingControls.forwardOnly) {
+      return { activity: null, endSequencingSession: false, exception: "SB.2.1-4" };
+    }
+    if (!skipChildren) {
+      this.ensureSelectionAndRandomization(fromActivity);
+      const children = fromActivity.getAvailableChildren();
+      if (children.length > 0) {
+        if (fromActivity.sequencingControls.forwardOnly) {
+          return {
+            activity: children[0] || null,
+            endSequencingSession: false,
+            direction: FlowSubprocessMode.FORWARD,
+            forwardOnlyCluster: fromActivity
+          };
+        }
+        return {
+          activity: children[children.length - 1] || null,
+          endSequencingSession: false
+        };
+      }
+    }
+    const previousSibling = this.activityTree.getPreviousSibling(fromActivity);
+    if (previousSibling) {
+      return this.getBackwardTraversalEntry(previousSibling);
+    }
+    let current = fromActivity;
+    let ancestorIterations = 0;
+    const maxIterations = 1e4;
+    while (current && current.parent) {
+      if (++ancestorIterations > maxIterations) {
+        throw new Error("Infinite loop detected in backward traversal");
+      }
+      const parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
+      if (parentPreviousSibling) {
+        return this.getBackwardTraversalEntry(parentPreviousSibling);
+      }
+      current = current.parent;
+    }
+    return { activity: null, endSequencingSession: false };
+  }
+  /**
+   * Get the activity entered by backward traversal.
+   * @param {Activity} activity - The activity
+   * @return {FlowTreeTraversalResult} - The entered activity and effective direction
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal selects the previous sibling candidate before SB.2.2 evaluates cluster traversal rules.
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - entering a forwardOnly cluster while moving Backward uses the first available child and changes direction to Forward.
+   */
+  getBackwardTraversalEntry(activity) {
+    this.ensureSelectionAndRandomization(activity);
+    const children = activity.getAvailableChildren();
+    if (children.length > 0 && activity.sequencingControls.forwardOnly) {
+      return {
+        activity: children[0] || null,
+        endSequencingSession: false,
+        direction: FlowSubprocessMode.FORWARD,
+        forwardOnlyCluster: activity
+      };
+    }
+    return {
+      activity,
+      endSequencingSession: false
+    };
+  }
+  /**
+   * Check whether an activity is the same as or beneath an ancestor.
+   * @param {Activity} activity - The activity to check
+   * @param {Activity} ancestor - The expected ancestor
+   * @return {boolean} - True when activity is within ancestor
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - bounds Forward traversal after a forwardOnly direction reversal to the entered cluster.
+   */
+  isDescendantOfOrSelf(activity, ancestor) {
+    let current = activity;
+    while (current) {
+      if (current === ancestor) {
+        return true;
+      }
+      current = current.parent;
+    }
+    return false;
+  }
+  /**
+   * Flow Activity Traversal Subprocess (SB.2.2)
+   * Checks if an activity can be delivered and flows into clusters if needed
+   * @param {Activity} activity - The activity to check
+   * @param {boolean} _direction - Direction (unused but part of spec)
+   * @param {boolean} considerChildren - Whether to consider children
+   * @param {FlowSubprocessMode} mode - The flow mode
+   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
+   * @return {Activity | null} - The deliverable activity or null
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - checks the Skipped rule set before considering children.
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - clusters enter children through SB.2.1 using the active traversal direction.
+   */
+  flowActivityTraversalSubprocess(activity, _direction, considerChildren, mode, forwardTraversalBoundary = null) {
+    const result = this.evaluateFlowActivity(
+      activity,
+      considerChildren,
+      mode,
+      forwardTraversalBoundary
+    );
+    return result.deliverable ? result.identifiedActivity : null;
+  }
+  /**
+   * Evaluate a flow candidate while retaining its exception and session-end result.
+   * @spec SN Book: SB.2.2 steps 3, 5.1, 6 - only skipped candidates traverse onward; blocked candidates stop before cluster descent.
+   */
+  evaluateFlowActivity(activity, considerChildren, mode, forwardTraversalBoundary, enteredBackward = false) {
+    const parent = activity.parent;
+    if (parent && !parent.sequencingControls.flow) {
+      return new FlowSubprocessResult(activity, false, "SB.2.2-1");
+    }
+    if (this.checkSkippedRuleSet(activity)) {
+      return this.continueFlowActivityTraversal(
+        activity,
+        mode,
+        true,
+        forwardTraversalBoundary,
+        enteredBackward
+      );
+    }
+    if (mode === FlowSubprocessMode.FORWARD && activity.sequencingControls.stopForwardTraversal) {
+      return new FlowSubprocessResult(activity, false, "SB.2.2-2");
+    }
+    if (!this.checkActivityProcess(activity)) {
+      return new FlowSubprocessResult(activity, false, "SB.2.2-2");
+    }
+    if (activity.children.length === 0) {
+      return new FlowSubprocessResult(activity, true);
+    }
+    if (considerChildren) {
+      return this.continueFlowActivityTraversal(activity, mode, false, forwardTraversalBoundary);
+    }
+    return new FlowSubprocessResult(activity, false);
+  }
+  /**
+   * Continue SB.2.2 evaluation from the next SB.2.1 flow candidate.
+   * @param {Activity} fromActivity - The activity to flow from
+   * @param {FlowSubprocessMode} mode - The flow mode
+   * @param {boolean} skipChildren - Whether SB.2.1 should skip children of the start activity
+   * @param {Activity | null} forwardTraversalBoundary - Cluster boundary for an SB.2.1 forwardOnly direction reversal
+   * @return {FlowSubprocessResult} - The candidate evaluation or tree traversal failure
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - recursively evaluates successive SB.2.1 candidates when a candidate cannot be delivered.
+   * @spec SN Book: SB.2.2 steps 3, 6.3.3; SB.2.3 step 4.3 - propagate recursive results; only skip and cluster descent request another candidate.
+   * @spec SN Book: SB.2.1 step 3.1 - preserve session end on genuine tree exhaustion.
+   */
+  continueFlowActivityTraversal(fromActivity, mode, skipChildren, forwardTraversalBoundary, enteredBackward = false) {
+    const boundaryChildren = forwardTraversalBoundary?.getAvailableChildren() ?? [];
+    if (enteredBackward && skipChildren && forwardTraversalBoundary && fromActivity.parent === forwardTraversalBoundary && fromActivity === boundaryChildren[boundaryChildren.length - 1]) {
+      fromActivity = forwardTraversalBoundary;
+      mode = FlowSubprocessMode.BACKWARD;
+      forwardTraversalBoundary = null;
+      enteredBackward = false;
+    }
+    const traversalResult = this.flowTreeTraversalSubprocess(
+      fromActivity,
+      mode,
+      skipChildren,
+      forwardTraversalBoundary
+    );
+    if (!traversalResult.activity) {
+      const exception = traversalResult.exception || (mode === FlowSubprocessMode.BACKWARD ? "SB.2.1-3" : fromActivity.children.length > 0 && fromActivity.getAvailableChildren().length === 0 ? "SB.2.1-2" : null);
+      return new FlowSubprocessResult(
+        fromActivity,
+        false,
+        exception,
+        traversalResult.endSequencingSession
+      );
+    }
+    return this.evaluateFlowActivity(
+      traversalResult.activity,
+      true,
+      traversalResult.direction || mode,
+      traversalResult.forwardOnlyCluster || forwardTraversalBoundary,
+      !!traversalResult.forwardOnlyCluster || enteredBackward
+    );
+  }
+  /**
+   * Check whether the Skipped pre-condition rule set applies to an activity.
+   * @param {Activity} activity - The activity to check
+   * @return {boolean} - True when the Skipped rule set applies
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - evaluates only the Skipped sequencing rule set before cluster descent.
+   */
+  checkSkippedRuleSet(activity) {
+    const skippedRules = activity.sequencingRules.preConditionRules.filter(
+      (rule) => rule.action === RuleActionType.SKIP
+    );
+    const wasSkipped = this.ruleEngine.checkSequencingRules(
+      this.getActivityForEvaluation(activity),
+      skippedRules
+    ) === RuleActionType.SKIP;
+    activity.wasSkipped = wasSkipped;
+    return wasSkipped;
+  }
+  /**
+   * Check Activity Process (SB.2.3)
+   * Validates if an activity can be delivered
+   * @param {Activity} activity - The activity to check
+   * @return {boolean} - True if activity can be delivered
+   */
+  checkActivityProcess(activity, ignoreSkip = false) {
+    if (!activity.isAvailable) {
+      return false;
+    }
+    if (this.ruleEngine.checkLimitConditions(activity)) {
+      return false;
+    }
+    const callback = this.activityEvaluationCallback;
+    const evaluationActivity = this.getActivityForEvaluation(activity);
+    const deliveryCheck = ignoreSkip ? {
+      canDeliver: this.ruleEngine.checkSequencingRules(
+        evaluationActivity,
+        activity.sequencingRules.preConditionRules.filter(
+          (rule) => rule.action === RuleActionType.DISABLED
+        )
+      ) !== RuleActionType.DISABLED,
+      wasSkipped: false
+    } : callback && !isObjectiveProjection(callback) ? this.ruleEngine.canDeliverActivity(evaluationActivity) : this.ruleEngine.evaluateDeliveryPreconditions(evaluationActivity);
+    activity.wasSkipped = deliveryCheck.wasSkipped;
+    return deliveryCheck.canDeliver;
+  }
+  /**
+   * Ensure selection and randomization is applied to an activity
+   * @param {Activity} activity - The activity to process
+   */
+  ensureSelectionAndRandomization(activity) {
+    if (activity.getAvailableChildren() === activity.children && (SelectionRandomization.isSelectionNeeded(activity) || SelectionRandomization.isRandomizationNeeded(activity))) {
+      SelectionRandomization.applySelectionAndRandomization(activity, activity.isNewAttempt);
+    }
+  }
+  /**
+   * Check if activity is the last activity in the tree (forward preorder)
+   * @param {Activity} activity - The activity to check
+   * @return {boolean} - True if last in tree
+   */
+  isActivityLastOverall(activity) {
+    if (activity.children.length > 0) {
+      return false;
+    }
+    let current = activity;
+    while (current) {
+      if (this.activityTree.getNextSibling(current)) {
+        return false;
+      }
+      current = current.parent;
+    }
+    return true;
+  }
+  /**
+   * Terminate descendent attempts (simplified version)
+   * Full version with exit rules is in SequencingProcess
+   * @param {Activity} activity - The activity
+   */
+  terminateDescendentAttempts(activity) {
+    activity.isActive = false;
+    for (const child of activity.children) {
+      this.terminateDescendentAttempts(child);
+    }
+  }
+  /**
+   * Find the first deliverable activity from a cluster
+   * Used for START and RETRY_ALL requests
+   * @param {Activity} cluster - The cluster activity
+   * @return {Activity | null} - The first deliverable activity
+   * @spec SN Book: SB.2.5 step 3.2; SB.2.2 steps 3, 5.1 - only Skipped candidates permit traversal past a failed candidate.
+   */
+  findFirstDeliverableActivity(cluster) {
+    const result = this.findFirstDeliverableActivityResult(cluster);
+    return result.deliverable ? result.identifiedActivity : null;
+  }
+  /**
+   * Enter a cluster through one Flow Subprocess, retaining any traversal exception.
+   * @param {Activity} cluster - The activity to enter
+   * @param {Activity | null} boundary - Optional boundary for a cluster Retry
+   * @return {FlowSubprocessResult} - Delivery candidate or the original flow failure
+   * @spec SN Book: SB.2.5 steps 3.2, 3.2.1 (Start Sequencing Request Process) - flow Forward with Consider Children true exactly once.
+   * @spec SN Book: SB.2.10 step 3 (Retry Sequencing Request Process) - enter the retried cluster and retain the Flow Subprocess result.
+   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - child selection and randomization occur when traversal enters the cluster.
+   */
+  findFirstDeliverableActivityResult(cluster, boundary = null) {
+    if (cluster.children.length === 0) {
+      const deliverable = this.checkActivityProcess(cluster);
+      return new FlowSubprocessResult(cluster, deliverable, deliverable ? null : "SB.2.2-2");
+    }
+    return this.continueFlowActivityTraversal(cluster, FlowSubprocessMode.FORWARD, false, boundary);
+  }
+  /**
+   * Can activity be delivered (public wrapper)
+   * @param {Activity} activity - The activity
+   * @return {boolean} - True if can be delivered
+   */
+  canDeliver(activity) {
+    return this.checkActivityProcess(activity);
+  }
+}
+
+class FlowRequestHandler {
+  constructor(activityTree, traversalService) {
+    this.activityTree = activityTree;
+    this.traversalService = traversalService;
+  }
+  activityTree;
+  traversalService;
+  /**
+   * Start Sequencing Request Process (SB.2.5)
+   * Initiates a new sequencing session from the root
+   * @return {SequencingResult}
+   * @spec SN Book: SB.2.5 steps 3.2, 3.2.1 (Start Sequencing Request Process) - apply Flow once and preserve its exception.
+   */
+  handleStart() {
+    const result = new SequencingResult();
+    if (!this.activityTree.root) {
+      result.exception = "SB.2.5-1";
+      return result;
+    }
+    if (this.activityTree.currentActivity) {
+      result.exception = "SB.2.5-2";
+      return result;
+    }
+    const flowResult = this.traversalService.findFirstDeliverableActivityResult(
+      this.activityTree.root
+    );
+    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
+      result.exception = flowResult.exception || "SB.2.5-3";
+      return result;
+    }
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = flowResult.identifiedActivity;
+    return result;
+  }
+  /**
+   * Resume All Sequencing Request Process (SB.2.6)
+   * Resumes a suspended sequencing session
+   * @return {SequencingResult}
+   */
+  handleResumeAll() {
+    const result = new SequencingResult();
+    if (!this.activityTree.suspendedActivity) {
+      result.exception = "SB.2.6-1";
+      return result;
+    }
+    if (this.activityTree.currentActivity) {
+      result.exception = "SB.2.6-2";
+      return result;
+    }
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = this.activityTree.suspendedActivity;
+    return result;
+  }
+  /**
+   * Continue Sequencing Request Process (SB.2.7)
+   * Navigates to the next activity in forward flow
+   * @param {Activity} currentActivity - The current activity
+   * @return {SequencingResult}
+   */
+  handleContinue(currentActivity) {
+    const result = new SequencingResult();
+    if (currentActivity.isActive) {
+      result.exception = "SB.2.7-1";
+      return result;
+    }
+    if (currentActivity.parent && !currentActivity.parent.sequencingControls.flow) {
+      result.exception = "SB.2.7-2";
+      return result;
+    }
+    const flowResult = this.traversalService.flowSubprocess(
+      currentActivity,
+      FlowSubprocessMode.FORWARD
+    );
+    result.endSequencingSession = flowResult.endSequencingSession;
+    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
+      result.exception = flowResult.exception || "SB.2.7-2";
+      return result;
+    }
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = flowResult.identifiedActivity;
+    return result;
+  }
+  /**
+   * Previous Sequencing Request Process (SB.2.8)
+   * Navigates to the previous activity in backward flow
+   * @param {Activity} currentActivity - The current activity
+   * @return {SequencingResult}
+   */
+  handlePrevious(currentActivity) {
+    const result = new SequencingResult();
+    if (currentActivity.isActive) {
+      result.exception = "SB.2.8-1";
+      return result;
+    }
+    if (currentActivity.parent && !currentActivity.parent.sequencingControls.flow) {
+      result.exception = "SB.2.8-2";
+      return result;
+    }
+    const forwardOnlyViolation = this.checkForwardOnlyViolation(currentActivity);
+    if (forwardOnlyViolation) {
+      result.exception = forwardOnlyViolation;
+      return result;
+    }
+    const flowResult = this.traversalService.flowSubprocess(
+      currentActivity,
+      FlowSubprocessMode.BACKWARD
+    );
+    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
+      result.exception = flowResult.exception || "SB.2.8-3";
+      return result;
+    }
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = flowResult.identifiedActivity;
+    return result;
+  }
+  /**
+   * Check forwardOnly violation at all ancestor levels
+   * @param {Activity} activity - The activity to check
+   * @return {string | null} - Exception code or null
+   */
+  checkForwardOnlyViolation(activity) {
+    let current = activity.parent;
+    while (current) {
+      if (current.sequencingControls.forwardOnly) {
+        return "SB.2.9-5";
+      }
+      current = current.parent;
+    }
+    return null;
+  }
+}
+
+class ChoiceRequestHandler {
+  constructor(activityTree, constraintValidator, traversalService, treeQueries, getNow, getElapsedSeconds) {
+    this.activityTree = activityTree;
+    this.constraintValidator = constraintValidator;
+    this.traversalService = traversalService;
+    this.treeQueries = treeQueries;
+    this.getNow = getNow;
+    this.getElapsedSeconds = getElapsedSeconds;
+  }
+  activityTree;
+  constraintValidator;
+  traversalService;
+  treeQueries;
+  getNow;
+  getElapsedSeconds;
+  /**
+   * Choice Sequencing Request Process (SB.2.9)
+   * Processes a choice navigation request to a specific activity
+   * @param {string} targetActivityId - The target activity ID
+   * @param {Activity | null} currentActivity - Current activity (may be null)
+   * @return {SequencingResult}
+   */
+  handleChoice(targetActivityId, currentActivity, predictOnly = false) {
+    const result = new SequencingResult();
+    const targetActivity = this.activityTree.getActivity(targetActivityId);
+    if (!targetActivity) {
+      result.exception = "SB.2.9-1";
+      return result;
+    }
+    if (currentActivity && currentActivity.isActive) {
+      result.exception = "SB.2.9-6";
+      return result;
+    }
+    const validation = this.constraintValidator.validateChoice(currentActivity, targetActivity, {
+      checkAvailability: true
+    });
+    if (!validation.valid) {
+      result.exception = validation.exception;
+      return result;
+    }
+    for (const pathActivity of this.treeQueries.getPathToRoot(targetActivity)) {
+      const evaluationActivity = this.traversalService.getActivityForEvaluation(
+        pathActivity,
+        targetActivity
+      );
+      const hiddenByRule = pathActivity.sequencingRules.preConditionRules.some(
+        (rule) => rule.action === RuleActionType.HIDE_FROM_CHOICE && rule.evaluate(
+          evaluationActivity,
+          this.getNow?.() ?? (() => /* @__PURE__ */ new Date()),
+          this.getElapsedSeconds?.() ?? null
+        ) === true
+      );
+      if (hiddenByRule) {
+        result.exception = "SB.2.9-4";
+        return result;
+      }
+    }
+    if (!this.traversalService.checkActivityProcess(
+      targetActivity,
+      targetActivity.children.length > 0
+    )) {
+      result.exception = "SB.2.9-5";
+      return result;
+    }
+    let deliveryTarget = targetActivity;
+    if (targetActivity.children.length > 0) {
+      const flowResult = this.choiceFlowSubprocess(targetActivity, predictOnly);
+      if (!flowResult) {
+        result.exception = "SB.2.9-7";
+        return result;
+      }
+      deliveryTarget = flowResult;
+    }
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = deliveryTarget;
+    return result;
+  }
+  /**
+   * Preview cluster choice using the same target checks and descent as execution.
+   * @spec SN Book: SB.2.9 / SB.2.9.1 - ignore the chosen cluster's Skip set,
+   * but require a deliverable descendant.
+   */
+  predictClusterChoice(targetActivity) {
+    const skippedState = this.activityTree.getAllActivities().map((activity) => [activity, activity.wasSkipped]);
+    try {
+      return this.handleChoice(targetActivity.id, null, true);
+    } finally {
+      for (const [activity, wasSkipped] of skippedState) {
+        activity.wasSkipped = wasSkipped;
+      }
+    }
+  }
+  /**
+   * Jump Sequencing Request Process (SB.2.13)
+   * Processes a jump navigation request (SCORM 2004 4th Edition)
+   * Jump bypasses most sequencing rules
+   * @param {string} targetActivityId - The target activity ID
+   * @return {SequencingResult}
+   */
+  handleJump(targetActivityId) {
+    const result = new SequencingResult();
+    const targetActivity = this.activityTree.getActivity(targetActivityId);
+    if (!targetActivity) {
+      result.exception = "SB.2.13-1";
+      return result;
+    }
+    if (!this.treeQueries.isInTree(targetActivity)) {
+      result.exception = "SB.2.13-2";
+      return result;
+    }
+    if (!targetActivity.isAvailable) {
+      result.exception = "SB.2.13-3";
+      return result;
+    }
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = targetActivity;
+    return result;
+  }
+  /**
+   * Get all activities available for choice navigation
+   * @return {Activity[]} - Array of available activities
+   */
+  getAvailableChoices() {
+    const allActivities = this.activityTree.getAllActivities();
+    const currentActivity = this.activityTree.currentActivity;
+    const availableActivities = [];
+    for (const activity of allActivities) {
+      if (activity.isHiddenFromChoice || !activity.isAvailable || !activity.isVisible) {
+        continue;
+      }
+      if (activity.parent && !activity.parent.sequencingControls.choice) {
+        continue;
+      }
+      const validation = this.constraintValidator.validateChoice(currentActivity, activity);
+      if (validation.valid) {
+        availableActivities.push(activity);
+      }
+    }
+    return availableActivities;
+  }
+  /**
+   * Choice Flow Subprocess (SB.2.9.1)
+   * Handles the flow logic specific to choice navigation requests
+   * @param {Activity} targetActivity - The target activity for the choice
+   * @return {Activity | null} - The activity to deliver, or null if flow fails
+   */
+  choiceFlowSubprocess(targetActivity, predictOnly = false) {
+    if (targetActivity.children.length === 0) {
+      return targetActivity;
+    }
+    return this.choiceFlowTreeTraversal(targetActivity, predictOnly);
+  }
+  /**
+   * Choice Flow Tree Traversal (SB.2.9.2)
+   * Traverses into a cluster to find a deliverable leaf
+   * @param {Activity} fromActivity - The cluster to traverse from
+   * @return {Activity | null} - A leaf activity for delivery, or null
+   */
+  choiceFlowTreeTraversal(fromActivity, predictOnly = false) {
+    if (!predictOnly) this.traversalService.ensureSelectionAndRandomization(fromActivity);
+    const children = fromActivity.getAvailableChildren();
+    const validChildren = this.constraintValidator.validateFlowConstraints(fromActivity, children);
+    if (!validChildren.valid) {
+      return null;
+    }
+    for (const child of validChildren.validChildren) {
+      const traversalResult = this.enhancedChoiceTraversal(child, false, predictOnly);
+      if (traversalResult.activity) {
+        return traversalResult.activity;
+      }
+    }
+    return null;
+  }
+  /**
+   * Enhanced Choice Activity Traversal (SB.2.4)
+   * Traverses with stopForwardTraversal and forwardOnly checks
+   * @param {Activity} activity - The activity to traverse
+   * @param {boolean} isBackwardTraversal - Whether this is backward traversal
+   * @return {ChoiceTraversalResult} - Result with activity or exception
+   */
+  enhancedChoiceTraversal(activity, isBackwardTraversal = false, predictOnly = false) {
+    if (isBackwardTraversal && activity === this.activityTree.root) {
+      return new ChoiceTraversalResult(null, "SB.2.4-3");
+    }
+    if (!activity.isAvailable) {
+      return new ChoiceTraversalResult(null, null);
+    }
+    if (activity.isHiddenFromChoice) {
+      return new ChoiceTraversalResult(null, null);
+    }
+    if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
+      return new ChoiceTraversalResult(null, "SB.2.4-1");
+    }
+    const traversalValidation = this.constraintValidator.validateTraversalConstraints(activity);
+    if (!traversalValidation.canTraverse) {
+      return new ChoiceTraversalResult(null, null);
+    }
+    if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity) || !this.traversalService.checkActivityProcess(activity))) {
+      return new ChoiceTraversalResult(null, null);
+    }
+    if (activity.children.length === 0) {
+      if (this.traversalService.checkActivityProcess(activity)) {
+        return new ChoiceTraversalResult(activity, null);
+      }
+      return new ChoiceTraversalResult(null, null);
+    }
+    if (activity.parent?.sequencingControls.constrainChoice && !traversalValidation.canTraverseInto) {
+      return new ChoiceTraversalResult(null, "SB.2.4-2");
+    }
+    if (traversalValidation.canTraverseInto) {
+      const flowResult = this.choiceFlowTreeTraversal(activity, predictOnly);
+      return new ChoiceTraversalResult(flowResult, null);
+    }
+    return new ChoiceTraversalResult(null, null);
+  }
+}
+
+class ExitRequestHandler {
+  constructor(activityTree, ruleEngine) {
+    this.activityTree = activityTree;
+    this.ruleEngine = ruleEngine;
+  }
+  activityTree;
+  ruleEngine;
+  /**
+   * Exit Sequencing Request Process (SB.2.11)
+   * @param {Activity} currentActivity - The current activity
+   * @return {SequencingResult}
+   */
+  handleExit(currentActivity) {
+    const result = new SequencingResult();
+    if (!currentActivity.parent) {
+      result.exception = "SB.2.11-1";
+      return result;
+    }
+    if (!currentActivity.parent.sequencingControls.choiceExit) {
+      result.exception = "SB.2.11-2";
+      return result;
+    }
+    this.terminateDescendentAttempts(currentActivity);
+    return result;
+  }
+  /**
+   * Exit All Sequencing Request Process
+   * @return {SequencingResult}
+   */
+  handleExitAll() {
+    const result = new SequencingResult();
+    if (this.activityTree.root) {
+      this.terminateDescendentAttempts(this.activityTree.root);
+    }
+    return result;
+  }
+  /**
+   * Abandon Sequencing Request Process
+   * @param {Activity} currentActivity - The current activity
+   * @return {SequencingResult}
+   */
+  handleAbandon(currentActivity) {
+    const result = new SequencingResult();
+    currentActivity.isActive = false;
+    this.activityTree.currentActivity = currentActivity.parent;
+    return result;
+  }
+  /**
+   * Abandon All Sequencing Request Process
+   * @return {SequencingResult}
+   */
+  handleAbandonAll() {
+    const result = new SequencingResult();
+    this.activityTree.currentActivity = null;
+    return result;
+  }
+  /**
+   * Suspend All Sequencing Request Process (SB.2.15)
+   * @param {Activity} currentActivity - The current activity
+   * @return {SequencingResult}
+   */
+  handleSuspendAll(currentActivity) {
+    const result = new SequencingResult();
+    if (currentActivity === this.activityTree.root) {
+      result.exception = "SB.2.15-1";
+      return result;
+    }
+    currentActivity.isSuspended = true;
+    this.activityTree.suspendedActivity = currentActivity;
+    this.activityTree.currentActivity = null;
+    return result;
+  }
+  /**
+   * Terminate descendent attempts with exit rule evaluation
+   * @param {Activity} activity - The activity
+   * @param {boolean} skipExitRules - Whether to skip exit rules
+   */
+  terminateDescendentAttempts(activity, skipExitRules = false) {
+    let exitAction = null;
+    if (!skipExitRules) {
+      exitAction = this.ruleEngine.evaluateExitRules(activity);
+    }
+    activity.isActive = false;
+    for (const child of activity.children) {
+      this.terminateDescendentAttempts(child, skipExitRules);
+    }
+    if (exitAction && !skipExitRules) {
+      this.processDeferredExitAction(exitAction, activity);
+    }
+  }
+  /**
+   * Process deferred exit action
+   * @param {RuleActionType} exitAction - The exit action
+   * @param {Activity} activity - The activity
+   */
+  processDeferredExitAction(exitAction, activity) {
+    switch (exitAction) {
+      case RuleActionType.EXIT:
+        break;
+      case RuleActionType.EXIT_PARENT:
+        if (activity.parent && activity.parent.isActive) {
+          this.terminateDescendentAttempts(activity.parent, true);
+        }
+        break;
+      case RuleActionType.EXIT_ALL:
+        if (this.activityTree.root && this.activityTree.root !== activity) {
+          const allActivities = this.activityTree.getAllActivities();
+          const anyActive = allActivities.some((a) => a.isActive);
+          if (anyActive) {
+            this.terminateDescendentAttempts(this.activityTree.root, true);
+          }
+        }
+        break;
+    }
+  }
+}
+
+class RetryRequestHandler {
+  constructor(activityTree, traversalService) {
+    this.activityTree = activityTree;
+    this.traversalService = traversalService;
+  }
+  activityTree;
+  traversalService;
+  /**
+   * Retry Sequencing Request Process (SB.2.10)
+   * @param {Activity} currentActivity - The current activity
+   * @return {SequencingResult}
+   * @spec SN Book: SB.2.10 step 3 (Retry Sequencing Request Process) - apply Flow once to a cluster and preserve its failure.
+   */
+  handleRetry(currentActivity) {
+    const result = new SequencingResult();
+    if (currentActivity.isActive || currentActivity.isSuspended) {
+      result.exception = "SB.2.10-2";
+      return result;
+    }
+    if (currentActivity.children.length > 0) {
+      const flowResult = this.traversalService.findFirstDeliverableActivityResult(
+        currentActivity,
+        currentActivity
+      );
+      if (!flowResult.deliverable || !flowResult.identifiedActivity) {
+        result.exception = flowResult.exception || "SB.2.10-3";
+        return result;
+      }
+      result.deliveryRequest = DeliveryRequestType.DELIVER;
+      result.targetActivity = flowResult.identifiedActivity;
+      return result;
+    }
+    this.terminateDescendentAttempts(currentActivity);
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = currentActivity;
+    return result;
+  }
+  /**
+   * Retry All Sequencing Request Process
+   * Clears current activity and restarts from the root
+   * @return {SequencingResult}
+   * @spec SN Book: SB.2.10; SB.2.5 steps 3.2, 3.2.1 - restart with one Forward Flow Subprocess and retain its exception.
+   */
+  handleRetryAll() {
+    this.activityTree.currentActivity = null;
+    if (!this.activityTree.root) {
+      const result2 = new SequencingResult();
+      result2.exception = "SB.2.10-1";
+      return result2;
+    }
+    const flowResult = this.traversalService.findFirstDeliverableActivityResult(
+      this.activityTree.root
+    );
+    const result = new SequencingResult();
+    if (!flowResult.deliverable || !flowResult.identifiedActivity) {
+      result.exception = flowResult.exception || "SB.2.10-3";
+      return result;
+    }
+    result.deliveryRequest = DeliveryRequestType.DELIVER;
+    result.targetActivity = flowResult.identifiedActivity;
+    return result;
+  }
+  /**
+   * Terminate descendent attempts (simplified)
+   * @param {Activity} activity - The activity
+   */
+  terminateDescendentAttempts(activity) {
+    activity.isActive = false;
+    for (const child of activity.children) {
+      this.terminateDescendentAttempts(child);
+    }
+  }
+}
+
+class SequencingProcess {
+  activityTree;
+  // Extracted services
+  treeQueries;
+  constraintValidator;
+  ruleEngine;
+  traversalService;
+  activityEvaluationCallback = null;
+  // Request handlers
+  flowHandler;
+  choiceHandler;
+  exitHandler;
+  retryHandler;
+  // Time function (exposed for testing)
+  _now;
+  /**
+   * Get/set the current time function (used for testing time-dependent logic)
+   */
+  get now() {
+    return this._now;
+  }
+  set now(fn) {
+    this._now = fn;
+    RuleCondition.setNowProvider(fn);
+    this.ruleEngine = new RuleEvaluationEngine({
+      now: fn,
+      getAttemptElapsedSecondsHook: this._getAttemptElapsedSecondsHook
+    });
+    this.traversalService = new FlowTraversalService(this.activityTree, this.ruleEngine);
+    this.applyTraversalCallbacks();
+    this.flowHandler = new FlowRequestHandler(this.activityTree, this.traversalService);
+    this.choiceHandler = new ChoiceRequestHandler(
+      this.activityTree,
+      this.constraintValidator,
+      this.traversalService,
+      this.treeQueries,
+      () => this.now,
+      () => this.getAttemptElapsedSecondsHook
+    );
+    this.retryHandler = new RetryRequestHandler(this.activityTree, this.traversalService);
+    this.exitHandler = new ExitRequestHandler(this.activityTree, this.ruleEngine);
+  }
+  _getAttemptElapsedSecondsHook;
+  /**
+   * Get/set the elapsed seconds hook (used for time-based rules)
+   */
+  // Null, not undefined, so RuleCondition.evaluate skips another process's static hook.
+  get getAttemptElapsedSecondsHook() {
+    return this._getAttemptElapsedSecondsHook ?? null;
+  }
+  set getAttemptElapsedSecondsHook(fn) {
+    this._getAttemptElapsedSecondsHook = fn;
+    RuleCondition.setElapsedSecondsHook(fn);
+    this.ruleEngine = new RuleEvaluationEngine({
+      now: this._now,
+      getAttemptElapsedSecondsHook: fn
+    });
+    this.traversalService = new FlowTraversalService(this.activityTree, this.ruleEngine);
+    this.applyTraversalCallbacks();
+    this.flowHandler = new FlowRequestHandler(this.activityTree, this.traversalService);
+    this.choiceHandler = new ChoiceRequestHandler(
+      this.activityTree,
+      this.constraintValidator,
+      this.traversalService,
+      this.treeQueries,
+      () => this.now,
+      () => this.getAttemptElapsedSecondsHook
+    );
+    this.retryHandler = new RetryRequestHandler(this.activityTree, this.traversalService);
+    this.exitHandler = new ExitRequestHandler(this.activityTree, this.ruleEngine);
+  }
+  constructor(activityTree, _sequencingRules, _sequencingControls, _adlNav = null, options) {
+    this.activityTree = activityTree;
+    this._now = options?.now || (() => /* @__PURE__ */ new Date());
+    this._getAttemptElapsedSecondsHook = options?.getAttemptElapsedSeconds;
+    this.treeQueries = new ActivityTreeQueries(activityTree);
+    this.ruleEngine = new RuleEvaluationEngine({
+      now: this._now,
+      getAttemptElapsedSecondsHook: this._getAttemptElapsedSecondsHook
+    });
+    this.constraintValidator = new ChoiceConstraintValidator(activityTree, this.treeQueries);
+    this.traversalService = new FlowTraversalService(activityTree, this.ruleEngine);
+    this.flowHandler = new FlowRequestHandler(activityTree, this.traversalService);
+    this.choiceHandler = new ChoiceRequestHandler(
+      activityTree,
+      this.constraintValidator,
+      this.traversalService,
+      this.treeQueries,
+      () => this.now,
+      () => this.getAttemptElapsedSecondsHook
+    );
+    this.exitHandler = new ExitRequestHandler(activityTree, this.ruleEngine);
+    this.retryHandler = new RetryRequestHandler(activityTree, this.traversalService);
+  }
+  /**
+   * Main Sequencing Request Process (SB.2.12)
+   * This is the main entry point for all navigation requests
+   * @param {SequencingRequestType} request - The sequencing request
+   * @param {string | null} targetActivityId - Target activity ID (for CHOICE and JUMP)
+   * @return {SequencingResult}
+   */
+  sequencingRequestProcess(request, targetActivityId = null) {
+    const currentActivity = this.activityTree.currentActivity;
+    switch (request) {
+      case SequencingRequestType.START:
+        return this.flowHandler.handleStart();
+      case SequencingRequestType.RESUME_ALL:
+        return this.flowHandler.handleResumeAll();
+      case SequencingRequestType.CONTINUE:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.flowHandler.handleContinue(currentActivity);
+      case SequencingRequestType.PREVIOUS:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.flowHandler.handlePrevious(currentActivity);
+      case SequencingRequestType.CHOICE:
+        if (!targetActivityId) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-5");
+        }
+        return this.choiceHandler.handleChoice(targetActivityId, currentActivity);
+      case SequencingRequestType.JUMP:
+        if (!targetActivityId) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-5");
+        }
+        return this.choiceHandler.handleJump(targetActivityId);
+      case SequencingRequestType.EXIT:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.exitHandler.handleExit(currentActivity);
+      case SequencingRequestType.EXIT_ALL:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.exitHandler.handleExitAll();
+      case SequencingRequestType.ABANDON:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.exitHandler.handleAbandon(currentActivity);
+      case SequencingRequestType.ABANDON_ALL:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.exitHandler.handleAbandonAll();
+      case SequencingRequestType.SUSPEND_ALL:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.exitHandler.handleSuspendAll(currentActivity);
+      case SequencingRequestType.RETRY:
+        if (!currentActivity) {
+          return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-1");
+        }
+        return this.retryHandler.handleRetry(currentActivity);
+      case SequencingRequestType.RETRY_ALL:
+        return this.retryHandler.handleRetryAll();
+      default:
+        return new SequencingResult(DeliveryRequestType.DO_NOT_DELIVER, null, "SB.2.12-6");
+    }
+  }
+  /**
+   * Evaluate post-condition rules for the current activity
+   * @param {Activity} activity - The activity to evaluate
+   * @return {PostConditionResult} - The post-condition result
+   */
+  evaluatePostConditionRules(activity) {
+    return this.ruleEngine.evaluatePostConditions(activity);
+  }
+  /**
+   * Check if an activity can be delivered
+   * @param {Activity} activity - The activity to check
+   * @return {boolean} - True if the activity can be delivered
+   */
+  canActivityBeDelivered(activity) {
+    return this.traversalService.canDeliver(activity);
+  }
+  /**
+   * Validate navigation request before expensive operations
+   * @param {SequencingRequestType} request - The navigation request
+   * @param {string | null} targetActivityId - Target activity ID
+   * @param {Activity | null} currentActivity - Current activity
+   * @return {{valid: boolean, exception: string | null}} - Validation result
+   */
+  validateNavigationRequest(request, targetActivityId = null, currentActivity = null) {
+    const validRequestTypes = Object.values(SequencingRequestType);
+    if (!validRequestTypes.includes(request)) {
+      return { valid: false, exception: "SB.2.12-6" };
+    }
+    switch (request) {
+      case SequencingRequestType.CONTINUE:
+      case SequencingRequestType.PREVIOUS: {
+        if (!currentActivity) {
+          return { valid: false, exception: "SB.2.12-1" };
+        }
+        if (currentActivity.isActive) {
+          return {
+            valid: false,
+            exception: request === SequencingRequestType.CONTINUE ? "SB.2.7-1" : "SB.2.8-1"
+          };
+        }
+        if (currentActivity.parent && !currentActivity.parent.sequencingControls.flow) {
+          return {
+            valid: false,
+            exception: request === SequencingRequestType.CONTINUE ? "SB.2.7-2" : "SB.2.8-2"
+          };
+        }
+        if (request === SequencingRequestType.PREVIOUS) {
+          const forwardOnlyViolation = this.constraintValidator.checkForwardOnlyViolation(currentActivity);
+          if (!forwardOnlyViolation.valid) {
+            return forwardOnlyViolation;
+          }
+        }
+        break;
+      }
+      case SequencingRequestType.CHOICE: {
+        if (!targetActivityId) {
+          return { valid: false, exception: "SB.2.12-5" };
+        }
+        const targetActivity = this.activityTree.getActivity(targetActivityId);
+        if (!targetActivity) {
+          return { valid: false, exception: "SB.2.9-1" };
+        }
+        const choiceValidation = this.constraintValidator.validateChoice(
+          currentActivity,
+          targetActivity,
+          { checkAvailability: true }
+        );
+        if (!choiceValidation.valid) {
+          return choiceValidation;
+        }
+        if (targetActivity.children.length > 0) {
+          const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
+          return {
+            valid: prediction.deliveryRequest === DeliveryRequestType.DELIVER,
+            exception: prediction.exception
+          };
+        }
+        if (!this.traversalService.canDeliver(targetActivity)) {
+          return { valid: false, exception: "SB.2.9-6" };
+        }
+        const preConditionResult = this.ruleEngine.checkSequencingRules(
+          targetActivity,
+          targetActivity.sequencingRules.preConditionRules
+        );
+        if (preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
+          return { valid: false, exception: "SB.2.9-4" };
+        }
+        break;
+      }
+      case SequencingRequestType.JUMP: {
+        if (!targetActivityId) {
+          return { valid: false, exception: "SB.2.12-5" };
+        }
+        const jumpTarget = this.activityTree.getActivity(targetActivityId);
+        if (!jumpTarget) {
+          return { valid: false, exception: "SB.2.13-1" };
+        }
+        if (!this.treeQueries.isInTree(jumpTarget)) {
+          return { valid: false, exception: "SB.2.13-2" };
+        }
+        if (!jumpTarget.isAvailable) {
+          return { valid: false, exception: "SB.2.13-3" };
+        }
+        if (jumpTarget.children.length > 0) {
+          return { valid: false, exception: "DB.1.1-1" };
+        }
+        const validator = new DeliveryValidator(
+          this.activityTree,
+          null,
+          { now: () => this.now() },
+          () => this.ruleEngine
+        );
+        for (let activity = jumpTarget; activity; activity = activity.parent) {
+          const evaluationActivity = this.traversalService.getActivityForEvaluation(
+            activity,
+            jumpTarget
+          );
+          if (!validator.checkActivity(activity, evaluationActivity, false)) {
+            return { valid: false, exception: "DB.1.1-3" };
+          }
+        }
+        break;
+      }
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Get all available activities that can be selected via choice navigation
+   * @return {Activity[]} - Array of activities available for choice
+   */
+  getAvailableChoices() {
+    return this.choiceHandler.getAvailableChoices();
+  }
+  // Expose services for advanced use cases
+  getTreeQueries() {
+    return this.treeQueries;
+  }
+  getConstraintValidator() {
+    return this.constraintValidator;
+  }
+  getRuleEngine() {
+    return this.ruleEngine;
+  }
+  getTraversalService() {
+    return this.traversalService;
+  }
+  /** @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 / SM.7 - candidate evaluation uses a disposable objective view. */
+  setActivityEvaluationCallback(callback) {
+    this.activityEvaluationCallback = callback;
+    this.applyTraversalCallbacks();
+  }
+  applyTraversalCallbacks() {
+    if (this.activityEvaluationCallback) {
+      this.traversalService.setActivityEvaluationCallback(this.activityEvaluationCallback);
+    }
+  }
+}
+
+class ActivityDeliveryService {
+  eventService;
+  loggingService;
+  callbacks;
+  currentDeliveredActivity = null;
+  currentDeliveredAttemptCount = null;
+  currentDeliveredGeneration = null;
+  pendingDelivery = null;
+  constructor(eventService, loggingService, callbacks = {}) {
+    this.eventService = eventService;
+    this.loggingService = loggingService;
+    this.callbacks = callbacks;
+  }
+  /**
+   * Process a sequencing result and handle activity delivery
+   * @param {SequencingResult} result - The sequencing result to process
+   */
+  processSequencingResult(result) {
+    if (result.exception) {
+      this.loggingService.error(`Sequencing error: ${result.exception}`);
+      this.callbacks.onSequencingError?.(result.exception);
+      return;
+    }
+    if (result.deliveryRequest === DeliveryRequestType.DELIVER && result.targetActivity) {
+      this.deliverActivity(result.targetActivity);
+    } else {
+      this.loggingService.info("Sequencing completed with no delivery request");
+    }
+    this.callbacks.onSequencingComplete?.(result);
+  }
+  /**
+   * Unload the previous content and notify the host once per DB.2 delivery,
+   * including resumed deliveries of the same attempt. Duplicate processing is skipped.
+   * @param {Activity} activity - The activity to deliver
+   */
+  deliverActivity(activity) {
+    const generation = getDeliveryGeneration(activity);
+    if (this.currentDeliveredActivity === activity && this.currentDeliveredAttemptCount === activity.attemptCount && this.currentDeliveredGeneration === generation) {
+      this.loggingService.info(`Skipping delivery - activity already delivered: ${activity.id}`);
+      return;
+    }
+    if (this.currentDeliveredActivity) {
+      this.unloadActivity(this.currentDeliveredActivity);
+    }
+    this.pendingDelivery = activity;
+    this.loggingService.info(`Delivering activity: ${activity.id} - ${activity.title}`);
+    this.currentDeliveredActivity = activity;
+    this.currentDeliveredAttemptCount = activity.attemptCount;
+    this.currentDeliveredGeneration = generation;
+    this.pendingDelivery = null;
+    activity.isActive = true;
+    this.callbacks.onDeliverActivity?.(activity);
+    this.eventService.processListeners("ActivityDelivery", activity.id, activity);
+  }
+  /**
+   * Unload an activity
+   * @param {Activity} activity - The activity to unload
+   */
+  unloadActivity(activity) {
+    this.loggingService.info(`Unloading activity: ${activity.id} - ${activity.title}`);
+    this.eventService.processListeners("ActivityUnload", activity.id, activity);
+    this.callbacks.onUnloadActivity?.(activity);
+    activity.isActive = false;
+  }
+  /**
+   * Get the currently delivered activity
+   * @return {Activity | null}
+   */
+  getCurrentDeliveredActivity() {
+    return this.currentDeliveredActivity;
+  }
+  /**
+   * Get the pending delivery activity
+   * @return {Activity | null}
+   */
+  getPendingDelivery() {
+    return this.pendingDelivery;
+  }
+  /**
+   * Update delivery callbacks
+   * @param {ActivityDeliveryCallbacks} callbacks - The new callbacks
+   */
+  updateCallbacks(callbacks) {
+    this.callbacks = { ...this.callbacks, ...callbacks };
+  }
+  /**
+   * Reset the delivery service
+   */
+  reset() {
+    if (this.currentDeliveredActivity) {
+      this.unloadActivity(this.currentDeliveredActivity);
+    }
+    this.currentDeliveredActivity = null;
+    this.currentDeliveredAttemptCount = null;
+    this.currentDeliveredGeneration = null;
+    this.pendingDelivery = null;
+  }
+}
+
+class AsynchronousHttpService {
+  reportsRequestCompletion = true;
+  settings;
+  error_codes;
+  /**
+   * Constructor for AsynchronousHttpService
+   * @param {Settings} settings - The settings object
+   * @param {ErrorCode} error_codes - The error codes object
+   */
+  constructor(settings, error_codes) {
+    this.settings = settings;
+    this.error_codes = error_codes;
+  }
+  /**
+   * Sends HTTP requests asynchronously to the LMS
+   * Returns immediate success - actual result handled via events
+   *
+   * WARNING: This is NOT SCORM-compliant. Always returns optimistic success immediately.
+   * The actual HTTP request happens in the background, and success/failure is reported
+   * via CommitSuccess/CommitError events, but NOT to the SCO's commit call.
+   *
+   * @param {string} url - The URL endpoint to send the request to
+   * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
+   * @param {boolean} immediate - Whether to send the request immediately without waiting
+   * @param {Function} apiLog - Function to log API messages with appropriate levels
+   * @param {Function} processListeners - Function to trigger event listeners for commit events
+   * @param {CommitMetadata} metadata - Metadata describing the captured commit
+   * @param {Function} onRequestComplete - Callback invoked after the background request settles
+   * @return {ResultObject} - Immediate optimistic success result
+   */
+  processHttpRequest(url, params, immediate = false, apiLog, processListeners, metadata, onRequestComplete) {
+    void this._performAsyncRequest(
+      url,
+      params,
+      immediate,
+      apiLog,
+      processListeners,
+      metadata,
+      onRequestComplete
+    );
+    return {
+      result: global_constants.SCORM_TRUE,
+      errorCode: 0
+    };
+  }
+  /**
+   * Performs the async request in the background
+   * @param {string} url - The URL to send the request to
+   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+   * @param {boolean} immediate - Whether this is an immediate request
+   * @param apiLog - Function to log API messages
+   * @param {Function} processListeners - Function to process event listeners
+   * @param {CommitMetadata} metadata - Metadata describing the captured commit
+   * @param {Function} onRequestComplete - Callback invoked after the request settles
+   * @private
+   */
+  async _performAsyncRequest(url, params, immediate, apiLog, processListeners, metadata, onRequestComplete) {
+    try {
+      const handledParams = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
+      const processedParams = handledParams;
+      let response;
+      if (immediate && this.settings.asyncModeBeaconBehavior !== "never") {
+        response = await this.performBeacon(url, processedParams);
+      } else {
+        response = await this.performFetch(url, processedParams);
+      }
+      const result = await this.transformResponse(response, processListeners);
+      if (this._isSuccessResponse(response, result)) {
+        processListeners("CommitSuccess");
+      } else {
+        processListeners("CommitError", void 0, result.errorCode);
+      }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      apiLog("processHttpRequest", `Async request failed: ${message}`, LogLevelEnum.ERROR);
+      processListeners("CommitError", void 0, this.error_codes.GENERAL_COMMIT_FAILURE || 391);
+    } finally {
+      onRequestComplete?.();
+    }
+  }
+  /**
+   * Prepares the request body and content type based on params type
+   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+   * @return {Object} - Object containing body and contentType
+   * @private
+   */
+  _prepareRequestBody(params) {
+    const body = params instanceof Array ? params.join("&") : JSON.stringify(params);
+    const contentType = params instanceof Array ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
+    return { body, contentType };
+  }
+  /**
+   * Perform the fetch request to the LMS
+   * @param {string} url - The URL to send the request to
+   * @param {StringKeyMap|Array} params - The parameters to include in the request
+   * @return {Promise<Response>} - The response from the LMS
+   * @private
+   */
+  async performFetch(url, params) {
+    if (this.settings.asyncModeBeaconBehavior === "always") {
+      return this.performBeacon(url, params);
+    }
+    return this._sendFetch(url, params);
+  }
+  /**
+   * Send the request to the LMS with fetch
+   * @param {string} url - The URL to send the request to
+   * @param {StringKeyMap|Array} params - The parameters to include in the request
+   * @return {Promise<Response>} - The response from the LMS
+   * @private
+   */
+  _sendFetch(url, params) {
+    const { body, contentType } = this._prepareRequestBody(params);
+    const init = {
+      method: "POST",
+      mode: this.settings.fetchMode,
+      body,
+      headers: {
+        ...this.settings.xhrHeaders,
+        "Content-Type": contentType
+      },
+      keepalive: true
+    };
+    if (this.settings.xhrWithCredentials) {
+      init.credentials = "include";
+    }
+    return fetch(url, init);
+  }
+  /**
+   * Perform the beacon request to the LMS
+   * @param {string} url - The URL to send the request to
+   * @param {StringKeyMap|Array} params - The parameters to include in the request
+   * @return {Promise<Response>} - A promise that resolves with a mock Response object
+   * @private
+   */
+  async performBeacon(url, params) {
+    if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
+      return this._sendFetch(url, params);
+    }
+    const { body, contentType } = this._prepareRequestBody(params);
+    const beaconContentType = Array.isArray(params) ? contentType : this.settings.terminationCommitContentType;
+    this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
+    const beaconSuccess = navigator.sendBeacon(url, new Blob([body], { type: beaconContentType }));
+    return Promise.resolve({
+      status: beaconSuccess ? 200 : 0,
+      ok: beaconSuccess,
+      json: async () => ({
+        result: beaconSuccess ? "true" : "false",
+        errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
+      }),
+      text: async () => JSON.stringify({
+        result: beaconSuccess ? "true" : "false",
+        errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
+      })
+    });
+  }
+  _warnIfBeaconContentTypeUnsafe(url, contentType) {
+    if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
+      this.settings.onLogMessage?.(
+        LogLevelEnum.WARN,
+        `sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "${contentType}" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.`
+      );
+    }
+  }
+  /**
+   * Transforms the response from the LMS to a ResultObject
+   * @param {Response} response - The response from the LMS
+   * @param {Function} processListeners - Function to process event listeners
+   * @return {Promise<ResultObject>} - The transformed response
+   * @private
+   */
+  async transformResponse(response, processListeners) {
+    let result;
+    try {
+      result = typeof this.settings.responseHandler === "function" ? await this.settings.responseHandler(response) : await response.json();
+    } catch (parseError) {
+      const responseText = await response.text().catch(() => "Unable to read response text");
+      return {
+        result: global_constants.SCORM_FALSE,
+        errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
+        errorMessage: `Failed to parse LMS response: ${parseError instanceof Error ? parseError.message : String(parseError)}`,
+        errorDetails: JSON.stringify({
+          status: response.status,
+          statusText: response.statusText,
+          url: response.url,
+          responseText: responseText.substring(0, 500),
+          // Limit response text to avoid huge logs
+          parseError: parseError instanceof Error ? parseError.message : String(parseError)
+        })
+      };
+    }
+    if (!Object.hasOwnProperty.call(result, "errorCode")) {
+      result.errorCode = this._isSuccessResponse(response, result) ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391;
+    }
+    if (!this._isSuccessResponse(response, result)) {
+      result.errorDetails = {
+        status: response.status,
+        statusText: response.statusText,
+        url: response.url,
+        ...result.errorDetails
+        // Preserve any existing error details
+      };
+    }
+    return result;
+  }
+  /**
+   * Determines if a response is successful based on status code and result
+   * @param {Response} response - The HTTP response
+   * @param {ResultObject} result - The parsed result object
+   * @return {boolean} - Whether the response is successful
+   * @private
+   */
+  _isSuccessResponse(response, result) {
+    const value = result.result;
+    return response.status >= 200 && response.status <= 299 && (value === true || value === "true" || value === global_constants.SCORM_TRUE);
+  }
+  /**
+   * Updates the service settings
+   * @param {Settings} settings - The new settings
+   */
+  updateSettings(settings) {
+    this.settings = settings;
+  }
+}
+
+const TARGET_ATTRIBUTE_PREFIX = "{target=";
+function splitCMIElement(element) {
+  const start = element.lastIndexOf("." + TARGET_ATTRIBUTE_PREFIX);
+  if (start !== -1 && element.endsWith("}") && !/[{}]/.test(element.slice(start + 1 + TARGET_ATTRIBUTE_PREFIX.length, -1))) {
+    return [...element.slice(0, start).split("."), element.slice(start + 1)];
+  }
+  return element.split(".");
+}
+function isIndex(segment) {
+  return /^\d+$/.test(segment);
+}
+function collectionIndex(segment) {
+  return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
+}
+function writeTraversalIndex(token, scorm2004, length) {
+  if (scorm2004 && /^-?\d/.test(token)) {
+    const index = collectionIndex(token);
+    return index === void 0 || index > length ? null : index;
+  }
+  return parseInt(token || "0", 10);
+}
+function readTraversalIndex(token, scorm2004) {
+  if (scorm2004) {
+    const index = collectionIndex(token);
+    if (index !== void 0) return index;
+  }
+  return parseInt(token, 10);
+}
+function parseCMIPath(element) {
+  const segments = typeof element === "string" ? splitCMIElement(element) : [];
+  const opaque = typeof element !== "string" || element.includes("{");
+  if (!opaque) {
+    for (let i = 0; i < segments.length; i++) {
+      const token = segments[i];
+      if (token.startsWith("0") && isIndex(token)) {
+        segments[i] = token.replace(/^0+(?=\d)/, "");
+      }
+    }
+  }
+  return {
+    segments,
+    canonical: opaque ? element : segments.join("."),
+    get lookupKey() {
+      return opaque ? element : segments.map((token) => isIndex(token) ? "N" : token).join(".");
+    },
+    get objectiveIndex() {
+      return segments[0] === "cmi" && segments[1] === "objectives" ? collectionIndex(segments[2]) : void 0;
+    },
+    globalObjectivePath(index) {
+      return ["_globalObjectives", String(index), ...segments.slice(3)].join(".");
+    }
+  };
+}
+function requestValidityTarget(element) {
+  if (typeof element !== "string") return void 0;
+  const match = /^adl\.nav\.request_valid\.(choice|jump)\.\{target=([^{}\s]+)\}$/.exec(element);
+  if (!match) return void 0;
+  return { request: match[1], target: match[2] };
+}
+
+function getErrorCode(errorCodes, key) {
+  const code = errorCodes[key];
+  if (code === void 0) {
+    if (typeof console !== "undefined" && console.warn) {
+      console.warn(`CMIValueAccessService: Unknown error code key: ${key}`);
+    }
+    return errorCodes["GENERAL"] ?? 0;
+  }
+  return code;
+}
+class CMIValueAccessService {
+  context;
+  constructor(context) {
+    this.context = context;
+  }
+  /**
+   * Gets the appropriate error code for undefined data model elements.
+   * Both SCORM 2004 and SCORM 1.2 use UNDEFINED_DATA_MODEL (401): an
+   * unrecognized element is "Not implemented", not a general exception. SCORM
+   * 1.2 previously returned GENERAL (101) here, which is non-conformant — the
+   * ADL 1.2 CTS and the SCORM 1.2 RTE spec expect 401 for an unknown element.
+   */
+  getUndefinedDataModelErrorCode() {
+    return getErrorCode(this.context.errorCodes, "UNDEFINED_DATA_MODEL");
+  }
+  /**
+   * Sets a value on a CMI element path
+   *
+   * @param {string} methodName - The API method name for logging
+   * @param {boolean} scorm2004 - Whether this is SCORM 2004
+   * @param {string} CMIElement - The CMI element path
+   * @param {string} value - The value to set (all SCORM values are strings)
+   * @return {string} "true" or "false"
+   */
+  setCMIValue(methodName, scorm2004, CMIElement, value) {
+    if (!CMIElement || CMIElement === "") {
+      if (scorm2004) {
+        this.context.throwSCORMError(
+          CMIElement,
+          getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"),
+          "The data model element was not specified"
+        );
+      }
+      return global_constants.SCORM_FALSE;
+    }
+    this.context.setLastErrorCode("0");
+    const structure = splitCMIElement(CMIElement);
+    let refObject = this.context.getDataModel();
+    let returnValue = global_constants.SCORM_FALSE;
+    let foundFirstIndex = false;
+    const invalidErrorMessage = `The data model element passed to ${methodName} (${CMIElement}) is not a valid SCORM data model element.`;
+    const invalidErrorCode = this.getUndefinedDataModelErrorCode();
+    const createdEntries = [];
+    try {
+      for (let idx = 0; idx < structure.length; idx++) {
+        const attribute = structure[idx];
+        if (idx === structure.length - 1) {
+          returnValue = this.setFinalAttribute(
+            refObject,
+            attribute,
+            value,
+            CMIElement,
+            scorm2004,
+            invalidErrorCode,
+            invalidErrorMessage
+          );
+          break;
+        } else {
+          const traverseResult = this.traverseToNextLevel(
+            refObject,
+            structure,
+            idx,
+            value,
+            CMIElement,
+            scorm2004,
+            foundFirstIndex,
+            invalidErrorCode,
+            invalidErrorMessage,
+            createdEntries
+          );
+          if (traverseResult.error) {
+            break;
+          }
+          refObject = traverseResult.refObject;
+          idx = traverseResult.idx;
+          foundFirstIndex = traverseResult.foundFirstIndex;
+        }
+      }
+    } finally {
+      if (scorm2004 && returnValue !== global_constants.SCORM_TRUE) {
+        for (const collection of createdEntries.reverse()) collection.childArray.pop();
+      }
+    }
+    if (returnValue === global_constants.SCORM_FALSE) {
+      this.context.apiLog(
+        methodName,
+        `There was an error setting the value for: ${CMIElement}, value of: ${value}`,
+        LogLevelEnum.WARN
+      );
+    }
+    return returnValue;
+  }
+  /**
+   * Gets a value from a CMI element path
+   *
+   * @param {string} methodName - The API method name for logging
+   * @param {boolean} scorm2004 - Whether this is SCORM 2004
+   * @param {string} CMIElement - The CMI element path
+   * @return The value at the element path, or empty string on error (per SCORM spec)
+   */
+  getCMIValue(methodName, scorm2004, CMIElement) {
+    if (!CMIElement || CMIElement === "") {
+      if (scorm2004) {
+        this.context.throwSCORMError(
+          CMIElement,
+          getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
+          "The data model element was not specified"
+        );
+      }
+      return "";
+    }
+    if (scorm2004 && CMIElement.endsWith("._version") && CMIElement !== "cmi._version") {
+      this.context.throwSCORMError(
+        CMIElement,
+        getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
+        "The _version keyword was used incorrectly"
+      );
+      return "";
+    }
+    this.context.setLastErrorCode("0");
+    const structure = splitCMIElement(CMIElement);
+    let refObject = this.context.getDataModel();
+    let attribute = null;
+    let foundFirstIndex = false;
+    const uninitializedErrorMessage = `The data model element passed to ${methodName} (${CMIElement}) has not been initialized.`;
+    const invalidErrorMessage = `The data model element passed to ${methodName} (${CMIElement}) is not a valid SCORM data model element.`;
+    const invalidErrorCode = this.getUndefinedDataModelErrorCode();
+    for (let idx = 0; idx < structure.length; idx++) {
+      attribute = structure[idx];
+      const validationResult = this.validateGetAttribute(
+        refObject,
+        attribute,
+        CMIElement,
+        scorm2004,
+        invalidErrorCode,
+        invalidErrorMessage,
+        idx === structure.length - 1
+      );
+      if (validationResult.returnValue !== void 0) {
+        return validationResult.returnValue;
+      }
+      if (validationResult.error) {
+        return "";
+      }
+      if (attribute !== void 0 && attribute !== null) {
+        refObject = refObject[attribute];
+        if (refObject === void 0) {
+          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+          break;
+        }
+      } else {
+        this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+        break;
+      }
+      if (refObject instanceof CMIArray) {
+        const arrayResult = this.handleGetArrayAccess(
+          refObject,
+          structure,
+          idx,
+          CMIElement,
+          scorm2004,
+          foundFirstIndex,
+          uninitializedErrorMessage
+        );
+        if (arrayResult.error) {
+          return "";
+        }
+        refObject = arrayResult.refObject;
+        idx = arrayResult.idx;
+        foundFirstIndex = arrayResult.foundFirstIndex;
+      }
+    }
+    if (refObject === null || refObject === void 0) {
+      if (!scorm2004) {
+        if (attribute === "_children") {
+          this.context.throwSCORMError(
+            CMIElement,
+            getErrorCode(this.context.errorCodes, "CHILDREN_ERROR"),
+            void 0
+          );
+        } else if (attribute === "_count") {
+          this.context.throwSCORMError(
+            CMIElement,
+            getErrorCode(this.context.errorCodes, "COUNT_ERROR"),
+            void 0
+          );
+        }
+      }
+      return "";
+    }
+    return refObject;
+  }
+  /**
+   * Sets the final attribute value in the CMI path
+   */
+  setFinalAttribute(refObject, attribute, value, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage) {
+    if (scorm2004 && attribute?.startsWith(TARGET_ATTRIBUTE_PREFIX)) {
+      if (this.context.isInitialized()) {
+        this.context.throwSCORMError(
+          CMIElement,
+          getErrorCode(this.context.errorCodes, "READ_ONLY_ELEMENT")
+        );
+        return global_constants.SCORM_FALSE;
+      }
+      if ("setStaticValue" in refObject && typeof refObject.setStaticValue === "function") {
+        refObject.setStaticValue(attribute, value);
+      }
+      return global_constants.SCORM_TRUE;
+    }
+    if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+      return global_constants.SCORM_FALSE;
+    }
+    if (stringMatches(CMIElement, "\\.correct_responses\\.\\d+$") && this.context.isInitialized() && attribute !== "pattern") {
+      this.context.validateCorrectResponse(CMIElement, value);
+      if (this.context.getLastErrorCode() !== "0") {
+        this.context.throwSCORMError(
+          CMIElement,
+          getErrorCode(this.context.errorCodes, "TYPE_MISMATCH")
+        );
+        return global_constants.SCORM_FALSE;
+      }
+    }
+    if (!scorm2004 || this.context.getLastErrorCode() === "0") {
+      if (typeof attribute === "undefined" || attribute === "__proto__" || attribute === "constructor") {
+        this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+        return global_constants.SCORM_FALSE;
+      }
+      if (scorm2004 && attribute === "id" && this.context.isInitialized()) {
+        const duplicateError = this.context.checkForDuplicateId(CMIElement, value);
+        if (duplicateError) {
+          this.context.throwSCORMError(
+            CMIElement,
+            getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")
+          );
+          return global_constants.SCORM_FALSE;
+        }
+      }
+      refObject[attribute] = value;
+      return global_constants.SCORM_TRUE;
+    }
+    return global_constants.SCORM_FALSE;
+  }
+  /**
+   * Traverses to the next level in the CMI path
+   */
+  traverseToNextLevel(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
+    const attribute = structure[idx];
+    if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+      return { refObject, idx, foundFirstIndex, error: true };
+    }
+    refObject = refObject[attribute];
+    if (!refObject) {
+      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+      return { refObject, idx, foundFirstIndex, error: true };
+    }
+    if (refObject instanceof CMIArray) {
+      const arrayResult = this.handleSetArrayAccess(
+        refObject,
+        structure,
+        idx,
+        value,
+        CMIElement,
+        scorm2004,
+        foundFirstIndex,
+        invalidErrorCode,
+        invalidErrorMessage,
+        createdEntries
+      );
+      if (arrayResult.error) {
+        return { refObject, idx, foundFirstIndex, error: true };
+      }
+      return arrayResult;
+    }
+    return { refObject, idx, foundFirstIndex, error: false };
+  }
+  /**
+   * Handles array access during set operations
+   */
+  handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
+    const index = writeTraversalIndex(
+      structure[idx + 1] ?? "",
+      scorm2004,
+      refObject.childArray.length
+    );
+    if (index === null) {
+      this.context.throwSCORMError(
+        CMIElement,
+        getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")
+      );
+      return { refObject, idx, foundFirstIndex, error: true };
+    }
+    if (!isNaN(index)) {
+      const item = refObject.childArray[index];
+      if (item) {
+        return {
+          refObject: item,
+          idx: idx + 1,
+          foundFirstIndex: true,
+          error: false
+        };
+      } else {
+        if (index > refObject.childArray.length) {
+          const errorCode = scorm2004 ? getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE") : getErrorCode(this.context.errorCodes, "ARGUMENT_ERROR");
+          this.context.throwSCORMError(
+            CMIElement,
+            errorCode,
+            `Cannot set array element at index ${index}. Array indices must be sequential. Current array length is ${refObject.childArray.length}, expected index ${refObject.childArray.length}.`
+          );
+          return { refObject, idx, foundFirstIndex, error: true };
+        }
+        const newChild = this.context.getChildElement(CMIElement, value, foundFirstIndex);
+        if (!newChild) {
+          if (this.context.getLastErrorCode() === "0") {
+            this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+          }
+          return { refObject, idx, foundFirstIndex, error: true };
+        } else {
+          if (refObject.initialized) newChild.initialize();
+          refObject.childArray[index] = newChild;
+          createdEntries.push(refObject);
+          return {
+            refObject: newChild,
+            idx: idx + 1,
+            foundFirstIndex: true,
+            error: false
+          };
+        }
+      }
+    }
+    return { refObject, idx, foundFirstIndex, error: false };
+  }
+  /**
+   * Validates an attribute during get operations
+   */
+  validateGetAttribute(refObject, attribute, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage, isFinalAttribute) {
+    if (!scorm2004) {
+      if (isFinalAttribute) {
+        if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+          if (attribute === "_children") {
+            this.context.throwSCORMError(
+              CMIElement,
+              getErrorCode(this.context.errorCodes, "CHILDREN_ERROR")
+            );
+          } else if (attribute === "_count") {
+            this.context.throwSCORMError(
+              CMIElement,
+              getErrorCode(this.context.errorCodes, "COUNT_ERROR")
+            );
+          } else {
+            this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+          }
+          return { error: true };
+        }
+      }
+    } else {
+      const attrStr = String(attribute);
+      if (attrStr.startsWith(TARGET_ATTRIBUTE_PREFIX) && typeof refObject._isTargetValid == "function") {
+        const target = attrStr.substring(TARGET_ATTRIBUTE_PREFIX.length, attrStr.length - 1);
+        return { error: false, returnValue: refObject._isTargetValid(target) };
+      } else if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+        if (attribute === "_children") {
+          this.context.throwSCORMError(
+            CMIElement,
+            getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
+            "The data model element does not have children"
+          );
+          return { error: true };
+        } else if (attribute === "_count") {
+          this.context.throwSCORMError(
+            CMIElement,
+            getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
+            "The data model element is not a collection and therefore does not have a count"
+          );
+          return { error: true };
+        }
+        this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+        return { error: true };
+      }
+    }
+    return { error: false };
+  }
+  /**
+   * Handles array access during get operations
+   */
+  handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
+    const index = readTraversalIndex(structure[idx + 1] ?? "", scorm2004);
+    if (!isNaN(index)) {
+      const item = refObject.childArray[index];
+      if (index < refObject.childArray.length && item) {
+        return {
+          refObject: item,
+          idx: idx + 1,
+          foundFirstIndex: true,
+          error: false
+        };
+      } else if (scorm2004) {
+        this.context.throwSCORMError(
+          CMIElement,
+          getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"),
+          uninitializedErrorMessage
+        );
+        return {
+          refObject,
+          idx,
+          foundFirstIndex,
+          error: true
+        };
+      } else {
+        const collectionPath = structure.slice(0, idx + 1).join(".");
+        const interactionSubcollectionCount = collectionPath === "cmi.interactions" && index === refObject.childArray.length && /^cmi\.interactions\.\d+\.(objectives|correct_responses)\._count$/.test(CMIElement);
+        if (interactionSubcollectionCount) {
+          const child = this.context.getChildElement(CMIElement, "", foundFirstIndex);
+          if (child) {
+            if (refObject.initialized) child.initialize();
+            return {
+              refObject: child,
+              idx: idx + 1,
+              foundFirstIndex: true,
+              error: false
+            };
+          }
+        }
+        const interactionCollection = collectionPath === "cmi.interactions" || /^cmi\.interactions\.\d+\.(objectives|correct_responses)$/.test(collectionPath);
+        this.context.throwSCORMError(
+          CMIElement,
+          getErrorCode(
+            this.context.errorCodes,
+            interactionCollection ? "WRITE_ONLY_ELEMENT" : "ARGUMENT_ERROR"
+          )
+        );
+        return {
+          refObject,
+          idx,
+          foundFirstIndex,
+          error: true
+        };
+      }
+    }
+    return {
+      refObject,
+      idx,
+      foundFirstIndex,
+      error: false
+    };
+  }
+}
+
+class LoggingService {
+  static _instance;
+  _logLevel = LogLevelEnum.ERROR;
+  _logHandler;
+  /**
+   * Private constructor to prevent direct instantiation
+   */
+  constructor() {
+    this._logHandler = defaultLogHandler;
+  }
+  /**
+   * Get the singleton instance of LoggingService
+   *
+   * @returns {LoggingService} The singleton instance
+   */
+  static getInstance() {
+    if (!LoggingService._instance) {
+      LoggingService._instance = new LoggingService();
+    }
+    return LoggingService._instance;
+  }
+  /**
+   * Set the log level
+   *
+   * @param {LogLevel} level - The log level to set
+   */
+  setLogLevel(level) {
+    this._logLevel = level;
+  }
+  /**
+   * Get the current log level
+   *
+   * @returns {LogLevel} The current log level
+   */
+  getLogLevel() {
+    return this._logLevel;
+  }
+  /**
+   * Set a custom log handler
+   *
+   * @param {Function} handler - The function to handle log messages
+   */
+  setLogHandler(handler) {
+    this._logHandler = handler;
+  }
+  /**
+   * Log a message if the message level is greater than or equal to the current log level
+   *
+   * @param {LogLevel} messageLevel - The level of the message
+   * @param {string} logMessage - The message to log
+   *
+   * @security LOG-INJECTION
+   * Be aware that logMessage is passed through to the log handler without sanitization.
+   * When logging user-controlled data (e.g., SCORM CMI values from content, URL parameters,
+   * postMessage payloads), consider the following risks:
+   *
+   * 1. Log injection: Malicious input containing newlines or ANSI codes could pollute logs
+   *    or create fake log entries that mislead security monitoring.
+   *
+   * 2. Information disclosure: Sensitive data in logs may be exposed to unauthorized viewers
+   *    with log access (developers, support staff, aggregation systems).
+   *
+   * 3. Log storage exhaustion: Extremely large or repeated values could fill disk space
+   *    or cause performance degradation in log processing systems.
+   *
+   * Defensive patterns:
+   * - Truncate long values before logging (e.g., logMessage.substring(0, 500))
+   * - Strip or escape newlines and control characters
+   * - Redact sensitive fields (PII, credentials, session tokens)
+   * - Implement custom log handlers that sanitize before writing to external systems
+   * - Use structured logging formats (JSON) that escape values properly
+   *
+   * Example of safe logging for user-controlled data:
+   * ```typescript
+   * const sanitized = userInput.replace(/[\r\n\x00-\x1F\x7F]/g, '').substring(0, 200);
+   * loggingService.info(`User input: ${sanitized}`);
+   * ```
+   */
+  log(messageLevel, logMessage) {
+    if (this.shouldLog(messageLevel)) {
+      this._logHandler(messageLevel, logMessage);
+    }
+  }
+  /**
+   * Log a message at ERROR level
+   *
+   * @param {string} logMessage - The message to log
+   */
+  error(logMessage) {
+    this.log(LogLevelEnum.ERROR, logMessage);
+  }
+  /**
+   * Log a message at WARN level
+   *
+   * @param {string} logMessage - The message to log
+   */
+  warn(logMessage) {
+    this.log(LogLevelEnum.WARN, logMessage);
+  }
+  /**
+   * Log a message at INFO level
+   *
+   * @param {string} logMessage - The message to log
+   */
+  info(logMessage) {
+    this.log(LogLevelEnum.INFO, logMessage);
+  }
+  /**
+   * Log a message at DEBUG level
+   *
+   * @param {string} logMessage - The message to log
+   */
+  debug(logMessage) {
+    this.log(LogLevelEnum.DEBUG, logMessage);
+  }
+  /**
+   * Determine if a message should be logged based on its level and the current log level
+   *
+   * @param {LogLevel} messageLevel - The level of the message
+   * @returns {boolean} Whether the message should be logged
+   */
+  shouldLog(messageLevel) {
+    const numericMessageLevel = this.getNumericLevel(messageLevel);
+    const numericLogLevel = this.getNumericLevel(this._logLevel);
+    return numericMessageLevel >= numericLogLevel;
+  }
+  /**
+   * Convert a log level to its numeric value
+   *
+   * @param {LogLevel} level - The log level to convert
+   * @returns {number} The numeric value of the log level
+   */
+  getNumericLevel(level) {
+    if (level === void 0) return LogLevelEnum.NONE;
+    if (typeof level === "number") return level;
+    const normalized = typeof level === "string" ? level.toUpperCase() : level;
+    switch (normalized) {
+      case "1":
+      case "DEBUG":
+        return LogLevelEnum.DEBUG;
+      case "2":
+      case "INFO":
+        return LogLevelEnum.INFO;
+      case "3":
+      case "WARN":
+        return LogLevelEnum.WARN;
+      case "4":
+      case "ERROR":
+        return LogLevelEnum.ERROR;
+      case "5":
+      case "NONE":
+        return LogLevelEnum.NONE;
+      default:
+        return LogLevelEnum.ERROR;
+    }
+  }
+}
+function getLoggingService() {
+  return LoggingService.getInstance();
+}
+
+class ErrorHandlingService {
+  _lastErrorCode = "0";
+  _lastDiagnostic = "";
+  _errorCodes;
+  _apiLog;
+  _getLmsErrorMessageDetails;
+  _loggingService;
+  /**
+   * Constructor for ErrorHandlingService
+   *
+   * @param {ErrorCode} errorCodes - The error codes object
+   * @param {Function} apiLog - Function for logging API calls
+   * @param {Function} getLmsErrorMessageDetails - Function for getting error message details
+   * @param {ILoggingService} loggingService - Optional logging service instance
+   */
+  constructor(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
+    this._errorCodes = errorCodes;
+    this._apiLog = apiLog;
+    this._getLmsErrorMessageDetails = getLmsErrorMessageDetails;
+    this._loggingService = loggingService || getLoggingService();
+  }
+  /**
+   * Get the last error code
+   *
+   * @return {string} - The last error code
+   */
+  get lastErrorCode() {
+    return this._lastErrorCode;
+  }
+  /**
+   * Set the last error code
+   *
+   * @param {string} errorCode - The error code to set
+   */
+  set lastErrorCode(errorCode) {
+    this._lastErrorCode = errorCode;
+  }
+  /**
+   * Get the last custom diagnostic message
+   *
+   * @return {string} - The last custom diagnostic message, or empty string if none
+   */
+  get lastDiagnostic() {
+    return this._lastDiagnostic;
+  }
+  /**
+   * Throws a SCORM error
+   *
+   * @param {string} CMIElement
+   * @param {number} errorNumber - The error number
+   * @param {string} message - The error message
+   * @throws {ValidationError} - If throwException is true, throws a ValidationError
+   */
+  throwSCORMError(CMIElement, errorNumber, message, messageLevel = LogLevelEnum.ERROR) {
+    this._lastDiagnostic = message || "";
+    if (!message) {
+      message = this._getLmsErrorMessageDetails(errorNumber, true);
+    }
+    const formattedMessage = `SCORM Error ${errorNumber}: ${message}${CMIElement ? ` [Element: ${CMIElement}]` : ""}`;
+    this._apiLog("throwSCORMError", errorNumber + ": " + message, messageLevel, CMIElement);
+    this._loggingService.log(messageLevel, formattedMessage);
+    this._lastErrorCode = String(errorNumber);
+  }
+  /**
+   * Clears the last SCORM error code on success.
+   *
+   * @param {string} success - Whether the operation was successful
+   */
+  clearSCORMError(success) {
+    if (success !== void 0 && success !== global_constants.SCORM_FALSE) {
+      this._lastErrorCode = "0";
+    }
+  }
+  /**
+   * Handles exceptions that occur when accessing or setting CMI values.
+   *
+   * This method provides centralized error handling for exceptions that occur during
+   * CMI data operations. It differentiates between different types of errors and
+   * handles them appropriately:
+   *
+   * 1. ValidationError: These are expected errors from the validation system that
+   *    indicate a specific SCORM error condition (like invalid data format or range).
+   *    For these errors, the method:
+   *    - Sets the lastErrorCode to the error code from the ValidationError
+   *    - Returns SCORM_FALSE to indicate failure to the caller
+   *
+   * 2. Standard JavaScript Error: For general JavaScript errors (like TypeError,
+   *    ReferenceError, etc.), the method:
+   *    - Logs the error message with stack trace to the logging service
+   *    - Sets a general SCORM error
+   *    - Returns SCORM_FALSE to indicate failure
+   *
+   * 3. Unknown exceptions: For any other type of exception that doesn't match the
+   *    above categories, the method:
+   *    - Logs the entire exception object to the logging service
+   *    - Sets a general SCORM error
+   *    - Returns SCORM_FALSE to indicate failure
+   *
+   * This method is critical for maintaining SCORM compliance by ensuring that
+   * all errors are properly translated into the appropriate SCORM error codes.
+   *
+   * @param {string} CMIElement
+   * @param {ValidationError|Error|unknown} e - The exception that was thrown
+   * @param {string} returnValue - The default return value (typically an empty string)
+   * @return {string} - Either the original returnValue or SCORM_FALSE if an error occurred
+   *
+   * @example
+   * try {
+   *   const value = getCMIValue("cmi.core.score.raw");
+   *   return value;
+   * } catch (e) {
+   *   return handleValueAccessException(e, "");
+   * }
+   */
+  handleValueAccessException(CMIElement, e, returnValue) {
+    if (e instanceof ValidationError) {
+      const validationError = e;
+      this._lastErrorCode = String(validationError.errorCode);
+      this._lastDiagnostic = "";
+      const errorMessage = `Validation Error ${validationError.errorCode}: ${validationError.message} [Element: ${CMIElement}]`;
+      this._loggingService.warn(errorMessage);
+      returnValue = global_constants.SCORM_FALSE;
+    } else if (e instanceof Error) {
+      const errorType = e.constructor.name;
+      const errorMessage = `${errorType}: ${e.message} [Element: ${CMIElement}]`;
+      const stackTrace = e.stack || "";
+      this._loggingService.error(`${errorMessage}
+${stackTrace}`);
+      this.throwSCORMError(
+        CMIElement,
+        this._errorCodes.GENERAL,
+        `${errorType}: ${e.message}`
+      );
+      returnValue = global_constants.SCORM_FALSE;
+    } else {
+      const errorMessage = `Unknown error occurred while accessing [Element: ${CMIElement}]`;
+      this._loggingService.error(errorMessage);
+      try {
+        const errorDetails = JSON.stringify(e);
+        this._loggingService.error(`Error details: ${errorDetails}`);
+      } catch (jsonError) {
+        this._loggingService.error("Could not stringify error object for details");
+      }
+      this.throwSCORMError(CMIElement, this._errorCodes.GENERAL, "Unknown error");
+      returnValue = global_constants.SCORM_FALSE;
+    }
+    return returnValue;
+  }
+  /**
+   * Get the error codes object
+   *
+   * @return {ErrorCode} - The error codes object
+   */
+  get errorCodes() {
+    return this._errorCodes;
+  }
+}
+function createErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
+  return new ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService);
+}
+
+class EventService {
+  // Map of function names to listeners for faster lookups
+  listenerMap = /* @__PURE__ */ new Map();
+  // Total count of listeners for logging
+  listenerCount = 0;
+  // Function to log API messages
+  apiLog;
+  /**
+   * Constructor for EventService
+   * @param {Function} apiLog - Function to log API messages
+   */
+  constructor(apiLog) {
+    this.apiLog = apiLog;
+  }
+  /**
+   * Parses a listener name into its components
+   *
+   * @param {string} listenerName - The name of the listener
+   * @returns {ParsedListener|null} - The parsed listener information or null if invalid
+   */
+  parseListenerName(listenerName) {
+    if (!listenerName) return null;
+    const listenerSplit = listenerName.split(".");
+    const functionName = listenerSplit[0];
+    let CMIElement = null;
+    if (listenerSplit.length > 1) {
+      CMIElement = listenerName.replace(`${functionName}.`, "");
+    }
+    return { functionName: functionName ?? listenerName, CMIElement };
+  }
+  /**
+   * Provides a mechanism for attaching to a specific SCORM event
+   *
+   * @param {string} listenerName - The name of the listener
+   * @param {Function} callback - The callback function to execute when the event occurs
+   */
+  on(listenerName, callback) {
+    if (!callback) return;
+    const listenerFunctions = listenerName.split(" ");
+    for (const listenerFunction of listenerFunctions) {
+      const parsedListener = this.parseListenerName(listenerFunction);
+      if (!parsedListener) continue;
+      const { functionName, CMIElement } = parsedListener;
+      const listeners = this.listenerMap.get(functionName) ?? [];
+      listeners.push({
+        functionName,
+        CMIElement,
+        callback
+      });
+      this.listenerMap.set(functionName, listeners);
+      this.listenerCount++;
+      this.apiLog(
+        "on",
+        `Added event listener: ${this.listenerCount}`,
+        LogLevelEnum.INFO,
+        functionName
+      );
+    }
+  }
+  /**
+   * Provides a mechanism for detaching a specific SCORM event listener
+   *
+   * @param {string} listenerName - The name of the listener to remove
+   * @param {Function} callback - The callback function to remove
+   */
+  off(listenerName, callback) {
+    if (!callback) return;
+    const listenerFunctions = listenerName.split(" ");
+    for (const listenerFunction of listenerFunctions) {
+      const parsedListener = this.parseListenerName(listenerFunction);
+      if (!parsedListener) continue;
+      const { functionName, CMIElement } = parsedListener;
+      const listeners = this.listenerMap.get(functionName);
+      if (!listeners) continue;
+      const removeIndex = listeners.findIndex(
+        (obj) => obj.CMIElement === CMIElement && obj.callback === callback
+      );
+      if (removeIndex !== -1) {
+        listeners.splice(removeIndex, 1);
+        this.listenerCount--;
+        if (listeners.length === 0) {
+          this.listenerMap.delete(functionName);
+        }
+        this.apiLog(
+          "off",
+          `Removed event listener: ${this.listenerCount}`,
+          LogLevelEnum.INFO,
+          functionName
+        );
+      }
+    }
+  }
+  /**
+   * Provides a mechanism for clearing all listeners from a specific SCORM event
+   *
+   * Note: clear() differs from off() in CMIElement matching behavior:
+   * - clear() with CMIElement=null removes ALL listeners for the function
+   * - off() requires exact CMIElement match AND callback match
+   * This allows clear() to remove all listeners at once, while off() is surgical.
+   *
+   * @param {string} listenerName - The name of the listener to clear
+   */
+  clear(listenerName) {
+    const listenerFunctions = listenerName.split(" ");
+    for (const listenerFunction of listenerFunctions) {
+      const parsedListener = this.parseListenerName(listenerFunction);
+      if (!parsedListener) continue;
+      const { functionName, CMIElement } = parsedListener;
+      if (this.listenerMap.has(functionName)) {
+        const listeners = this.listenerMap.get(functionName);
+        const newListeners = CMIElement === null ? [] : listeners.filter((obj) => obj.CMIElement !== CMIElement);
+        this.listenerCount -= listeners.length - newListeners.length;
+        if (newListeners.length === 0) {
+          this.listenerMap.delete(functionName);
+        } else {
+          this.listenerMap.set(functionName, newListeners);
+        }
+      }
+    }
+  }
+  /**
+   * Processes any 'on' listeners that have been created
+   *
+   * @param {string} functionName - The name of the function that triggered the event
+   * @param {string} CMIElement - The CMI element that was affected
+   * @param {any} value - The value that was set
+   * @param {CommitEventContext} context - Optional context for commit lifecycle events
+   */
+  processListeners(functionName, CMIElement, value, context) {
+    this.apiLog(functionName, value, LogLevelEnum.INFO, CMIElement);
+    const listeners = this.listenerMap.get(functionName);
+    if (!listeners) return;
+    for (const listener of listeners) {
+      const listenerHasCMIElement = !!listener.CMIElement;
+      let CMIElementsMatch = false;
+      if (CMIElement && listener.CMIElement) {
+        if (listener.CMIElement.endsWith("*")) {
+          const prefix = listener.CMIElement.slice(0, -1);
+          CMIElementsMatch = CMIElement.startsWith(prefix);
+        } else {
+          CMIElementsMatch = listener.CMIElement === CMIElement;
+        }
+      }
+      if (!listenerHasCMIElement || CMIElementsMatch) {
+        this.apiLog(
+          "processListeners",
+          `Processing listener: ${listener.functionName}`,
+          LogLevelEnum.DEBUG,
+          CMIElement
+        );
+        if (functionName.startsWith("Sequence")) {
+          listener.callback(value);
+        } else if (functionName === "CommitError") {
+          if (context !== void 0) {
+            listener.callback(value, context);
+          } else {
+            listener.callback(value);
+          }
+        } else if (functionName === "CommitSuccess") {
+          if (context !== void 0) {
+            listener.callback(context);
+          } else {
+            listener.callback();
+          }
+        } else {
+          listener.callback(CMIElement, value);
+        }
+      }
+    }
+  }
+  /**
+   * Resets the event service by clearing all listeners
+   */
+  reset() {
+    this.listenerMap.clear();
+    this.listenerCount = 0;
+  }
+}
+
+class SynchronousHttpService {
+  settings;
+  error_codes;
+  /**
+   * Constructor for SynchronousHttpService
+   * @param {InternalSettings} settings - The settings object
+   * @param {ErrorCode} error_codes - The error codes object
+   */
+  constructor(settings, error_codes) {
+    this.settings = settings;
+    this.error_codes = error_codes;
+  }
+  /**
+   * Sends synchronous HTTP requests to the LMS
+   * @param {string} url - The URL endpoint to send the request to
+   * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
+   * @param {boolean} immediate - Whether this is a termination commit (use sendBeacon)
+   * @param {Function} _apiLog - Function to log API messages (unused in synchronous mode - errors returned directly)
+   * @param {Function} _processListeners - Function to trigger event listeners (unused in synchronous mode - no async events)
+   * @param {CommitMetadata} metadata - Metadata describing the captured commit
+   * @param {Function} _onRequestComplete - Completion callback (unused because requests settle before return)
+   * @return {ResultObject} - The result of the request (synchronous)
+   *
+   * @remarks
+   * The apiLog and processListeners parameters are part of the IHttpService interface contract
+   * but are not used by SynchronousHttpService because:
+   * - Synchronous XHR blocks until complete, so errors are returned directly to the caller
+   * - No async events need to be triggered (CommitSuccess/CommitError) since results are synchronous
+   * - AsynchronousHttpService uses these parameters to handle background request results
+   */
+  processHttpRequest(url, params, immediate = false, _apiLog, _processListeners, metadata, _onRequestComplete) {
+    if (immediate) {
+      return this._handleImmediateRequest(url, params, metadata);
+    }
+    return this._performSyncXHR(url, params, metadata);
+  }
+  /**
+   * Handles an immediate request using sendBeacon, or a synchronous XHR when sendBeacon is missing
+   * @param {string} url - The URL to send the request to
+   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+   * @param {CommitMetadata} metadata - Metadata describing the captured commit
+   * @return {ResultObject} - The result based on beacon success
+   * @private
+   */
+  _handleImmediateRequest(url, params, metadata) {
+    if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
+      return this._performSyncXHR(url, params, metadata);
+    }
+    const handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
+    const requestPayload = handledPayload ?? params;
+    const { body } = this._prepareRequestBody(requestPayload);
+    const beaconContentType = this.settings.terminationCommitContentType;
+    this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
+    const beaconSuccess = navigator.sendBeacon(url, new Blob([body], { type: beaconContentType }));
+    return {
+      result: beaconSuccess ? "true" : "false",
+      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
+    };
+  }
+  _warnIfBeaconContentTypeUnsafe(url, contentType) {
+    if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
+      this.settings.onLogMessage?.(
+        LogLevelEnum.WARN,
+        `sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "${contentType}" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.`
+      );
+    }
+  }
+  /**
+   * Performs a synchronous XMLHttpRequest
+   * @param {string} url - The URL to send the request to
+   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+   * @param {CommitMetadata} metadata - Metadata describing the captured commit
+   * @return {ResultObject} - The result of the request
+   * @private
+   */
+  _performSyncXHR(url, params, metadata) {
+    const handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
+    const requestPayload = handledPayload ?? params;
+    const { body, contentType } = this._prepareRequestBody(requestPayload);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url, false);
+    xhr.setRequestHeader("Content-Type", contentType);
+    Object.entries(this.settings.xhrHeaders).forEach(([key, value]) => {
+      xhr.setRequestHeader(key, String(value));
+    });
+    if (this.settings.xhrWithCredentials) {
+      xhr.withCredentials = true;
+    }
+    try {
+      xhr.send(body);
+      return this.settings.xhrResponseHandler(xhr);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      return {
+        result: global_constants.SCORM_FALSE,
+        errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
+        errorMessage: message
+      };
+    }
+  }
+  performAsyncRequest(url, params, metadata) {
+    return new Promise((resolve) => {
+      const failure = (error) => resolve({
+        result: global_constants.SCORM_FALSE,
+        errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
+        ...error instanceof Error ? { errorMessage: error.message } : {}
+      });
+      try {
+        const handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
+        const requestPayload = handledPayload ?? params;
+        const { body, contentType } = this._prepareRequestBody(requestPayload);
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", url, true);
+        xhr.setRequestHeader("Content-Type", contentType);
+        Object.entries(this.settings.xhrHeaders).forEach(([key, value]) => {
+          xhr.setRequestHeader(key, String(value));
+        });
+        if (this.settings.xhrWithCredentials) {
+          xhr.withCredentials = true;
+        }
+        xhr.onload = () => {
+          try {
+            resolve(this.settings.xhrResponseHandler(xhr));
+          } catch (error) {
+            failure(error);
+          }
+        };
+        xhr.onerror = () => failure();
+        xhr.ontimeout = () => failure();
+        xhr.send(body);
+      } catch (error) {
+        failure(error);
+      }
+    });
+  }
+  /**
+   * Prepares the request body and content type based on params type
+   * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+   * @return {Object} - Object containing body and contentType
+   * @private
+   */
+  _prepareRequestBody(params) {
+    const body = params instanceof Array ? params.join("&") : JSON.stringify(params);
+    const contentType = params instanceof Array ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
+    return { body, contentType };
+  }
+  /**
+   * Updates the service settings
+   * @param {InternalSettings} settings - The new settings
+   */
+  updateSettings(settings) {
+    this.settings = settings;
+  }
+}
+
+class OfflineStorageService {
+  /**
+   * Constructor for OfflineStorageService
+   * @param {Settings} settings - The settings object
+   * @param {ErrorCode} error_codes - The error codes object
+   * @param {Function} apiLog - The logging function
+   */
+  constructor(settings, error_codes, apiLog, httpService, getLearnerId = () => "", processListeners = () => {
+  }) {
+    this.apiLog = apiLog;
+    this.httpService = httpService;
+    this.getLearnerId = getLearnerId;
+    this.processListeners = processListeners;
+    this.settings = settings;
+    this.error_codes = error_codes;
+    this.boundOnlineStatusChangeHandler = this.handleOnlineStatusChange.bind(this);
+    this.boundCustomNetworkStatusHandler = this.handleCustomNetworkStatus.bind(this);
+    window.addEventListener("online", this.boundOnlineStatusChangeHandler);
+    window.addEventListener("offline", this.boundOnlineStatusChangeHandler);
+    window.addEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
+  }
+  apiLog;
+  httpService;
+  getLearnerId;
+  processListeners;
+  settings;
+  error_codes;
+  storeName = "scorm_again_offline_data";
+  syncQueue = "scorm_again_sync_queue";
+  isOnline = navigator.onLine;
+  syncInProgress = false;
+  boundOnlineStatusChangeHandler;
+  boundCustomNetworkStatusHandler;
+  /**
+   * Handle changes in online status
+   */
+  handleOnlineStatusChange() {
+    const wasOnline = this.isOnline;
+    this.isOnline = navigator.onLine;
+    if (!wasOnline && this.isOnline) {
+      this.syncAfterReconnect();
+    } else if (wasOnline && !this.isOnline) {
+      this.apiLog(
+        "OfflineStorageService",
+        "Device is offline, data will be stored locally",
+        LogLevelEnum.INFO
+      );
+    }
+  }
+  /**
+   * Handle custom network status events from external code
+   * This allows mobile apps or other external code to programmatically update network status
+   * @param {Event} event - The custom event containing network status
+   */
+  handleCustomNetworkStatus(event) {
+    if (!(event instanceof CustomEvent)) {
+      this.apiLog(
+        "OfflineStorageService",
+        "Invalid network status event received",
+        LogLevelEnum.WARN
+      );
+      return;
+    }
+    const { online } = event.detail;
+    if (typeof online !== "boolean") {
+      this.apiLog(
+        "OfflineStorageService",
+        "Invalid online status value in custom event",
+        LogLevelEnum.WARN
+      );
+      return;
+    }
+    const wasOnline = this.isOnline;
+    this.isOnline = online;
+    this.apiLog(
+      "OfflineStorageService",
+      `Network status updated via custom event: ${online ? "online" : "offline"}`,
+      LogLevelEnum.INFO
+    );
+    if (!wasOnline && this.isOnline) {
+      this.syncAfterReconnect();
+    } else if (wasOnline && !this.isOnline) {
+      this.apiLog(
+        "OfflineStorageService",
+        "Device is offline, data will be stored locally",
+        LogLevelEnum.INFO
+      );
+    }
+  }
+  /**
+   * Sync queued data when the device comes back online.
+   */
+  syncAfterReconnect() {
+    if (!this.hasQueuedData(this.settings.courseId)) {
+      this.apiLog(
+        "OfflineStorageService",
+        "Device is back online, nothing to sync",
+        LogLevelEnum.INFO
+      );
+      return;
+    }
+    this.apiLog(
+      "OfflineStorageService",
+      "Device is back online, attempting to sync...",
+      LogLevelEnum.INFO
+    );
+    this.syncOfflineData().then(
+      (success) => {
+        if (success) {
+          this.apiLog("OfflineStorageService", "Sync completed successfully", LogLevelEnum.INFO);
+        } else {
+          this.apiLog("OfflineStorageService", "Sync failed", LogLevelEnum.ERROR);
+        }
+      },
+      (error) => {
+        this.apiLog("OfflineStorageService", `Error during sync: ${error}`, LogLevelEnum.ERROR);
+      }
+    );
+  }
+  /**
+   * Store commit data offline
+   * @param {string} courseId - Identifier for the course
+   * @param {CommitObject} commitData - The data to store offline
+   * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
+   * @returns {ResultObject} - Result of the storage operation
+   */
+  storeOffline(courseId, commitData, metadata) {
+    try {
+      const queueItem = {
+        id: `${courseId}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        courseId,
+        learnerId: metadata?.learnerId ?? this.getLearnerId(),
+        timestamp: Date.now(),
+        data: commitData,
+        syncAttempts: 0,
+        ...metadata?.isTerminateCommit !== void 0 ? { isTerminateCommit: metadata.isTerminateCommit } : {},
+        ...metadata?.sequence !== void 0 ? { sequence: metadata.sequence } : {}
+      };
+      const currentQueue = this.getFromStorage(this.syncQueue) || [];
+      currentQueue.push(queueItem);
+      this.saveToStorage(this.syncQueue, currentQueue);
+      this.saveToStorage(`${this.storeName}_${courseId}`, commitData);
+      this.apiLog(
+        "OfflineStorageService",
+        `Stored data offline for course ${courseId}`,
+        LogLevelEnum.INFO
+      );
+      return {
+        result: global_constants.SCORM_TRUE,
+        errorCode: 0
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const isQuotaError = errorMessage.includes("storage quota");
+      this.apiLog(
+        "OfflineStorageService",
+        isQuotaError ? `storage quota exceeded - cannot store offline data for course ${courseId}` : `Error storing offline data: ${error}`,
+        LogLevelEnum.ERROR
+      );
+      return {
+        result: global_constants.SCORM_FALSE,
+        errorCode: this.error_codes.GENERAL ?? 0
+      };
+    }
+  }
+  /**
+   * Get the stored offline data for a course
+   * @param {string} courseId - Identifier for the course
+   * @returns {Promise<CommitObject|null>} - The stored data or null if not found
+   */
+  async getOfflineData(courseId) {
+    try {
+      const data = this.getFromStorage(`${this.storeName}_${courseId}`);
+      return data || null;
+    } catch (error) {
+      this.apiLog(
+        "OfflineStorageService",
+        `Error retrieving offline data: ${error}`,
+        LogLevelEnum.ERROR
+      );
+      return null;
+    }
+  }
+  getPendingOfflineData(courseId, learnerId) {
+    const queue = this.getFromStorage(this.syncQueue) || [];
+    return queue.filter((item) => item.courseId === courseId && item.learnerId === learnerId).map((item) => item.data);
+  }
+  /**
+   * Synchronize offline data with the LMS when connection is available
+   * @returns {Promise<boolean>} - Success status of synchronization
+   */
+  async syncOfflineData() {
+    if (this.syncInProgress || !this.isOnline) {
+      return false;
+    }
+    this.syncInProgress = true;
+    let started = false;
+    let success = false;
+    try {
+      const syncQueue = this.getFromStorage(this.syncQueue) || [];
+      const learnerId = this.getLearnerId();
+      const matches = (item) => item.courseId === this.settings.courseId && (item.learnerId === void 0 || item.learnerId === learnerId);
+      const matchingCount = syncQueue.filter(matches).length;
+      if (matchingCount === 0) {
+        return false;
+      }
+      started = true;
+      this.processListeners("OfflineDataSyncing");
+      let allAccepted = true;
+      this.apiLog(
+        "OfflineStorageService",
+        `Found ${matchingCount} items to sync`,
+        LogLevelEnum.INFO
+      );
+      const remainingQueue = [];
+      for (const item of syncQueue) {
+        if (!matches(item)) {
+          remainingQueue.push(item);
+          continue;
+        }
+        const maxAttempts = this.settings.maxSyncAttempts ?? 5;
+        if (item.syncAttempts >= maxAttempts) {
+          this.apiLog(
+            "OfflineStorageService",
+            `Removing abandoned item ${item.id} after ${maxAttempts} failed sync attempts`,
+            LogLevelEnum.WARN
+          );
+          allAccepted = false;
+          continue;
+        }
+        try {
+          const syncResult = await this.sendDataToLMS(item.data, {
+            ...item.isTerminateCommit !== void 0 ? { isTerminateCommit: item.isTerminateCommit } : {},
+            ...item.sequence !== void 0 ? { sequence: item.sequence } : {}
+          });
+          if (syncResult.result === true || syncResult.result === global_constants.SCORM_TRUE) {
+            this.apiLog(
+              "OfflineStorageService",
+              `Successfully synced item ${item.id}`,
+              LogLevelEnum.INFO
+            );
+          } else {
+            allAccepted = false;
+            item.syncAttempts++;
+            remainingQueue.push(item);
+            this.apiLog(
+              "OfflineStorageService",
+              `Failed to sync item ${item.id}, attempt #${item.syncAttempts}`,
+              LogLevelEnum.WARN
+            );
+          }
+        } catch (error) {
+          allAccepted = false;
+          item.syncAttempts++;
+          remainingQueue.push(item);
+          this.apiLog(
+            "OfflineStorageService",
+            `Error syncing item ${item.id}: ${error}`,
+            LogLevelEnum.ERROR
+          );
+        }
+      }
+      this.saveToStorage(this.syncQueue, remainingQueue);
+      for (const courseId of new Set(syncQueue.filter(matches).map((item) => item.courseId))) {
+        if (!remainingQueue.some((item) => item.courseId === courseId)) {
+          this.removeFromStorage(`${this.storeName}_${courseId}`);
+        }
+      }
+      this.apiLog(
+        "OfflineStorageService",
+        `Sync completed. ${syncQueue.length - remainingQueue.length} items synced, ${remainingQueue.length} items remaining`,
+        LogLevelEnum.INFO
+      );
+      success = allAccepted;
+      return success;
+    } catch (error) {
+      if (!started) {
+        started = true;
+        this.processListeners("OfflineDataSyncing");
+      }
+      this.apiLog(
+        "OfflineStorageService",
+        `Error during sync process: ${error}`,
+        LogLevelEnum.ERROR
+      );
+      return false;
+    } finally {
+      this.syncInProgress = false;
+      if (started) {
+        this.processListeners(success ? "OfflineDataSynced" : "OfflineDataSyncFailed");
+      }
+    }
+  }
+  /**
+   * Send data to the LMS when online
+   * @param {CommitObject} data - The data to send to the LMS
+   * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
+   * @returns {Promise<ResultObject>} - Result of the sync operation
+   */
+  async sendDataToLMS(data, metadata) {
+    const configuredCommitUrl = this.settings.lmsCommitUrl;
+    if (!configuredCommitUrl) {
+      return {
+        result: global_constants.SCORM_FALSE,
+        errorCode: this.error_codes.GENERAL || 101
+      };
+    }
+    try {
+      const lmsCommitUrl = String(configuredCommitUrl);
+      const requestUrl = metadata?.isTerminateCommit && this.settings.terminateCommitParam ? appendQueryParam(lmsCommitUrl, this.settings.terminateCommitParam, "true") : lmsCommitUrl;
+      const commitMetadata = {
+        isTerminateCommit: metadata?.isTerminateCommit ?? false,
+        trigger: "offline-replay",
+        ...metadata?.sequence !== void 0 ? { sequence: metadata.sequence } : {}
+      };
+      const httpService = this.httpService;
+      if (httpService instanceof SynchronousHttpService && !("reportsRequestCompletion" in httpService && httpService.reportsRequestCompletion)) {
+        return await httpService.performAsyncRequest(requestUrl, data, commitMetadata);
+      }
+      if (httpService) {
+        return await new Promise((resolve, reject) => {
+          try {
+            const result2 = httpService.processHttpRequest(
+              requestUrl,
+              data,
+              false,
+              this.apiLog,
+              (event, _element, errorCode) => {
+                if (event === "CommitSuccess") resolve({ result: "true", errorCode: 0 });
+                if (event === "CommitError") resolve({ result: "false", errorCode });
+              },
+              commitMetadata,
+              // A deferring service settles each request through this callback. If it sent
+              // no commit event first, the replay counts as failed and stays queued.
+              () => resolve({
+                result: "false",
+                errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391
+              })
+            );
+            if (!httpService.reportsRequestCompletion) resolve(result2);
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }
+      const processedData = this.settings.requestHandler(data, commitMetadata) ?? data;
+      const init = {
+        method: "POST",
+        mode: this.settings.fetchMode,
+        body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
+        headers: {
+          ...this.settings.xhrHeaders,
+          "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
+        }
+      };
+      if (this.settings.xhrWithCredentials) {
+        init.credentials = "include";
+      }
+      const response = await fetch(requestUrl, init);
+      const result = typeof this.settings.responseHandler === "function" ? await this.settings.responseHandler(response) : await response.json();
+      if (response.status >= 200 && response.status <= 299 && (result.result === true || result.result === global_constants.SCORM_TRUE)) {
+        if (!Object.hasOwnProperty.call(result, "errorCode")) {
+          result.errorCode = 0;
+        }
+        return result;
+      } else {
+        if (!Object.hasOwnProperty.call(result, "errorCode")) {
+          result.errorCode = this.error_codes.GENERAL;
+        }
+        return result;
+      }
+    } catch (error) {
+      this.apiLog(
+        "OfflineStorageService",
+        `Error sending data to LMS: ${error}`,
+        LogLevelEnum.ERROR
+      );
+      return {
+        result: global_constants.SCORM_FALSE,
+        errorCode: this.error_codes.GENERAL || 101
+      };
+    }
+  }
+  /**
+   * Check if the device is currently online
+   * @returns {boolean} - Online status
+   */
+  isDeviceOnline() {
+    return this.isOnline;
+  }
+  // noinspection JSValidateJSDoc
+  /**
+   * Get item from localStorage
+   * @param {string} key - The key to retrieve
+   * @returns {T|null} - The retrieved data
+   */
+  getFromStorage(key) {
+    const storedData = localStorage.getItem(key);
+    if (storedData) {
+      try {
+        return JSON.parse(storedData);
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }
+  /**
+   * Save item to localStorage
+   * @param {string} key - The key to store under
+   * @param {any} data - The data to store
+   * @returns {void}
+   * @throws {Error} Re-throws QuotaExceededError for handling upstream
+   */
+  saveToStorage(key, data) {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "QuotaExceededError") {
+        throw new Error("storage quota exceeded - localStorage is full", { cause: error });
+      }
+      throw error;
+    }
+  }
+  removeFromStorage(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "QuotaExceededError") {
+        throw new Error("storage quota exceeded - localStorage is full", { cause: error });
+      }
+      throw error;
+    }
+  }
+  /**
+   * Check if there is pending offline data for a course
+   * @param {string} courseId - Identifier for the course
+   * @returns {Promise<boolean>} - Whether there is pending data
+   */
+  async hasPendingOfflineData(courseId) {
+    return this.hasQueuedData(courseId);
+  }
+  /**
+   * Check for queued data matching the course and current learner.
+   */
+  hasQueuedData(courseId) {
+    const queue = this.getFromStorage(this.syncQueue) || [];
+    const learnerId = this.getLearnerId();
+    return queue.some(
+      (item) => item.courseId === courseId && (item.learnerId === void 0 || item.learnerId === learnerId)
+    );
+  }
+  /**
+   * Update the service settings
+   * @param {Settings} settings - The new settings
+   */
+  updateSettings(settings) {
+    this.settings = settings;
+  }
+  /**
+   * Clean up event listeners
+   * Should be called when the service is no longer needed
+   */
+  destroy() {
+    window.removeEventListener("online", this.boundOnlineStatusChangeHandler);
+    window.removeEventListener("offline", this.boundOnlineStatusChangeHandler);
+    window.removeEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
+  }
+}
+
 class RollupChildFilter {
   /**
    * Check Child For Rollup Subprocess
@@ -10986,637 +11740,6 @@ class DurationRollupProcessor {
   }
 }
 
-class GlobalObjectiveSynchronizer {
-  eventCallback;
-  /**
-   * Create a new GlobalObjectiveSynchronizer
-   *
-   * @param eventCallback - Optional callback for firing events
-   */
-  constructor(eventCallback) {
-    this.eventCallback = eventCallback || null;
-  }
-  /**
-   * Process global objective mapping for shared objectives
-   * Handles cross-activity objective synchronization and global state management
-   *
-   * IMPORTANT: Uses two-pass approach to ensure correct synchronization order:
-   * 1. WRITE pass: All activities write their local state TO global objectives
-   * 2. READ pass: All activities read FROM global objectives into local state
-   *
-   * This ensures that when activity A writes to a global and activity B reads from it,
-   * B will see A's data regardless of tree traversal order.
-   *
-   * @param activity - The root activity to start processing from
-   * @param globalObjectives - Global objective map
-   */
-  processGlobalObjectiveMapping(activity, globalObjectives) {
-    try {
-      this.eventCallback?.("global_objective_processing_started", {
-        activityId: activity.id,
-        globalObjectiveCount: globalObjectives.size
-      });
-      const allActivities = [];
-      this.collectActivitiesRecursive(activity, allActivities);
-      for (const act of allActivities) {
-        this.syncGlobalObjectivesWritePhase(act, globalObjectives);
-      }
-      const changedActivities = [];
-      for (const act of allActivities) {
-        if (this.syncGlobalObjectivesReadPhase(act, globalObjectives)) {
-          changedActivities.push(act);
-        }
-      }
-      this.eventCallback?.("global_objective_processing_completed", {
-        activityId: activity.id,
-        processedObjectives: globalObjectives.size,
-        changedActivityCount: changedActivities.length
-      });
-      return changedActivities;
-    } catch (error) {
-      this.eventCallback?.("global_objective_processing_error", {
-        activityId: activity.id,
-        error: error instanceof Error ? error.message : String(error)
-      });
-      return [];
-    }
-  }
-  /**
-   * Collect all activities in the tree recursively
-   *
-   * @param activity - Current activity
-   * @param result - Array to collect activities into
-   */
-  collectActivitiesRecursive(activity, result) {
-    result.push(activity);
-    for (const child of activity.children) {
-      this.collectActivitiesRecursive(child, result);
-    }
-  }
-  /**
-   * Write phase: Write local objective state TO global objectives
-   *
-   * @param activity - The activity to process
-   * @param globalObjectives - Global objective map
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10.3 - write mapInfo transfers local objective state to global objectives
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score write maps
-   */
-  syncGlobalObjectivesWritePhase(activity, globalObjectives) {
-    if (activity.isActive || !this.canWriteGlobalObjectives(activity)) {
-      return;
-    }
-    const objectives = activity.getAllObjectives();
-    for (const objective of objectives) {
-      const dirtyFieldsToClear = /* @__PURE__ */ new Set();
-      for (const mapInfo of objective.mapInfo) {
-        const targetId = mapInfo.targetObjectiveID || objective.id;
-        const globalObjective = this.ensureGlobalObjectiveEntry(
-          globalObjectives,
-          targetId,
-          objective
-        );
-        if (mapInfo.writeSatisfiedStatus && this.hasKnownSatisfiedStatus(activity, objective) && objective.isDirty("satisfiedStatus")) {
-          globalObjective.satisfiedStatus = objective.satisfiedStatus;
-          globalObjective.satisfiedStatusKnown = true;
-          dirtyFieldsToClear.add("satisfiedStatus");
-        }
-        if (mapInfo.writeNormalizedMeasure && objective.measureStatus && objective.isDirty("normalizedMeasure")) {
-          globalObjective.normalizedMeasure = objective.normalizedMeasure;
-          globalObjective.normalizedMeasureKnown = true;
-          dirtyFieldsToClear.add("normalizedMeasure");
-          if (mapInfo.writeSatisfiedStatus && objective.satisfiedByMeasure) {
-            const threshold = objective.minNormalizedMeasure ?? 1;
-            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
-            globalObjective.satisfiedStatusKnown = true;
-            dirtyFieldsToClear.add("satisfiedStatus");
-          }
-        }
-        if (mapInfo.writeCompletionStatus && objective.isDirty("completionStatus")) {
-          globalObjective.completionStatus = objective.completionStatus;
-          globalObjective.completionStatusKnown = objective.completionStatus !== CompletionStatus.UNKNOWN;
-          dirtyFieldsToClear.add("completionStatus");
-        }
-        if (mapInfo.writeRawScore && objective.rawScoreKnown && objective.isDirty("rawScore")) {
-          globalObjective.rawScore = objective.rawScore;
-          globalObjective.rawScoreKnown = true;
-          dirtyFieldsToClear.add("rawScore");
-        }
-        if (mapInfo.writeMinScore && objective.minScoreKnown && objective.isDirty("minScore")) {
-          globalObjective.minScore = objective.minScore;
-          globalObjective.minScoreKnown = true;
-          dirtyFieldsToClear.add("minScore");
-        }
-        if (mapInfo.writeMaxScore && objective.maxScoreKnown && objective.isDirty("maxScore")) {
-          globalObjective.maxScore = objective.maxScore;
-          globalObjective.maxScoreKnown = true;
-          dirtyFieldsToClear.add("maxScore");
-        }
-        if (mapInfo.writeProgressMeasure && objective.progressMeasureStatus && objective.isDirty("progressMeasure")) {
-          globalObjective.progressMeasure = objective.progressMeasure;
-          globalObjective.progressMeasureKnown = true;
-          dirtyFieldsToClear.add("progressMeasure");
-        }
-        if (mapInfo.updateAttemptData) {
-          this.updateActivityAttemptData(activity, globalObjective, objective);
-        }
-      }
-      for (const property of dirtyFieldsToClear) {
-        objective.clearDirty(property);
-      }
-    }
-  }
-  /**
-   * Transfer the terminating activity's final local objective state to its
-   * write-mapped globals. Unknown local state clears the corresponding global
-   * status instead of leaving a value from the prior attempt visible.
-   *
-   * @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map
-   * @spec SCORM 2004 SN 4th Ed. TM.1.1 Objective Progress Information
-   */
-  syncTerminatedActivityWritePhase(activity, globalObjectives) {
-    const writeTargets = {
-      satisfiedStatus: /* @__PURE__ */ new Set(),
-      normalizedMeasure: /* @__PURE__ */ new Set()
-    };
-    if (!this.canWriteGlobalObjectives(activity)) {
-      return writeTargets;
-    }
-    for (const objective of activity.getAllObjectives()) {
-      for (const mapInfo of objective.mapInfo) {
-        const targetId = mapInfo.targetObjectiveID || objective.id;
-        const globalObjective = this.ensureGlobalObjectiveEntry(
-          globalObjectives,
-          targetId,
-          objective
-        );
-        if (mapInfo.writeSatisfiedStatus && !this.isMeasureSatisfactionDeferred(activity, objective)) {
-          writeTargets.satisfiedStatus.add(targetId);
-          if (this.hasKnownSatisfiedStatus(activity, objective)) {
-            globalObjective.satisfiedStatus = objective.satisfiedStatus;
-            globalObjective.satisfiedStatusKnown = true;
-          } else {
-            globalObjective.satisfiedStatus = false;
-            globalObjective.satisfiedStatusKnown = false;
-          }
-          objective.clearDirty("satisfiedStatus");
-        }
-        if (mapInfo.writeNormalizedMeasure) {
-          writeTargets.normalizedMeasure.add(targetId);
-          if (objective.measureStatus) {
-            globalObjective.normalizedMeasure = objective.normalizedMeasure;
-            globalObjective.normalizedMeasureKnown = true;
-          } else {
-            globalObjective.normalizedMeasure = 0;
-            globalObjective.normalizedMeasureKnown = false;
-          }
-          objective.clearDirty("normalizedMeasure");
-        }
-      }
-    }
-    return writeTargets;
-  }
-  /**
-   * Read phase: Read FROM global objectives into local state
-   *
-   * @param activity - The activity to process
-   * @param globalObjectives - Global objective map
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10.3 - read mapInfo transfers global objective state into the local view
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score read maps
-   */
-  syncGlobalObjectivesReadPhase(activity, globalObjectives) {
-    return this.syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives);
-  }
-  /**
-   * Read mapped global state into a newly initialized activity attempt.
-   *
-   * A read/write map normally suppresses reads while its activity is active so an in-progress
-   * attempt remains the source of the next write. During DB.2 delivery, however, the local
-   * attempt has just been initialized and must receive its mapped global state before content
-   * and sequencing inspect it.
-   *
-   * @spec SCORM 2004 SN 4th Ed. DB.2 and 3.10.3 Objective Map read timing
-   */
-  syncGlobalObjectivesDeliveryReadPhase(activity, globalObjectives) {
-    return this.syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives, void 0, true);
-  }
-  /**
-   * Read only objective fields freshly written by a terminating descendant.
-   *
-   * Active write-mapped objectives normally suppress reads so a new attempt cannot revive its
-   * predecessor's state. A descendant write is different: active ancestors need that new state
-   * before their own post-condition rules are evaluated.
-   *
-   * @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map write timing
-   */
-  syncFreshlyWrittenGlobalObjectivesReadPhase(activity, globalObjectives, writeTargets) {
-    return this.syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives, writeTargets);
-  }
-  syncGlobalObjectivesReadPhaseInternal(activity, globalObjectives, writeTargets, allowActiveWriteMappedRead = false) {
-    const beforeStatus = activity.captureRollupStatus();
-    const beforeObjectiveSatisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
-    const objectives = activity.getAllObjectives();
-    for (const objective of objectives) {
-      for (const mapInfo of objective.mapInfo) {
-        const targetId = mapInfo.targetObjectiveID || objective.id;
-        const freshlyWroteSatisfiedStatus = writeTargets?.satisfiedStatus.has(targetId) ?? false;
-        const freshlyWroteNormalizedMeasure = writeTargets?.normalizedMeasure.has(targetId) ?? false;
-        if (writeTargets && !freshlyWroteSatisfiedStatus && !freshlyWroteNormalizedMeasure) {
-          continue;
-        }
-        const globalObjective = globalObjectives.get(targetId);
-        if (!globalObjective) continue;
-        const isPrimary = objective.isPrimary;
-        const readState = GlobalObjectiveSynchronizer.getGlobalObjectiveReadState(
-          activity,
-          objective,
-          mapInfo,
-          globalObjective,
-          writeTargets ? {
-            restrictToFreshWrites: true,
-            allowSatisfiedStatus: freshlyWroteSatisfiedStatus,
-            allowNormalizedMeasure: freshlyWroteNormalizedMeasure
-          } : allowActiveWriteMappedRead ? {
-            restrictToFreshWrites: false,
-            allowSatisfiedStatus: true,
-            allowNormalizedMeasure: true
-          } : void 0
-        );
-        this.applyGlobalObjectiveReadState(objective, readState);
-        if (isPrimary) {
-          objective.applyToActivity(activity);
-        }
-        this.eventCallback?.("objective_synchronized", {
-          activityId: activity.id,
-          objectiveId: objective.id,
-          globalState: globalObjective,
-          synchronizationTime: (/* @__PURE__ */ new Date()).toISOString()
-        });
-      }
-    }
-    return !Activity.compareRollupStatus(beforeStatus, activity.captureRollupStatus()) || beforeObjectiveSatisfiedStatusKnown !== activity.objectiveSatisfiedStatusKnown;
-  }
-  /**
-   * Synchronize global objectives with activity-specific objectives
-   * Combined read/write operation for backward compatibility
-   *
-   * @param activity - The activity to synchronize
-   * @param globalObjectives - Global objective map
-   */
-  synchronizeGlobalObjectives(activity, globalObjectives) {
-    const objectives = activity.getAllObjectives();
-    for (const objective of objectives) {
-      for (const mapInfo of objective.mapInfo) {
-        const targetId = mapInfo.targetObjectiveID || objective.id;
-        const globalObjective = this.ensureGlobalObjectiveEntry(
-          globalObjectives,
-          targetId,
-          objective
-        );
-        this.syncObjectiveState(activity, objective, mapInfo, globalObjective);
-      }
-    }
-  }
-  /**
-   * Synchronize objective state between local and global
-   * Full sync operation with both read and write
-   *
-   * @param activity - The activity
-   * @param objective - The objective to sync
-   * @param mapInfo - Map info for this objective
-   * @param globalObjective - The global objective
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10.3 - objective mapInfo read/write synchronization
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score mapInfo synchronization
-   */
-  syncObjectiveState(activity, objective, mapInfo, globalObjective) {
-    try {
-      const isPrimary = objective.isPrimary;
-      const localObjective = this.getLocalObjectiveState(activity, objective, isPrimary);
-      const readState = GlobalObjectiveSynchronizer.getGlobalObjectiveReadState(
-        activity,
-        objective,
-        mapInfo,
-        globalObjective
-      );
-      this.applyGlobalObjectiveReadState(objective, readState);
-      if (objective.isPrimary) {
-        objective.applyToActivity(activity);
-      }
-      if (this.canWriteGlobalObjectives(activity)) {
-        if (mapInfo.writeSatisfiedStatus && this.hasKnownSatisfiedStatus(activity, objective)) {
-          globalObjective.satisfiedStatus = objective.satisfiedStatus;
-          globalObjective.satisfiedStatusKnown = true;
-        }
-        if (mapInfo.writeNormalizedMeasure && objective.measureStatus) {
-          globalObjective.normalizedMeasure = objective.normalizedMeasure;
-          globalObjective.normalizedMeasureKnown = true;
-          if (mapInfo.writeSatisfiedStatus && objective.satisfiedByMeasure && !this.isMeasureSatisfactionDeferred(activity, objective)) {
-            const threshold = objective.minNormalizedMeasure ?? 1;
-            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
-            globalObjective.satisfiedStatusKnown = true;
-          }
-        }
-        if (mapInfo.writeCompletionStatus && objective.completionStatus !== CompletionStatus.UNKNOWN) {
-          globalObjective.completionStatus = objective.completionStatus;
-          globalObjective.completionStatusKnown = true;
-        }
-        if (mapInfo.writeRawScore && objective.rawScoreKnown) {
-          globalObjective.rawScore = objective.rawScore;
-          globalObjective.rawScoreKnown = true;
-        }
-        if (mapInfo.writeMinScore && objective.minScoreKnown) {
-          globalObjective.minScore = objective.minScore;
-          globalObjective.minScoreKnown = true;
-        }
-        if (mapInfo.writeMaxScore && objective.maxScoreKnown) {
-          globalObjective.maxScore = objective.maxScore;
-          globalObjective.maxScoreKnown = true;
-        }
-        if (mapInfo.writeProgressMeasure && objective.progressMeasureStatus) {
-          globalObjective.progressMeasure = objective.progressMeasure;
-          globalObjective.progressMeasureKnown = true;
-        }
-        if (mapInfo.updateAttemptData) {
-          this.updateActivityAttemptData(activity, globalObjective, objective);
-        }
-      }
-      this.eventCallback?.("objective_synchronized", {
-        activityId: activity.id,
-        objectiveId: objective.id,
-        localState: localObjective,
-        globalState: globalObjective,
-        synchronizationTime: (/* @__PURE__ */ new Date()).toISOString()
-      });
-    } catch (error) {
-      this.eventCallback?.("objective_sync_error", {
-        activityId: activity.id,
-        objectiveId: objective.id,
-        error: error instanceof Error ? error.message : String(error),
-        timestamp: (/* @__PURE__ */ new Date()).toISOString()
-      });
-    }
-  }
-  /**
-   * Project a global objective through one local objective's read mapInfo.
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10.3 - read maps provide access to mapped global objective fields
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max score read maps are independent fields
-   */
-  static getGlobalObjectiveReadState(activity, objective, mapInfo, globalObjective, options) {
-    const readState = {};
-    const suppressSatisfiedRead = activity.isActive && mapInfo.writeSatisfiedStatus && !options?.allowSatisfiedStatus;
-    const suppressMeasureRead = activity.isActive && mapInfo.writeNormalizedMeasure && !options?.allowNormalizedMeasure;
-    if (mapInfo.readSatisfiedStatus && (!options?.restrictToFreshWrites || options.allowSatisfiedStatus) && !suppressSatisfiedRead && !objective.satisfiedByMeasure) {
-      readState.satisfiedStatusKnown = globalObjective.satisfiedStatusKnown;
-      if (globalObjective.satisfiedStatusKnown) {
-        readState.satisfiedStatus = globalObjective.satisfiedStatus;
-      }
-    }
-    if (mapInfo.readNormalizedMeasure && (!options?.restrictToFreshWrites || options.allowNormalizedMeasure) && !suppressMeasureRead) {
-      readState.normalizedMeasureKnown = globalObjective.normalizedMeasureKnown;
-      if (globalObjective.normalizedMeasureKnown) {
-        readState.normalizedMeasure = globalObjective.normalizedMeasure;
-      }
-      if (objective.satisfiedByMeasure) {
-        readState.satisfiedStatusKnown = globalObjective.normalizedMeasureKnown;
-        if (globalObjective.normalizedMeasureKnown) {
-          const threshold = objective.minNormalizedMeasure ?? 1;
-          readState.satisfiedStatus = globalObjective.normalizedMeasure >= threshold;
-        }
-      }
-    }
-    if (!options?.restrictToFreshWrites && mapInfo.readCompletionStatus && globalObjective.completionStatusKnown) {
-      readState.completionStatus = globalObjective.completionStatus;
-    }
-    if (!options?.restrictToFreshWrites && mapInfo.readProgressMeasure) {
-      readState.progressMeasureKnown = globalObjective.progressMeasureKnown;
-      if (globalObjective.progressMeasureKnown) {
-        readState.progressMeasure = globalObjective.progressMeasure;
-      }
-    }
-    if (!options?.restrictToFreshWrites && mapInfo.readRawScore && globalObjective.rawScoreKnown) {
-      readState.rawScore = globalObjective.rawScore;
-    }
-    if (!options?.restrictToFreshWrites && mapInfo.readMinScore && globalObjective.minScoreKnown) {
-      readState.minScore = globalObjective.minScore;
-    }
-    if (!options?.restrictToFreshWrites && mapInfo.readMaxScore && globalObjective.maxScoreKnown) {
-      readState.maxScore = globalObjective.maxScore;
-    }
-    return readState;
-  }
-  /**
-   * Apply read-mapped state to an objective without marking those fields dirty.
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10.3 - read maps are access to global state, not local writes
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score read maps do not imply score writes
-   */
-  applyGlobalObjectiveReadState(objective, readState) {
-    objective.applyReadMappedState(readState);
-  }
-  /**
-   * Ensure global objective entry exists
-   *
-   * @param globalObjectives - Global objectives map
-   * @param targetId - Target objective ID
-   * @param objective - Source objective
-   * @returns The global objective entry
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10.3 - global objective entries hold mapped objective state
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - global entries hold score-map state
-   */
-  ensureGlobalObjectiveEntry(globalObjectives, targetId, objective) {
-    if (!globalObjectives.has(targetId)) {
-      globalObjectives.set(targetId, {
-        id: targetId,
-        satisfiedStatus: false,
-        satisfiedStatusKnown: false,
-        normalizedMeasure: 0,
-        normalizedMeasureKnown: false,
-        // @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score fields
-        // remain unknown until their corresponding write map explicitly writes them.
-        rawScore: "",
-        rawScoreKnown: false,
-        minScore: "",
-        minScoreKnown: false,
-        maxScore: "",
-        maxScoreKnown: false,
-        progressMeasure: 0,
-        progressMeasureKnown: false,
-        completionStatus: CompletionStatus.UNKNOWN,
-        completionStatusKnown: false,
-        satisfiedByMeasure: objective.satisfiedByMeasure,
-        minNormalizedMeasure: objective.minNormalizedMeasure
-      });
-    }
-    return globalObjectives.get(targetId);
-  }
-  /**
-   * Create default map info for an objective
-   * Default map info should only WRITE to global objectives, not READ
-   * Reading should only happen when explicitly configured via mapInfo
-   * This prevents unintended overwrites of RTE-transferred data
-   *
-   * @param objective - The objective to create default map info for
-   * @returns Default map info
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10.3 - mapInfo defaults are applied before objective synchronization
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score maps require explicit read/write flags
-   */
-  createDefaultMapInfo(objective) {
-    return {
-      targetObjectiveID: objective.id,
-      readSatisfiedStatus: false,
-      writeSatisfiedStatus: true,
-      readNormalizedMeasure: false,
-      writeNormalizedMeasure: true,
-      readCompletionStatus: false,
-      writeCompletionStatus: true,
-      readProgressMeasure: false,
-      writeProgressMeasure: true,
-      readRawScore: false,
-      writeRawScore: false,
-      readMinScore: false,
-      writeMinScore: false,
-      readMaxScore: false,
-      writeMaxScore: false,
-      updateAttemptData: objective.isPrimary
-    };
-  }
-  isMeasureSatisfactionDeferred(activity, objective) {
-    return objective.satisfiedByMeasure && activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
-  }
-  /**
-   * Return whether the local objective has known satisfaction state to write.
-   *
-   * @spec SCORM 2004 4th Ed. SN 4.2.1 Tracking Model - Objective Progress
-   * Status identifies whether Objective Satisfied Status is known; Objective
-   * Measure Status is independent measure knowledge.
-   */
-  hasKnownSatisfiedStatus(activity, objective) {
-    if (this.isMeasureSatisfactionDeferred(activity, objective)) {
-      return false;
-    }
-    if (objective.satisfiedByMeasure) {
-      return objective.measureStatus;
-    }
-    return objective.progressStatus || objective.satisfiedStatusKnown;
-  }
-  /**
-   * Return whether this activity is allowed to write tracked state to globals.
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.13.1 Tracked - when False, the LMS
-   * "does not initialize, manage or access any tracking status information".
-   */
-  canWriteGlobalObjectives(activity) {
-    return activity.sequencingControls.tracked !== false;
-  }
-  /**
-   * Get local objective state
-   *
-   * @param activity - The activity
-   * @param objective - The objective
-   * @param isPrimary - Whether this is the primary objective
-   * @returns Local objective state
-   *
-   * @spec SCORM 2004 4th Ed. SN 3.10 Objective Description - local objective state used for synchronization
-   * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - local score fields are part of mapped objective state
-   */
-  getLocalObjectiveState(activity, objective, isPrimary) {
-    if (isPrimary) {
-      return {
-        id: objective.id,
-        satisfiedStatus: activity.objectiveSatisfiedStatus,
-        measureStatus: activity.objectiveMeasureStatus,
-        normalizedMeasure: activity.objectiveNormalizedMeasure,
-        rawScore: objective.rawScore,
-        rawScoreKnown: objective.rawScoreKnown,
-        minScore: objective.minScore,
-        minScoreKnown: objective.minScoreKnown,
-        maxScore: objective.maxScore,
-        maxScoreKnown: objective.maxScoreKnown,
-        progressMeasure: activity.progressMeasure,
-        progressMeasureStatus: activity.progressMeasureStatus,
-        completionStatus: activity.completionStatus,
-        scaledPassingScore: activity.scaledPassingScore
-      };
-    }
-    return {
-      id: objective.id,
-      satisfiedStatus: objective.satisfiedStatus,
-      measureStatus: objective.measureStatus,
-      normalizedMeasure: objective.normalizedMeasure,
-      rawScore: objective.rawScore,
-      rawScoreKnown: objective.rawScoreKnown,
-      minScore: objective.minScore,
-      minScoreKnown: objective.minScoreKnown,
-      maxScore: objective.maxScore,
-      maxScoreKnown: objective.maxScoreKnown,
-      progressMeasure: objective.progressMeasure,
-      progressMeasureStatus: objective.progressMeasureStatus,
-      completionStatus: objective.completionStatus,
-      scaledPassingScore: objective.minNormalizedMeasure
-    };
-  }
-  /**
-   * Update activity attempt data based on global objective state
-   *
-   * @param activity - The activity to update
-   * @param globalObjective - Global objective state
-   * @param objective - The local objective
-   */
-  updateActivityAttemptData(activity, globalObjective, objective) {
-    try {
-      if (!objective.isPrimary && !globalObjective.updateAttemptData) {
-        return;
-      }
-      const hasCompletionRollupRules = activity.rollupRules.rules.some(
-        (rule) => rule.action === "completed" || rule.action === "incomplete"
-      );
-      if (globalObjective.satisfiedStatusKnown && globalObjective.satisfiedStatus) {
-        if (!hasCompletionRollupRules && !activity.sequencingControls.completionSetByContent && !activity.attemptProgressStatus && (activity.completionStatus === CompletionStatus.UNKNOWN || activity.completionStatus === CompletionStatus.INCOMPLETE)) {
-          activity.completionStatus = CompletionStatus.COMPLETED;
-        }
-        if (activity.successStatus === "unknown") {
-          activity.successStatus = "passed";
-        }
-      }
-      if (globalObjective.attemptCount && globalObjective.attemptCount > activity.attemptCount) {
-        activity.attemptCount = globalObjective.attemptCount;
-      }
-      if (globalObjective.progressMeasureKnown && globalObjective.progressMeasure !== void 0) {
-        activity.attemptCompletionAmount = globalObjective.progressMeasure;
-      }
-      if (globalObjective.attemptAbsoluteDuration) {
-        activity.attemptAbsoluteDuration = globalObjective.attemptAbsoluteDuration;
-      }
-      if (globalObjective.attemptExperiencedDuration) {
-        activity.attemptExperiencedDuration = globalObjective.attemptExperiencedDuration;
-      }
-      if (globalObjective.activityAbsoluteDuration) {
-        activity.activityAbsoluteDuration = globalObjective.activityAbsoluteDuration;
-      }
-      if (globalObjective.activityExperiencedDuration) {
-        activity.activityExperiencedDuration = globalObjective.activityExperiencedDuration;
-      }
-      if (globalObjective.location !== void 0) {
-        activity.location = globalObjective.location;
-      }
-      if (globalObjective.suspendData !== void 0) {
-        activity.isSuspended = globalObjective.suspendData.length > 0;
-      }
-    } catch (error) {
-      this.eventCallback?.("attempt_data_update_error", {
-        activityId: activity.id,
-        error: error instanceof Error ? error.message : String(error),
-        timestamp: (/* @__PURE__ */ new Date()).toISOString()
-      });
-    }
-  }
-}
-
 class RollupStateValidator {
   rollupStateLog = [];
   childFilter;
@@ -11992,54 +12115,6 @@ class RollupProcess {
    */
   getStateValidator() {
     return this.stateValidator;
-  }
-}
-
-class ObjectiveEvaluationContext {
-  constructor(activityTree, globalObjectives) {
-    this.activityTree = activityTree;
-    this.globalObjectives = globalObjectives;
-    this.treeQueries = new ActivityTreeQueries(activityTree);
-  }
-  activityTree;
-  globalObjectives;
-  synchronizer = new GlobalObjectiveSynchronizer();
-  treeQueries;
-  /**
-   * Overlay the old branch's write maps on copied global entries, then read them
-   * into a disposable candidate. No end-attempt, rollup or live writer runs here.
-   * @spec SCORM 2004 SN 4th Ed. UP.3 / SM.7 - exclude the common ancestor and preserve live attempt state.
-   */
-  project(activity, target = activity) {
-    const current = this.activityTree.currentActivity;
-    const commonAncestor = this.treeQueries.findCommonAncestor(current, target);
-    if (!current || current === commonAncestor) {
-      return activity;
-    }
-    const leaving = [];
-    let ancestor = current.parent;
-    while (ancestor && ancestor !== commonAncestor) {
-      if (ancestor.isActive) leaving.push(ancestor);
-      ancestor = ancestor.parent;
-    }
-    if (leaving.length === 0) return activity;
-    const projectedGlobals = new Map(this.globalObjectives);
-    for (const cluster of leaving) {
-      for (const objective of cluster.getAllObjectives()) {
-        for (const map of objective.mapInfo) {
-          const targetId = map.targetObjectiveID || objective.id;
-          const entry = projectedGlobals.get(targetId);
-          if (entry) projectedGlobals.set(targetId, { ...entry });
-        }
-      }
-      this.synchronizer.syncTerminatedActivityWritePhase(
-        cluster.createObjectiveEvaluationView(),
-        projectedGlobals
-      );
-    }
-    const view = activity.createObjectiveEvaluationView();
-    this.synchronizer.syncGlobalObjectivesReadPhase(view, projectedGlobals);
-    return view;
   }
 }
 
@@ -15109,18 +15184,16 @@ class OverallSequencingProcess {
     this.terminationHandler.setInvalidateCacheCallback(() => {
       this.navigationLookAhead.invalidateCache();
     });
-    const evaluationContext = new ObjectiveEvaluationContext(
+    const project = createObjectiveProjection(
       this.activityTree,
       this.globalObjectiveService.getMap()
     );
-    this.sequencingProcess?.setActivityEvaluationCallback(
-      (activity, target) => evaluationContext.project(activity, target)
-    );
+    this.sequencingProcess?.setActivityEvaluationCallback(project);
     this.deliveryHandler.setEndAttemptCallback(
       (activity) => this.terminationHandler.endAttempt(activity)
     );
     this.deliveryHandler.setCheckActivityCallback(
-      (activity, target) => this.deliveryValidator.checkActivity(evaluationContext.project(activity, target))
+      (activity, target) => this.deliveryValidator.checkActivity(project(activity, target))
     );
     this.deliveryHandler.setInvalidateCacheCallback(() => {
       this.navigationLookAhead.invalidateCache();
@@ -24520,13 +24593,6 @@ const NO_DEFAULT_2004_ELEMENTS = /* @__PURE__ */ new Set([
   "cmi.comments_from_learner.N.timestamp",
   "adl.data.N.store"
 ]);
-function normalizeCMIIndices(CMIElement) {
-  return CMIElement.replace(/\.\d+(?=\.|$)/g, ".N");
-}
-function canonicalizeCMIIndices(CMIElement) {
-  if (typeof CMIElement !== "string" || CMIElement.indexOf("{") !== -1) return CMIElement;
-  return CMIElement.split(".").map((segment) => /^\d+$/.test(segment) ? segment.replace(/^0+(?=\d)/, "") : segment).join(".");
-}
 class Scorm2004API extends BaseAPI {
   _version = "1.0";
   _sequencing;
@@ -25124,34 +25190,28 @@ class Scorm2004API extends BaseAPI {
       );
       return "";
     }
-    const adlNavRequestRegex = "^adl\\.nav\\.request_valid\\.(choice|jump)\\.{target=([^{}\\s]+)}$";
-    if (stringMatches(CMIElement, adlNavRequestRegex)) {
-      const matches = CMIElement.match(adlNavRequestRegex);
-      if (matches) {
-        const request = matches[1];
-        const target = matches[2]?.replace(/{target=/g, "").replace(/}/g, "") || "";
-        if (request === "choice" || request === "jump") {
-          this.lastErrorCode = "0";
-          const overallProcess = this._sequencing?.overallSequencingProcess;
-          if (this.settings.scoItemIdValidator) {
-            return String(this.settings.scoItemIdValidator(target));
-          }
-          if (overallProcess?.predictChoiceEnabled && request === "choice") {
-            return overallProcess.predictChoiceEnabled(target) ? "true" : "false";
-          }
-          if (overallProcess?.predictJumpEnabled && request === "jump") {
-            return overallProcess.predictJumpEnabled(target) ? "true" : "false";
-          }
-          const staticValue = this.adl.nav.request_valid[request].getStaticValue(target);
-          if (staticValue !== void 0) {
-            return staticValue;
-          }
-          if (this._extractedScoItemIds.length > 0) {
-            return String(this._extractedScoItemIds.includes(target));
-          }
-          return String(this.settings?.scoItemIds?.includes(target));
-        }
+    const validity = requestValidityTarget(CMIElement);
+    if (validity) {
+      const { request, target } = validity;
+      this.lastErrorCode = "0";
+      const overallProcess = this._sequencing?.overallSequencingProcess;
+      if (this.settings.scoItemIdValidator) {
+        return String(this.settings.scoItemIdValidator(target));
       }
+      if (overallProcess?.predictChoiceEnabled && request === "choice") {
+        return overallProcess.predictChoiceEnabled(target) ? "true" : "false";
+      }
+      if (overallProcess?.predictJumpEnabled && request === "jump") {
+        return overallProcess.predictJumpEnabled(target) ? "true" : "false";
+      }
+      const staticValue = this.adl.nav.request_valid[request].getStaticValue(target);
+      if (staticValue !== void 0) {
+        return staticValue;
+      }
+      if (this._extractedScoItemIds.length > 0) {
+        return String(this._extractedScoItemIds.includes(target));
+      }
+      return String(this.settings?.scoItemIds?.includes(target));
     }
     if (CMIElement === "cmi.completion_status") {
       return this._cmiHandler.evaluateCompletionStatus();
@@ -25169,8 +25229,8 @@ class Scorm2004API extends BaseAPI {
    * @return {string} "true" or "false"
    */
   lmsSetValue(element, value) {
-    const CMIElement = canonicalizeCMIIndices(element);
-    const oldValue = this._peekCMIValue(CMIElement);
+    const { canonical: CMIElement, segments } = parseCMIPath(element);
+    const oldValue = this._peekCMIValue(segments);
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);
     if (result === global_constants.SCORM_TRUE) {
       this._runtimeSetCMIElements.add(CMIElement);
@@ -25286,14 +25346,12 @@ class Scorm2004API extends BaseAPI {
     }
   }
   setCMIValue(CMIElement, value) {
-    CMIElement = canonicalizeCMIIndices(CMIElement);
-    if (stringMatches(CMIElement, "cmi\\.objectives\\.\\d+")) {
-      const parts = CMIElement.split(".");
-      const index = Number(parts[2]);
-      const element_base = `cmi.objectives.${index}`;
+    const path = parseCMIPath(CMIElement);
+    CMIElement = path.canonical;
+    const index = path.objectiveIndex;
+    if (index !== void 0) {
       let objective_id;
-      const setting_id = stringMatches(CMIElement, "cmi\\.objectives\\.\\d+\\.id");
-      if (setting_id) {
+      if (path.segments[3] === "id") {
         objective_id = value;
       } else {
         const objective = this.cmi.objectives.findObjectiveByIndex(index);
@@ -25303,10 +25361,7 @@ class Scorm2004API extends BaseAPI {
       const is_global = !suppressGlobalPublish && objective_id && this._globalObjectiveManager.isHostDeclaredGlobalObjectiveId(objective_id);
       if (is_global && this.currentActivityAllowsGlobalObjectiveWrites()) {
         const { index: global_index } = this._globalObjectiveManager.findOrCreateGlobalObjective(objective_id);
-        const global_element = CMIElement.replace(
-          element_base,
-          `_globalObjectives.${global_index}`
-        );
+        const global_element = path.globalObjectivePath(global_index);
         this._commonSetCMIValue("SetGlobalObjectiveValue", true, global_element, value);
         const updatedObjective = this._globalObjectiveManager.globalObjectives[global_index];
         if (objective_id && updatedObjective) {
@@ -25341,9 +25396,8 @@ class Scorm2004API extends BaseAPI {
    * @param {*} value
    */
   validateCorrectResponse(CMIElement, value) {
-    const parts = CMIElement.split(".");
-    const index = Number(parts[2]);
-    const interaction = this.cmi.interactions.childArray[index];
+    const index = collectionIndex(splitCMIElement(CMIElement)[2]);
+    const interaction = index === void 0 ? void 0 : this.cmi.interactions.childArray[index];
     if (!interaction) {
       this.throwSCORMError(CMIElement, scorm2004_errors.DEPENDENCY_NOT_ESTABLISHED, CMIElement);
       return;
@@ -25355,14 +25409,11 @@ class Scorm2004API extends BaseAPI {
    * mutating lastErrorCode. Returns null if the element doesn't exist.
    * Used internally to capture old values before SetValue overwrites them.
    *
-   * @param {string} CMIElement - dot-delimited CMI path (e.g. "cmi.interactions.0.id")
+   * @param segments - Parsed segments of the write path
    * @return {*} the current value, or null if the path doesn't resolve
    */
-  _peekCMIValue(CMIElement) {
-    if (!CMIElement || typeof CMIElement !== "string") {
-      return null;
-    }
-    const segments = CMIElement.split(".");
+  _peekCMIValue(segments) {
+    if (!segments.length) return null;
     let refObject = this;
     for (let i = 0; i < segments.length; i++) {
       const attribute = segments[i];
@@ -25379,9 +25430,8 @@ class Scorm2004API extends BaseAPI {
         if (nextIndex >= segments.length) {
           return refObject;
         }
-        const nextSegment = segments[nextIndex];
-        const index = Number(nextSegment);
-        if (!Number.isNaN(index) && Number.isInteger(index) && index >= 0) {
+        const index = collectionIndex(segments[nextIndex]);
+        if (index !== void 0) {
           if (index >= refObject.childArray.length) {
             return null;
           }
@@ -25425,9 +25475,10 @@ class Scorm2004API extends BaseAPI {
    */
   checkUninitializedGet(CMIElement, returnValue) {
     if (returnValue !== "") return;
-    if (this._setCMIElements.has(canonicalizeCMIIndices(CMIElement))) return;
+    const path = parseCMIPath(CMIElement);
+    if (this._setCMIElements.has(path.canonical)) return;
     if (this.adl.isConfiguredSharedDataElement(CMIElement)) return;
-    if (!NO_DEFAULT_2004_ELEMENTS.has(normalizeCMIIndices(CMIElement))) return;
+    if (!NO_DEFAULT_2004_ELEMENTS.has(path.lookupKey)) return;
     this.throwSCORMError(
       CMIElement,
       this._error_codes.VALUE_NOT_INITIALIZED ?? 403,

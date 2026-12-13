@@ -1,6 +1,192 @@
 this.CrossFrameAPI = (function () {
   'use strict';
 
+  function _array_like_to_array$1(arr, len) {
+      if (len == null || len > arr.length) len = arr.length;
+      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+      return arr2;
+  }
+  function _array_with_holes(arr) {
+      if (Array.isArray(arr)) return arr;
+  }
+  function _class_call_check$1(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$1(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$1(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _iterable_to_array_limit(arr, i) {
+      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
+      if (_i == null) return;
+      var _arr = [];
+      var _n = true;
+      var _d = false;
+      var _s, _e;
+      try {
+          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
+              _arr.push(_s.value);
+              if (i && _arr.length === i) break;
+          }
+      } catch (err) {
+          _d = true;
+          _e = err;
+      } finally{
+          try {
+              if (!_n && _i["return"] != null) _i["return"]();
+          } finally{
+              if (_d) throw _e;
+          }
+      }
+      return _arr;
+  }
+  function _non_iterable_rest() {
+      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _sliced_to_array(arr, i) {
+      return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array$1(arr, i) || _non_iterable_rest();
+  }
+  function _type_of$1(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  function _unsupported_iterable_to_array$1(o, minLen) {
+      if (!o) return;
+      if (typeof o === "string") return _array_like_to_array$1(o, minLen);
+      var n = Object.prototype.toString.call(o).slice(8, -1);
+      if (n === "Object" && o.constructor) n = o.constructor.name;
+      if (n === "Map" || n === "Set") return Array.from(o);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$1(o, minLen);
+  }
+  var __defProp$1 = Object.defineProperty;
+  var __defNormalProp$1 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$1(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$1 = function __publicField(obj, key, value) {
+      return __defNormalProp$1(obj, (typeof key === "undefined" ? "undefined" : _type_of$1(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var CrossFrameCMICache = /*#__PURE__*/ function() {
+      function CrossFrameCMICache(initialValues) {
+          _class_call_check$1(this, CrossFrameCMICache);
+          __publicField$1(this, "values", /* @__PURE__ */ new Map());
+          __publicField$1(this, "localWrites", /* @__PURE__ */ new Map());
+          var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+          try {
+              for(var _iterator = Object.entries(initialValues)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                  var _step_value = _sliced_to_array(_step.value, 2), key = _step_value[0], value = _step_value[1];
+                  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+                      this.values.set(key, String(value));
+                  }
+              }
+          } catch (err) {
+              _didIteratorError = true;
+              _iteratorError = err;
+          } finally{
+              try {
+                  if (!_iteratorNormalCompletion && _iterator.return != null) {
+                      _iterator.return();
+                  }
+              } finally{
+                  if (_didIteratorError) {
+                      throw _iteratorError;
+                  }
+              }
+          }
+      }
+      _create_class$1(CrossFrameCMICache, [
+          {
+              key: "read",
+              value: function read(key) {
+                  var _this_values_get;
+                  return (_this_values_get = this.values.get(key)) !== null && _this_values_get !== void 0 ? _this_values_get : "";
+              }
+          },
+          {
+              key: "write",
+              value: function write(key, value) {
+                  this.values.set(key, String(value));
+                  this.localWrites.set(key, Date.now());
+              }
+          },
+          {
+              key: "applyRead",
+              value: function applyRead(key, result, requestTime) {
+                  this.merge(key, requestTime, function() {
+                      return String(result);
+                  });
+              }
+          },
+          {
+              key: "applySnapshot",
+              value: function applySnapshot(snapshot, requestTime) {
+                  if (!snapshot || (typeof snapshot === "undefined" ? "undefined" : _type_of$1(snapshot)) !== "object") return;
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      var _this, _loop = function() {
+                          var _step_value = _sliced_to_array(_step.value, 2), key = _step_value[0], value = _step_value[1];
+                          _this.merge(key, requestTime, function() {
+                              return value;
+                          });
+                      };
+                      for(var _iterator = Object.entries(snapshot)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_this = this, _loop();
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              key: "merge",
+              value: function merge(key, requestTime, value) {
+                  var _this_localWrites_get;
+                  if (((_this_localWrites_get = this.localWrites.get(key)) !== null && _this_localWrites_get !== void 0 ? _this_localWrites_get : 0) < requestTime) {
+                      this.values.set(key, value());
+                      this.localWrites.delete(key);
+                  }
+              }
+          },
+          {
+              // Error strings and diagnostics share the original key space but are never local CMI writes.
+              key: "storeMessage",
+              value: function storeMessage(key, message) {
+                  this.values.set(key, message);
+              }
+          },
+          {
+              key: "clear",
+              value: function clear() {
+                  this.values.clear();
+                  this.localWrites.clear();
+              }
+          }
+      ]);
+      return CrossFrameCMICache;
+  }();
+
   function _define_property(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
@@ -129,9 +315,6 @@ this.CrossFrameAPI = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes(arr) {
-      if (Array.isArray(arr)) return arr;
-  }
   function _array_without_holes(arr) {
       if (Array.isArray(arr)) return _array_like_to_array(arr);
   }
@@ -163,38 +346,8 @@ this.CrossFrameAPI = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit(arr, i) {
-      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
-      if (_i == null) return;
-      var _arr = [];
-      var _n = true;
-      var _d = false;
-      var _s, _e;
-      try {
-          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
-              _arr.push(_s.value);
-              if (i && _arr.length === i) break;
-          }
-      } catch (err) {
-          _d = true;
-          _e = err;
-      } finally{
-          try {
-              if (!_n && _i["return"] != null) _i["return"]();
-          } finally{
-              if (_d) throw _e;
-          }
-      }
-      return _arr;
-  }
-  function _non_iterable_rest() {
-      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
   function _non_iterable_spread() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  function _sliced_to_array(arr, i) {
-      return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array(arr, i) || _non_iterable_rest();
   }
   function _to_consumable_array(arr) {
       return _array_without_holes(arr) || _iterable_to_array(arr) || _unsupported_iterable_to_array(arr) || _non_iterable_spread();
@@ -248,8 +401,7 @@ this.CrossFrameAPI = (function () {
           var targetOrigin = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "*", targetWindow = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : window.parent, options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
           _class_call_check(this, CrossFrameAPI);
           var _options_timeout, _options_heartbeatInterval, _options_heartbeatTimeout, _options_initialValues;
-          __publicField(this, "_cache", /* @__PURE__ */ new Map());
-          __publicField(this, "_cacheTimestamps", /* @__PURE__ */ new Map());
+          __publicField(this, "_cache");
           __publicField(this, "_lastError", "0");
           __publicField(this, "_pending", /* @__PURE__ */ new Map());
           __publicField(this, "_counter", 0);
@@ -289,30 +441,22 @@ this.CrossFrameAPI = (function () {
                           return "";
                       }
                       if (isSet && args.length >= 2) {
-                          var key = args[0];
-                          target._cache.set(key, String(args[1]));
-                          target._cacheTimestamps.set(key, Date.now());
+                          target._cache.write(args[0], args[1]);
                           target._lastError = "0";
                       }
                       var requestTime = Date.now();
                       target._post(methodName, args).then(function(res) {
                           if (isGet && args.length >= 1) {
-                              var _target__cacheTimestamps_get;
-                              var key = args[0];
-                              var localModTime = (_target__cacheTimestamps_get = target._cacheTimestamps.get(key)) !== null && _target__cacheTimestamps_get !== void 0 ? _target__cacheTimestamps_get : 0;
-                              if (localModTime < requestTime) {
-                                  target._cache.set(key, String(res));
-                                  target._cacheTimestamps.delete(key);
-                              }
+                              target._cache.applyRead(args[0], res, requestTime);
                               target._lastError = "0";
                           }
                           if (isErrorString && args.length >= 1) {
                               var code = String(args[0]);
-                              target._cache.set("error_".concat(code), String(res));
+                              target._cache.storeMessage("error_".concat(code), String(res));
                           }
                           if (isDiagnostic && args.length >= 1) {
                               var code1 = String(args[0]);
-                              target._cache.set("diag_".concat(code1), String(res));
+                              target._cache.storeMessage("diag_".concat(code1), String(res));
                           }
                           if (methodName === "GetLastError" || methodName === "LMSGetLastError") {
                               target._lastError = String(res);
@@ -321,34 +465,20 @@ this.CrossFrameAPI = (function () {
                           return target._capture(methodName, err);
                       });
                       if (isGet && args.length >= 1) {
-                          var _target__cache_get;
-                          return (_target__cache_get = target._cache.get(args[0])) !== null && _target__cache_get !== void 0 ? _target__cache_get : "";
+                          return target._cache.read(args[0]);
                       }
                       if (isErrorString && args.length >= 1) {
-                          var _target__cache_get1;
                           var code = String(args[0]);
-                          return (_target__cache_get1 = target._cache.get("error_".concat(code))) !== null && _target__cache_get1 !== void 0 ? _target__cache_get1 : "";
+                          return target._cache.read("error_".concat(code));
                       }
                       if (isDiagnostic && args.length >= 1) {
-                          var _target__cache_get2;
                           var code1 = String(args[0]);
-                          return (_target__cache_get2 = target._cache.get("diag_".concat(code1))) !== null && _target__cache_get2 !== void 0 ? _target__cache_get2 : "";
+                          return target._cache.read("diag_".concat(code1));
                       }
                       if (isInit || isFinish || isCommit || isSet) {
                           var result = "true";
                           target._post("getFlattenedCMI", []).then(function(all) {
-                              if (all && (typeof all === "undefined" ? "undefined" : _type_of(all)) === "object") {
-                                  var entries = Object.entries(all);
-                                  entries.forEach(function(param) {
-                                      var _param = _sliced_to_array(param, 2), key = _param[0], val = _param[1];
-                                      var _target__cacheTimestamps_get;
-                                      var localModTime = (_target__cacheTimestamps_get = target._cacheTimestamps.get(key)) !== null && _target__cacheTimestamps_get !== void 0 ? _target__cacheTimestamps_get : 0;
-                                      if (localModTime < requestTime) {
-                                          target._cache.set(key, val);
-                                          target._cacheTimestamps.delete(key);
-                                      }
-                                  });
-                              }
+                              target._cache.applySnapshot(all, requestTime);
                               target._lastError = "0";
                           }).catch(function(err) {
                               return target._capture("getFlattenedCMI", err);
@@ -368,28 +498,7 @@ this.CrossFrameAPI = (function () {
           this._heartbeatInterval = (_options_heartbeatInterval = options.heartbeatInterval) !== null && _options_heartbeatInterval !== void 0 ? _options_heartbeatInterval : 3e4;
           this._heartbeatTimeout = (_options_heartbeatTimeout = options.heartbeatTimeout) !== null && _options_heartbeatTimeout !== void 0 ? _options_heartbeatTimeout : 6e4;
           this._scormMethods = options.scormVersion === "1.2" ? SCORM_12_METHODS : options.scormVersion === "2004" ? SCORM_2004_METHODS : /* @__PURE__ */ new Set(_to_consumable_array(SCORM_12_METHODS).concat(_to_consumable_array(SCORM_2004_METHODS)));
-          var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-          try {
-              for(var _iterator = Object.entries((_options_initialValues = options.initialValues) !== null && _options_initialValues !== void 0 ? _options_initialValues : {})[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                  var _step_value = _sliced_to_array(_step.value, 2), element = _step_value[0], value = _step_value[1];
-                  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-                      this._cache.set(element, String(value));
-                  }
-              }
-          } catch (err) {
-              _didIteratorError = true;
-              _iteratorError = err;
-          } finally{
-              try {
-                  if (!_iteratorNormalCompletion && _iterator.return != null) {
-                      _iterator.return();
-                  }
-              } finally{
-                  if (_didIteratorError) {
-                      throw _iteratorError;
-                  }
-              }
-          }
+          this._cache = new CrossFrameCMICache((_options_initialValues = options.initialValues) !== null && _options_initialValues !== void 0 ? _options_initialValues : {});
           if (targetOrigin === "*") {
               console.warn("CrossFrameAPI: Using wildcard origin ('*') allows any origin to receive messages. This is insecure for production use. Specify an explicit origin (e.g., 'https://lms.example.com') to restrict message recipients.");
           }
@@ -435,7 +544,6 @@ this.CrossFrameAPI = (function () {
                   }
                   this._pending.clear();
                   this._cache.clear();
-                  this._cacheTimestamps.clear();
                   this._eventListeners.clear();
               }
           },
@@ -622,7 +730,7 @@ this.CrossFrameAPI = (function () {
                   var match = /(?:error code|code)?\s*(\d{3})\b/i.exec(errorMessage);
                   var code = (_ref = explicitCode !== null && explicitCode !== void 0 ? explicitCode : match === null || match === void 0 ? void 0 : match[1]) !== null && _ref !== void 0 ? _ref : String(global_errors.GENERAL);
                   this._lastError = code;
-                  this._cache.set("error_".concat(code), errorMessage);
+                  this._cache.storeMessage("error_".concat(code), errorMessage);
               }
           }
       ], [

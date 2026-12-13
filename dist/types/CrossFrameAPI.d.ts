@@ -1,7 +1,6 @@
 import { CrossFrameAPIOptions, CrossFrameEventCallback } from "./types/CrossFrame.js";
 export default class CrossFrameAPI {
-    private _cache;
-    private _cacheTimestamps;
+    private readonly _cache;
     private _lastError;
     private _pending;
     private _counter;

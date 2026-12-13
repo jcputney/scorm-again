@@ -28,5 +28,9 @@ export declare class RuleEvaluationEngine {
         canDeliver: boolean;
         wasSkipped: boolean;
     };
+    evaluateDeliveryPreconditions(activity: Activity): {
+        canDeliver: boolean;
+        wasSkipped: boolean;
+    };
 }
 //# sourceMappingURL=rule_evaluation_engine.d.ts.map

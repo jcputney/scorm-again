@@ -963,6 +963,55 @@ class ScheduledCommit {
   }
 }
 
+const checkValidFormat = memoize(
+  (CMIElement, value, regexPattern, errorCode, errorClass, allowEmptyString) => {
+    if (typeof value !== "string") {
+      return false;
+    }
+    const formatRegex = new RegExp(regexPattern);
+    const matches = value.match(formatRegex);
+    if (allowEmptyString && value === "") {
+      return true;
+    }
+    if (!matches || matches[0] === "") {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    return true;
+  },
+  // Custom key function that excludes the error class from the cache key
+  // since it can't be stringified and doesn't affect the validation result
+  (CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) => {
+    const valueKey = typeof value === "string" ? value : `[${typeof value}]`;
+    return `${CMIElement}:${valueKey}:${regexPattern}:${errorCode}:${allowEmptyString || false}`;
+  },
+  // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
+  { maxEntries: 1e3, maxKeyLength: 2e3 }
+);
+const checkValidRange = memoize(
+  (CMIElement, value, rangePattern, errorCode, errorClass) => {
+    const ranges = rangePattern.split("#");
+    value = Number(value);
+    if (isNaN(value)) {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    const minBound = ranges[0];
+    const maxBound = ranges[1];
+    const hasMinimum = minBound !== void 0 && minBound !== "";
+    const hasMaximum = maxBound !== void 0 && maxBound !== "" && maxBound !== "*";
+    if (hasMinimum && value < Number(minBound)) {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    if (hasMaximum && value > Number(maxBound)) {
+      throw new errorClass(CMIElement, errorCode);
+    }
+    return true;
+  },
+  // Custom key function that excludes the error class from the cache key
+  // since it can't be stringified and doesn't affect the validation result
+  (CMIElement, value, rangePattern, errorCode, _errorClass) => `${CMIElement}:${value}:${rangePattern}:${errorCode}`,
+  { maxEntries: 1e3 }
+);
+
 class AsynchronousHttpService {
   reportsRequestCompletion = true;
   settings;
@@ -1189,6 +1238,34 @@ class AsynchronousHttpService {
 }
 
 const TARGET_ATTRIBUTE_PREFIX = "{target=";
+function splitCMIElement(element) {
+  const start = element.lastIndexOf("." + TARGET_ATTRIBUTE_PREFIX);
+  if (start !== -1 && element.endsWith("}") && !/[{}]/.test(element.slice(start + 1 + TARGET_ATTRIBUTE_PREFIX.length, -1))) {
+    return [...element.slice(0, start).split("."), element.slice(start + 1)];
+  }
+  return element.split(".");
+}
+function isIndex(segment) {
+  return /^\d+$/.test(segment);
+}
+function collectionIndex(segment) {
+  return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
+}
+function writeTraversalIndex(token, scorm2004, length) {
+  if (scorm2004 && /^-?\d/.test(token)) {
+    const index = collectionIndex(token);
+    return index === void 0 || index > length ? null : index;
+  }
+  return parseInt(token || "0", 10);
+}
+function readTraversalIndex(token, scorm2004) {
+  if (scorm2004) {
+    const index = collectionIndex(token);
+    if (index !== void 0) return index;
+  }
+  return parseInt(token, 10);
+}
+
 function getErrorCode(errorCodes, key) {
   const code = errorCodes[key];
   if (code === void 0) {
@@ -1480,9 +1557,12 @@ class CMIValueAccessService {
    * Handles array access during set operations
    */
   handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
-    const index = parseInt(structure[idx + 1] || "0", 10);
-    const token = structure[idx + 1] ?? "";
-    if (scorm2004 && /^-?\d/.test(token) && (!/^\d+$/.test(token) || index > refObject.childArray.length)) {
+    const index = writeTraversalIndex(
+      structure[idx + 1] ?? "",
+      scorm2004,
+      refObject.childArray.length
+    );
+    if (index === null) {
       this.context.throwSCORMError(
         CMIElement,
         getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")
@@ -1583,7 +1663,7 @@ class CMIValueAccessService {
    * Handles array access during get operations
    */
   handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
-    const index = parseInt(structure[idx + 1] || "", 10);
+    const index = readTraversalIndex(structure[idx + 1] ?? "", scorm2004);
     if (!isNaN(index)) {
       const item = refObject.childArray[index];
       if (index < refObject.childArray.length && item) {
@@ -1643,10 +1723,6 @@ class CMIValueAccessService {
       error: false
     };
   }
-}
-function splitCMIElement(element) {
-  const targetPath = element.match(/^(.*)\.(\{target=[^{}]*\})$/);
-  return targetPath ? [...targetPath[1].split("."), targetPath[2]] : element.split(".");
 }
 
 class LoggingService {
@@ -2774,55 +2850,6 @@ class OfflineStorageService {
     window.removeEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
   }
 }
-
-const checkValidFormat = memoize(
-  (CMIElement, value, regexPattern, errorCode, errorClass, allowEmptyString) => {
-    if (typeof value !== "string") {
-      return false;
-    }
-    const formatRegex = new RegExp(regexPattern);
-    const matches = value.match(formatRegex);
-    if (allowEmptyString && value === "") {
-      return true;
-    }
-    if (!matches || matches[0] === "") {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    return true;
-  },
-  // Custom key function that excludes the error class from the cache key
-  // since it can't be stringified and doesn't affect the validation result
-  (CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) => {
-    const valueKey = typeof value === "string" ? value : `[${typeof value}]`;
-    return `${CMIElement}:${valueKey}:${regexPattern}:${errorCode}:${allowEmptyString || false}`;
-  },
-  // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
-  { maxEntries: 1e3, maxKeyLength: 2e3 }
-);
-const checkValidRange = memoize(
-  (CMIElement, value, rangePattern, errorCode, errorClass) => {
-    const ranges = rangePattern.split("#");
-    value = Number(value);
-    if (isNaN(value)) {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    const minBound = ranges[0];
-    const maxBound = ranges[1];
-    const hasMinimum = minBound !== void 0 && minBound !== "";
-    const hasMaximum = maxBound !== void 0 && maxBound !== "" && maxBound !== "*";
-    if (hasMinimum && value < Number(minBound)) {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    if (hasMaximum && value > Number(maxBound)) {
-      throw new errorClass(CMIElement, errorCode);
-    }
-    return true;
-  },
-  // Custom key function that excludes the error class from the cache key
-  // since it can't be stringified and doesn't affect the validation result
-  (CMIElement, value, rangePattern, errorCode, _errorClass) => `${CMIElement}:${value}:${rangePattern}:${errorCode}`,
-  { maxEntries: 1e3 }
-);
 
 class SerializationService {
   /**

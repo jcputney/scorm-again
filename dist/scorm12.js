@@ -3128,6 +3128,62 @@ this.Scorm12API = (function () {
       return ActivityTreeQueries;
   }();
 
+  function _type_of$m(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var checkValidFormat = memoize(function(CMIElement, value, regexPattern, errorCode, errorClass, allowEmptyString) {
+      if (typeof value !== "string") {
+          return false;
+      }
+      var formatRegex = new RegExp(regexPattern);
+      var matches = value.match(formatRegex);
+      if (allowEmptyString && value === "") {
+          return true;
+      }
+      if (!matches || matches[0] === "") {
+          throw new errorClass(CMIElement, errorCode);
+      }
+      return true;
+  }, // Custom key function that excludes the error class from the cache key
+  // since it can't be stringified and doesn't affect the validation result
+  function(CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) {
+      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$m(value), "]");
+      return "".concat(CMIElement, ":").concat(valueKey, ":").concat(regexPattern, ":").concat(errorCode, ":").concat(allowEmptyString || false);
+  }, // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
+  {
+      maxEntries: 1e3,
+      maxKeyLength: 2e3
+  });
+  var checkValidRange = memoize(function(CMIElement, value, rangePattern, errorCode, errorClass) {
+      var ranges = rangePattern.split("#");
+      value = Number(value);
+      if (isNaN(value)) {
+          throw new errorClass(CMIElement, errorCode);
+      }
+      var minBound = ranges[0];
+      var maxBound = ranges[1];
+      var hasMinimum = minBound !== void 0 && minBound !== "";
+      var hasMaximum = maxBound !== void 0 && maxBound !== "" && maxBound !== "*";
+      if (hasMinimum && value < Number(minBound)) {
+          throw new errorClass(CMIElement, errorCode);
+      }
+      if (hasMaximum && value > Number(maxBound)) {
+          throw new errorClass(CMIElement, errorCode);
+      }
+      return true;
+  }, // Custom key function that excludes the error class from the cache key
+  // since it can't be stringified and doesn't affect the validation result
+  function(CMIElement, value, rangePattern, errorCode, _errorClass) {
+      return "".concat(CMIElement, ":").concat(value, ":").concat(rangePattern, ":").concat(errorCode);
+  }, {
+      maxEntries: 1e3
+  });
+
+  function check2004ValidFormat(CMIElement, value, regexPattern, allowEmptyString) {
+      return checkValidFormat(CMIElement, value, regexPattern, scorm2004_errors.TYPE_MISMATCH, Scorm2004ValidationError, allowEmptyString);
+  }
+
   function _assert_this_initialized$c(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
       return self;
@@ -3180,7 +3236,7 @@ this.Scorm12API = (function () {
       })();
   }
   function _possible_constructor_return$c(self, call) {
-      if (call && (_type_of$m(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$l(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$c(self);
   }
   function _set_prototype_of$c(o, p) {
@@ -3190,7 +3246,7 @@ this.Scorm12API = (function () {
       };
       return _set_prototype_of$c(o, p);
   }
-  function _type_of$m(obj) {
+  function _type_of$l(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
@@ -3204,7 +3260,7 @@ this.Scorm12API = (function () {
       }) : obj[key] = value;
   };
   var __publicField$l = function __publicField(obj, key, value) {
-      return __defNormalProp$l(obj, (typeof key === "undefined" ? "undefined" : _type_of$m(key)) !== "symbol" ? key + "" : key, value);
+      return __defNormalProp$l(obj, (typeof key === "undefined" ? "undefined" : _type_of$l(key)) !== "symbol" ? key + "" : key, value);
   };
   var SelectionTiming = /* @__PURE__ */ function(SelectionTiming2) {
       SelectionTiming2["NEVER"] = "never";
@@ -3699,13 +3755,13 @@ this.Scorm12API = (function () {
       return SequencingControls;
   }(BaseCMI);
 
-  function _array_like_to_array$6(arr, len) {
-      if (len == null || len > arr.length) len = arr.length;
-      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
-      return arr2;
+  function _assert_this_initialized$b(self) {
+      if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+      return self;
   }
-  function _array_without_holes$4(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$6(arr);
+  function _call_super$b(_this, derived, args) {
+      derived = _get_prototype_of$b(derived);
+      return _possible_constructor_return$b(_this, _is_native_reflect_construct$b() ? Reflect.construct(derived, args || [], _get_prototype_of$b(_this).constructor) : derived.apply(_this, args));
   }
   function _class_call_check$n(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
@@ -3720,3308 +3776,7 @@ this.Scorm12API = (function () {
       }
   }
   function _create_class$n(Constructor, protoProps, staticProps) {
-      if (staticProps) _defineProperties$n(Constructor, staticProps);
-      return Constructor;
-  }
-  function _iterable_to_array$4(iter) {
-      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
-          return Array.from(iter);
-      }
-  }
-  function _non_iterable_spread$4() {
-      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  function _to_consumable_array$4(arr) {
-      return _array_without_holes$4(arr) || _iterable_to_array$4(arr) || _unsupported_iterable_to_array$6(arr) || _non_iterable_spread$4();
-  }
-  function _unsupported_iterable_to_array$6(o, minLen) {
-      if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$6(o, minLen);
-      var n = Object.prototype.toString.call(o).slice(8, -1);
-      if (n === "Object" && o.constructor) n = o.constructor.name;
-      if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$6(o, minLen);
-  }
-  var SelectionRandomization = /*#__PURE__*/ function() {
-      function SelectionRandomization() {
-          _class_call_check$n(this, SelectionRandomization);
-      }
-      _create_class$n(SelectionRandomization, null, [
-          {
-              key: "selectChildrenProcess",
-              value: /**
-     * Select Children Process (SR.1)
-     * Selects a subset of child activities based on selection controls
-     * @param {Activity} activity - The parent activity whose children need to be selected
-     * @return {Activity[]} - The selected child activities
-     */ function selectChildrenProcess(activity) {
-                  var controls = activity.sequencingControls;
-                  var children = _to_consumable_array$4(activity.children);
-                  if (controls.selectionTiming === SelectionTiming.NEVER) {
-                      return children;
-                  }
-                  if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
-                      return children;
-                  }
-                  if (controls.selectionTiming !== SelectionTiming.ONCE && !controls.selectionCountStatus) {
-                      return children;
-                  }
-                  var selectCount = controls.selectCount;
-                  if (selectCount === null || selectCount >= children.length) {
-                      if (controls.selectionTiming === SelectionTiming.ONCE) {
-                          controls.selectionCountStatus = true;
-                      }
-                      return children;
-                  }
-                  var selectedChildren = [];
-                  var availableIndices = children.map(function(_, index) {
-                      return index;
-                  });
-                  for(var i = 0; i < selectCount; i++){
-                      if (availableIndices.length === 0) break;
-                      var randomIndex = Math.floor(Math.random() * availableIndices.length);
-                      var childIndex = availableIndices[randomIndex];
-                      if (childIndex !== void 0 && children[childIndex]) {
-                          selectedChildren.push(children[childIndex]);
-                      }
-                      availableIndices.splice(randomIndex, 1);
-                  }
-                  if (controls.selectionTiming === SelectionTiming.ONCE) {
-                      controls.selectionCountStatus = true;
-                  }
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          if (!selectedChildren.includes(child)) {
-                              child.isHiddenFromChoice = true;
-                              child.isAvailable = false;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return selectedChildren;
-              }
-          },
-          {
-              key: "randomizeChildrenProcess",
-              value: /**
-     * Randomize Children Process (SR.2)
-     * Randomizes the order of child activities based on randomization controls
-     * @param {Activity} activity - The parent activity whose children need to be randomized
-     * @return {Activity[]} - The randomized child activities
-     */ function randomizeChildrenProcess(activity) {
-                  var _activity_children;
-                  var controls = activity.sequencingControls;
-                  var children = _to_consumable_array$4(activity.children);
-                  if (controls.randomizationTiming === RandomizationTiming.NEVER) {
-                      return children;
-                  }
-                  if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
-                      return children;
-                  }
-                  if (!controls.randomizeChildren) {
-                      return children;
-                  }
-                  var randomizedChildren = _to_consumable_array$4(children);
-                  for(var i = randomizedChildren.length - 1; i > 0; i--){
-                      var j = Math.floor(Math.random() * (i + 1));
-                      var tempI = randomizedChildren[i];
-                      var tempJ = randomizedChildren[j];
-                      if (tempI && tempJ) {
-                          randomizedChildren[i] = tempJ;
-                          randomizedChildren[j] = tempI;
-                      }
-                  }
-                  if (controls.randomizationTiming === RandomizationTiming.ONCE) {
-                      controls.reorderChildren = true;
-                  }
-                  activity.children.length = 0;
-                  (_activity_children = activity.children).push.apply(_activity_children, _to_consumable_array$4(randomizedChildren));
-                  return randomizedChildren;
-              }
-          },
-          {
-              key: "applySelectionAndRandomization",
-              value: /**
-     * Apply selection and randomization to an activity
-     * This combines both SR.1 and SR.2 processes
-     * @param {Activity} activity - The parent activity
-     * @param {boolean} isNewAttempt - Whether this is a new attempt on the activity
-     * @return {Activity[]} - The processed child activities
-     */ function applySelectionAndRandomization(activity) {
-                  var isNewAttempt = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
-                  var controls = activity.sequencingControls;
-                  if (!isNewAttempt && (activity.isActive || activity.isSuspended)) {
-                      if (controls.selectionTiming === SelectionTiming.NEVER) {
-                          var processedChildren2 = activity.getAvailableChildren();
-                          var childIds = new Set(activity.children.map(function(child) {
-                              return child.id;
-                          }));
-                          var processedIds = new Set(processedChildren2.map(function(child) {
-                              return child.id;
-                          }));
-                          if (processedChildren2.length !== activity.children.length || processedIds.size !== childIds.size || _to_consumable_array$4(childIds).some(function(id) {
-                              return !processedIds.has(id);
-                          })) {
-                              activity.setProcessedChildren(_to_consumable_array$4(activity.children));
-                          }
-                      }
-                      return activity.getAvailableChildren();
-                  }
-                  var shouldApplySelection = false;
-                  var shouldApplyRandomization = false;
-                  if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
-                      shouldApplySelection = isNewAttempt;
-                      if (isNewAttempt) {
-                          controls.selectionCountStatus = true;
-                      }
-                  } else if (controls.selectionTiming === SelectionTiming.ONCE) {
-                      shouldApplySelection = !controls.selectionCountStatus;
-                  }
-                  if (controls.randomizationTiming === RandomizationTiming.ON_EACH_NEW_ATTEMPT) {
-                      shouldApplyRandomization = isNewAttempt;
-                      if (isNewAttempt) {
-                          controls.reorderChildren = false;
-                      }
-                  } else if (controls.randomizationTiming === RandomizationTiming.ONCE) {
-                      shouldApplyRandomization = !controls.reorderChildren;
-                  }
-                  if (shouldApplySelection) {
-                      this.selectChildrenProcess(activity);
-                  }
-                  if (shouldApplyRandomization) {
-                      this.randomizeChildrenProcess(activity);
-                  }
-                  var processedChildren;
-                  if (controls.selectionTiming === SelectionTiming.NEVER) {
-                      if (isNewAttempt || shouldApplyRandomization) {
-                          processedChildren = _to_consumable_array$4(activity.children);
-                      } else {
-                          processedChildren = activity.getAvailableChildren();
-                      }
-                  } else {
-                      processedChildren = activity.children.filter(function(child) {
-                          return child.isAvailable;
-                      });
-                  }
-                  activity.setProcessedChildren(processedChildren);
-                  return processedChildren;
-              }
-          },
-          {
-              key: "isSelectionNeeded",
-              value: /**
-     * Check if selection is needed for an activity
-     * @param {Activity} activity - The activity to check
-     * @return {boolean} - True if selection is needed
-     */ function isSelectionNeeded(activity) {
-                  var controls = activity.sequencingControls;
-                  if (controls.selectionTiming === SelectionTiming.NEVER) {
-                      return false;
-                  }
-                  if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
-                      return false;
-                  }
-                  return controls.selectCount !== null && controls.selectCount < activity.children.length;
-              }
-          },
-          {
-              key: "isRandomizationNeeded",
-              value: /**
-     * Check if randomization is needed for an activity
-     * @param {Activity} activity - The activity to check
-     * @return {boolean} - True if randomization is needed
-     */ function isRandomizationNeeded(activity) {
-                  var controls = activity.sequencingControls;
-                  if (controls.randomizationTiming === RandomizationTiming.NEVER) {
-                      return false;
-                  }
-                  if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
-                      return false;
-                  }
-                  return controls.randomizeChildren;
-              }
-          }
-      ]);
-      return SelectionRandomization;
-  }();
-
-  function asyncGeneratorStep$1(gen, resolve, reject, _next, _throw, key, arg) {
-      try {
-          var info = gen[key](arg);
-          var value = info.value;
-      } catch (error) {
-          reject(error);
-          return;
-      }
-      if (info.done) resolve(value);
-      else Promise.resolve(value).then(_next, _throw);
-  }
-  function _async_to_generator$1(fn) {
-      return function() {
-          var self = this, args = arguments;
-          return new Promise(function(resolve, reject) {
-              var gen = fn.apply(self, args);
-              function _next(value) {
-                  asyncGeneratorStep$1(gen, resolve, reject, _next, _throw, "next", value);
-              }
-              function _throw(err) {
-                  asyncGeneratorStep$1(gen, resolve, reject, _next, _throw, "throw", err);
-              }
-              _next(undefined);
-          });
-      };
-  }
-  function _class_call_check$m(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$m(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$m(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$m(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _define_property$6(obj, key, value) {
-      if (key in obj) {
-          Object.defineProperty(obj, key, {
-              value: value,
-              enumerable: true,
-              configurable: true,
-              writable: true
-          });
-      } else obj[key] = value;
-      return obj;
-  }
-  function _instanceof$8(left, right) {
-      "@swc/helpers - instanceof";
-      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
-          return !!right[Symbol.hasInstance](left);
-      } else return left instanceof right;
-  }
-  function _object_spread$6(target) {
-      for(var i = 1; i < arguments.length; i++){
-          var source = arguments[i] != null ? arguments[i] : {};
-          var ownKeys = Object.keys(source);
-          if (typeof Object.getOwnPropertySymbols === "function") {
-              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
-                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
-              }));
-          }
-          ownKeys.forEach(function(key) {
-              _define_property$6(target, key, source[key]);
-          });
-      }
-      return target;
-  }
-  function ownKeys$2(object, enumerableOnly) {
-      var keys = Object.keys(object);
-      if (Object.getOwnPropertySymbols) {
-          var symbols = Object.getOwnPropertySymbols(object);
-          keys.push.apply(keys, symbols);
-      }
-      return keys;
-  }
-  function _object_spread_props$2(target, source) {
-      source = source != null ? source : {};
-      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
-      else {
-          ownKeys$2(Object(source)).forEach(function(key) {
-              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
-          });
-      }
-      return target;
-  }
-  function _ts_generator$1(thisArg, body) {
-      var f, y, t, _ = {
-          label: 0,
-          sent: function() {
-              if (t[0] & 1) throw t[1];
-              return t[1];
-          },
-          trys: [],
-          ops: []
-      }, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype), d = Object.defineProperty;
-      return d(g, "next", {
-          value: verb(0)
-      }), d(g, "throw", {
-          value: verb(1)
-      }), d(g, "return", {
-          value: verb(2)
-      }), typeof Symbol === "function" && d(g, Symbol.iterator, {
-          value: function() {
-              return this;
-          }
-      }), g;
-      function verb(n) {
-          return function(v) {
-              return step([
-                  n,
-                  v
-              ]);
-          };
-      }
-      function step(op) {
-          if (f) throw new TypeError("Generator is already executing.");
-          while(g && (g = 0, op[0] && (_ = 0)), _)try {
-              if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-              if (y = 0, t) op = [
-                  op[0] & 2,
-                  t.value
-              ];
-              switch(op[0]){
-                  case 0:
-                  case 1:
-                      t = op;
-                      break;
-                  case 4:
-                      _.label++;
-                      return {
-                          value: op[1],
-                          done: false
-                      };
-                  case 5:
-                      _.label++;
-                      y = op[1];
-                      op = [
-                          0
-                      ];
-                      continue;
-                  case 7:
-                      op = _.ops.pop();
-                      _.trys.pop();
-                      continue;
-                  default:
-                      if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
-                          _ = 0;
-                          continue;
-                      }
-                      if (op[0] === 3 && (!t || op[1] > t[0] && op[1] < t[3])) {
-                          _.label = op[1];
-                          break;
-                      }
-                      if (op[0] === 6 && _.label < t[1]) {
-                          _.label = t[1];
-                          t = op;
-                          break;
-                      }
-                      if (t && _.label < t[2]) {
-                          _.label = t[2];
-                          _.ops.push(op);
-                          break;
-                      }
-                      if (t[2]) _.ops.pop();
-                      _.trys.pop();
-                      continue;
-              }
-              op = body.call(thisArg, _);
-          } catch (e) {
-              op = [
-                  6,
-                  e
-              ];
-              y = 0;
-          } finally{
-              f = t = 0;
-          }
-          if (op[0] & 5) throw op[1];
-          return {
-              value: op[0] ? op[1] : void 0,
-              done: true
-          };
-      }
-  }
-  function _type_of$l(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$k = Object.defineProperty;
-  var __defNormalProp$k = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$k(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$k = function __publicField(obj, key, value) {
-      return __defNormalProp$k(obj, (typeof key === "undefined" ? "undefined" : _type_of$l(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var AsynchronousHttpService = /*#__PURE__*/ function() {
-      function AsynchronousHttpService(settings, error_codes) {
-          _class_call_check$m(this, AsynchronousHttpService);
-          __publicField$k(this, "reportsRequestCompletion", true);
-          __publicField$k(this, "settings");
-          __publicField$k(this, "error_codes");
-          this.settings = settings;
-          this.error_codes = error_codes;
-      }
-      _create_class$m(AsynchronousHttpService, [
-          {
-              /**
-     * Sends HTTP requests asynchronously to the LMS
-     * Returns immediate success - actual result handled via events
-     *
-     * WARNING: This is NOT SCORM-compliant. Always returns optimistic success immediately.
-     * The actual HTTP request happens in the background, and success/failure is reported
-     * via CommitSuccess/CommitError events, but NOT to the SCO's commit call.
-     *
-     * @param {string} url - The URL endpoint to send the request to
-     * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
-     * @param {boolean} immediate - Whether to send the request immediately without waiting
-     * @param {Function} apiLog - Function to log API messages with appropriate levels
-     * @param {Function} processListeners - Function to trigger event listeners for commit events
-     * @param {CommitMetadata} metadata - Metadata describing the captured commit
-     * @param {Function} onRequestComplete - Callback invoked after the background request settles
-     * @return {ResultObject} - Immediate optimistic success result
-     */ key: "processHttpRequest",
-              value: function processHttpRequest(url, params) {
-                  var immediate = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, apiLog = arguments.length > 3 ? arguments[3] : void 0, processListeners = arguments.length > 4 ? arguments[4] : void 0, metadata = arguments.length > 5 ? arguments[5] : void 0, onRequestComplete = arguments.length > 6 ? arguments[6] : void 0;
-                  void this._performAsyncRequest(url, params, immediate, apiLog, processListeners, metadata, onRequestComplete);
-                  return {
-                      result: global_constants.SCORM_TRUE,
-                      errorCode: 0
-                  };
-              }
-          },
-          {
-              key: "_performAsyncRequest",
-              value: /**
-     * Performs the async request in the background
-     * @param {string} url - The URL to send the request to
-     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-     * @param {boolean} immediate - Whether this is an immediate request
-     * @param apiLog - Function to log API messages
-     * @param {Function} processListeners - Function to process event listeners
-     * @param {CommitMetadata} metadata - Metadata describing the captured commit
-     * @param {Function} onRequestComplete - Callback invoked after the request settles
-     * @private
-     */ function _performAsyncRequest(url, params, immediate, apiLog, processListeners, metadata, onRequestComplete) {
-                  return _async_to_generator$1(function() {
-                      var handledParams, processedParams, response, result, e, message;
-                      return _ts_generator$1(this, function(_state) {
-                          switch(_state.label){
-                              case 0:
-                                  _state.trys.push([
-                                      0,
-                                      6,
-                                      7,
-                                      8
-                                  ]);
-                                  handledParams = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
-                                  processedParams = handledParams;
-                                  if (!(immediate && this.settings.asyncModeBeaconBehavior !== "never")) return [
-                                      3,
-                                      2
-                                  ];
-                                  return [
-                                      4,
-                                      this.performBeacon(url, processedParams)
-                                  ];
-                              case 1:
-                                  response = _state.sent();
-                                  return [
-                                      3,
-                                      4
-                                  ];
-                              case 2:
-                                  return [
-                                      4,
-                                      this.performFetch(url, processedParams)
-                                  ];
-                              case 3:
-                                  response = _state.sent();
-                                  _state.label = 4;
-                              case 4:
-                                  return [
-                                      4,
-                                      this.transformResponse(response, processListeners)
-                                  ];
-                              case 5:
-                                  result = _state.sent();
-                                  if (this._isSuccessResponse(response, result)) {
-                                      processListeners("CommitSuccess");
-                                  } else {
-                                      processListeners("CommitError", void 0, result.errorCode);
-                                  }
-                                  return [
-                                      3,
-                                      8
-                                  ];
-                              case 6:
-                                  e = _state.sent();
-                                  message = _instanceof$8(e, Error) ? e.message : String(e);
-                                  apiLog("processHttpRequest", "Async request failed: ".concat(message), LogLevelEnum.ERROR);
-                                  processListeners("CommitError", void 0, this.error_codes.GENERAL_COMMIT_FAILURE || 391);
-                                  return [
-                                      3,
-                                      8
-                                  ];
-                              case 7:
-                                  onRequestComplete === null || onRequestComplete === void 0 ? void 0 : onRequestComplete();
-                                  return [
-                                      7
-                                  ];
-                              case 8:
-                                  return [
-                                      2
-                                  ];
-                          }
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              /**
-     * Prepares the request body and content type based on params type
-     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-     * @return {Object} - Object containing body and contentType
-     * @private
-     */ key: "_prepareRequestBody",
-              value: function _prepareRequestBody(params) {
-                  var body = _instanceof$8(params, Array) ? params.join("&") : JSON.stringify(params);
-                  var contentType = _instanceof$8(params, Array) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
-                  return {
-                      body: body,
-                      contentType: contentType
-                  };
-              }
-          },
-          {
-              key: "performFetch",
-              value: /**
-     * Perform the fetch request to the LMS
-     * @param {string} url - The URL to send the request to
-     * @param {StringKeyMap|Array} params - The parameters to include in the request
-     * @return {Promise<Response>} - The response from the LMS
-     * @private
-     */ function performFetch(url, params) {
-                  return _async_to_generator$1(function() {
-                      return _ts_generator$1(this, function(_state) {
-                          if (this.settings.asyncModeBeaconBehavior === "always") {
-                              return [
-                                  2,
-                                  this.performBeacon(url, params)
-                              ];
-                          }
-                          return [
-                              2,
-                              this._sendFetch(url, params)
-                          ];
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              /**
-     * Send the request to the LMS with fetch
-     * @param {string} url - The URL to send the request to
-     * @param {StringKeyMap|Array} params - The parameters to include in the request
-     * @return {Promise<Response>} - The response from the LMS
-     * @private
-     */ key: "_sendFetch",
-              value: function _sendFetch(url, params) {
-                  var _this__prepareRequestBody = this._prepareRequestBody(params), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
-                  var init = {
-                      method: "POST",
-                      mode: this.settings.fetchMode,
-                      body: body,
-                      headers: _object_spread_props$2(_object_spread$6({}, this.settings.xhrHeaders), {
-                          "Content-Type": contentType
-                      }),
-                      keepalive: true
-                  };
-                  if (this.settings.xhrWithCredentials) {
-                      init.credentials = "include";
-                  }
-                  return fetch(url, init);
-              }
-          },
-          {
-              key: "performBeacon",
-              value: /**
-     * Perform the beacon request to the LMS
-     * @param {string} url - The URL to send the request to
-     * @param {StringKeyMap|Array} params - The parameters to include in the request
-     * @return {Promise<Response>} - A promise that resolves with a mock Response object
-     * @private
-     */ function performBeacon(url, params) {
-                  return _async_to_generator$1(function() {
-                      var _this, _this__prepareRequestBody, body, contentType, beaconContentType, beaconSuccess;
-                      return _ts_generator$1(this, function(_state) {
-                          _this = this;
-                          if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
-                              return [
-                                  2,
-                                  this._sendFetch(url, params)
-                              ];
-                          }
-                          _this__prepareRequestBody = this._prepareRequestBody(params), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
-                          beaconContentType = Array.isArray(params) ? contentType : this.settings.terminationCommitContentType;
-                          this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
-                          beaconSuccess = navigator.sendBeacon(url, new Blob([
-                              body
-                          ], {
-                              type: beaconContentType
-                          }));
-                          return [
-                              2,
-                              Promise.resolve({
-                                  status: beaconSuccess ? 200 : 0,
-                                  ok: beaconSuccess,
-                                  json: function json() {
-                                      return _async_to_generator$1(function() {
-                                          return _ts_generator$1(this, function(_state) {
-                                              return [
-                                                  2,
-                                                  {
-                                                      result: beaconSuccess ? "true" : "false",
-                                                      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
-                                                  }
-                                              ];
-                                          });
-                                      }).call(_this);
-                                  },
-                                  text: function text() {
-                                      return _async_to_generator$1(function() {
-                                          return _ts_generator$1(this, function(_state) {
-                                              return [
-                                                  2,
-                                                  JSON.stringify({
-                                                      result: beaconSuccess ? "true" : "false",
-                                                      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
-                                                  })
-                                              ];
-                                          });
-                                      }).call(_this);
-                                  }
-                              })
-                          ];
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              key: "_warnIfBeaconContentTypeUnsafe",
-              value: function _warnIfBeaconContentTypeUnsafe(url, contentType) {
-                  if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
-                      var _this_settings_onLogMessage, _this_settings;
-                      (_this_settings_onLogMessage = (_this_settings = this.settings).onLogMessage) === null || _this_settings_onLogMessage === void 0 ? void 0 : _this_settings_onLogMessage.call(_this_settings, LogLevelEnum.WARN, 'sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "'.concat(contentType, '" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.'));
-                  }
-              }
-          },
-          {
-              key: "transformResponse",
-              value: /**
-     * Transforms the response from the LMS to a ResultObject
-     * @param {Response} response - The response from the LMS
-     * @param {Function} processListeners - Function to process event listeners
-     * @return {Promise<ResultObject>} - The transformed response
-     * @private
-     */ function transformResponse(response, processListeners) {
-                  return _async_to_generator$1(function() {
-                      var result, _tmp, parseError, responseText;
-                      return _ts_generator$1(this, function(_state) {
-                          switch(_state.label){
-                              case 0:
-                                  _state.trys.push([
-                                      0,
-                                      5,
-                                      ,
-                                      7
-                                  ]);
-                                  if (!(typeof this.settings.responseHandler === "function")) return [
-                                      3,
-                                      2
-                                  ];
-                                  return [
-                                      4,
-                                      this.settings.responseHandler(response)
-                                  ];
-                              case 1:
-                                  _tmp = _state.sent();
-                                  return [
-                                      3,
-                                      4
-                                  ];
-                              case 2:
-                                  return [
-                                      4,
-                                      response.json()
-                                  ];
-                              case 3:
-                                  _tmp = _state.sent();
-                                  _state.label = 4;
-                              case 4:
-                                  result = _tmp;
-                                  return [
-                                      3,
-                                      7
-                                  ];
-                              case 5:
-                                  parseError = _state.sent();
-                                  return [
-                                      4,
-                                      response.text().catch(function() {
-                                          return "Unable to read response text";
-                                      })
-                                  ];
-                              case 6:
-                                  responseText = _state.sent();
-                                  return [
-                                      2,
-                                      {
-                                          result: global_constants.SCORM_FALSE,
-                                          errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
-                                          errorMessage: "Failed to parse LMS response: ".concat(_instanceof$8(parseError, Error) ? parseError.message : String(parseError)),
-                                          errorDetails: JSON.stringify({
-                                              status: response.status,
-                                              statusText: response.statusText,
-                                              url: response.url,
-                                              responseText: responseText.substring(0, 500),
-                                              // Limit response text to avoid huge logs
-                                              parseError: _instanceof$8(parseError, Error) ? parseError.message : String(parseError)
-                                          })
-                                      }
-                                  ];
-                              case 7:
-                                  if (!Object.hasOwnProperty.call(result, "errorCode")) {
-                                      result.errorCode = this._isSuccessResponse(response, result) ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391;
-                                  }
-                                  if (!this._isSuccessResponse(response, result)) {
-                                      result.errorDetails = _object_spread$6({
-                                          status: response.status,
-                                          statusText: response.statusText,
-                                          url: response.url
-                                      }, result.errorDetails);
-                                  }
-                                  return [
-                                      2,
-                                      result
-                                  ];
-                          }
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              /**
-     * Determines if a response is successful based on status code and result
-     * @param {Response} response - The HTTP response
-     * @param {ResultObject} result - The parsed result object
-     * @return {boolean} - Whether the response is successful
-     * @private
-     */ key: "_isSuccessResponse",
-              value: function _isSuccessResponse(response, result) {
-                  var value = result.result;
-                  return response.status >= 200 && response.status <= 299 && (value === true || value === "true" || value === global_constants.SCORM_TRUE);
-              }
-          },
-          {
-              /**
-     * Updates the service settings
-     * @param {Settings} settings - The new settings
-     */ key: "updateSettings",
-              value: function updateSettings(settings) {
-                  this.settings = settings;
-              }
-          }
-      ]);
-      return AsynchronousHttpService;
-  }();
-
-  function _array_like_to_array$5(arr, len) {
-      if (len == null || len > arr.length) len = arr.length;
-      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
-      return arr2;
-  }
-  function _array_without_holes$3(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$5(arr);
-  }
-  function _class_call_check$l(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$l(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$l(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$l(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _instanceof$7(left, right) {
-      "@swc/helpers - instanceof";
-      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
-          return !!right[Symbol.hasInstance](left);
-      } else return left instanceof right;
-  }
-  function _iterable_to_array$3(iter) {
-      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
-          return Array.from(iter);
-      }
-  }
-  function _non_iterable_spread$3() {
-      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  function _to_consumable_array$3(arr) {
-      return _array_without_holes$3(arr) || _iterable_to_array$3(arr) || _unsupported_iterable_to_array$5(arr) || _non_iterable_spread$3();
-  }
-  function _type_of$k(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  function _unsupported_iterable_to_array$5(o, minLen) {
-      if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$5(o, minLen);
-      var n = Object.prototype.toString.call(o).slice(8, -1);
-      if (n === "Object" && o.constructor) n = o.constructor.name;
-      if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$5(o, minLen);
-  }
-  var __defProp$j = Object.defineProperty;
-  var __defNormalProp$j = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$j(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$j = function __publicField(obj, key, value) {
-      return __defNormalProp$j(obj, (_type_of$k(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var TARGET_ATTRIBUTE_PREFIX = "{target=";
-  function getErrorCode(errorCodes, key) {
-      var code = errorCodes[key];
-      if (code === void 0) {
-          var _errorCodes_GENERAL;
-          if (typeof console !== "undefined" && console.warn) {
-              console.warn("CMIValueAccessService: Unknown error code key: ".concat(key));
-          }
-          return (_errorCodes_GENERAL = errorCodes["GENERAL"]) !== null && _errorCodes_GENERAL !== void 0 ? _errorCodes_GENERAL : 0;
-      }
-      return code;
-  }
-  var CMIValueAccessService = /*#__PURE__*/ function() {
-      function CMIValueAccessService(context) {
-          _class_call_check$l(this, CMIValueAccessService);
-          __publicField$j(this, "context");
-          this.context = context;
-      }
-      _create_class$l(CMIValueAccessService, [
-          {
-              /**
-     * Gets the appropriate error code for undefined data model elements.
-     * Both SCORM 2004 and SCORM 1.2 use UNDEFINED_DATA_MODEL (401): an
-     * unrecognized element is "Not implemented", not a general exception. SCORM
-     * 1.2 previously returned GENERAL (101) here, which is non-conformant — the
-     * ADL 1.2 CTS and the SCORM 1.2 RTE spec expect 401 for an unknown element.
-     */ key: "getUndefinedDataModelErrorCode",
-              value: function getUndefinedDataModelErrorCode() {
-                  return getErrorCode(this.context.errorCodes, "UNDEFINED_DATA_MODEL");
-              }
-          },
-          {
-              /**
-     * Sets a value on a CMI element path
-     *
-     * @param {string} methodName - The API method name for logging
-     * @param {boolean} scorm2004 - Whether this is SCORM 2004
-     * @param {string} CMIElement - The CMI element path
-     * @param {string} value - The value to set (all SCORM values are strings)
-     * @return {string} "true" or "false"
-     */ key: "setCMIValue",
-              value: function setCMIValue(methodName, scorm2004, CMIElement, value) {
-                  if (!CMIElement || CMIElement === "") {
-                      if (scorm2004) {
-                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"), "The data model element was not specified");
-                      }
-                      return global_constants.SCORM_FALSE;
-                  }
-                  this.context.setLastErrorCode("0");
-                  var structure = splitCMIElement(CMIElement);
-                  var refObject = this.context.getDataModel();
-                  var returnValue = global_constants.SCORM_FALSE;
-                  var foundFirstIndex = false;
-                  var invalidErrorMessage = "The data model element passed to ".concat(methodName, " (").concat(CMIElement, ") is not a valid SCORM data model element.");
-                  var invalidErrorCode = this.getUndefinedDataModelErrorCode();
-                  var createdEntries = [];
-                  try {
-                      for(var idx = 0; idx < structure.length; idx++){
-                          var attribute = structure[idx];
-                          if (idx === structure.length - 1) {
-                              returnValue = this.setFinalAttribute(refObject, attribute, value, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage);
-                              break;
-                          } else {
-                              var traverseResult = this.traverseToNextLevel(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries);
-                              if (traverseResult.error) {
-                                  break;
-                              }
-                              refObject = traverseResult.refObject;
-                              idx = traverseResult.idx;
-                              foundFirstIndex = traverseResult.foundFirstIndex;
-                          }
-                      }
-                  } finally{
-                      if (scorm2004 && returnValue !== global_constants.SCORM_TRUE) {
-                          var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                          try {
-                              for(var _iterator = createdEntries.reverse()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                                  var collection = _step.value;
-                                  collection.childArray.pop();
-                              }
-                          } catch (err) {
-                              _didIteratorError = true;
-                              _iteratorError = err;
-                          } finally{
-                              try {
-                                  if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                      _iterator.return();
-                                  }
-                              } finally{
-                                  if (_didIteratorError) {
-                                      throw _iteratorError;
-                                  }
-                              }
-                          }
-                      }
-                  }
-                  if (returnValue === global_constants.SCORM_FALSE) {
-                      this.context.apiLog(methodName, "There was an error setting the value for: ".concat(CMIElement, ", value of: ").concat(value), LogLevelEnum.WARN);
-                  }
-                  return returnValue;
-              }
-          },
-          {
-              /**
-     * Gets a value from a CMI element path
-     *
-     * @param {string} methodName - The API method name for logging
-     * @param {boolean} scorm2004 - Whether this is SCORM 2004
-     * @param {string} CMIElement - The CMI element path
-     * @return The value at the element path, or empty string on error (per SCORM spec)
-     */ key: "getCMIValue",
-              value: function getCMIValue(methodName, scorm2004, CMIElement) {
-                  if (!CMIElement || CMIElement === "") {
-                      if (scorm2004) {
-                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The data model element was not specified");
-                      }
-                      return "";
-                  }
-                  if (scorm2004 && CMIElement.endsWith("._version") && CMIElement !== "cmi._version") {
-                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The _version keyword was used incorrectly");
-                      return "";
-                  }
-                  this.context.setLastErrorCode("0");
-                  var structure = splitCMIElement(CMIElement);
-                  var refObject = this.context.getDataModel();
-                  var attribute = null;
-                  var foundFirstIndex = false;
-                  var uninitializedErrorMessage = "The data model element passed to ".concat(methodName, " (").concat(CMIElement, ") has not been initialized.");
-                  var invalidErrorMessage = "The data model element passed to ".concat(methodName, " (").concat(CMIElement, ") is not a valid SCORM data model element.");
-                  var invalidErrorCode = this.getUndefinedDataModelErrorCode();
-                  for(var idx = 0; idx < structure.length; idx++){
-                      attribute = structure[idx];
-                      var validationResult = this.validateGetAttribute(refObject, attribute, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage, idx === structure.length - 1);
-                      if (validationResult.returnValue !== void 0) {
-                          return validationResult.returnValue;
-                      }
-                      if (validationResult.error) {
-                          return "";
-                      }
-                      if (attribute !== void 0 && attribute !== null) {
-                          refObject = refObject[attribute];
-                          if (refObject === void 0) {
-                              this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                              break;
-                          }
-                      } else {
-                          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                          break;
-                      }
-                      if (_instanceof$7(refObject, CMIArray)) {
-                          var arrayResult = this.handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage);
-                          if (arrayResult.error) {
-                              return "";
-                          }
-                          refObject = arrayResult.refObject;
-                          idx = arrayResult.idx;
-                          foundFirstIndex = arrayResult.foundFirstIndex;
-                      }
-                  }
-                  if (refObject === null || refObject === void 0) {
-                      if (!scorm2004) {
-                          if (attribute === "_children") {
-                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "CHILDREN_ERROR"), void 0);
-                          } else if (attribute === "_count") {
-                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "COUNT_ERROR"), void 0);
-                          }
-                      }
-                      return "";
-                  }
-                  return refObject;
-              }
-          },
-          {
-              /**
-     * Sets the final attribute value in the CMI path
-     */ key: "setFinalAttribute",
-              value: function setFinalAttribute(refObject, attribute, value, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage) {
-                  if (scorm2004 && (attribute === null || attribute === void 0 ? void 0 : attribute.startsWith(TARGET_ATTRIBUTE_PREFIX))) {
-                      if (this.context.isInitialized()) {
-                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "READ_ONLY_ELEMENT"));
-                          return global_constants.SCORM_FALSE;
-                      }
-                      if ("setStaticValue" in refObject && typeof refObject.setStaticValue === "function") {
-                          refObject.setStaticValue(attribute, value);
-                      }
-                      return global_constants.SCORM_TRUE;
-                  }
-                  if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-                      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                      return global_constants.SCORM_FALSE;
-                  }
-                  if (stringMatches(CMIElement, "\\.correct_responses\\.\\d+$") && this.context.isInitialized() && attribute !== "pattern") {
-                      this.context.validateCorrectResponse(CMIElement, value);
-                      if (this.context.getLastErrorCode() !== "0") {
-                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "TYPE_MISMATCH"));
-                          return global_constants.SCORM_FALSE;
-                      }
-                  }
-                  if (!scorm2004 || this.context.getLastErrorCode() === "0") {
-                      if (typeof attribute === "undefined" || attribute === "__proto__" || attribute === "constructor") {
-                          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                          return global_constants.SCORM_FALSE;
-                      }
-                      if (scorm2004 && attribute === "id" && this.context.isInitialized()) {
-                          var duplicateError = this.context.checkForDuplicateId(CMIElement, value);
-                          if (duplicateError) {
-                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
-                              return global_constants.SCORM_FALSE;
-                          }
-                      }
-                      refObject[attribute] = value;
-                      return global_constants.SCORM_TRUE;
-                  }
-                  return global_constants.SCORM_FALSE;
-              }
-          },
-          {
-              /**
-     * Traverses to the next level in the CMI path
-     */ key: "traverseToNextLevel",
-              value: function traverseToNextLevel(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
-                  var attribute = structure[idx];
-                  if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-                      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                      return {
-                          refObject: refObject,
-                          idx: idx,
-                          foundFirstIndex: foundFirstIndex,
-                          error: true
-                      };
-                  }
-                  refObject = refObject[attribute];
-                  if (!refObject) {
-                      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                      return {
-                          refObject: refObject,
-                          idx: idx,
-                          foundFirstIndex: foundFirstIndex,
-                          error: true
-                      };
-                  }
-                  if (_instanceof$7(refObject, CMIArray)) {
-                      var arrayResult = this.handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries);
-                      if (arrayResult.error) {
-                          return {
-                              refObject: refObject,
-                              idx: idx,
-                              foundFirstIndex: foundFirstIndex,
-                              error: true
-                          };
-                      }
-                      return arrayResult;
-                  }
-                  return {
-                      refObject: refObject,
-                      idx: idx,
-                      foundFirstIndex: foundFirstIndex,
-                      error: false
-                  };
-              }
-          },
-          {
-              /**
-     * Handles array access during set operations
-     */ key: "handleSetArrayAccess",
-              value: function handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
-                  var _structure_;
-                  var index = parseInt(structure[idx + 1] || "0", 10);
-                  var token = (_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "";
-                  if (scorm2004 && /^-?\d/.test(token) && (!/^\d+$/.test(token) || index > refObject.childArray.length)) {
-                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
-                      return {
-                          refObject: refObject,
-                          idx: idx,
-                          foundFirstIndex: foundFirstIndex,
-                          error: true
-                      };
-                  }
-                  if (!isNaN(index)) {
-                      var item = refObject.childArray[index];
-                      if (item) {
-                          return {
-                              refObject: item,
-                              idx: idx + 1,
-                              foundFirstIndex: true,
-                              error: false
-                          };
-                      } else {
-                          if (index > refObject.childArray.length) {
-                              var errorCode = scorm2004 ? getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE") : getErrorCode(this.context.errorCodes, "ARGUMENT_ERROR");
-                              this.context.throwSCORMError(CMIElement, errorCode, "Cannot set array element at index ".concat(index, ". Array indices must be sequential. Current array length is ").concat(refObject.childArray.length, ", expected index ").concat(refObject.childArray.length, "."));
-                              return {
-                                  refObject: refObject,
-                                  idx: idx,
-                                  foundFirstIndex: foundFirstIndex,
-                                  error: true
-                              };
-                          }
-                          var newChild = this.context.getChildElement(CMIElement, value, foundFirstIndex);
-                          if (!newChild) {
-                              if (this.context.getLastErrorCode() === "0") {
-                                  this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                              }
-                              return {
-                                  refObject: refObject,
-                                  idx: idx,
-                                  foundFirstIndex: foundFirstIndex,
-                                  error: true
-                              };
-                          } else {
-                              if (refObject.initialized) newChild.initialize();
-                              refObject.childArray[index] = newChild;
-                              createdEntries.push(refObject);
-                              return {
-                                  refObject: newChild,
-                                  idx: idx + 1,
-                                  foundFirstIndex: true,
-                                  error: false
-                              };
-                          }
-                      }
-                  }
-                  return {
-                      refObject: refObject,
-                      idx: idx,
-                      foundFirstIndex: foundFirstIndex,
-                      error: false
-                  };
-              }
-          },
-          {
-              /**
-     * Validates an attribute during get operations
-     */ key: "validateGetAttribute",
-              value: function validateGetAttribute(refObject, attribute, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage, isFinalAttribute) {
-                  if (!scorm2004) {
-                      if (isFinalAttribute) {
-                          if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-                              if (attribute === "_children") {
-                                  this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "CHILDREN_ERROR"));
-                              } else if (attribute === "_count") {
-                                  this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "COUNT_ERROR"));
-                              } else {
-                                  this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                              }
-                              return {
-                                  error: true
-                              };
-                          }
-                      }
-                  } else {
-                      var attrStr = String(attribute);
-                      if (attrStr.startsWith(TARGET_ATTRIBUTE_PREFIX) && typeof refObject._isTargetValid == "function") {
-                          var target = attrStr.substring(TARGET_ATTRIBUTE_PREFIX.length, attrStr.length - 1);
-                          return {
-                              error: false,
-                              returnValue: refObject._isTargetValid(target)
-                          };
-                      } else if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
-                          if (attribute === "_children") {
-                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The data model element does not have children");
-                              return {
-                                  error: true
-                              };
-                          } else if (attribute === "_count") {
-                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The data model element is not a collection and therefore does not have a count");
-                              return {
-                                  error: true
-                              };
-                          }
-                          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
-                          return {
-                              error: true
-                          };
-                      }
-                  }
-                  return {
-                      error: false
-                  };
-              }
-          },
-          {
-              /**
-     * Handles array access during get operations
-     */ key: "handleGetArrayAccess",
-              value: function handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
-                  var index = parseInt(structure[idx + 1] || "", 10);
-                  if (!isNaN(index)) {
-                      var item = refObject.childArray[index];
-                      if (index < refObject.childArray.length && item) {
-                          return {
-                              refObject: item,
-                              idx: idx + 1,
-                              foundFirstIndex: true,
-                              error: false
-                          };
-                      } else if (scorm2004) {
-                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), uninitializedErrorMessage);
-                          return {
-                              refObject: refObject,
-                              idx: idx,
-                              foundFirstIndex: foundFirstIndex,
-                              error: true
-                          };
-                      } else {
-                          var collectionPath = structure.slice(0, idx + 1).join(".");
-                          var interactionSubcollectionCount = collectionPath === "cmi.interactions" && index === refObject.childArray.length && /^cmi\.interactions\.\d+\.(objectives|correct_responses)\._count$/.test(CMIElement);
-                          if (interactionSubcollectionCount) {
-                              var child = this.context.getChildElement(CMIElement, "", foundFirstIndex);
-                              if (child) {
-                                  if (refObject.initialized) child.initialize();
-                                  return {
-                                      refObject: child,
-                                      idx: idx + 1,
-                                      foundFirstIndex: true,
-                                      error: false
-                                  };
-                              }
-                          }
-                          var interactionCollection = collectionPath === "cmi.interactions" || /^cmi\.interactions\.\d+\.(objectives|correct_responses)$/.test(collectionPath);
-                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, interactionCollection ? "WRITE_ONLY_ELEMENT" : "ARGUMENT_ERROR"));
-                          return {
-                              refObject: refObject,
-                              idx: idx,
-                              foundFirstIndex: foundFirstIndex,
-                              error: true
-                          };
-                      }
-                  }
-                  return {
-                      refObject: refObject,
-                      idx: idx,
-                      foundFirstIndex: foundFirstIndex,
-                      error: false
-                  };
-              }
-          }
-      ]);
-      return CMIValueAccessService;
-  }();
-  function splitCMIElement(element) {
-      var targetPath = element.match(/^(.*)\.(\{target=[^{}]*\})$/);
-      return targetPath ? _to_consumable_array$3(targetPath[1].split(".")).concat([
-          targetPath[2]
-      ]) : element.split(".");
-  }
-
-  function _class_call_check$k(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$k(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$k(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$k(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$k(Constructor, staticProps);
-      return Constructor;
-  }
-  function _type_of$j(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$i = Object.defineProperty;
-  var __defNormalProp$i = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$i(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$i = function __publicField(obj, key, value) {
-      return __defNormalProp$i(obj, (typeof key === "undefined" ? "undefined" : _type_of$j(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var _LoggingService = /*#__PURE__*/ function() {
-      function _LoggingService() {
-          _class_call_check$k(this, _LoggingService);
-          __publicField$i(this, "_logLevel", LogLevelEnum.ERROR);
-          __publicField$i(this, "_logHandler");
-          this._logHandler = defaultLogHandler;
-      }
-      _create_class$k(_LoggingService, [
-          {
-              /**
-     * Set the log level
-     *
-     * @param {LogLevel} level - The log level to set
-     */ key: "setLogLevel",
-              value: function setLogLevel(level) {
-                  this._logLevel = level;
-              }
-          },
-          {
-              /**
-     * Get the current log level
-     *
-     * @returns {LogLevel} The current log level
-     */ key: "getLogLevel",
-              value: function getLogLevel() {
-                  return this._logLevel;
-              }
-          },
-          {
-              /**
-     * Set a custom log handler
-     *
-     * @param {Function} handler - The function to handle log messages
-     */ key: "setLogHandler",
-              value: function setLogHandler(handler) {
-                  this._logHandler = handler;
-              }
-          },
-          {
-              /**
-     * Log a message if the message level is greater than or equal to the current log level
-     *
-     * @param {LogLevel} messageLevel - The level of the message
-     * @param {string} logMessage - The message to log
-     *
-     * @security LOG-INJECTION
-     * Be aware that logMessage is passed through to the log handler without sanitization.
-     * When logging user-controlled data (e.g., SCORM CMI values from content, URL parameters,
-     * postMessage payloads), consider the following risks:
-     *
-     * 1. Log injection: Malicious input containing newlines or ANSI codes could pollute logs
-     *    or create fake log entries that mislead security monitoring.
-     *
-     * 2. Information disclosure: Sensitive data in logs may be exposed to unauthorized viewers
-     *    with log access (developers, support staff, aggregation systems).
-     *
-     * 3. Log storage exhaustion: Extremely large or repeated values could fill disk space
-     *    or cause performance degradation in log processing systems.
-     *
-     * Defensive patterns:
-     * - Truncate long values before logging (e.g., logMessage.substring(0, 500))
-     * - Strip or escape newlines and control characters
-     * - Redact sensitive fields (PII, credentials, session tokens)
-     * - Implement custom log handlers that sanitize before writing to external systems
-     * - Use structured logging formats (JSON) that escape values properly
-     *
-     * Example of safe logging for user-controlled data:
-     * ```typescript
-     * const sanitized = userInput.replace(/[\r\n\x00-\x1F\x7F]/g, '').substring(0, 200);
-     * loggingService.info(`User input: ${sanitized}`);
-     * ```
-     */ key: "log",
-              value: function log(messageLevel, logMessage) {
-                  if (this.shouldLog(messageLevel)) {
-                      this._logHandler(messageLevel, logMessage);
-                  }
-              }
-          },
-          {
-              /**
-     * Log a message at ERROR level
-     *
-     * @param {string} logMessage - The message to log
-     */ key: "error",
-              value: function error(logMessage) {
-                  this.log(LogLevelEnum.ERROR, logMessage);
-              }
-          },
-          {
-              /**
-     * Log a message at WARN level
-     *
-     * @param {string} logMessage - The message to log
-     */ key: "warn",
-              value: function warn(logMessage) {
-                  this.log(LogLevelEnum.WARN, logMessage);
-              }
-          },
-          {
-              /**
-     * Log a message at INFO level
-     *
-     * @param {string} logMessage - The message to log
-     */ key: "info",
-              value: function info(logMessage) {
-                  this.log(LogLevelEnum.INFO, logMessage);
-              }
-          },
-          {
-              /**
-     * Log a message at DEBUG level
-     *
-     * @param {string} logMessage - The message to log
-     */ key: "debug",
-              value: function debug(logMessage) {
-                  this.log(LogLevelEnum.DEBUG, logMessage);
-              }
-          },
-          {
-              /**
-     * Determine if a message should be logged based on its level and the current log level
-     *
-     * @param {LogLevel} messageLevel - The level of the message
-     * @returns {boolean} Whether the message should be logged
-     */ key: "shouldLog",
-              value: function shouldLog(messageLevel) {
-                  var numericMessageLevel = this.getNumericLevel(messageLevel);
-                  var numericLogLevel = this.getNumericLevel(this._logLevel);
-                  return numericMessageLevel >= numericLogLevel;
-              }
-          },
-          {
-              /**
-     * Convert a log level to its numeric value
-     *
-     * @param {LogLevel} level - The log level to convert
-     * @returns {number} The numeric value of the log level
-     */ key: "getNumericLevel",
-              value: function getNumericLevel(level) {
-                  if (level === void 0) return LogLevelEnum.NONE;
-                  if (typeof level === "number") return level;
-                  var normalized = typeof level === "string" ? level.toUpperCase() : level;
-                  switch(normalized){
-                      case "1":
-                      case "DEBUG":
-                          return LogLevelEnum.DEBUG;
-                      case "2":
-                      case "INFO":
-                          return LogLevelEnum.INFO;
-                      case "3":
-                      case "WARN":
-                          return LogLevelEnum.WARN;
-                      case "4":
-                      case "ERROR":
-                          return LogLevelEnum.ERROR;
-                      case "5":
-                      case "NONE":
-                          return LogLevelEnum.NONE;
-                      default:
-                          return LogLevelEnum.ERROR;
-                  }
-              }
-          }
-      ], [
-          {
-              key: "getInstance",
-              value: /**
-     * Get the singleton instance of LoggingService
-     *
-     * @returns {LoggingService} The singleton instance
-     */ function getInstance() {
-                  if (!_LoggingService._instance) {
-                      _LoggingService._instance = new _LoggingService();
-                  }
-                  return _LoggingService._instance;
-              }
-          }
-      ]);
-      return _LoggingService;
-  }();
-  __publicField$i(_LoggingService, "_instance");
-  var LoggingService = _LoggingService;
-  function getLoggingService() {
-      return LoggingService.getInstance();
-  }
-
-  function _class_call_check$j(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$j(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$j(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$j(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _instanceof$6(left, right) {
-      "@swc/helpers - instanceof";
-      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
-          return !!right[Symbol.hasInstance](left);
-      } else return left instanceof right;
-  }
-  function _type_of$i(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$h = Object.defineProperty;
-  var __defNormalProp$h = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$h(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$h = function __publicField(obj, key, value) {
-      return __defNormalProp$h(obj, (typeof key === "undefined" ? "undefined" : _type_of$i(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var ErrorHandlingService = /*#__PURE__*/ function() {
-      function ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
-          _class_call_check$j(this, ErrorHandlingService);
-          __publicField$h(this, "_lastErrorCode", "0");
-          __publicField$h(this, "_lastDiagnostic", "");
-          __publicField$h(this, "_errorCodes");
-          __publicField$h(this, "_apiLog");
-          __publicField$h(this, "_getLmsErrorMessageDetails");
-          __publicField$h(this, "_loggingService");
-          this._errorCodes = errorCodes;
-          this._apiLog = apiLog;
-          this._getLmsErrorMessageDetails = getLmsErrorMessageDetails;
-          this._loggingService = loggingService || getLoggingService();
-      }
-      _create_class$j(ErrorHandlingService, [
-          {
-              key: "lastErrorCode",
-              get: /**
-     * Get the last error code
-     *
-     * @return {string} - The last error code
-     */ function get() {
-                  return this._lastErrorCode;
-              },
-              set: /**
-     * Set the last error code
-     *
-     * @param {string} errorCode - The error code to set
-     */ function set(errorCode) {
-                  this._lastErrorCode = errorCode;
-              }
-          },
-          {
-              key: "lastDiagnostic",
-              get: /**
-     * Get the last custom diagnostic message
-     *
-     * @return {string} - The last custom diagnostic message, or empty string if none
-     */ function get() {
-                  return this._lastDiagnostic;
-              }
-          },
-          {
-              /**
-     * Throws a SCORM error
-     *
-     * @param {string} CMIElement
-     * @param {number} errorNumber - The error number
-     * @param {string} message - The error message
-     * @throws {ValidationError} - If throwException is true, throws a ValidationError
-     */ key: "throwSCORMError",
-              value: function throwSCORMError(CMIElement, errorNumber, message) {
-                  var messageLevel = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : LogLevelEnum.ERROR;
-                  this._lastDiagnostic = message || "";
-                  if (!message) {
-                      message = this._getLmsErrorMessageDetails(errorNumber, true);
-                  }
-                  var formattedMessage = "SCORM Error ".concat(errorNumber, ": ").concat(message).concat(CMIElement ? " [Element: ".concat(CMIElement, "]") : "");
-                  this._apiLog("throwSCORMError", errorNumber + ": " + message, messageLevel, CMIElement);
-                  this._loggingService.log(messageLevel, formattedMessage);
-                  this._lastErrorCode = String(errorNumber);
-              }
-          },
-          {
-              /**
-     * Clears the last SCORM error code on success.
-     *
-     * @param {string} success - Whether the operation was successful
-     */ key: "clearSCORMError",
-              value: function clearSCORMError(success) {
-                  if (success !== void 0 && success !== global_constants.SCORM_FALSE) {
-                      this._lastErrorCode = "0";
-                  }
-              }
-          },
-          {
-              /**
-     * Handles exceptions that occur when accessing or setting CMI values.
-     *
-     * This method provides centralized error handling for exceptions that occur during
-     * CMI data operations. It differentiates between different types of errors and
-     * handles them appropriately:
-     *
-     * 1. ValidationError: These are expected errors from the validation system that
-     *    indicate a specific SCORM error condition (like invalid data format or range).
-     *    For these errors, the method:
-     *    - Sets the lastErrorCode to the error code from the ValidationError
-     *    - Returns SCORM_FALSE to indicate failure to the caller
-     *
-     * 2. Standard JavaScript Error: For general JavaScript errors (like TypeError,
-     *    ReferenceError, etc.), the method:
-     *    - Logs the error message with stack trace to the logging service
-     *    - Sets a general SCORM error
-     *    - Returns SCORM_FALSE to indicate failure
-     *
-     * 3. Unknown exceptions: For any other type of exception that doesn't match the
-     *    above categories, the method:
-     *    - Logs the entire exception object to the logging service
-     *    - Sets a general SCORM error
-     *    - Returns SCORM_FALSE to indicate failure
-     *
-     * This method is critical for maintaining SCORM compliance by ensuring that
-     * all errors are properly translated into the appropriate SCORM error codes.
-     *
-     * @param {string} CMIElement
-     * @param {ValidationError|Error|unknown} e - The exception that was thrown
-     * @param {string} returnValue - The default return value (typically an empty string)
-     * @return {string} - Either the original returnValue or SCORM_FALSE if an error occurred
-     *
-     * @example
-     * try {
-     *   const value = getCMIValue("cmi.core.score.raw");
-     *   return value;
-     * } catch (e) {
-     *   return handleValueAccessException(e, "");
-     * }
-     */ key: "handleValueAccessException",
-              value: function handleValueAccessException(CMIElement, e, returnValue) {
-                  if (_instanceof$6(e, ValidationError)) {
-                      var validationError = e;
-                      this._lastErrorCode = String(validationError.errorCode);
-                      this._lastDiagnostic = "";
-                      var errorMessage = "Validation Error ".concat(validationError.errorCode, ": ").concat(validationError.message, " [Element: ").concat(CMIElement, "]");
-                      this._loggingService.warn(errorMessage);
-                      returnValue = global_constants.SCORM_FALSE;
-                  } else if (_instanceof$6(e, Error)) {
-                      var errorType = e.constructor.name;
-                      var errorMessage1 = "".concat(errorType, ": ").concat(e.message, " [Element: ").concat(CMIElement, "]");
-                      var stackTrace = e.stack || "";
-                      this._loggingService.error("".concat(errorMessage1, "\n").concat(stackTrace));
-                      this.throwSCORMError(CMIElement, this._errorCodes.GENERAL, "".concat(errorType, ": ").concat(e.message));
-                      returnValue = global_constants.SCORM_FALSE;
-                  } else {
-                      var errorMessage2 = "Unknown error occurred while accessing [Element: ".concat(CMIElement, "]");
-                      this._loggingService.error(errorMessage2);
-                      try {
-                          var errorDetails = JSON.stringify(e);
-                          this._loggingService.error("Error details: ".concat(errorDetails));
-                      } catch (jsonError) {
-                          this._loggingService.error("Could not stringify error object for details");
-                      }
-                      this.throwSCORMError(CMIElement, this._errorCodes.GENERAL, "Unknown error");
-                      returnValue = global_constants.SCORM_FALSE;
-                  }
-                  return returnValue;
-              }
-          },
-          {
-              key: "errorCodes",
-              get: /**
-     * Get the error codes object
-     *
-     * @return {ErrorCode} - The error codes object
-     */ function get() {
-                  return this._errorCodes;
-              }
-          }
-      ]);
-      return ErrorHandlingService;
-  }();
-  function createErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
-      return new ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService);
-  }
-
-  function _class_call_check$i(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$i(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$i(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$i(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$h(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$g = Object.defineProperty;
-  var __defNormalProp$g = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$g(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$g = function __publicField(obj, key, value) {
-      return __defNormalProp$g(obj, (typeof key === "undefined" ? "undefined" : _type_of$h(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var EventService = /*#__PURE__*/ function() {
-      function EventService(apiLog) {
-          _class_call_check$i(this, EventService);
-          // Map of function names to listeners for faster lookups
-          __publicField$g(this, "listenerMap", /* @__PURE__ */ new Map());
-          // Total count of listeners for logging
-          __publicField$g(this, "listenerCount", 0);
-          // Function to log API messages
-          __publicField$g(this, "apiLog");
-          this.apiLog = apiLog;
-      }
-      _create_class$i(EventService, [
-          {
-              /**
-     * Parses a listener name into its components
-     *
-     * @param {string} listenerName - The name of the listener
-     * @returns {ParsedListener|null} - The parsed listener information or null if invalid
-     */ key: "parseListenerName",
-              value: function parseListenerName(listenerName) {
-                  if (!listenerName) return null;
-                  var listenerSplit = listenerName.split(".");
-                  var functionName = listenerSplit[0];
-                  var CMIElement = null;
-                  if (listenerSplit.length > 1) {
-                      CMIElement = listenerName.replace("".concat(functionName, "."), "");
-                  }
-                  return {
-                      functionName: functionName !== null && functionName !== void 0 ? functionName : listenerName,
-                      CMIElement: CMIElement
-                  };
-              }
-          },
-          {
-              /**
-     * Provides a mechanism for attaching to a specific SCORM event
-     *
-     * @param {string} listenerName - The name of the listener
-     * @param {Function} callback - The callback function to execute when the event occurs
-     */ key: "on",
-              value: function on(listenerName, callback) {
-                  if (!callback) return;
-                  var listenerFunctions = listenerName.split(" ");
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = listenerFunctions[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var listenerFunction = _step.value;
-                          var _this_listenerMap_get;
-                          var parsedListener = this.parseListenerName(listenerFunction);
-                          if (!parsedListener) continue;
-                          var functionName = parsedListener.functionName, CMIElement = parsedListener.CMIElement;
-                          var listeners = (_this_listenerMap_get = this.listenerMap.get(functionName)) !== null && _this_listenerMap_get !== void 0 ? _this_listenerMap_get : [];
-                          listeners.push({
-                              functionName: functionName,
-                              CMIElement: CMIElement,
-                              callback: callback
-                          });
-                          this.listenerMap.set(functionName, listeners);
-                          this.listenerCount++;
-                          this.apiLog("on", "Added event listener: ".concat(this.listenerCount), LogLevelEnum.INFO, functionName);
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-              }
-          },
-          {
-              /**
-     * Provides a mechanism for detaching a specific SCORM event listener
-     *
-     * @param {string} listenerName - The name of the listener to remove
-     * @param {Function} callback - The callback function to remove
-     */ key: "off",
-              value: function off(listenerName, callback) {
-                  if (!callback) return;
-                  var listenerFunctions = listenerName.split(" ");
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      var _this, _loop = function() {
-                          var listenerFunction = _step.value;
-                          var parsedListener = _this.parseListenerName(listenerFunction);
-                          if (!parsedListener) return "continue";
-                          var functionName = parsedListener.functionName, CMIElement = parsedListener.CMIElement;
-                          var listeners = _this.listenerMap.get(functionName);
-                          if (!listeners) return "continue";
-                          var removeIndex = listeners.findIndex(function(obj) {
-                              return obj.CMIElement === CMIElement && obj.callback === callback;
-                          });
-                          if (removeIndex !== -1) {
-                              listeners.splice(removeIndex, 1);
-                              _this.listenerCount--;
-                              if (listeners.length === 0) {
-                                  _this.listenerMap.delete(functionName);
-                              }
-                              _this.apiLog("off", "Removed event listener: ".concat(_this.listenerCount), LogLevelEnum.INFO, functionName);
-                          }
-                      };
-                      for(var _iterator = listenerFunctions[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_this = this, _loop();
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-              }
-          },
-          {
-              /**
-     * Provides a mechanism for clearing all listeners from a specific SCORM event
-     *
-     * Note: clear() differs from off() in CMIElement matching behavior:
-     * - clear() with CMIElement=null removes ALL listeners for the function
-     * - off() requires exact CMIElement match AND callback match
-     * This allows clear() to remove all listeners at once, while off() is surgical.
-     *
-     * @param {string} listenerName - The name of the listener to clear
-     */ key: "clear",
-              value: function clear(listenerName) {
-                  var listenerFunctions = listenerName.split(" ");
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      var _this, _loop = function() {
-                          var listenerFunction = _step.value;
-                          var parsedListener = _this.parseListenerName(listenerFunction);
-                          if (!parsedListener) return "continue";
-                          var functionName = parsedListener.functionName, CMIElement = parsedListener.CMIElement;
-                          if (_this.listenerMap.has(functionName)) {
-                              var listeners = _this.listenerMap.get(functionName);
-                              var newListeners = CMIElement === null ? [] : listeners.filter(function(obj) {
-                                  return obj.CMIElement !== CMIElement;
-                              });
-                              _this.listenerCount -= listeners.length - newListeners.length;
-                              if (newListeners.length === 0) {
-                                  _this.listenerMap.delete(functionName);
-                              } else {
-                                  _this.listenerMap.set(functionName, newListeners);
-                              }
-                          }
-                      };
-                      for(var _iterator = listenerFunctions[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_this = this, _loop();
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-              }
-          },
-          {
-              /**
-     * Processes any 'on' listeners that have been created
-     *
-     * @param {string} functionName - The name of the function that triggered the event
-     * @param {string} CMIElement - The CMI element that was affected
-     * @param {any} value - The value that was set
-     * @param {CommitEventContext} context - Optional context for commit lifecycle events
-     */ key: "processListeners",
-              value: function processListeners(functionName, CMIElement, value, context) {
-                  this.apiLog(functionName, value, LogLevelEnum.INFO, CMIElement);
-                  var listeners = this.listenerMap.get(functionName);
-                  if (!listeners) return;
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = listeners[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var listener = _step.value;
-                          var listenerHasCMIElement = !!listener.CMIElement;
-                          var CMIElementsMatch = false;
-                          if (CMIElement && listener.CMIElement) {
-                              if (listener.CMIElement.endsWith("*")) {
-                                  var prefix = listener.CMIElement.slice(0, -1);
-                                  CMIElementsMatch = CMIElement.startsWith(prefix);
-                              } else {
-                                  CMIElementsMatch = listener.CMIElement === CMIElement;
-                              }
-                          }
-                          if (!listenerHasCMIElement || CMIElementsMatch) {
-                              this.apiLog("processListeners", "Processing listener: ".concat(listener.functionName), LogLevelEnum.DEBUG, CMIElement);
-                              if (functionName.startsWith("Sequence")) {
-                                  listener.callback(value);
-                              } else if (functionName === "CommitError") {
-                                  if (context !== void 0) {
-                                      listener.callback(value, context);
-                                  } else {
-                                      listener.callback(value);
-                                  }
-                              } else if (functionName === "CommitSuccess") {
-                                  if (context !== void 0) {
-                                      listener.callback(context);
-                                  } else {
-                                      listener.callback();
-                                  }
-                              } else {
-                                  listener.callback(CMIElement, value);
-                              }
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-              }
-          },
-          {
-              /**
-     * Resets the event service by clearing all listeners
-     */ key: "reset",
-              value: function reset() {
-                  this.listenerMap.clear();
-                  this.listenerCount = 0;
-              }
-          }
-      ]);
-      return EventService;
-  }();
-
-  function _array_like_to_array$4(arr, len) {
-      if (len == null || len > arr.length) len = arr.length;
-      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
-      return arr2;
-  }
-  function _array_with_holes$2(arr) {
-      if (Array.isArray(arr)) return arr;
-  }
-  function _class_call_check$h(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$h(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$h(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$h(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _define_property$5(obj, key, value) {
-      if (key in obj) {
-          Object.defineProperty(obj, key, {
-              value: value,
-              enumerable: true,
-              configurable: true,
-              writable: true
-          });
-      } else obj[key] = value;
-      return obj;
-  }
-  function _instanceof$5(left, right) {
-      "@swc/helpers - instanceof";
-      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
-          return !!right[Symbol.hasInstance](left);
-      } else return left instanceof right;
-  }
-  function _iterable_to_array_limit$2(arr, i) {
-      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
-      if (_i == null) return;
-      var _arr = [];
-      var _n = true;
-      var _d = false;
-      var _s, _e;
-      try {
-          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
-              _arr.push(_s.value);
-              if (i && _arr.length === i) break;
-          }
-      } catch (err) {
-          _d = true;
-          _e = err;
-      } finally{
-          try {
-              if (!_n && _i["return"] != null) _i["return"]();
-          } finally{
-              if (_d) throw _e;
-          }
-      }
-      return _arr;
-  }
-  function _non_iterable_rest$2() {
-      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  function _object_spread$5(target) {
-      for(var i = 1; i < arguments.length; i++){
-          var source = arguments[i] != null ? arguments[i] : {};
-          var ownKeys = Object.keys(source);
-          if (typeof Object.getOwnPropertySymbols === "function") {
-              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
-                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
-              }));
-          }
-          ownKeys.forEach(function(key) {
-              _define_property$5(target, key, source[key]);
-          });
-      }
-      return target;
-  }
-  function _sliced_to_array$2(arr, i) {
-      return _array_with_holes$2(arr) || _iterable_to_array_limit$2(arr, i) || _unsupported_iterable_to_array$4(arr, i) || _non_iterable_rest$2();
-  }
-  function _type_of$g(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  function _unsupported_iterable_to_array$4(o, minLen) {
-      if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$4(o, minLen);
-      var n = Object.prototype.toString.call(o).slice(8, -1);
-      if (n === "Object" && o.constructor) n = o.constructor.name;
-      if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$4(o, minLen);
-  }
-  var __defProp$f = Object.defineProperty;
-  var __defNormalProp$f = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$f(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$f = function __publicField(obj, key, value) {
-      return __defNormalProp$f(obj, (typeof key === "undefined" ? "undefined" : _type_of$g(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var SynchronousHttpService = /*#__PURE__*/ function() {
-      function SynchronousHttpService(settings, error_codes) {
-          _class_call_check$h(this, SynchronousHttpService);
-          __publicField$f(this, "settings");
-          __publicField$f(this, "error_codes");
-          this.settings = settings;
-          this.error_codes = error_codes;
-      }
-      _create_class$h(SynchronousHttpService, [
-          {
-              /**
-     * Sends synchronous HTTP requests to the LMS
-     * @param {string} url - The URL endpoint to send the request to
-     * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
-     * @param {boolean} immediate - Whether this is a termination commit (use sendBeacon)
-     * @param {Function} _apiLog - Function to log API messages (unused in synchronous mode - errors returned directly)
-     * @param {Function} _processListeners - Function to trigger event listeners (unused in synchronous mode - no async events)
-     * @param {CommitMetadata} metadata - Metadata describing the captured commit
-     * @param {Function} _onRequestComplete - Completion callback (unused because requests settle before return)
-     * @return {ResultObject} - The result of the request (synchronous)
-     *
-     * @remarks
-     * The apiLog and processListeners parameters are part of the IHttpService interface contract
-     * but are not used by SynchronousHttpService because:
-     * - Synchronous XHR blocks until complete, so errors are returned directly to the caller
-     * - No async events need to be triggered (CommitSuccess/CommitError) since results are synchronous
-     * - AsynchronousHttpService uses these parameters to handle background request results
-     */ key: "processHttpRequest",
-              value: function processHttpRequest(url, params) {
-                  var immediate = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, metadata = arguments.length > 5 ? arguments[5] : void 0;
-                  if (immediate) {
-                      return this._handleImmediateRequest(url, params, metadata);
-                  }
-                  return this._performSyncXHR(url, params, metadata);
-              }
-          },
-          {
-              /**
-     * Handles an immediate request using sendBeacon, or a synchronous XHR when sendBeacon is missing
-     * @param {string} url - The URL to send the request to
-     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-     * @param {CommitMetadata} metadata - Metadata describing the captured commit
-     * @return {ResultObject} - The result based on beacon success
-     * @private
-     */ key: "_handleImmediateRequest",
-              value: function _handleImmediateRequest(url, params, metadata) {
-                  if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
-                      return this._performSyncXHR(url, params, metadata);
-                  }
-                  var handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
-                  var requestPayload = handledPayload !== null && handledPayload !== void 0 ? handledPayload : params;
-                  var body = this._prepareRequestBody(requestPayload).body;
-                  var beaconContentType = this.settings.terminationCommitContentType;
-                  this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
-                  var beaconSuccess = navigator.sendBeacon(url, new Blob([
-                      body
-                  ], {
-                      type: beaconContentType
-                  }));
-                  return {
-                      result: beaconSuccess ? "true" : "false",
-                      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
-                  };
-              }
-          },
-          {
-              key: "_warnIfBeaconContentTypeUnsafe",
-              value: function _warnIfBeaconContentTypeUnsafe(url, contentType) {
-                  if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
-                      var _this_settings_onLogMessage, _this_settings;
-                      (_this_settings_onLogMessage = (_this_settings = this.settings).onLogMessage) === null || _this_settings_onLogMessage === void 0 ? void 0 : _this_settings_onLogMessage.call(_this_settings, LogLevelEnum.WARN, 'sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "'.concat(contentType, '" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.'));
-                  }
-              }
-          },
-          {
-              /**
-     * Performs a synchronous XMLHttpRequest
-     * @param {string} url - The URL to send the request to
-     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-     * @param {CommitMetadata} metadata - Metadata describing the captured commit
-     * @return {ResultObject} - The result of the request
-     * @private
-     */ key: "_performSyncXHR",
-              value: function _performSyncXHR(url, params, metadata) {
-                  var handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
-                  var requestPayload = handledPayload !== null && handledPayload !== void 0 ? handledPayload : params;
-                  var _this__prepareRequestBody = this._prepareRequestBody(requestPayload), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
-                  var xhr = new XMLHttpRequest();
-                  xhr.open("POST", url, false);
-                  xhr.setRequestHeader("Content-Type", contentType);
-                  Object.entries(this.settings.xhrHeaders).forEach(function(param) {
-                      var _param = _sliced_to_array$2(param, 2), key = _param[0], value = _param[1];
-                      xhr.setRequestHeader(key, String(value));
-                  });
-                  if (this.settings.xhrWithCredentials) {
-                      xhr.withCredentials = true;
-                  }
-                  try {
-                      xhr.send(body);
-                      return this.settings.xhrResponseHandler(xhr);
-                  } catch (e) {
-                      var message = _instanceof$5(e, Error) ? e.message : String(e);
-                      return {
-                          result: global_constants.SCORM_FALSE,
-                          errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
-                          errorMessage: message
-                      };
-                  }
-              }
-          },
-          {
-              key: "performAsyncRequest",
-              value: function performAsyncRequest(url, params, metadata) {
-                  var _this = this;
-                  return new Promise(function(resolve) {
-                      var failure = function failure(error) {
-                          return resolve(_object_spread$5({
-                              result: global_constants.SCORM_FALSE,
-                              errorCode: _this.error_codes.GENERAL_COMMIT_FAILURE || 391
-                          }, _instanceof$5(error, Error) ? {
-                              errorMessage: error.message
-                          } : {}));
-                      };
-                      try {
-                          var handledPayload = metadata === void 0 ? _this.settings.requestHandler(params) : _this.settings.requestHandler(params, metadata);
-                          var requestPayload = handledPayload !== null && handledPayload !== void 0 ? handledPayload : params;
-                          var _this__prepareRequestBody = _this._prepareRequestBody(requestPayload), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
-                          var xhr = new XMLHttpRequest();
-                          xhr.open("POST", url, true);
-                          xhr.setRequestHeader("Content-Type", contentType);
-                          Object.entries(_this.settings.xhrHeaders).forEach(function(param) {
-                              var _param = _sliced_to_array$2(param, 2), key = _param[0], value = _param[1];
-                              xhr.setRequestHeader(key, String(value));
-                          });
-                          if (_this.settings.xhrWithCredentials) {
-                              xhr.withCredentials = true;
-                          }
-                          xhr.onload = function() {
-                              try {
-                                  resolve(_this.settings.xhrResponseHandler(xhr));
-                              } catch (error) {
-                                  failure(error);
-                              }
-                          };
-                          xhr.onerror = function() {
-                              return failure();
-                          };
-                          xhr.ontimeout = function() {
-                              return failure();
-                          };
-                          xhr.send(body);
-                      } catch (error) {
-                          failure(error);
-                      }
-                  });
-              }
-          },
-          {
-              /**
-     * Prepares the request body and content type based on params type
-     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
-     * @return {Object} - Object containing body and contentType
-     * @private
-     */ key: "_prepareRequestBody",
-              value: function _prepareRequestBody(params) {
-                  var body = _instanceof$5(params, Array) ? params.join("&") : JSON.stringify(params);
-                  var contentType = _instanceof$5(params, Array) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
-                  return {
-                      body: body,
-                      contentType: contentType
-                  };
-              }
-          },
-          {
-              /**
-     * Updates the service settings
-     * @param {InternalSettings} settings - The new settings
-     */ key: "updateSettings",
-              value: function updateSettings(settings) {
-                  this.settings = settings;
-              }
-          }
-      ]);
-      return SynchronousHttpService;
-  }();
-
-  function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
-      try {
-          var info = gen[key](arg);
-          var value = info.value;
-      } catch (error) {
-          reject(error);
-          return;
-      }
-      if (info.done) resolve(value);
-      else Promise.resolve(value).then(_next, _throw);
-  }
-  function _async_to_generator(fn) {
-      return function() {
-          var self = this, args = arguments;
-          return new Promise(function(resolve, reject) {
-              var gen = fn.apply(self, args);
-              function _next(value) {
-                  asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value);
-              }
-              function _throw(err) {
-                  asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err);
-              }
-              _next(undefined);
-          });
-      };
-  }
-  function _class_call_check$g(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$g(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$g(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$g(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _define_property$4(obj, key, value) {
-      if (key in obj) {
-          Object.defineProperty(obj, key, {
-              value: value,
-              enumerable: true,
-              configurable: true,
-              writable: true
-          });
-      } else obj[key] = value;
-      return obj;
-  }
-  function _instanceof$4(left, right) {
-      "@swc/helpers - instanceof";
-      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
-          return !!right[Symbol.hasInstance](left);
-      } else return left instanceof right;
-  }
-  function _object_spread$4(target) {
-      for(var i = 1; i < arguments.length; i++){
-          var source = arguments[i] != null ? arguments[i] : {};
-          var ownKeys = Object.keys(source);
-          if (typeof Object.getOwnPropertySymbols === "function") {
-              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
-                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
-              }));
-          }
-          ownKeys.forEach(function(key) {
-              _define_property$4(target, key, source[key]);
-          });
-      }
-      return target;
-  }
-  function ownKeys$1(object, enumerableOnly) {
-      var keys = Object.keys(object);
-      if (Object.getOwnPropertySymbols) {
-          var symbols = Object.getOwnPropertySymbols(object);
-          keys.push.apply(keys, symbols);
-      }
-      return keys;
-  }
-  function _object_spread_props$1(target, source) {
-      source = source != null ? source : {};
-      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
-      else {
-          ownKeys$1(Object(source)).forEach(function(key) {
-              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
-          });
-      }
-      return target;
-  }
-  function _ts_generator(thisArg, body) {
-      var f, y, t, _ = {
-          label: 0,
-          sent: function() {
-              if (t[0] & 1) throw t[1];
-              return t[1];
-          },
-          trys: [],
-          ops: []
-      }, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype), d = Object.defineProperty;
-      return d(g, "next", {
-          value: verb(0)
-      }), d(g, "throw", {
-          value: verb(1)
-      }), d(g, "return", {
-          value: verb(2)
-      }), typeof Symbol === "function" && d(g, Symbol.iterator, {
-          value: function() {
-              return this;
-          }
-      }), g;
-      function verb(n) {
-          return function(v) {
-              return step([
-                  n,
-                  v
-              ]);
-          };
-      }
-      function step(op) {
-          if (f) throw new TypeError("Generator is already executing.");
-          while(g && (g = 0, op[0] && (_ = 0)), _)try {
-              if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-              if (y = 0, t) op = [
-                  op[0] & 2,
-                  t.value
-              ];
-              switch(op[0]){
-                  case 0:
-                  case 1:
-                      t = op;
-                      break;
-                  case 4:
-                      _.label++;
-                      return {
-                          value: op[1],
-                          done: false
-                      };
-                  case 5:
-                      _.label++;
-                      y = op[1];
-                      op = [
-                          0
-                      ];
-                      continue;
-                  case 7:
-                      op = _.ops.pop();
-                      _.trys.pop();
-                      continue;
-                  default:
-                      if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
-                          _ = 0;
-                          continue;
-                      }
-                      if (op[0] === 3 && (!t || op[1] > t[0] && op[1] < t[3])) {
-                          _.label = op[1];
-                          break;
-                      }
-                      if (op[0] === 6 && _.label < t[1]) {
-                          _.label = t[1];
-                          t = op;
-                          break;
-                      }
-                      if (t && _.label < t[2]) {
-                          _.label = t[2];
-                          _.ops.push(op);
-                          break;
-                      }
-                      if (t[2]) _.ops.pop();
-                      _.trys.pop();
-                      continue;
-              }
-              op = body.call(thisArg, _);
-          } catch (e) {
-              op = [
-                  6,
-                  e
-              ];
-              y = 0;
-          } finally{
-              f = t = 0;
-          }
-          if (op[0] & 5) throw op[1];
-          return {
-              value: op[0] ? op[1] : void 0,
-              done: true
-          };
-      }
-  }
-  function _type_of$f(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$e = Object.defineProperty;
-  var __defNormalProp$e = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$e(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$e = function __publicField(obj, key, value) {
-      return __defNormalProp$e(obj, (typeof key === "undefined" ? "undefined" : _type_of$f(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var OfflineStorageService = /*#__PURE__*/ function() {
-      function OfflineStorageService(settings, error_codes, apiLog, httpService) {
-          var getLearnerId = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : function() {
-              return "";
-          }, processListeners = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : function() {};
-          _class_call_check$g(this, OfflineStorageService);
-          __publicField$e(this, "apiLog", apiLog);
-          __publicField$e(this, "httpService", httpService);
-          __publicField$e(this, "getLearnerId", getLearnerId);
-          __publicField$e(this, "processListeners", processListeners);
-          __publicField$e(this, "settings");
-          __publicField$e(this, "error_codes");
-          __publicField$e(this, "storeName", "scorm_again_offline_data");
-          __publicField$e(this, "syncQueue", "scorm_again_sync_queue");
-          __publicField$e(this, "isOnline", navigator.onLine);
-          __publicField$e(this, "syncInProgress", false);
-          __publicField$e(this, "boundOnlineStatusChangeHandler");
-          __publicField$e(this, "boundCustomNetworkStatusHandler");
-          this.settings = settings;
-          this.error_codes = error_codes;
-          this.boundOnlineStatusChangeHandler = this.handleOnlineStatusChange.bind(this);
-          this.boundCustomNetworkStatusHandler = this.handleCustomNetworkStatus.bind(this);
-          window.addEventListener("online", this.boundOnlineStatusChangeHandler);
-          window.addEventListener("offline", this.boundOnlineStatusChangeHandler);
-          window.addEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
-      }
-      _create_class$g(OfflineStorageService, [
-          {
-              /**
-     * Handle changes in online status
-     */ key: "handleOnlineStatusChange",
-              value: function handleOnlineStatusChange() {
-                  var wasOnline = this.isOnline;
-                  this.isOnline = navigator.onLine;
-                  if (!wasOnline && this.isOnline) {
-                      this.syncAfterReconnect();
-                  } else if (wasOnline && !this.isOnline) {
-                      this.apiLog("OfflineStorageService", "Device is offline, data will be stored locally", LogLevelEnum.INFO);
-                  }
-              }
-          },
-          {
-              /**
-     * Handle custom network status events from external code
-     * This allows mobile apps or other external code to programmatically update network status
-     * @param {Event} event - The custom event containing network status
-     */ key: "handleCustomNetworkStatus",
-              value: function handleCustomNetworkStatus(event) {
-                  if (!_instanceof$4(event, CustomEvent)) {
-                      this.apiLog("OfflineStorageService", "Invalid network status event received", LogLevelEnum.WARN);
-                      return;
-                  }
-                  var online = event.detail.online;
-                  if (typeof online !== "boolean") {
-                      this.apiLog("OfflineStorageService", "Invalid online status value in custom event", LogLevelEnum.WARN);
-                      return;
-                  }
-                  var wasOnline = this.isOnline;
-                  this.isOnline = online;
-                  this.apiLog("OfflineStorageService", "Network status updated via custom event: ".concat(online ? "online" : "offline"), LogLevelEnum.INFO);
-                  if (!wasOnline && this.isOnline) {
-                      this.syncAfterReconnect();
-                  } else if (wasOnline && !this.isOnline) {
-                      this.apiLog("OfflineStorageService", "Device is offline, data will be stored locally", LogLevelEnum.INFO);
-                  }
-              }
-          },
-          {
-              /**
-     * Sync queued data when the device comes back online.
-     */ key: "syncAfterReconnect",
-              value: function syncAfterReconnect() {
-                  var _this = this;
-                  if (!this.hasQueuedData(this.settings.courseId)) {
-                      this.apiLog("OfflineStorageService", "Device is back online, nothing to sync", LogLevelEnum.INFO);
-                      return;
-                  }
-                  this.apiLog("OfflineStorageService", "Device is back online, attempting to sync...", LogLevelEnum.INFO);
-                  this.syncOfflineData().then(function(success) {
-                      if (success) {
-                          _this.apiLog("OfflineStorageService", "Sync completed successfully", LogLevelEnum.INFO);
-                      } else {
-                          _this.apiLog("OfflineStorageService", "Sync failed", LogLevelEnum.ERROR);
-                      }
-                  }, function(error) {
-                      _this.apiLog("OfflineStorageService", "Error during sync: ".concat(error), LogLevelEnum.ERROR);
-                  });
-              }
-          },
-          {
-              /**
-     * Store commit data offline
-     * @param {string} courseId - Identifier for the course
-     * @param {CommitObject} commitData - The data to store offline
-     * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
-     * @returns {ResultObject} - Result of the storage operation
-     */ key: "storeOffline",
-              value: function storeOffline(courseId, commitData, metadata) {
-                  try {
-                      var _ref;
-                      var queueItem = _object_spread$4({
-                          id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
-                          courseId: courseId,
-                          learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId(),
-                          timestamp: Date.now(),
-                          data: commitData,
-                          syncAttempts: 0
-                      }, (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== void 0 ? {
-                          isTerminateCommit: metadata.isTerminateCommit
-                      } : {}, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
-                          sequence: metadata.sequence
-                      } : {});
-                      var currentQueue = this.getFromStorage(this.syncQueue) || [];
-                      currentQueue.push(queueItem);
-                      this.saveToStorage(this.syncQueue, currentQueue);
-                      this.saveToStorage("".concat(this.storeName, "_").concat(courseId), commitData);
-                      this.apiLog("OfflineStorageService", "Stored data offline for course ".concat(courseId), LogLevelEnum.INFO);
-                      return {
-                          result: global_constants.SCORM_TRUE,
-                          errorCode: 0
-                      };
-                  } catch (error) {
-                      var _this_error_codes_GENERAL;
-                      var errorMessage = _instanceof$4(error, Error) ? error.message : String(error);
-                      var isQuotaError = errorMessage.includes("storage quota");
-                      this.apiLog("OfflineStorageService", isQuotaError ? "storage quota exceeded - cannot store offline data for course ".concat(courseId) : "Error storing offline data: ".concat(error), LogLevelEnum.ERROR);
-                      return {
-                          result: global_constants.SCORM_FALSE,
-                          errorCode: (_this_error_codes_GENERAL = this.error_codes.GENERAL) !== null && _this_error_codes_GENERAL !== void 0 ? _this_error_codes_GENERAL : 0
-                      };
-                  }
-              }
-          },
-          {
-              key: "getOfflineData",
-              value: /**
-     * Get the stored offline data for a course
-     * @param {string} courseId - Identifier for the course
-     * @returns {Promise<CommitObject|null>} - The stored data or null if not found
-     */ function getOfflineData(courseId) {
-                  return _async_to_generator(function() {
-                      var data;
-                      return _ts_generator(this, function(_state) {
-                          try {
-                              data = this.getFromStorage("".concat(this.storeName, "_").concat(courseId));
-                              return [
-                                  2,
-                                  data || null
-                              ];
-                          } catch (error) {
-                              this.apiLog("OfflineStorageService", "Error retrieving offline data: ".concat(error), LogLevelEnum.ERROR);
-                              return [
-                                  2,
-                                  null
-                              ];
-                          }
-                          return [
-                              2
-                          ];
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              key: "getPendingOfflineData",
-              value: function getPendingOfflineData(courseId, learnerId) {
-                  var queue = this.getFromStorage(this.syncQueue) || [];
-                  return queue.filter(function(item) {
-                      return item.courseId === courseId && item.learnerId === learnerId;
-                  }).map(function(item) {
-                      return item.data;
-                  });
-              }
-          },
-          {
-              key: "syncOfflineData",
-              value: /**
-     * Synchronize offline data with the LMS when connection is available
-     * @returns {Promise<boolean>} - Success status of synchronization
-     */ function syncOfflineData() {
-                  return _async_to_generator(function() {
-                      var _this, started, success, syncQueue, learnerId, matches, matchingCount, allAccepted, remainingQueue, _iteratorNormalCompletion, _didIteratorError, _iteratorError, _iterator, _step, item, _this_settings_maxSyncAttempts, maxAttempts, syncResult, error, err, _iteratorNormalCompletion1, _didIteratorError1, _iteratorError1, _this1, _loop, _iterator1, _step1, error1;
-                      return _ts_generator(this, function(_state) {
-                          switch(_state.label){
-                              case 0:
-                                  _this = this;
-                                  if (this.syncInProgress || !this.isOnline) {
-                                      return [
-                                          2,
-                                          false
-                                      ];
-                                  }
-                                  this.syncInProgress = true;
-                                  started = false;
-                                  success = false;
-                                  _state.label = 1;
-                              case 1:
-                                  _state.trys.push([
-                                      1,
-                                      12,
-                                      13,
-                                      14
-                                  ]);
-                                  syncQueue = this.getFromStorage(this.syncQueue) || [];
-                                  learnerId = this.getLearnerId();
-                                  matches = function matches(item) {
-                                      return item.courseId === _this.settings.courseId && (item.learnerId === void 0 || item.learnerId === learnerId);
-                                  };
-                                  matchingCount = syncQueue.filter(matches).length;
-                                  if (matchingCount === 0) {
-                                      return [
-                                          2,
-                                          false
-                                      ];
-                                  }
-                                  started = true;
-                                  this.processListeners("OfflineDataSyncing");
-                                  allAccepted = true;
-                                  this.apiLog("OfflineStorageService", "Found ".concat(matchingCount, " items to sync"), LogLevelEnum.INFO);
-                                  remainingQueue = [];
-                                  _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                                  _state.label = 2;
-                              case 2:
-                                  _state.trys.push([
-                                      2,
-                                      9,
-                                      10,
-                                      11
-                                  ]);
-                                  _iterator = syncQueue[Symbol.iterator]();
-                                  _state.label = 3;
-                              case 3:
-                                  if (!!(_iteratorNormalCompletion = (_step = _iterator.next()).done)) return [
-                                      3,
-                                      8
-                                  ];
-                                  item = _step.value;
-                                  if (!matches(item)) {
-                                      remainingQueue.push(item);
-                                      return [
-                                          3,
-                                          7
-                                      ];
-                                  }
-                                  maxAttempts = (_this_settings_maxSyncAttempts = this.settings.maxSyncAttempts) !== null && _this_settings_maxSyncAttempts !== void 0 ? _this_settings_maxSyncAttempts : 5;
-                                  if (item.syncAttempts >= maxAttempts) {
-                                      this.apiLog("OfflineStorageService", "Removing abandoned item ".concat(item.id, " after ").concat(maxAttempts, " failed sync attempts"), LogLevelEnum.WARN);
-                                      allAccepted = false;
-                                      return [
-                                          3,
-                                          7
-                                      ];
-                                  }
-                                  _state.label = 4;
-                              case 4:
-                                  _state.trys.push([
-                                      4,
-                                      6,
-                                      ,
-                                      7
-                                  ]);
-                                  return [
-                                      4,
-                                      this.sendDataToLMS(item.data, _object_spread$4({}, item.isTerminateCommit !== void 0 ? {
-                                          isTerminateCommit: item.isTerminateCommit
-                                      } : {}, item.sequence !== void 0 ? {
-                                          sequence: item.sequence
-                                      } : {}))
-                                  ];
-                              case 5:
-                                  syncResult = _state.sent();
-                                  if (syncResult.result === true || syncResult.result === global_constants.SCORM_TRUE) {
-                                      this.apiLog("OfflineStorageService", "Successfully synced item ".concat(item.id), LogLevelEnum.INFO);
-                                  } else {
-                                      allAccepted = false;
-                                      item.syncAttempts++;
-                                      remainingQueue.push(item);
-                                      this.apiLog("OfflineStorageService", "Failed to sync item ".concat(item.id, ", attempt #").concat(item.syncAttempts), LogLevelEnum.WARN);
-                                  }
-                                  return [
-                                      3,
-                                      7
-                                  ];
-                              case 6:
-                                  error = _state.sent();
-                                  allAccepted = false;
-                                  item.syncAttempts++;
-                                  remainingQueue.push(item);
-                                  this.apiLog("OfflineStorageService", "Error syncing item ".concat(item.id, ": ").concat(error), LogLevelEnum.ERROR);
-                                  return [
-                                      3,
-                                      7
-                                  ];
-                              case 7:
-                                  _iteratorNormalCompletion = true;
-                                  return [
-                                      3,
-                                      3
-                                  ];
-                              case 8:
-                                  return [
-                                      3,
-                                      11
-                                  ];
-                              case 9:
-                                  err = _state.sent();
-                                  _didIteratorError = true;
-                                  _iteratorError = err;
-                                  return [
-                                      3,
-                                      11
-                                  ];
-                              case 10:
-                                  try {
-                                      if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                          _iterator.return();
-                                      }
-                                  } finally{
-                                      if (_didIteratorError) {
-                                          throw _iteratorError;
-                                      }
-                                  }
-                                  return [
-                                      7
-                                  ];
-                              case 11:
-                                  this.saveToStorage(this.syncQueue, remainingQueue);
-                                  _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
-                                  try {
-                                      _loop = function() {
-                                          var courseId = _step1.value;
-                                          if (!remainingQueue.some(function(item) {
-                                              return item.courseId === courseId;
-                                          })) {
-                                              _this1.removeFromStorage("".concat(_this1.storeName, "_").concat(courseId));
-                                          }
-                                      };
-                                      for(_iterator1 = new Set(syncQueue.filter(matches).map(function(item) {
-                                          return item.courseId;
-                                      }))[Symbol.iterator](); !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true)_this1 = this, _loop();
-                                  } catch (err) {
-                                      _didIteratorError1 = true;
-                                      _iteratorError1 = err;
-                                  } finally{
-                                      try {
-                                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
-                                              _iterator1.return();
-                                          }
-                                      } finally{
-                                          if (_didIteratorError1) {
-                                              throw _iteratorError1;
-                                          }
-                                      }
-                                  }
-                                  this.apiLog("OfflineStorageService", "Sync completed. ".concat(syncQueue.length - remainingQueue.length, " items synced, ").concat(remainingQueue.length, " items remaining"), LogLevelEnum.INFO);
-                                  success = allAccepted;
-                                  return [
-                                      2,
-                                      success
-                                  ];
-                              case 12:
-                                  error1 = _state.sent();
-                                  if (!started) {
-                                      started = true;
-                                      this.processListeners("OfflineDataSyncing");
-                                  }
-                                  this.apiLog("OfflineStorageService", "Error during sync process: ".concat(error1), LogLevelEnum.ERROR);
-                                  return [
-                                      2,
-                                      false
-                                  ];
-                              case 13:
-                                  this.syncInProgress = false;
-                                  if (started) {
-                                      this.processListeners(success ? "OfflineDataSynced" : "OfflineDataSyncFailed");
-                                  }
-                                  return [
-                                      7
-                                  ];
-                              case 14:
-                                  return [
-                                      2
-                                  ];
-                          }
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              key: "sendDataToLMS",
-              value: /**
-     * Send data to the LMS when online
-     * @param {CommitObject} data - The data to send to the LMS
-     * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
-     * @returns {Promise<ResultObject>} - Result of the sync operation
-     */ function sendDataToLMS(data, metadata) {
-                  return _async_to_generator(function() {
-                      var _this, configuredCommitUrl, _ref, _this_settings_requestHandler, lmsCommitUrl, requestUrl, commitMetadata, httpService, processedData, init, response, result, _tmp, error;
-                      return _ts_generator(this, function(_state) {
-                          switch(_state.label){
-                              case 0:
-                                  _this = this;
-                                  configuredCommitUrl = this.settings.lmsCommitUrl;
-                                  if (!configuredCommitUrl) {
-                                      return [
-                                          2,
-                                          {
-                                              result: global_constants.SCORM_FALSE,
-                                              errorCode: this.error_codes.GENERAL || 101
-                                          }
-                                      ];
-                                  }
-                                  _state.label = 1;
-                              case 1:
-                                  _state.trys.push([
-                                      1,
-                                      11,
-                                      ,
-                                      12
-                                  ]);
-                                  lmsCommitUrl = String(configuredCommitUrl);
-                                  requestUrl = (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) && this.settings.terminateCommitParam ? appendQueryParam(lmsCommitUrl, this.settings.terminateCommitParam, "true") : lmsCommitUrl;
-                                  commitMetadata = _object_spread$4({
-                                      isTerminateCommit: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== null && _ref !== void 0 ? _ref : false,
-                                      trigger: "offline-replay"
-                                  }, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
-                                      sequence: metadata.sequence
-                                  } : {});
-                                  httpService = this.httpService;
-                                  if (!(_instanceof$4(httpService, SynchronousHttpService) && !("reportsRequestCompletion" in httpService && httpService.reportsRequestCompletion))) return [
-                                      3,
-                                      3
-                                  ];
-                                  return [
-                                      4,
-                                      httpService.performAsyncRequest(requestUrl, data, commitMetadata)
-                                  ];
-                              case 2:
-                                  return [
-                                      2,
-                                      _state.sent()
-                                  ];
-                              case 3:
-                                  if (!httpService) return [
-                                      3,
-                                      5
-                                  ];
-                                  return [
-                                      4,
-                                      new Promise(function(resolve, reject) {
-                                          try {
-                                              var result2 = httpService.processHttpRequest(requestUrl, data, false, _this.apiLog, function(event, _element, errorCode) {
-                                                  if (event === "CommitSuccess") resolve({
-                                                      result: "true",
-                                                      errorCode: 0
-                                                  });
-                                                  if (event === "CommitError") resolve({
-                                                      result: "false",
-                                                      errorCode: errorCode
-                                                  });
-                                              }, commitMetadata, // A deferring service settles each request through this callback. If it sent
-                                              // no commit event first, the replay counts as failed and stays queued.
-                                              function() {
-                                                  return resolve({
-                                                      result: "false",
-                                                      errorCode: _this.error_codes.GENERAL_COMMIT_FAILURE || 391
-                                                  });
-                                              });
-                                              if (!httpService.reportsRequestCompletion) resolve(result2);
-                                          } catch (error) {
-                                              reject(error);
-                                          }
-                                      })
-                                  ];
-                              case 4:
-                                  return [
-                                      2,
-                                      _state.sent()
-                                  ];
-                              case 5:
-                                  processedData = (_this_settings_requestHandler = this.settings.requestHandler(data, commitMetadata)) !== null && _this_settings_requestHandler !== void 0 ? _this_settings_requestHandler : data;
-                                  init = {
-                                      method: "POST",
-                                      mode: this.settings.fetchMode,
-                                      body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
-                                      headers: _object_spread_props$1(_object_spread$4({}, this.settings.xhrHeaders), {
-                                          "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
-                                      })
-                                  };
-                                  if (this.settings.xhrWithCredentials) {
-                                      init.credentials = "include";
-                                  }
-                                  return [
-                                      4,
-                                      fetch(requestUrl, init)
-                                  ];
-                              case 6:
-                                  response = _state.sent();
-                                  if (!(typeof this.settings.responseHandler === "function")) return [
-                                      3,
-                                      8
-                                  ];
-                                  return [
-                                      4,
-                                      this.settings.responseHandler(response)
-                                  ];
-                              case 7:
-                                  _tmp = _state.sent();
-                                  return [
-                                      3,
-                                      10
-                                  ];
-                              case 8:
-                                  return [
-                                      4,
-                                      response.json()
-                                  ];
-                              case 9:
-                                  _tmp = _state.sent();
-                                  _state.label = 10;
-                              case 10:
-                                  result = _tmp;
-                                  if (response.status >= 200 && response.status <= 299 && (result.result === true || result.result === global_constants.SCORM_TRUE)) {
-                                      if (!Object.hasOwnProperty.call(result, "errorCode")) {
-                                          result.errorCode = 0;
-                                      }
-                                      return [
-                                          2,
-                                          result
-                                      ];
-                                  } else {
-                                      if (!Object.hasOwnProperty.call(result, "errorCode")) {
-                                          result.errorCode = this.error_codes.GENERAL;
-                                      }
-                                      return [
-                                          2,
-                                          result
-                                      ];
-                                  }
-                              case 11:
-                                  error = _state.sent();
-                                  this.apiLog("OfflineStorageService", "Error sending data to LMS: ".concat(error), LogLevelEnum.ERROR);
-                                  return [
-                                      2,
-                                      {
-                                          result: global_constants.SCORM_FALSE,
-                                          errorCode: this.error_codes.GENERAL || 101
-                                      }
-                                  ];
-                              case 12:
-                                  return [
-                                      2
-                                  ];
-                          }
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              /**
-     * Check if the device is currently online
-     * @returns {boolean} - Online status
-     */ key: "isDeviceOnline",
-              value: function isDeviceOnline() {
-                  return this.isOnline;
-              }
-          },
-          {
-              // noinspection JSValidateJSDoc
-              /**
-     * Get item from localStorage
-     * @param {string} key - The key to retrieve
-     * @returns {T|null} - The retrieved data
-     */ key: "getFromStorage",
-              value: function getFromStorage(key) {
-                  var storedData = localStorage.getItem(key);
-                  if (storedData) {
-                      try {
-                          return JSON.parse(storedData);
-                      } catch (e) {
-                          return null;
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Save item to localStorage
-     * @param {string} key - The key to store under
-     * @param {any} data - The data to store
-     * @returns {void}
-     * @throws {Error} Re-throws QuotaExceededError for handling upstream
-     */ key: "saveToStorage",
-              value: function saveToStorage(key, data) {
-                  try {
-                      localStorage.setItem(key, JSON.stringify(data));
-                  } catch (error) {
-                      if (_instanceof$4(error, DOMException) && error.name === "QuotaExceededError") {
-                          throw new Error("storage quota exceeded - localStorage is full", {
-                              cause: error
-                          });
-                      }
-                      throw error;
-                  }
-              }
-          },
-          {
-              key: "removeFromStorage",
-              value: function removeFromStorage(key) {
-                  try {
-                      localStorage.removeItem(key);
-                  } catch (error) {
-                      if (_instanceof$4(error, DOMException) && error.name === "QuotaExceededError") {
-                          throw new Error("storage quota exceeded - localStorage is full", {
-                              cause: error
-                          });
-                      }
-                      throw error;
-                  }
-              }
-          },
-          {
-              key: "hasPendingOfflineData",
-              value: /**
-     * Check if there is pending offline data for a course
-     * @param {string} courseId - Identifier for the course
-     * @returns {Promise<boolean>} - Whether there is pending data
-     */ function hasPendingOfflineData(courseId) {
-                  return _async_to_generator(function() {
-                      return _ts_generator(this, function(_state) {
-                          return [
-                              2,
-                              this.hasQueuedData(courseId)
-                          ];
-                      });
-                  }).call(this);
-              }
-          },
-          {
-              /**
-     * Check for queued data matching the course and current learner.
-     */ key: "hasQueuedData",
-              value: function hasQueuedData(courseId) {
-                  var queue = this.getFromStorage(this.syncQueue) || [];
-                  var learnerId = this.getLearnerId();
-                  return queue.some(function(item) {
-                      return item.courseId === courseId && (item.learnerId === void 0 || item.learnerId === learnerId);
-                  });
-              }
-          },
-          {
-              /**
-     * Update the service settings
-     * @param {Settings} settings - The new settings
-     */ key: "updateSettings",
-              value: function updateSettings(settings) {
-                  this.settings = settings;
-              }
-          },
-          {
-              /**
-     * Clean up event listeners
-     * Should be called when the service is no longer needed
-     */ key: "destroy",
-              value: function destroy() {
-                  window.removeEventListener("online", this.boundOnlineStatusChangeHandler);
-                  window.removeEventListener("offline", this.boundOnlineStatusChangeHandler);
-                  window.removeEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
-              }
-          }
-      ]);
-      return OfflineStorageService;
-  }();
-
-  function _type_of$e(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var checkValidFormat = memoize(function(CMIElement, value, regexPattern, errorCode, errorClass, allowEmptyString) {
-      if (typeof value !== "string") {
-          return false;
-      }
-      var formatRegex = new RegExp(regexPattern);
-      var matches = value.match(formatRegex);
-      if (allowEmptyString && value === "") {
-          return true;
-      }
-      if (!matches || matches[0] === "") {
-          throw new errorClass(CMIElement, errorCode);
-      }
-      return true;
-  }, // Custom key function that excludes the error class from the cache key
-  // since it can't be stringified and doesn't affect the validation result
-  function(CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) {
-      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$e(value), "]");
-      return "".concat(CMIElement, ":").concat(valueKey, ":").concat(regexPattern, ":").concat(errorCode, ":").concat(allowEmptyString || false);
-  }, // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
-  {
-      maxEntries: 1e3,
-      maxKeyLength: 2e3
-  });
-  var checkValidRange = memoize(function(CMIElement, value, rangePattern, errorCode, errorClass) {
-      var ranges = rangePattern.split("#");
-      value = Number(value);
-      if (isNaN(value)) {
-          throw new errorClass(CMIElement, errorCode);
-      }
-      var minBound = ranges[0];
-      var maxBound = ranges[1];
-      var hasMinimum = minBound !== void 0 && minBound !== "";
-      var hasMaximum = maxBound !== void 0 && maxBound !== "" && maxBound !== "*";
-      if (hasMinimum && value < Number(minBound)) {
-          throw new errorClass(CMIElement, errorCode);
-      }
-      if (hasMaximum && value > Number(maxBound)) {
-          throw new errorClass(CMIElement, errorCode);
-      }
-      return true;
-  }, // Custom key function that excludes the error class from the cache key
-  // since it can't be stringified and doesn't affect the validation result
-  function(CMIElement, value, rangePattern, errorCode, _errorClass) {
-      return "".concat(CMIElement, ":").concat(value, ":").concat(rangePattern, ":").concat(errorCode);
-  }, {
-      maxEntries: 1e3
-  });
-
-  function check2004ValidFormat(CMIElement, value, regexPattern, allowEmptyString) {
-      return checkValidFormat(CMIElement, value, regexPattern, scorm2004_errors.TYPE_MISMATCH, Scorm2004ValidationError, allowEmptyString);
-  }
-
-  function _assert_this_initialized$b(self) {
-      if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
-      return self;
-  }
-  function _call_super$b(_this, derived, args) {
-      derived = _get_prototype_of$b(derived);
-      return _possible_constructor_return$b(_this, _is_native_reflect_construct$b() ? Reflect.construct(derived, args || [], _get_prototype_of$b(_this).constructor) : derived.apply(_this, args));
-  }
-  function _class_call_check$f(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$f(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$f(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$f(Constructor.prototype, protoProps);
+      if (protoProps) _defineProperties$n(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _get_prototype_of$b(o) {
@@ -7043,7 +3798,7 @@ this.Scorm12API = (function () {
       });
       if (superClass) _set_prototype_of$b(subClass, superClass);
   }
-  function _instanceof$3(left, right) {
+  function _instanceof$8(left, right) {
       "@swc/helpers - instanceof";
       if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
           return !!right[Symbol.hasInstance](left);
@@ -7058,7 +3813,7 @@ this.Scorm12API = (function () {
       })();
   }
   function _possible_constructor_return$b(self, call) {
-      if (call && (_type_of$d(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$k(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$b(self);
   }
   function _set_prototype_of$b(o, p) {
@@ -7068,21 +3823,21 @@ this.Scorm12API = (function () {
       };
       return _set_prototype_of$b(o, p);
   }
-  function _type_of$d(obj) {
+  function _type_of$k(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$d = Object.defineProperty;
-  var __defNormalProp$d = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$d(obj, key, {
+  var __defProp$k = Object.defineProperty;
+  var __defNormalProp$k = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$k(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$d = function __publicField(obj, key, value) {
-      return __defNormalProp$d(obj, (typeof key === "undefined" ? "undefined" : _type_of$d(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$k = function __publicField(obj, key, value) {
+      return __defNormalProp$k(obj, (typeof key === "undefined" ? "undefined" : _type_of$k(key)) !== "symbol" ? key + "" : key, value);
   };
   function normalizeMinimumPercent(minimumPercent) {
       return minimumPercent > 1 ? minimumPercent / 100 : minimumPercent;
@@ -7091,20 +3846,20 @@ this.Scorm12API = (function () {
       _inherits$b(RollupCondition, BaseCMI);
       function RollupCondition() {
           var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", parameters = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : /* @__PURE__ */ new Map(), operator = arguments.length > 2 && arguments[2] !== void 0 /* NO_OP */  ? arguments[2] : "noOp";
-          _class_call_check$f(this, RollupCondition);
+          _class_call_check$n(this, RollupCondition);
           var _this;
           _this = _call_super$b(this, RollupCondition, [
               "rollupCondition"
           ]);
-          __publicField$d(_this, "_condition", "always" /* ALWAYS */ );
-          __publicField$d(_this, "_parameters", /* @__PURE__ */ new Map());
-          __publicField$d(_this, "_operator", "noOp" /* NO_OP */ );
+          __publicField$k(_this, "_condition", "always" /* ALWAYS */ );
+          __publicField$k(_this, "_parameters", /* @__PURE__ */ new Map());
+          __publicField$k(_this, "_operator", "noOp" /* NO_OP */ );
           _this._condition = condition;
           _this._parameters = parameters;
           _this._operator = operator;
           return _this;
       }
-      _create_class$f(RollupCondition, [
+      _create_class$n(RollupCondition, [
           {
               /**
      * Called when the API needs to be reset
@@ -7269,17 +4024,17 @@ this.Scorm12API = (function () {
       _inherits$b(RollupRule, BaseCMI);
       function RollupRule() {
           var action = arguments.length > 0 && arguments[0] !== void 0 /* SATISFIED */  ? arguments[0] : "satisfied", consideration = arguments.length > 1 && arguments[1] !== void 0 /* ALL */  ? arguments[1] : "all", minimumCount = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : 0, minimumPercent = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0, conditionCombination = arguments.length > 4 && arguments[4] !== void 0 /* ANY */  ? arguments[4] : "any";
-          _class_call_check$f(this, RollupRule);
+          _class_call_check$n(this, RollupRule);
           var _this;
           _this = _call_super$b(this, RollupRule, [
               "rollupRule"
           ]);
-          __publicField$d(_this, "_conditions", []);
-          __publicField$d(_this, "_action", "satisfied" /* SATISFIED */ );
-          __publicField$d(_this, "_consideration", "all" /* ALL */ );
-          __publicField$d(_this, "_minimumCount", 0);
-          __publicField$d(_this, "_minimumPercent", 0);
-          __publicField$d(_this, "conditionCombination", "any" /* ANY */ );
+          __publicField$k(_this, "_conditions", []);
+          __publicField$k(_this, "_action", "satisfied" /* SATISFIED */ );
+          __publicField$k(_this, "_consideration", "all" /* ALL */ );
+          __publicField$k(_this, "_minimumCount", 0);
+          __publicField$k(_this, "_minimumPercent", 0);
+          __publicField$k(_this, "conditionCombination", "any" /* ANY */ );
           _this._action = action;
           _this._consideration = consideration;
           _this._minimumCount = minimumCount;
@@ -7287,7 +4042,7 @@ this.Scorm12API = (function () {
           _this.conditionCombination = conditionCombination;
           return _this;
       }
-      _create_class$f(RollupRule, [
+      _create_class$n(RollupRule, [
           {
               /**
      * Called when the API needs to be reset
@@ -7312,7 +4067,7 @@ this.Scorm12API = (function () {
      * @param {RollupCondition} condition - The condition to add
      */ key: "addCondition",
               value: function addCondition(condition) {
-                  if (!_instanceof$3(condition, RollupCondition)) {
+                  if (!_instanceof$8(condition, RollupCondition)) {
                       throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
                   }
                   this._conditions.push(condition);
@@ -7464,15 +4219,15 @@ this.Scorm12API = (function () {
   var RollupRules = /*#__PURE__*/ function(BaseCMI) {
       _inherits$b(RollupRules, BaseCMI);
       function RollupRules() {
-          _class_call_check$f(this, RollupRules);
+          _class_call_check$n(this, RollupRules);
           var _this;
           _this = _call_super$b(this, RollupRules, [
               "rollupRules"
           ]);
-          __publicField$d(_this, "_rules", []);
+          __publicField$k(_this, "_rules", []);
           return _this;
       }
-      _create_class$f(RollupRules, [
+      _create_class$n(RollupRules, [
           {
               /**
      * Called when the API needs to be reset
@@ -7497,7 +4252,7 @@ this.Scorm12API = (function () {
      * @param {RollupRule} rule - The rule to add
      */ key: "addRule",
               value: function addRule(rule) {
-                  if (!_instanceof$3(rule, RollupRule)) {
+                  if (!_instanceof$8(rule, RollupRule)) {
                       throw new Scorm2004ValidationError(this._cmi_element + ".rules", scorm2004_errors.TYPE_MISMATCH);
                   }
                   this._rules.push(rule);
@@ -7720,13 +4475,13 @@ this.Scorm12API = (function () {
       return RollupRules;
   }(BaseCMI);
 
-  function _array_like_to_array$3(arr, len) {
+  function _array_like_to_array$6(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_without_holes$2(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$3(arr);
+  function _array_without_holes$4(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$6(arr);
   }
   function _assert_this_initialized$a(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
@@ -7736,10 +4491,10 @@ this.Scorm12API = (function () {
       derived = _get_prototype_of$a(derived);
       return _possible_constructor_return$a(_this, _is_native_reflect_construct$a() ? Reflect.construct(derived, args || [], _get_prototype_of$a(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$e(instance, Constructor) {
+  function _class_call_check$m(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$e(target, props) {
+  function _defineProperties$m(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -7748,12 +4503,12 @@ this.Scorm12API = (function () {
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$e(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$e(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$e(Constructor, staticProps);
+  function _create_class$m(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$m(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$m(Constructor, staticProps);
       return Constructor;
   }
-  function _define_property$3(obj, key, value) {
+  function _define_property$6(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -7796,7 +4551,7 @@ this.Scorm12API = (function () {
       });
       if (superClass) _set_prototype_of$a(subClass, superClass);
   }
-  function _instanceof$2(left, right) {
+  function _instanceof$7(left, right) {
       "@swc/helpers - instanceof";
       if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
           return !!right[Symbol.hasInstance](left);
@@ -7810,15 +4565,15 @@ this.Scorm12API = (function () {
           return !!result;
       })();
   }
-  function _iterable_to_array$2(iter) {
+  function _iterable_to_array$4(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
   }
-  function _non_iterable_spread$2() {
+  function _non_iterable_spread$4() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$3(target) {
+  function _object_spread$6(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -7828,13 +4583,13 @@ this.Scorm12API = (function () {
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$3(target, key, source[key]);
+              _define_property$6(target, key, source[key]);
           });
       }
       return target;
   }
   function _possible_constructor_return$a(self, call) {
-      if (call && (_type_of$c(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$j(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$a(self);
   }
   function _set_prototype_of$a(o, p) {
@@ -7851,76 +4606,76 @@ this.Scorm12API = (function () {
       }
       return object;
   }
-  function _to_consumable_array$2(arr) {
-      return _array_without_holes$2(arr) || _iterable_to_array$2(arr) || _unsupported_iterable_to_array$3(arr) || _non_iterable_spread$2();
+  function _to_consumable_array$4(arr) {
+      return _array_without_holes$4(arr) || _iterable_to_array$4(arr) || _unsupported_iterable_to_array$6(arr) || _non_iterable_spread$4();
   }
-  function _type_of$c(obj) {
+  function _type_of$j(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$3(o, minLen) {
+  function _unsupported_iterable_to_array$6(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$3(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$6(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$3(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$6(o, minLen);
   }
-  var __defProp$c = Object.defineProperty;
-  var __defNormalProp$c = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$c(obj, key, {
+  var __defProp$j = Object.defineProperty;
+  var __defNormalProp$j = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$j(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$c = function __publicField(obj, key, value) {
-      return __defNormalProp$c(obj, (typeof key === "undefined" ? "undefined" : _type_of$c(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$j = function __publicField(obj, key, value) {
+      return __defNormalProp$j(obj, (typeof key === "undefined" ? "undefined" : _type_of$j(key)) !== "symbol" ? key + "" : key, value);
   };
   var ActivityObjective = /*#__PURE__*/ function() {
       function ActivityObjective(id) {
           var options = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-          _class_call_check$e(this, ActivityObjective);
+          _class_call_check$m(this, ActivityObjective);
           var _options_description, _options_satisfiedByMeasure, _options_minNormalizedMeasure, _options_isPrimary;
-          __publicField$c(this, "_id");
-          __publicField$c(this, "_description");
-          __publicField$c(this, "_satisfiedByMeasure");
-          __publicField$c(this, "_minNormalizedMeasure");
-          __publicField$c(this, "_mapInfo");
-          __publicField$c(this, "_isPrimary");
-          __publicField$c(this, "_satisfiedStatus", false);
-          __publicField$c(this, "_satisfiedStatusKnown", false);
+          __publicField$j(this, "_id");
+          __publicField$j(this, "_description");
+          __publicField$j(this, "_satisfiedByMeasure");
+          __publicField$j(this, "_minNormalizedMeasure");
+          __publicField$j(this, "_mapInfo");
+          __publicField$j(this, "_isPrimary");
+          __publicField$j(this, "_satisfiedStatus", false);
+          __publicField$j(this, "_satisfiedStatusKnown", false);
           // Note: measureStatus has no dirty flag because it is not synchronized to global
           // objectives. It serves as a validity gate for other synced properties.
-          __publicField$c(this, "_measureStatus", false);
-          __publicField$c(this, "_normalizedMeasure", 0);
-          __publicField$c(this, "_rawScore", "");
-          __publicField$c(this, "_rawScoreKnown", false);
-          __publicField$c(this, "_minScore", "");
-          __publicField$c(this, "_minScoreKnown", false);
-          __publicField$c(this, "_maxScore", "");
-          __publicField$c(this, "_maxScoreKnown", false);
-          __publicField$c(this, "_progressMeasure", 0);
-          __publicField$c(this, "_progressMeasureStatus", false);
-          __publicField$c(this, "_completionStatus", CompletionStatus.UNKNOWN);
-          __publicField$c(this, "_progressStatus", false);
+          __publicField$j(this, "_measureStatus", false);
+          __publicField$j(this, "_normalizedMeasure", 0);
+          __publicField$j(this, "_rawScore", "");
+          __publicField$j(this, "_rawScoreKnown", false);
+          __publicField$j(this, "_minScore", "");
+          __publicField$j(this, "_minScoreKnown", false);
+          __publicField$j(this, "_maxScore", "");
+          __publicField$j(this, "_maxScoreKnown", false);
+          __publicField$j(this, "_progressMeasure", 0);
+          __publicField$j(this, "_progressMeasureStatus", false);
+          __publicField$j(this, "_completionStatus", CompletionStatus.UNKNOWN);
+          __publicField$j(this, "_progressStatus", false);
           // Dirty flags for tracking which properties have been modified locally
-          __publicField$c(this, "_satisfiedStatusDirty", false);
-          __publicField$c(this, "_normalizedMeasureDirty", false);
-          __publicField$c(this, "_completionStatusDirty", false);
-          __publicField$c(this, "_progressMeasureDirty", false);
-          __publicField$c(this, "_rawScoreDirty", false);
-          __publicField$c(this, "_minScoreDirty", false);
-          __publicField$c(this, "_maxScoreDirty", false);
+          __publicField$j(this, "_satisfiedStatusDirty", false);
+          __publicField$j(this, "_normalizedMeasureDirty", false);
+          __publicField$j(this, "_completionStatusDirty", false);
+          __publicField$j(this, "_progressMeasureDirty", false);
+          __publicField$j(this, "_rawScoreDirty", false);
+          __publicField$j(this, "_minScoreDirty", false);
+          __publicField$j(this, "_maxScoreDirty", false);
           this._id = id;
           this._description = (_options_description = options.description) !== null && _options_description !== void 0 ? _options_description : null;
           this._satisfiedByMeasure = (_options_satisfiedByMeasure = options.satisfiedByMeasure) !== null && _options_satisfiedByMeasure !== void 0 ? _options_satisfiedByMeasure : false;
           this._minNormalizedMeasure = (_options_minNormalizedMeasure = options.minNormalizedMeasure) !== null && _options_minNormalizedMeasure !== void 0 ? _options_minNormalizedMeasure : null;
-          this._mapInfo = options.mapInfo ? _to_consumable_array$2(options.mapInfo) : [];
+          this._mapInfo = options.mapInfo ? _to_consumable_array$4(options.mapInfo) : [];
           this._isPrimary = (_options_isPrimary = options.isPrimary) !== null && _options_isPrimary !== void 0 ? _options_isPrimary : false;
       }
-      _create_class$e(ActivityObjective, [
+      _create_class$m(ActivityObjective, [
           {
               key: "id",
               get: function get() {
@@ -7957,7 +4712,7 @@ this.Scorm12API = (function () {
                   return this._mapInfo;
               },
               set: function set(mapInfo) {
-                  this._mapInfo = _to_consumable_array$2(mapInfo);
+                  this._mapInfo = _to_consumable_array$4(mapInfo);
               }
           },
           {
@@ -8446,94 +5201,94 @@ this.Scorm12API = (function () {
       _inherits$a(Activity, BaseCMI);
       function Activity() {
           var id = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", title = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : "";
-          _class_call_check$e(this, Activity);
+          _class_call_check$m(this, Activity);
           var _this;
           _this = _call_super$a(this, Activity, [
               "activity"
           ]);
-          __publicField$c(_this, "_id", "");
-          __publicField$c(_this, "_title", "");
-          __publicField$c(_this, "_children", []);
-          __publicField$c(_this, "_parent", null);
-          __publicField$c(_this, "_isVisible", true);
-          __publicField$c(_this, "_isActive", false);
-          __publicField$c(_this, "_isSuspended", false);
+          __publicField$j(_this, "_id", "");
+          __publicField$j(_this, "_title", "");
+          __publicField$j(_this, "_children", []);
+          __publicField$j(_this, "_parent", null);
+          __publicField$j(_this, "_isVisible", true);
+          __publicField$j(_this, "_isActive", false);
+          __publicField$j(_this, "_isSuspended", false);
           // Transient delivery context. This is deliberately excluded from persisted activity state.
-          __publicField$c(_this, "_deliveryWasResumed", false);
-          __publicField$c(_this, "_isCompleted", false);
-          __publicField$c(_this, "_completionStatus", CompletionStatus.UNKNOWN);
-          __publicField$c(_this, "_successStatus", SuccessStatus.UNKNOWN);
-          __publicField$c(_this, "_attemptCount", 0);
-          __publicField$c(_this, "_objectiveInfoAvailableInCurrentParentAttempt", true);
-          __publicField$c(_this, "_progressInfoAvailableInCurrentParentAttempt", true);
-          __publicField$c(_this, "_attemptCompletionAmount", 0);
-          __publicField$c(_this, "_attemptAbsoluteDuration", "PT0H0M0S");
-          __publicField$c(_this, "_attemptExperiencedDuration", "PT0H0M0S");
-          __publicField$c(_this, "_activityAbsoluteDuration", "PT0H0M0S");
-          __publicField$c(_this, "_activityExperiencedDuration", "PT0H0M0S");
+          __publicField$j(_this, "_deliveryWasResumed", false);
+          __publicField$j(_this, "_isCompleted", false);
+          __publicField$j(_this, "_completionStatus", CompletionStatus.UNKNOWN);
+          __publicField$j(_this, "_successStatus", SuccessStatus.UNKNOWN);
+          __publicField$j(_this, "_attemptCount", 0);
+          __publicField$j(_this, "_objectiveInfoAvailableInCurrentParentAttempt", true);
+          __publicField$j(_this, "_progressInfoAvailableInCurrentParentAttempt", true);
+          __publicField$j(_this, "_attemptCompletionAmount", 0);
+          __publicField$j(_this, "_attemptAbsoluteDuration", "PT0H0M0S");
+          __publicField$j(_this, "_attemptExperiencedDuration", "PT0H0M0S");
+          __publicField$j(_this, "_activityAbsoluteDuration", "PT0H0M0S");
+          __publicField$j(_this, "_activityExperiencedDuration", "PT0H0M0S");
           // Duration tracking fields (separate from limits) - actual calculated values
-          __publicField$c(_this, "_attemptAbsoluteDurationValue", "PT0H0M0S");
-          __publicField$c(_this, "_attemptExperiencedDurationValue", "PT0H0M0S");
-          __publicField$c(_this, "_activityAbsoluteDurationValue", "PT0H0M0S");
-          __publicField$c(_this, "_activityExperiencedDurationValue", "PT0H0M0S");
+          __publicField$j(_this, "_attemptAbsoluteDurationValue", "PT0H0M0S");
+          __publicField$j(_this, "_attemptExperiencedDurationValue", "PT0H0M0S");
+          __publicField$j(_this, "_activityAbsoluteDurationValue", "PT0H0M0S");
+          __publicField$j(_this, "_activityExperiencedDurationValue", "PT0H0M0S");
           // Timestamp tracking for duration calculation
-          __publicField$c(_this, "_activityStartTimestampUtc", null);
-          __publicField$c(_this, "_attemptStartTimestampUtc", null);
-          __publicField$c(_this, "_activityEndedDate", null);
-          __publicField$c(_this, "_objectiveSatisfiedStatus", false);
-          __publicField$c(_this, "_objectiveSatisfiedStatusKnown", false);
-          __publicField$c(_this, "_objectiveMeasureStatus", false);
-          __publicField$c(_this, "_objectiveNormalizedMeasure", 0);
-          __publicField$c(_this, "_scaledPassingScore", 1);
+          __publicField$j(_this, "_activityStartTimestampUtc", null);
+          __publicField$j(_this, "_attemptStartTimestampUtc", null);
+          __publicField$j(_this, "_activityEndedDate", null);
+          __publicField$j(_this, "_objectiveSatisfiedStatus", false);
+          __publicField$j(_this, "_objectiveSatisfiedStatusKnown", false);
+          __publicField$j(_this, "_objectiveMeasureStatus", false);
+          __publicField$j(_this, "_objectiveNormalizedMeasure", 0);
+          __publicField$j(_this, "_scaledPassingScore", 1);
           // SCORM default minimum normalized measure
           // Dirty flags for tracking which activity-level objective properties have been modified locally
-          __publicField$c(_this, "_objectiveSatisfiedStatusDirty", false);
-          __publicField$c(_this, "_objectiveNormalizedMeasureDirty", false);
-          __publicField$c(_this, "_objectiveMeasureStatusDirty", false);
-          __publicField$c(_this, "_progressMeasure", 0);
-          __publicField$c(_this, "_progressMeasureStatus", false);
-          __publicField$c(_this, "_location", "");
-          __publicField$c(_this, "_attemptAbsoluteStartTime", "");
-          __publicField$c(_this, "_learnerPrefs", null);
-          __publicField$c(_this, "_activityAttemptActive", false);
-          __publicField$c(_this, "_isHiddenFromChoice", false);
-          __publicField$c(_this, "_isAvailable", true);
-          __publicField$c(_this, "_hideLmsUi", []);
-          __publicField$c(_this, "_auxiliaryResources", []);
-          __publicField$c(_this, "_sharedDataMaps", []);
-          __publicField$c(_this, "_attemptLimit", null);
-          __publicField$c(_this, "_attemptAbsoluteDurationLimit", null);
-          __publicField$c(_this, "_activityAbsoluteDurationLimit", null);
-          __publicField$c(_this, "_timeLimitAction", null);
-          __publicField$c(_this, "_timeLimitDuration", null);
-          __publicField$c(_this, "_beginTimeLimit", null);
-          __publicField$c(_this, "_endTimeLimit", null);
-          __publicField$c(_this, "_launchData", "");
-          __publicField$c(_this, "_credit", "credit");
-          __publicField$c(_this, "_maxTimeAllowed", "");
-          __publicField$c(_this, "_completionThreshold", "");
-          __publicField$c(_this, "_sequencingControls");
-          __publicField$c(_this, "_sequencingRules");
-          __publicField$c(_this, "_rollupRules");
-          __publicField$c(_this, "_processedChildren", null);
-          __publicField$c(_this, "_isNewAttempt", false);
-          __publicField$c(_this, "_primaryObjective", null);
-          __publicField$c(_this, "_objectives", []);
-          __publicField$c(_this, "_rollupConsiderations", {
+          __publicField$j(_this, "_objectiveSatisfiedStatusDirty", false);
+          __publicField$j(_this, "_objectiveNormalizedMeasureDirty", false);
+          __publicField$j(_this, "_objectiveMeasureStatusDirty", false);
+          __publicField$j(_this, "_progressMeasure", 0);
+          __publicField$j(_this, "_progressMeasureStatus", false);
+          __publicField$j(_this, "_location", "");
+          __publicField$j(_this, "_attemptAbsoluteStartTime", "");
+          __publicField$j(_this, "_learnerPrefs", null);
+          __publicField$j(_this, "_activityAttemptActive", false);
+          __publicField$j(_this, "_isHiddenFromChoice", false);
+          __publicField$j(_this, "_isAvailable", true);
+          __publicField$j(_this, "_hideLmsUi", []);
+          __publicField$j(_this, "_auxiliaryResources", []);
+          __publicField$j(_this, "_sharedDataMaps", []);
+          __publicField$j(_this, "_attemptLimit", null);
+          __publicField$j(_this, "_attemptAbsoluteDurationLimit", null);
+          __publicField$j(_this, "_activityAbsoluteDurationLimit", null);
+          __publicField$j(_this, "_timeLimitAction", null);
+          __publicField$j(_this, "_timeLimitDuration", null);
+          __publicField$j(_this, "_beginTimeLimit", null);
+          __publicField$j(_this, "_endTimeLimit", null);
+          __publicField$j(_this, "_launchData", "");
+          __publicField$j(_this, "_credit", "credit");
+          __publicField$j(_this, "_maxTimeAllowed", "");
+          __publicField$j(_this, "_completionThreshold", "");
+          __publicField$j(_this, "_sequencingControls");
+          __publicField$j(_this, "_sequencingRules");
+          __publicField$j(_this, "_rollupRules");
+          __publicField$j(_this, "_processedChildren", null);
+          __publicField$j(_this, "_isNewAttempt", false);
+          __publicField$j(_this, "_primaryObjective", null);
+          __publicField$j(_this, "_objectives", []);
+          __publicField$j(_this, "_rollupConsiderations", {
               requiredForSatisfied: "always",
               requiredForNotSatisfied: "always",
               requiredForCompleted: "always",
               requiredForIncomplete: "always",
               measureSatisfactionIfActive: true
           });
-          __publicField$c(_this, "_wasSkipped", false);
-          __publicField$c(_this, "_attemptProgressStatus", false);
-          __publicField$c(_this, "_wasAutoCompleted", false);
-          __publicField$c(_this, "_wasAutoSatisfied", false);
-          __publicField$c(_this, "_completedByMeasure", false);
-          __publicField$c(_this, "_minProgressMeasure", 1);
-          __publicField$c(_this, "_progressWeight", 1);
-          __publicField$c(_this, "_attemptCompletionAmountStatus", false);
+          __publicField$j(_this, "_wasSkipped", false);
+          __publicField$j(_this, "_attemptProgressStatus", false);
+          __publicField$j(_this, "_wasAutoCompleted", false);
+          __publicField$j(_this, "_wasAutoSatisfied", false);
+          __publicField$j(_this, "_completedByMeasure", false);
+          __publicField$j(_this, "_minProgressMeasure", 1);
+          __publicField$j(_this, "_progressWeight", 1);
+          __publicField$j(_this, "_attemptCompletionAmountStatus", false);
           _this._id = id;
           _this._title = title;
           _this._sequencingControls = new SequencingControls();
@@ -8543,7 +5298,7 @@ this.Scorm12API = (function () {
           _this._objectives = [];
           return _this;
       }
-      _create_class$e(Activity, [
+      _create_class$m(Activity, [
           {
               /**
      * Called when the API has been initialized after the CMI has been created
@@ -8713,7 +5468,7 @@ this.Scorm12API = (function () {
      * @param {Activity} child - The child activity to add
      */ key: "addChild",
               value: function addChild(child) {
-                  if (!_instanceof$2(child, Activity)) {
+                  if (!_instanceof$7(child, Activity)) {
                       throw new Scorm2004ValidationError(this._cmi_element + ".children", scorm2004_errors.TYPE_MISMATCH);
                   }
                   child._parent = this;
@@ -8790,7 +5545,7 @@ this.Scorm12API = (function () {
                       (_this__children = this._children).splice.apply(_this__children, [
                           0,
                           this._children.length
-                      ].concat(_to_consumable_array$2(reordered)));
+                      ].concat(_to_consumable_array$4(reordered)));
                   }
               }
           },
@@ -9660,16 +6415,16 @@ this.Scorm12API = (function () {
           {
               key: "rollupConsiderations",
               get: function get() {
-                  return _object_spread$3({}, this._rollupConsiderations);
+                  return _object_spread$6({}, this._rollupConsiderations);
               },
               set: function set(config) {
-                  this._rollupConsiderations = _object_spread$3({}, config);
+                  this._rollupConsiderations = _object_spread$6({}, config);
               }
           },
           {
               key: "applyRollupConsiderations",
               value: function applyRollupConsiderations(settings) {
-                  this._rollupConsiderations = _object_spread$3({}, this._rollupConsiderations, settings);
+                  this._rollupConsiderations = _object_spread$6({}, this._rollupConsiderations, settings);
               }
           },
           {
@@ -9829,7 +6584,7 @@ this.Scorm12API = (function () {
      * Replace objectives collection
      * @param {ActivityObjective[]} objectives
      */ function set(objectives) {
-                  this._objectives = _to_consumable_array$2(objectives);
+                  this._objectives = _to_consumable_array$4(objectives);
                   this.syncPrimaryObjectiveCollection();
               }
           },
@@ -9868,7 +6623,7 @@ this.Scorm12API = (function () {
                   }
                   this._objectives = [
                       this._primaryObjective
-                  ].concat(_to_consumable_array$2(this._objectives));
+                  ].concat(_to_consumable_array$4(this._objectives));
               }
           },
           {
@@ -10309,7 +7064,7 @@ this.Scorm12API = (function () {
                       isHiddenFromChoice: this._isHiddenFromChoice,
                       isAvailable: this._isAvailable,
                       sharedDataMaps: this.sharedDataMaps,
-                      rollupConsiderations: _object_spread$3({}, this._rollupConsiderations),
+                      rollupConsiderations: _object_spread$6({}, this._rollupConsiderations),
                       wasSkipped: this._wasSkipped,
                       attemptProgressStatus: this._attemptProgressStatus,
                       wasAutoCompleted: this._wasAutoCompleted,
@@ -10417,7 +7172,7 @@ this.Scorm12API = (function () {
                   this._isHiddenFromChoice = (_state_isHiddenFromChoice = state.isHiddenFromChoice) !== null && _state_isHiddenFromChoice !== void 0 ? _state_isHiddenFromChoice : this._isHiddenFromChoice;
                   this._isAvailable = (_state_isAvailable = state.isAvailable) !== null && _state_isAvailable !== void 0 ? _state_isAvailable : this._isAvailable;
                   if (state.rollupConsiderations) {
-                      this._rollupConsiderations = _object_spread$3({}, state.rollupConsiderations);
+                      this._rollupConsiderations = _object_spread$6({}, state.rollupConsiderations);
                   }
                   this._wasSkipped = (_state_wasSkipped = state.wasSkipped) !== null && _state_wasSkipped !== void 0 ? _state_wasSkipped : this._wasSkipped;
                   this._attemptProgressStatus = (_state_attemptProgressStatus = state.attemptProgressStatus) !== null && _state_attemptProgressStatus !== void 0 ? _state_attemptProgressStatus : this._attemptProgressStatus;
@@ -10575,15 +7330,15 @@ this.Scorm12API = (function () {
                       objectiveSatisfiedStatusKnown: this._objectiveSatisfiedStatusKnown,
                       objectiveMeasureStatus: this._objectiveMeasureStatus,
                       objectiveNormalizedMeasure: this._objectiveNormalizedMeasure,
-                      rollupConsiderations: _object_spread$3({}, this._rollupConsiderations),
+                      rollupConsiderations: _object_spread$6({}, this._rollupConsiderations),
                       wasSkipped: this._wasSkipped,
                       completedByMeasure: this._completedByMeasure,
                       minProgressMeasure: this._minProgressMeasure,
                       progressWeight: this._progressWeight,
                       attemptCompletionAmountStatus: this._attemptCompletionAmountStatus,
-                      hideLmsUi: _to_consumable_array$2(this._hideLmsUi),
+                      hideLmsUi: _to_consumable_array$4(this._hideLmsUi),
                       auxiliaryResources: this._auxiliaryResources.map(function(resource) {
-                          return _object_spread$3({}, resource);
+                          return _object_spread$6({}, resource);
                       }),
                       sharedDataMaps: this.sharedDataMaps,
                       children: this._children.map(function(child) {
@@ -10598,7 +7353,7 @@ this.Scorm12API = (function () {
               key: "auxiliaryResources",
               get: function get() {
                   return this._auxiliaryResources.map(function(resource) {
-                      return _object_spread$3({}, resource);
+                      return _object_spread$6({}, resource);
                   });
               },
               set: function set(resources) {
@@ -10641,7 +7396,7 @@ this.Scorm12API = (function () {
               key: "sharedDataMaps",
               get: /** SCORM 2004 shared-data bucket mappings for this activity. */ function get() {
                   return this._sharedDataMaps.map(function(map) {
-                      return _object_spread$3({}, map);
+                      return _object_spread$6({}, map);
                   });
               },
               set: function set(maps) {
@@ -10659,7 +7414,7 @@ this.Scorm12API = (function () {
           {
               key: "addAuxiliaryResource",
               value: function addAuxiliaryResource(resource) {
-                  this.auxiliaryResources = _to_consumable_array$2(this._auxiliaryResources).concat([
+                  this.auxiliaryResources = _to_consumable_array$4(this._auxiliaryResources).concat([
                       resource
                   ]);
               }
@@ -10689,7 +7444,7 @@ this.Scorm12API = (function () {
      * Getter for hideLmsUi directives
      * @return {HideLmsUiItem[]}
      */ function get() {
-                  return _to_consumable_array$2(this._hideLmsUi);
+                  return _to_consumable_array$4(this._hideLmsUi);
               },
               set: /**
      * Setter for hideLmsUi directives
@@ -10741,6 +7496,3275 @@ this.Scorm12API = (function () {
       ]);
       return Activity;
   }(BaseCMI);
+
+  function _array_like_to_array$5(arr, len) {
+      if (len == null || len > arr.length) len = arr.length;
+      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+      return arr2;
+  }
+  function _array_without_holes$3(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$5(arr);
+  }
+  function _class_call_check$l(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$l(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$l(Constructor, protoProps, staticProps) {
+      if (staticProps) _defineProperties$l(Constructor, staticProps);
+      return Constructor;
+  }
+  function _iterable_to_array$3(iter) {
+      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
+          return Array.from(iter);
+      }
+  }
+  function _non_iterable_spread$3() {
+      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _to_consumable_array$3(arr) {
+      return _array_without_holes$3(arr) || _iterable_to_array$3(arr) || _unsupported_iterable_to_array$5(arr) || _non_iterable_spread$3();
+  }
+  function _unsupported_iterable_to_array$5(o, minLen) {
+      if (!o) return;
+      if (typeof o === "string") return _array_like_to_array$5(o, minLen);
+      var n = Object.prototype.toString.call(o).slice(8, -1);
+      if (n === "Object" && o.constructor) n = o.constructor.name;
+      if (n === "Map" || n === "Set") return Array.from(o);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$5(o, minLen);
+  }
+  var SelectionRandomization = /*#__PURE__*/ function() {
+      function SelectionRandomization() {
+          _class_call_check$l(this, SelectionRandomization);
+      }
+      _create_class$l(SelectionRandomization, null, [
+          {
+              key: "selectChildrenProcess",
+              value: /**
+     * Select Children Process (SR.1)
+     * Selects a subset of child activities based on selection controls
+     * @param {Activity} activity - The parent activity whose children need to be selected
+     * @return {Activity[]} - The selected child activities
+     */ function selectChildrenProcess(activity) {
+                  var controls = activity.sequencingControls;
+                  var children = _to_consumable_array$3(activity.children);
+                  if (controls.selectionTiming === SelectionTiming.NEVER) {
+                      return children;
+                  }
+                  if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
+                      return children;
+                  }
+                  if (controls.selectionTiming !== SelectionTiming.ONCE && !controls.selectionCountStatus) {
+                      return children;
+                  }
+                  var selectCount = controls.selectCount;
+                  if (selectCount === null || selectCount >= children.length) {
+                      if (controls.selectionTiming === SelectionTiming.ONCE) {
+                          controls.selectionCountStatus = true;
+                      }
+                      return children;
+                  }
+                  var selectedChildren = [];
+                  var availableIndices = children.map(function(_, index) {
+                      return index;
+                  });
+                  for(var i = 0; i < selectCount; i++){
+                      if (availableIndices.length === 0) break;
+                      var randomIndex = Math.floor(Math.random() * availableIndices.length);
+                      var childIndex = availableIndices[randomIndex];
+                      if (childIndex !== void 0 && children[childIndex]) {
+                          selectedChildren.push(children[childIndex]);
+                      }
+                      availableIndices.splice(randomIndex, 1);
+                  }
+                  if (controls.selectionTiming === SelectionTiming.ONCE) {
+                      controls.selectionCountStatus = true;
+                  }
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var child = _step.value;
+                          if (!selectedChildren.includes(child)) {
+                              child.isHiddenFromChoice = true;
+                              child.isAvailable = false;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return selectedChildren;
+              }
+          },
+          {
+              key: "randomizeChildrenProcess",
+              value: /**
+     * Randomize Children Process (SR.2)
+     * Randomizes the order of child activities based on randomization controls
+     * @param {Activity} activity - The parent activity whose children need to be randomized
+     * @return {Activity[]} - The randomized child activities
+     */ function randomizeChildrenProcess(activity) {
+                  var _activity_children;
+                  var controls = activity.sequencingControls;
+                  var children = _to_consumable_array$3(activity.children);
+                  if (controls.randomizationTiming === RandomizationTiming.NEVER) {
+                      return children;
+                  }
+                  if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
+                      return children;
+                  }
+                  if (!controls.randomizeChildren) {
+                      return children;
+                  }
+                  var randomizedChildren = _to_consumable_array$3(children);
+                  for(var i = randomizedChildren.length - 1; i > 0; i--){
+                      var j = Math.floor(Math.random() * (i + 1));
+                      var tempI = randomizedChildren[i];
+                      var tempJ = randomizedChildren[j];
+                      if (tempI && tempJ) {
+                          randomizedChildren[i] = tempJ;
+                          randomizedChildren[j] = tempI;
+                      }
+                  }
+                  if (controls.randomizationTiming === RandomizationTiming.ONCE) {
+                      controls.reorderChildren = true;
+                  }
+                  activity.children.length = 0;
+                  (_activity_children = activity.children).push.apply(_activity_children, _to_consumable_array$3(randomizedChildren));
+                  return randomizedChildren;
+              }
+          },
+          {
+              key: "applySelectionAndRandomization",
+              value: /**
+     * Apply selection and randomization to an activity
+     * This combines both SR.1 and SR.2 processes
+     * @param {Activity} activity - The parent activity
+     * @param {boolean} isNewAttempt - Whether this is a new attempt on the activity
+     * @return {Activity[]} - The processed child activities
+     */ function applySelectionAndRandomization(activity) {
+                  var isNewAttempt = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+                  var controls = activity.sequencingControls;
+                  if (!isNewAttempt && (activity.isActive || activity.isSuspended)) {
+                      if (controls.selectionTiming === SelectionTiming.NEVER) {
+                          var processedChildren2 = activity.getAvailableChildren();
+                          var childIds = new Set(activity.children.map(function(child) {
+                              return child.id;
+                          }));
+                          var processedIds = new Set(processedChildren2.map(function(child) {
+                              return child.id;
+                          }));
+                          if (processedChildren2.length !== activity.children.length || processedIds.size !== childIds.size || _to_consumable_array$3(childIds).some(function(id) {
+                              return !processedIds.has(id);
+                          })) {
+                              activity.setProcessedChildren(_to_consumable_array$3(activity.children));
+                          }
+                      }
+                      return activity.getAvailableChildren();
+                  }
+                  var shouldApplySelection = false;
+                  var shouldApplyRandomization = false;
+                  if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
+                      shouldApplySelection = isNewAttempt;
+                      if (isNewAttempt) {
+                          controls.selectionCountStatus = true;
+                      }
+                  } else if (controls.selectionTiming === SelectionTiming.ONCE) {
+                      shouldApplySelection = !controls.selectionCountStatus;
+                  }
+                  if (controls.randomizationTiming === RandomizationTiming.ON_EACH_NEW_ATTEMPT) {
+                      shouldApplyRandomization = isNewAttempt;
+                      if (isNewAttempt) {
+                          controls.reorderChildren = false;
+                      }
+                  } else if (controls.randomizationTiming === RandomizationTiming.ONCE) {
+                      shouldApplyRandomization = !controls.reorderChildren;
+                  }
+                  if (shouldApplySelection) {
+                      this.selectChildrenProcess(activity);
+                  }
+                  if (shouldApplyRandomization) {
+                      this.randomizeChildrenProcess(activity);
+                  }
+                  var processedChildren;
+                  if (controls.selectionTiming === SelectionTiming.NEVER) {
+                      if (isNewAttempt || shouldApplyRandomization) {
+                          processedChildren = _to_consumable_array$3(activity.children);
+                      } else {
+                          processedChildren = activity.getAvailableChildren();
+                      }
+                  } else {
+                      processedChildren = activity.children.filter(function(child) {
+                          return child.isAvailable;
+                      });
+                  }
+                  activity.setProcessedChildren(processedChildren);
+                  return processedChildren;
+              }
+          },
+          {
+              key: "isSelectionNeeded",
+              value: /**
+     * Check if selection is needed for an activity
+     * @param {Activity} activity - The activity to check
+     * @return {boolean} - True if selection is needed
+     */ function isSelectionNeeded(activity) {
+                  var controls = activity.sequencingControls;
+                  if (controls.selectionTiming === SelectionTiming.NEVER) {
+                      return false;
+                  }
+                  if (controls.selectionTiming === SelectionTiming.ONCE && controls.selectionCountStatus) {
+                      return false;
+                  }
+                  return controls.selectCount !== null && controls.selectCount < activity.children.length;
+              }
+          },
+          {
+              key: "isRandomizationNeeded",
+              value: /**
+     * Check if randomization is needed for an activity
+     * @param {Activity} activity - The activity to check
+     * @return {boolean} - True if randomization is needed
+     */ function isRandomizationNeeded(activity) {
+                  var controls = activity.sequencingControls;
+                  if (controls.randomizationTiming === RandomizationTiming.NEVER) {
+                      return false;
+                  }
+                  if (controls.randomizationTiming === RandomizationTiming.ONCE && controls.reorderChildren) {
+                      return false;
+                  }
+                  return controls.randomizeChildren;
+              }
+          }
+      ]);
+      return SelectionRandomization;
+  }();
+
+  function asyncGeneratorStep$1(gen, resolve, reject, _next, _throw, key, arg) {
+      try {
+          var info = gen[key](arg);
+          var value = info.value;
+      } catch (error) {
+          reject(error);
+          return;
+      }
+      if (info.done) resolve(value);
+      else Promise.resolve(value).then(_next, _throw);
+  }
+  function _async_to_generator$1(fn) {
+      return function() {
+          var self = this, args = arguments;
+          return new Promise(function(resolve, reject) {
+              var gen = fn.apply(self, args);
+              function _next(value) {
+                  asyncGeneratorStep$1(gen, resolve, reject, _next, _throw, "next", value);
+              }
+              function _throw(err) {
+                  asyncGeneratorStep$1(gen, resolve, reject, _next, _throw, "throw", err);
+              }
+              _next(undefined);
+          });
+      };
+  }
+  function _class_call_check$k(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$k(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$k(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$k(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _define_property$5(obj, key, value) {
+      if (key in obj) {
+          Object.defineProperty(obj, key, {
+              value: value,
+              enumerable: true,
+              configurable: true,
+              writable: true
+          });
+      } else obj[key] = value;
+      return obj;
+  }
+  function _instanceof$6(left, right) {
+      "@swc/helpers - instanceof";
+      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
+          return !!right[Symbol.hasInstance](left);
+      } else return left instanceof right;
+  }
+  function _object_spread$5(target) {
+      for(var i = 1; i < arguments.length; i++){
+          var source = arguments[i] != null ? arguments[i] : {};
+          var ownKeys = Object.keys(source);
+          if (typeof Object.getOwnPropertySymbols === "function") {
+              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+              }));
+          }
+          ownKeys.forEach(function(key) {
+              _define_property$5(target, key, source[key]);
+          });
+      }
+      return target;
+  }
+  function ownKeys$2(object, enumerableOnly) {
+      var keys = Object.keys(object);
+      if (Object.getOwnPropertySymbols) {
+          var symbols = Object.getOwnPropertySymbols(object);
+          keys.push.apply(keys, symbols);
+      }
+      return keys;
+  }
+  function _object_spread_props$2(target, source) {
+      source = source != null ? source : {};
+      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+      else {
+          ownKeys$2(Object(source)).forEach(function(key) {
+              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+          });
+      }
+      return target;
+  }
+  function _ts_generator$1(thisArg, body) {
+      var f, y, t, _ = {
+          label: 0,
+          sent: function() {
+              if (t[0] & 1) throw t[1];
+              return t[1];
+          },
+          trys: [],
+          ops: []
+      }, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype), d = Object.defineProperty;
+      return d(g, "next", {
+          value: verb(0)
+      }), d(g, "throw", {
+          value: verb(1)
+      }), d(g, "return", {
+          value: verb(2)
+      }), typeof Symbol === "function" && d(g, Symbol.iterator, {
+          value: function() {
+              return this;
+          }
+      }), g;
+      function verb(n) {
+          return function(v) {
+              return step([
+                  n,
+                  v
+              ]);
+          };
+      }
+      function step(op) {
+          if (f) throw new TypeError("Generator is already executing.");
+          while(g && (g = 0, op[0] && (_ = 0)), _)try {
+              if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+              if (y = 0, t) op = [
+                  op[0] & 2,
+                  t.value
+              ];
+              switch(op[0]){
+                  case 0:
+                  case 1:
+                      t = op;
+                      break;
+                  case 4:
+                      _.label++;
+                      return {
+                          value: op[1],
+                          done: false
+                      };
+                  case 5:
+                      _.label++;
+                      y = op[1];
+                      op = [
+                          0
+                      ];
+                      continue;
+                  case 7:
+                      op = _.ops.pop();
+                      _.trys.pop();
+                      continue;
+                  default:
+                      if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+                          _ = 0;
+                          continue;
+                      }
+                      if (op[0] === 3 && (!t || op[1] > t[0] && op[1] < t[3])) {
+                          _.label = op[1];
+                          break;
+                      }
+                      if (op[0] === 6 && _.label < t[1]) {
+                          _.label = t[1];
+                          t = op;
+                          break;
+                      }
+                      if (t && _.label < t[2]) {
+                          _.label = t[2];
+                          _.ops.push(op);
+                          break;
+                      }
+                      if (t[2]) _.ops.pop();
+                      _.trys.pop();
+                      continue;
+              }
+              op = body.call(thisArg, _);
+          } catch (e) {
+              op = [
+                  6,
+                  e
+              ];
+              y = 0;
+          } finally{
+              f = t = 0;
+          }
+          if (op[0] & 5) throw op[1];
+          return {
+              value: op[0] ? op[1] : void 0,
+              done: true
+          };
+      }
+  }
+  function _type_of$i(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$i = Object.defineProperty;
+  var __defNormalProp$i = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$i(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$i = function __publicField(obj, key, value) {
+      return __defNormalProp$i(obj, (typeof key === "undefined" ? "undefined" : _type_of$i(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var AsynchronousHttpService = /*#__PURE__*/ function() {
+      function AsynchronousHttpService(settings, error_codes) {
+          _class_call_check$k(this, AsynchronousHttpService);
+          __publicField$i(this, "reportsRequestCompletion", true);
+          __publicField$i(this, "settings");
+          __publicField$i(this, "error_codes");
+          this.settings = settings;
+          this.error_codes = error_codes;
+      }
+      _create_class$k(AsynchronousHttpService, [
+          {
+              /**
+     * Sends HTTP requests asynchronously to the LMS
+     * Returns immediate success - actual result handled via events
+     *
+     * WARNING: This is NOT SCORM-compliant. Always returns optimistic success immediately.
+     * The actual HTTP request happens in the background, and success/failure is reported
+     * via CommitSuccess/CommitError events, but NOT to the SCO's commit call.
+     *
+     * @param {string} url - The URL endpoint to send the request to
+     * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
+     * @param {boolean} immediate - Whether to send the request immediately without waiting
+     * @param {Function} apiLog - Function to log API messages with appropriate levels
+     * @param {Function} processListeners - Function to trigger event listeners for commit events
+     * @param {CommitMetadata} metadata - Metadata describing the captured commit
+     * @param {Function} onRequestComplete - Callback invoked after the background request settles
+     * @return {ResultObject} - Immediate optimistic success result
+     */ key: "processHttpRequest",
+              value: function processHttpRequest(url, params) {
+                  var immediate = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, apiLog = arguments.length > 3 ? arguments[3] : void 0, processListeners = arguments.length > 4 ? arguments[4] : void 0, metadata = arguments.length > 5 ? arguments[5] : void 0, onRequestComplete = arguments.length > 6 ? arguments[6] : void 0;
+                  void this._performAsyncRequest(url, params, immediate, apiLog, processListeners, metadata, onRequestComplete);
+                  return {
+                      result: global_constants.SCORM_TRUE,
+                      errorCode: 0
+                  };
+              }
+          },
+          {
+              key: "_performAsyncRequest",
+              value: /**
+     * Performs the async request in the background
+     * @param {string} url - The URL to send the request to
+     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+     * @param {boolean} immediate - Whether this is an immediate request
+     * @param apiLog - Function to log API messages
+     * @param {Function} processListeners - Function to process event listeners
+     * @param {CommitMetadata} metadata - Metadata describing the captured commit
+     * @param {Function} onRequestComplete - Callback invoked after the request settles
+     * @private
+     */ function _performAsyncRequest(url, params, immediate, apiLog, processListeners, metadata, onRequestComplete) {
+                  return _async_to_generator$1(function() {
+                      var handledParams, processedParams, response, result, e, message;
+                      return _ts_generator$1(this, function(_state) {
+                          switch(_state.label){
+                              case 0:
+                                  _state.trys.push([
+                                      0,
+                                      6,
+                                      7,
+                                      8
+                                  ]);
+                                  handledParams = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
+                                  processedParams = handledParams;
+                                  if (!(immediate && this.settings.asyncModeBeaconBehavior !== "never")) return [
+                                      3,
+                                      2
+                                  ];
+                                  return [
+                                      4,
+                                      this.performBeacon(url, processedParams)
+                                  ];
+                              case 1:
+                                  response = _state.sent();
+                                  return [
+                                      3,
+                                      4
+                                  ];
+                              case 2:
+                                  return [
+                                      4,
+                                      this.performFetch(url, processedParams)
+                                  ];
+                              case 3:
+                                  response = _state.sent();
+                                  _state.label = 4;
+                              case 4:
+                                  return [
+                                      4,
+                                      this.transformResponse(response, processListeners)
+                                  ];
+                              case 5:
+                                  result = _state.sent();
+                                  if (this._isSuccessResponse(response, result)) {
+                                      processListeners("CommitSuccess");
+                                  } else {
+                                      processListeners("CommitError", void 0, result.errorCode);
+                                  }
+                                  return [
+                                      3,
+                                      8
+                                  ];
+                              case 6:
+                                  e = _state.sent();
+                                  message = _instanceof$6(e, Error) ? e.message : String(e);
+                                  apiLog("processHttpRequest", "Async request failed: ".concat(message), LogLevelEnum.ERROR);
+                                  processListeners("CommitError", void 0, this.error_codes.GENERAL_COMMIT_FAILURE || 391);
+                                  return [
+                                      3,
+                                      8
+                                  ];
+                              case 7:
+                                  onRequestComplete === null || onRequestComplete === void 0 ? void 0 : onRequestComplete();
+                                  return [
+                                      7
+                                  ];
+                              case 8:
+                                  return [
+                                      2
+                                  ];
+                          }
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              /**
+     * Prepares the request body and content type based on params type
+     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+     * @return {Object} - Object containing body and contentType
+     * @private
+     */ key: "_prepareRequestBody",
+              value: function _prepareRequestBody(params) {
+                  var body = _instanceof$6(params, Array) ? params.join("&") : JSON.stringify(params);
+                  var contentType = _instanceof$6(params, Array) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
+                  return {
+                      body: body,
+                      contentType: contentType
+                  };
+              }
+          },
+          {
+              key: "performFetch",
+              value: /**
+     * Perform the fetch request to the LMS
+     * @param {string} url - The URL to send the request to
+     * @param {StringKeyMap|Array} params - The parameters to include in the request
+     * @return {Promise<Response>} - The response from the LMS
+     * @private
+     */ function performFetch(url, params) {
+                  return _async_to_generator$1(function() {
+                      return _ts_generator$1(this, function(_state) {
+                          if (this.settings.asyncModeBeaconBehavior === "always") {
+                              return [
+                                  2,
+                                  this.performBeacon(url, params)
+                              ];
+                          }
+                          return [
+                              2,
+                              this._sendFetch(url, params)
+                          ];
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              /**
+     * Send the request to the LMS with fetch
+     * @param {string} url - The URL to send the request to
+     * @param {StringKeyMap|Array} params - The parameters to include in the request
+     * @return {Promise<Response>} - The response from the LMS
+     * @private
+     */ key: "_sendFetch",
+              value: function _sendFetch(url, params) {
+                  var _this__prepareRequestBody = this._prepareRequestBody(params), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
+                  var init = {
+                      method: "POST",
+                      mode: this.settings.fetchMode,
+                      body: body,
+                      headers: _object_spread_props$2(_object_spread$5({}, this.settings.xhrHeaders), {
+                          "Content-Type": contentType
+                      }),
+                      keepalive: true
+                  };
+                  if (this.settings.xhrWithCredentials) {
+                      init.credentials = "include";
+                  }
+                  return fetch(url, init);
+              }
+          },
+          {
+              key: "performBeacon",
+              value: /**
+     * Perform the beacon request to the LMS
+     * @param {string} url - The URL to send the request to
+     * @param {StringKeyMap|Array} params - The parameters to include in the request
+     * @return {Promise<Response>} - A promise that resolves with a mock Response object
+     * @private
+     */ function performBeacon(url, params) {
+                  return _async_to_generator$1(function() {
+                      var _this, _this__prepareRequestBody, body, contentType, beaconContentType, beaconSuccess;
+                      return _ts_generator$1(this, function(_state) {
+                          _this = this;
+                          if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
+                              return [
+                                  2,
+                                  this._sendFetch(url, params)
+                              ];
+                          }
+                          _this__prepareRequestBody = this._prepareRequestBody(params), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
+                          beaconContentType = Array.isArray(params) ? contentType : this.settings.terminationCommitContentType;
+                          this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
+                          beaconSuccess = navigator.sendBeacon(url, new Blob([
+                              body
+                          ], {
+                              type: beaconContentType
+                          }));
+                          return [
+                              2,
+                              Promise.resolve({
+                                  status: beaconSuccess ? 200 : 0,
+                                  ok: beaconSuccess,
+                                  json: function json() {
+                                      return _async_to_generator$1(function() {
+                                          return _ts_generator$1(this, function(_state) {
+                                              return [
+                                                  2,
+                                                  {
+                                                      result: beaconSuccess ? "true" : "false",
+                                                      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
+                                                  }
+                                              ];
+                                          });
+                                      }).call(_this);
+                                  },
+                                  text: function text() {
+                                      return _async_to_generator$1(function() {
+                                          return _ts_generator$1(this, function(_state) {
+                                              return [
+                                                  2,
+                                                  JSON.stringify({
+                                                      result: beaconSuccess ? "true" : "false",
+                                                      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
+                                                  })
+                                              ];
+                                          });
+                                      }).call(_this);
+                                  }
+                              })
+                          ];
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              key: "_warnIfBeaconContentTypeUnsafe",
+              value: function _warnIfBeaconContentTypeUnsafe(url, contentType) {
+                  if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
+                      var _this_settings_onLogMessage, _this_settings;
+                      (_this_settings_onLogMessage = (_this_settings = this.settings).onLogMessage) === null || _this_settings_onLogMessage === void 0 ? void 0 : _this_settings_onLogMessage.call(_this_settings, LogLevelEnum.WARN, 'sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "'.concat(contentType, '" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.'));
+                  }
+              }
+          },
+          {
+              key: "transformResponse",
+              value: /**
+     * Transforms the response from the LMS to a ResultObject
+     * @param {Response} response - The response from the LMS
+     * @param {Function} processListeners - Function to process event listeners
+     * @return {Promise<ResultObject>} - The transformed response
+     * @private
+     */ function transformResponse(response, processListeners) {
+                  return _async_to_generator$1(function() {
+                      var result, _tmp, parseError, responseText;
+                      return _ts_generator$1(this, function(_state) {
+                          switch(_state.label){
+                              case 0:
+                                  _state.trys.push([
+                                      0,
+                                      5,
+                                      ,
+                                      7
+                                  ]);
+                                  if (!(typeof this.settings.responseHandler === "function")) return [
+                                      3,
+                                      2
+                                  ];
+                                  return [
+                                      4,
+                                      this.settings.responseHandler(response)
+                                  ];
+                              case 1:
+                                  _tmp = _state.sent();
+                                  return [
+                                      3,
+                                      4
+                                  ];
+                              case 2:
+                                  return [
+                                      4,
+                                      response.json()
+                                  ];
+                              case 3:
+                                  _tmp = _state.sent();
+                                  _state.label = 4;
+                              case 4:
+                                  result = _tmp;
+                                  return [
+                                      3,
+                                      7
+                                  ];
+                              case 5:
+                                  parseError = _state.sent();
+                                  return [
+                                      4,
+                                      response.text().catch(function() {
+                                          return "Unable to read response text";
+                                      })
+                                  ];
+                              case 6:
+                                  responseText = _state.sent();
+                                  return [
+                                      2,
+                                      {
+                                          result: global_constants.SCORM_FALSE,
+                                          errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
+                                          errorMessage: "Failed to parse LMS response: ".concat(_instanceof$6(parseError, Error) ? parseError.message : String(parseError)),
+                                          errorDetails: JSON.stringify({
+                                              status: response.status,
+                                              statusText: response.statusText,
+                                              url: response.url,
+                                              responseText: responseText.substring(0, 500),
+                                              // Limit response text to avoid huge logs
+                                              parseError: _instanceof$6(parseError, Error) ? parseError.message : String(parseError)
+                                          })
+                                      }
+                                  ];
+                              case 7:
+                                  if (!Object.hasOwnProperty.call(result, "errorCode")) {
+                                      result.errorCode = this._isSuccessResponse(response, result) ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391;
+                                  }
+                                  if (!this._isSuccessResponse(response, result)) {
+                                      result.errorDetails = _object_spread$5({
+                                          status: response.status,
+                                          statusText: response.statusText,
+                                          url: response.url
+                                      }, result.errorDetails);
+                                  }
+                                  return [
+                                      2,
+                                      result
+                                  ];
+                          }
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              /**
+     * Determines if a response is successful based on status code and result
+     * @param {Response} response - The HTTP response
+     * @param {ResultObject} result - The parsed result object
+     * @return {boolean} - Whether the response is successful
+     * @private
+     */ key: "_isSuccessResponse",
+              value: function _isSuccessResponse(response, result) {
+                  var value = result.result;
+                  return response.status >= 200 && response.status <= 299 && (value === true || value === "true" || value === global_constants.SCORM_TRUE);
+              }
+          },
+          {
+              /**
+     * Updates the service settings
+     * @param {Settings} settings - The new settings
+     */ key: "updateSettings",
+              value: function updateSettings(settings) {
+                  this.settings = settings;
+              }
+          }
+      ]);
+      return AsynchronousHttpService;
+  }();
+
+  function _array_like_to_array$4(arr, len) {
+      if (len == null || len > arr.length) len = arr.length;
+      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+      return arr2;
+  }
+  function _array_without_holes$2(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$4(arr);
+  }
+  function _iterable_to_array$2(iter) {
+      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
+          return Array.from(iter);
+      }
+  }
+  function _non_iterable_spread$2() {
+      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _to_consumable_array$2(arr) {
+      return _array_without_holes$2(arr) || _iterable_to_array$2(arr) || _unsupported_iterable_to_array$4(arr) || _non_iterable_spread$2();
+  }
+  function _unsupported_iterable_to_array$4(o, minLen) {
+      if (!o) return;
+      if (typeof o === "string") return _array_like_to_array$4(o, minLen);
+      var n = Object.prototype.toString.call(o).slice(8, -1);
+      if (n === "Object" && o.constructor) n = o.constructor.name;
+      if (n === "Map" || n === "Set") return Array.from(o);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$4(o, minLen);
+  }
+  var TARGET_ATTRIBUTE_PREFIX = "{target=";
+  function splitCMIElement(element) {
+      var start = element.lastIndexOf("." + TARGET_ATTRIBUTE_PREFIX);
+      if (start !== -1 && element.endsWith("}") && !/[{}]/.test(element.slice(start + 1 + TARGET_ATTRIBUTE_PREFIX.length, -1))) {
+          return _to_consumable_array$2(element.slice(0, start).split(".")).concat([
+              element.slice(start + 1)
+          ]);
+      }
+      return element.split(".");
+  }
+  function isIndex(segment) {
+      return /^\d+$/.test(segment);
+  }
+  function collectionIndex(segment) {
+      return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
+  }
+  function writeTraversalIndex(token, scorm2004, length) {
+      if (scorm2004 && /^-?\d/.test(token)) {
+          var index = collectionIndex(token);
+          return index === void 0 || index > length ? null : index;
+      }
+      return parseInt(token || "0", 10);
+  }
+  function readTraversalIndex(token, scorm2004) {
+      if (scorm2004) {
+          var index = collectionIndex(token);
+          if (index !== void 0) return index;
+      }
+      return parseInt(token, 10);
+  }
+
+  function _class_call_check$j(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$j(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$j(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$j(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _instanceof$5(left, right) {
+      "@swc/helpers - instanceof";
+      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
+          return !!right[Symbol.hasInstance](left);
+      } else return left instanceof right;
+  }
+  function _type_of$h(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$h = Object.defineProperty;
+  var __defNormalProp$h = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$h(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$h = function __publicField(obj, key, value) {
+      return __defNormalProp$h(obj, (_type_of$h(key)) !== "symbol" ? key + "" : key, value);
+  };
+  function getErrorCode(errorCodes, key) {
+      var code = errorCodes[key];
+      if (code === void 0) {
+          var _errorCodes_GENERAL;
+          if (typeof console !== "undefined" && console.warn) {
+              console.warn("CMIValueAccessService: Unknown error code key: ".concat(key));
+          }
+          return (_errorCodes_GENERAL = errorCodes["GENERAL"]) !== null && _errorCodes_GENERAL !== void 0 ? _errorCodes_GENERAL : 0;
+      }
+      return code;
+  }
+  var CMIValueAccessService = /*#__PURE__*/ function() {
+      function CMIValueAccessService(context) {
+          _class_call_check$j(this, CMIValueAccessService);
+          __publicField$h(this, "context");
+          this.context = context;
+      }
+      _create_class$j(CMIValueAccessService, [
+          {
+              /**
+     * Gets the appropriate error code for undefined data model elements.
+     * Both SCORM 2004 and SCORM 1.2 use UNDEFINED_DATA_MODEL (401): an
+     * unrecognized element is "Not implemented", not a general exception. SCORM
+     * 1.2 previously returned GENERAL (101) here, which is non-conformant — the
+     * ADL 1.2 CTS and the SCORM 1.2 RTE spec expect 401 for an unknown element.
+     */ key: "getUndefinedDataModelErrorCode",
+              value: function getUndefinedDataModelErrorCode() {
+                  return getErrorCode(this.context.errorCodes, "UNDEFINED_DATA_MODEL");
+              }
+          },
+          {
+              /**
+     * Sets a value on a CMI element path
+     *
+     * @param {string} methodName - The API method name for logging
+     * @param {boolean} scorm2004 - Whether this is SCORM 2004
+     * @param {string} CMIElement - The CMI element path
+     * @param {string} value - The value to set (all SCORM values are strings)
+     * @return {string} "true" or "false"
+     */ key: "setCMIValue",
+              value: function setCMIValue(methodName, scorm2004, CMIElement, value) {
+                  if (!CMIElement || CMIElement === "") {
+                      if (scorm2004) {
+                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"), "The data model element was not specified");
+                      }
+                      return global_constants.SCORM_FALSE;
+                  }
+                  this.context.setLastErrorCode("0");
+                  var structure = splitCMIElement(CMIElement);
+                  var refObject = this.context.getDataModel();
+                  var returnValue = global_constants.SCORM_FALSE;
+                  var foundFirstIndex = false;
+                  var invalidErrorMessage = "The data model element passed to ".concat(methodName, " (").concat(CMIElement, ") is not a valid SCORM data model element.");
+                  var invalidErrorCode = this.getUndefinedDataModelErrorCode();
+                  var createdEntries = [];
+                  try {
+                      for(var idx = 0; idx < structure.length; idx++){
+                          var attribute = structure[idx];
+                          if (idx === structure.length - 1) {
+                              returnValue = this.setFinalAttribute(refObject, attribute, value, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage);
+                              break;
+                          } else {
+                              var traverseResult = this.traverseToNextLevel(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries);
+                              if (traverseResult.error) {
+                                  break;
+                              }
+                              refObject = traverseResult.refObject;
+                              idx = traverseResult.idx;
+                              foundFirstIndex = traverseResult.foundFirstIndex;
+                          }
+                      }
+                  } finally{
+                      if (scorm2004 && returnValue !== global_constants.SCORM_TRUE) {
+                          var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                          try {
+                              for(var _iterator = createdEntries.reverse()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                                  var collection = _step.value;
+                                  collection.childArray.pop();
+                              }
+                          } catch (err) {
+                              _didIteratorError = true;
+                              _iteratorError = err;
+                          } finally{
+                              try {
+                                  if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                      _iterator.return();
+                                  }
+                              } finally{
+                                  if (_didIteratorError) {
+                                      throw _iteratorError;
+                                  }
+                              }
+                          }
+                      }
+                  }
+                  if (returnValue === global_constants.SCORM_FALSE) {
+                      this.context.apiLog(methodName, "There was an error setting the value for: ".concat(CMIElement, ", value of: ").concat(value), LogLevelEnum.WARN);
+                  }
+                  return returnValue;
+              }
+          },
+          {
+              /**
+     * Gets a value from a CMI element path
+     *
+     * @param {string} methodName - The API method name for logging
+     * @param {boolean} scorm2004 - Whether this is SCORM 2004
+     * @param {string} CMIElement - The CMI element path
+     * @return The value at the element path, or empty string on error (per SCORM spec)
+     */ key: "getCMIValue",
+              value: function getCMIValue(methodName, scorm2004, CMIElement) {
+                  if (!CMIElement || CMIElement === "") {
+                      if (scorm2004) {
+                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The data model element was not specified");
+                      }
+                      return "";
+                  }
+                  if (scorm2004 && CMIElement.endsWith("._version") && CMIElement !== "cmi._version") {
+                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The _version keyword was used incorrectly");
+                      return "";
+                  }
+                  this.context.setLastErrorCode("0");
+                  var structure = splitCMIElement(CMIElement);
+                  var refObject = this.context.getDataModel();
+                  var attribute = null;
+                  var foundFirstIndex = false;
+                  var uninitializedErrorMessage = "The data model element passed to ".concat(methodName, " (").concat(CMIElement, ") has not been initialized.");
+                  var invalidErrorMessage = "The data model element passed to ".concat(methodName, " (").concat(CMIElement, ") is not a valid SCORM data model element.");
+                  var invalidErrorCode = this.getUndefinedDataModelErrorCode();
+                  for(var idx = 0; idx < structure.length; idx++){
+                      attribute = structure[idx];
+                      var validationResult = this.validateGetAttribute(refObject, attribute, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage, idx === structure.length - 1);
+                      if (validationResult.returnValue !== void 0) {
+                          return validationResult.returnValue;
+                      }
+                      if (validationResult.error) {
+                          return "";
+                      }
+                      if (attribute !== void 0 && attribute !== null) {
+                          refObject = refObject[attribute];
+                          if (refObject === void 0) {
+                              this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                              break;
+                          }
+                      } else {
+                          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                          break;
+                      }
+                      if (_instanceof$5(refObject, CMIArray)) {
+                          var arrayResult = this.handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage);
+                          if (arrayResult.error) {
+                              return "";
+                          }
+                          refObject = arrayResult.refObject;
+                          idx = arrayResult.idx;
+                          foundFirstIndex = arrayResult.foundFirstIndex;
+                      }
+                  }
+                  if (refObject === null || refObject === void 0) {
+                      if (!scorm2004) {
+                          if (attribute === "_children") {
+                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "CHILDREN_ERROR"), void 0);
+                          } else if (attribute === "_count") {
+                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "COUNT_ERROR"), void 0);
+                          }
+                      }
+                      return "";
+                  }
+                  return refObject;
+              }
+          },
+          {
+              /**
+     * Sets the final attribute value in the CMI path
+     */ key: "setFinalAttribute",
+              value: function setFinalAttribute(refObject, attribute, value, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage) {
+                  if (scorm2004 && (attribute === null || attribute === void 0 ? void 0 : attribute.startsWith(TARGET_ATTRIBUTE_PREFIX))) {
+                      if (this.context.isInitialized()) {
+                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "READ_ONLY_ELEMENT"));
+                          return global_constants.SCORM_FALSE;
+                      }
+                      if ("setStaticValue" in refObject && typeof refObject.setStaticValue === "function") {
+                          refObject.setStaticValue(attribute, value);
+                      }
+                      return global_constants.SCORM_TRUE;
+                  }
+                  if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+                      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                      return global_constants.SCORM_FALSE;
+                  }
+                  if (stringMatches(CMIElement, "\\.correct_responses\\.\\d+$") && this.context.isInitialized() && attribute !== "pattern") {
+                      this.context.validateCorrectResponse(CMIElement, value);
+                      if (this.context.getLastErrorCode() !== "0") {
+                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "TYPE_MISMATCH"));
+                          return global_constants.SCORM_FALSE;
+                      }
+                  }
+                  if (!scorm2004 || this.context.getLastErrorCode() === "0") {
+                      if (typeof attribute === "undefined" || attribute === "__proto__" || attribute === "constructor") {
+                          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                          return global_constants.SCORM_FALSE;
+                      }
+                      if (scorm2004 && attribute === "id" && this.context.isInitialized()) {
+                          var duplicateError = this.context.checkForDuplicateId(CMIElement, value);
+                          if (duplicateError) {
+                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
+                              return global_constants.SCORM_FALSE;
+                          }
+                      }
+                      refObject[attribute] = value;
+                      return global_constants.SCORM_TRUE;
+                  }
+                  return global_constants.SCORM_FALSE;
+              }
+          },
+          {
+              /**
+     * Traverses to the next level in the CMI path
+     */ key: "traverseToNextLevel",
+              value: function traverseToNextLevel(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
+                  var attribute = structure[idx];
+                  if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+                      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                      return {
+                          refObject: refObject,
+                          idx: idx,
+                          foundFirstIndex: foundFirstIndex,
+                          error: true
+                      };
+                  }
+                  refObject = refObject[attribute];
+                  if (!refObject) {
+                      this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                      return {
+                          refObject: refObject,
+                          idx: idx,
+                          foundFirstIndex: foundFirstIndex,
+                          error: true
+                      };
+                  }
+                  if (_instanceof$5(refObject, CMIArray)) {
+                      var arrayResult = this.handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries);
+                      if (arrayResult.error) {
+                          return {
+                              refObject: refObject,
+                              idx: idx,
+                              foundFirstIndex: foundFirstIndex,
+                              error: true
+                          };
+                      }
+                      return arrayResult;
+                  }
+                  return {
+                      refObject: refObject,
+                      idx: idx,
+                      foundFirstIndex: foundFirstIndex,
+                      error: false
+                  };
+              }
+          },
+          {
+              /**
+     * Handles array access during set operations
+     */ key: "handleSetArrayAccess",
+              value: function handleSetArrayAccess(refObject, structure, idx, value, CMIElement, scorm2004, foundFirstIndex, invalidErrorCode, invalidErrorMessage, createdEntries) {
+                  var _structure_;
+                  var index = writeTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "", scorm2004, refObject.childArray.length);
+                  if (index === null) {
+                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
+                      return {
+                          refObject: refObject,
+                          idx: idx,
+                          foundFirstIndex: foundFirstIndex,
+                          error: true
+                      };
+                  }
+                  if (!isNaN(index)) {
+                      var item = refObject.childArray[index];
+                      if (item) {
+                          return {
+                              refObject: item,
+                              idx: idx + 1,
+                              foundFirstIndex: true,
+                              error: false
+                          };
+                      } else {
+                          if (index > refObject.childArray.length) {
+                              var errorCode = scorm2004 ? getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE") : getErrorCode(this.context.errorCodes, "ARGUMENT_ERROR");
+                              this.context.throwSCORMError(CMIElement, errorCode, "Cannot set array element at index ".concat(index, ". Array indices must be sequential. Current array length is ").concat(refObject.childArray.length, ", expected index ").concat(refObject.childArray.length, "."));
+                              return {
+                                  refObject: refObject,
+                                  idx: idx,
+                                  foundFirstIndex: foundFirstIndex,
+                                  error: true
+                              };
+                          }
+                          var newChild = this.context.getChildElement(CMIElement, value, foundFirstIndex);
+                          if (!newChild) {
+                              if (this.context.getLastErrorCode() === "0") {
+                                  this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                              }
+                              return {
+                                  refObject: refObject,
+                                  idx: idx,
+                                  foundFirstIndex: foundFirstIndex,
+                                  error: true
+                              };
+                          } else {
+                              if (refObject.initialized) newChild.initialize();
+                              refObject.childArray[index] = newChild;
+                              createdEntries.push(refObject);
+                              return {
+                                  refObject: newChild,
+                                  idx: idx + 1,
+                                  foundFirstIndex: true,
+                                  error: false
+                              };
+                          }
+                      }
+                  }
+                  return {
+                      refObject: refObject,
+                      idx: idx,
+                      foundFirstIndex: foundFirstIndex,
+                      error: false
+                  };
+              }
+          },
+          {
+              /**
+     * Validates an attribute during get operations
+     */ key: "validateGetAttribute",
+              value: function validateGetAttribute(refObject, attribute, CMIElement, scorm2004, invalidErrorCode, invalidErrorMessage, isFinalAttribute) {
+                  if (!scorm2004) {
+                      if (isFinalAttribute) {
+                          if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+                              if (attribute === "_children") {
+                                  this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "CHILDREN_ERROR"));
+                              } else if (attribute === "_count") {
+                                  this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "COUNT_ERROR"));
+                              } else {
+                                  this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                              }
+                              return {
+                                  error: true
+                              };
+                          }
+                      }
+                  } else {
+                      var attrStr = String(attribute);
+                      if (attrStr.startsWith(TARGET_ATTRIBUTE_PREFIX) && typeof refObject._isTargetValid == "function") {
+                          var target = attrStr.substring(TARGET_ATTRIBUTE_PREFIX.length, attrStr.length - 1);
+                          return {
+                              error: false,
+                              returnValue: refObject._isTargetValid(target)
+                          };
+                      } else if (typeof attribute === "undefined" || !this.context.checkObjectHasProperty(refObject, attribute)) {
+                          if (attribute === "_children") {
+                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The data model element does not have children");
+                              return {
+                                  error: true
+                              };
+                          } else if (attribute === "_count") {
+                              this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), "The data model element is not a collection and therefore does not have a count");
+                              return {
+                                  error: true
+                              };
+                          }
+                          this.context.throwSCORMError(CMIElement, invalidErrorCode, invalidErrorMessage);
+                          return {
+                              error: true
+                          };
+                      }
+                  }
+                  return {
+                      error: false
+                  };
+              }
+          },
+          {
+              /**
+     * Handles array access during get operations
+     */ key: "handleGetArrayAccess",
+              value: function handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
+                  var _structure_;
+                  var index = readTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "", scorm2004);
+                  if (!isNaN(index)) {
+                      var item = refObject.childArray[index];
+                      if (index < refObject.childArray.length && item) {
+                          return {
+                              refObject: item,
+                              idx: idx + 1,
+                              foundFirstIndex: true,
+                              error: false
+                          };
+                      } else if (scorm2004) {
+                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_GET_FAILURE"), uninitializedErrorMessage);
+                          return {
+                              refObject: refObject,
+                              idx: idx,
+                              foundFirstIndex: foundFirstIndex,
+                              error: true
+                          };
+                      } else {
+                          var collectionPath = structure.slice(0, idx + 1).join(".");
+                          var interactionSubcollectionCount = collectionPath === "cmi.interactions" && index === refObject.childArray.length && /^cmi\.interactions\.\d+\.(objectives|correct_responses)\._count$/.test(CMIElement);
+                          if (interactionSubcollectionCount) {
+                              var child = this.context.getChildElement(CMIElement, "", foundFirstIndex);
+                              if (child) {
+                                  if (refObject.initialized) child.initialize();
+                                  return {
+                                      refObject: child,
+                                      idx: idx + 1,
+                                      foundFirstIndex: true,
+                                      error: false
+                                  };
+                              }
+                          }
+                          var interactionCollection = collectionPath === "cmi.interactions" || /^cmi\.interactions\.\d+\.(objectives|correct_responses)$/.test(collectionPath);
+                          this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, interactionCollection ? "WRITE_ONLY_ELEMENT" : "ARGUMENT_ERROR"));
+                          return {
+                              refObject: refObject,
+                              idx: idx,
+                              foundFirstIndex: foundFirstIndex,
+                              error: true
+                          };
+                      }
+                  }
+                  return {
+                      refObject: refObject,
+                      idx: idx,
+                      foundFirstIndex: foundFirstIndex,
+                      error: false
+                  };
+              }
+          }
+      ]);
+      return CMIValueAccessService;
+  }();
+
+  function _class_call_check$i(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$i(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$i(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$i(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$i(Constructor, staticProps);
+      return Constructor;
+  }
+  function _type_of$g(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$g = Object.defineProperty;
+  var __defNormalProp$g = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$g(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$g = function __publicField(obj, key, value) {
+      return __defNormalProp$g(obj, (typeof key === "undefined" ? "undefined" : _type_of$g(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var _LoggingService = /*#__PURE__*/ function() {
+      function _LoggingService() {
+          _class_call_check$i(this, _LoggingService);
+          __publicField$g(this, "_logLevel", LogLevelEnum.ERROR);
+          __publicField$g(this, "_logHandler");
+          this._logHandler = defaultLogHandler;
+      }
+      _create_class$i(_LoggingService, [
+          {
+              /**
+     * Set the log level
+     *
+     * @param {LogLevel} level - The log level to set
+     */ key: "setLogLevel",
+              value: function setLogLevel(level) {
+                  this._logLevel = level;
+              }
+          },
+          {
+              /**
+     * Get the current log level
+     *
+     * @returns {LogLevel} The current log level
+     */ key: "getLogLevel",
+              value: function getLogLevel() {
+                  return this._logLevel;
+              }
+          },
+          {
+              /**
+     * Set a custom log handler
+     *
+     * @param {Function} handler - The function to handle log messages
+     */ key: "setLogHandler",
+              value: function setLogHandler(handler) {
+                  this._logHandler = handler;
+              }
+          },
+          {
+              /**
+     * Log a message if the message level is greater than or equal to the current log level
+     *
+     * @param {LogLevel} messageLevel - The level of the message
+     * @param {string} logMessage - The message to log
+     *
+     * @security LOG-INJECTION
+     * Be aware that logMessage is passed through to the log handler without sanitization.
+     * When logging user-controlled data (e.g., SCORM CMI values from content, URL parameters,
+     * postMessage payloads), consider the following risks:
+     *
+     * 1. Log injection: Malicious input containing newlines or ANSI codes could pollute logs
+     *    or create fake log entries that mislead security monitoring.
+     *
+     * 2. Information disclosure: Sensitive data in logs may be exposed to unauthorized viewers
+     *    with log access (developers, support staff, aggregation systems).
+     *
+     * 3. Log storage exhaustion: Extremely large or repeated values could fill disk space
+     *    or cause performance degradation in log processing systems.
+     *
+     * Defensive patterns:
+     * - Truncate long values before logging (e.g., logMessage.substring(0, 500))
+     * - Strip or escape newlines and control characters
+     * - Redact sensitive fields (PII, credentials, session tokens)
+     * - Implement custom log handlers that sanitize before writing to external systems
+     * - Use structured logging formats (JSON) that escape values properly
+     *
+     * Example of safe logging for user-controlled data:
+     * ```typescript
+     * const sanitized = userInput.replace(/[\r\n\x00-\x1F\x7F]/g, '').substring(0, 200);
+     * loggingService.info(`User input: ${sanitized}`);
+     * ```
+     */ key: "log",
+              value: function log(messageLevel, logMessage) {
+                  if (this.shouldLog(messageLevel)) {
+                      this._logHandler(messageLevel, logMessage);
+                  }
+              }
+          },
+          {
+              /**
+     * Log a message at ERROR level
+     *
+     * @param {string} logMessage - The message to log
+     */ key: "error",
+              value: function error(logMessage) {
+                  this.log(LogLevelEnum.ERROR, logMessage);
+              }
+          },
+          {
+              /**
+     * Log a message at WARN level
+     *
+     * @param {string} logMessage - The message to log
+     */ key: "warn",
+              value: function warn(logMessage) {
+                  this.log(LogLevelEnum.WARN, logMessage);
+              }
+          },
+          {
+              /**
+     * Log a message at INFO level
+     *
+     * @param {string} logMessage - The message to log
+     */ key: "info",
+              value: function info(logMessage) {
+                  this.log(LogLevelEnum.INFO, logMessage);
+              }
+          },
+          {
+              /**
+     * Log a message at DEBUG level
+     *
+     * @param {string} logMessage - The message to log
+     */ key: "debug",
+              value: function debug(logMessage) {
+                  this.log(LogLevelEnum.DEBUG, logMessage);
+              }
+          },
+          {
+              /**
+     * Determine if a message should be logged based on its level and the current log level
+     *
+     * @param {LogLevel} messageLevel - The level of the message
+     * @returns {boolean} Whether the message should be logged
+     */ key: "shouldLog",
+              value: function shouldLog(messageLevel) {
+                  var numericMessageLevel = this.getNumericLevel(messageLevel);
+                  var numericLogLevel = this.getNumericLevel(this._logLevel);
+                  return numericMessageLevel >= numericLogLevel;
+              }
+          },
+          {
+              /**
+     * Convert a log level to its numeric value
+     *
+     * @param {LogLevel} level - The log level to convert
+     * @returns {number} The numeric value of the log level
+     */ key: "getNumericLevel",
+              value: function getNumericLevel(level) {
+                  if (level === void 0) return LogLevelEnum.NONE;
+                  if (typeof level === "number") return level;
+                  var normalized = typeof level === "string" ? level.toUpperCase() : level;
+                  switch(normalized){
+                      case "1":
+                      case "DEBUG":
+                          return LogLevelEnum.DEBUG;
+                      case "2":
+                      case "INFO":
+                          return LogLevelEnum.INFO;
+                      case "3":
+                      case "WARN":
+                          return LogLevelEnum.WARN;
+                      case "4":
+                      case "ERROR":
+                          return LogLevelEnum.ERROR;
+                      case "5":
+                      case "NONE":
+                          return LogLevelEnum.NONE;
+                      default:
+                          return LogLevelEnum.ERROR;
+                  }
+              }
+          }
+      ], [
+          {
+              key: "getInstance",
+              value: /**
+     * Get the singleton instance of LoggingService
+     *
+     * @returns {LoggingService} The singleton instance
+     */ function getInstance() {
+                  if (!_LoggingService._instance) {
+                      _LoggingService._instance = new _LoggingService();
+                  }
+                  return _LoggingService._instance;
+              }
+          }
+      ]);
+      return _LoggingService;
+  }();
+  __publicField$g(_LoggingService, "_instance");
+  var LoggingService = _LoggingService;
+  function getLoggingService() {
+      return LoggingService.getInstance();
+  }
+
+  function _class_call_check$h(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$h(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$h(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$h(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _instanceof$4(left, right) {
+      "@swc/helpers - instanceof";
+      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
+          return !!right[Symbol.hasInstance](left);
+      } else return left instanceof right;
+  }
+  function _type_of$f(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$f = Object.defineProperty;
+  var __defNormalProp$f = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$f(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$f = function __publicField(obj, key, value) {
+      return __defNormalProp$f(obj, (typeof key === "undefined" ? "undefined" : _type_of$f(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var ErrorHandlingService = /*#__PURE__*/ function() {
+      function ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
+          _class_call_check$h(this, ErrorHandlingService);
+          __publicField$f(this, "_lastErrorCode", "0");
+          __publicField$f(this, "_lastDiagnostic", "");
+          __publicField$f(this, "_errorCodes");
+          __publicField$f(this, "_apiLog");
+          __publicField$f(this, "_getLmsErrorMessageDetails");
+          __publicField$f(this, "_loggingService");
+          this._errorCodes = errorCodes;
+          this._apiLog = apiLog;
+          this._getLmsErrorMessageDetails = getLmsErrorMessageDetails;
+          this._loggingService = loggingService || getLoggingService();
+      }
+      _create_class$h(ErrorHandlingService, [
+          {
+              key: "lastErrorCode",
+              get: /**
+     * Get the last error code
+     *
+     * @return {string} - The last error code
+     */ function get() {
+                  return this._lastErrorCode;
+              },
+              set: /**
+     * Set the last error code
+     *
+     * @param {string} errorCode - The error code to set
+     */ function set(errorCode) {
+                  this._lastErrorCode = errorCode;
+              }
+          },
+          {
+              key: "lastDiagnostic",
+              get: /**
+     * Get the last custom diagnostic message
+     *
+     * @return {string} - The last custom diagnostic message, or empty string if none
+     */ function get() {
+                  return this._lastDiagnostic;
+              }
+          },
+          {
+              /**
+     * Throws a SCORM error
+     *
+     * @param {string} CMIElement
+     * @param {number} errorNumber - The error number
+     * @param {string} message - The error message
+     * @throws {ValidationError} - If throwException is true, throws a ValidationError
+     */ key: "throwSCORMError",
+              value: function throwSCORMError(CMIElement, errorNumber, message) {
+                  var messageLevel = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : LogLevelEnum.ERROR;
+                  this._lastDiagnostic = message || "";
+                  if (!message) {
+                      message = this._getLmsErrorMessageDetails(errorNumber, true);
+                  }
+                  var formattedMessage = "SCORM Error ".concat(errorNumber, ": ").concat(message).concat(CMIElement ? " [Element: ".concat(CMIElement, "]") : "");
+                  this._apiLog("throwSCORMError", errorNumber + ": " + message, messageLevel, CMIElement);
+                  this._loggingService.log(messageLevel, formattedMessage);
+                  this._lastErrorCode = String(errorNumber);
+              }
+          },
+          {
+              /**
+     * Clears the last SCORM error code on success.
+     *
+     * @param {string} success - Whether the operation was successful
+     */ key: "clearSCORMError",
+              value: function clearSCORMError(success) {
+                  if (success !== void 0 && success !== global_constants.SCORM_FALSE) {
+                      this._lastErrorCode = "0";
+                  }
+              }
+          },
+          {
+              /**
+     * Handles exceptions that occur when accessing or setting CMI values.
+     *
+     * This method provides centralized error handling for exceptions that occur during
+     * CMI data operations. It differentiates between different types of errors and
+     * handles them appropriately:
+     *
+     * 1. ValidationError: These are expected errors from the validation system that
+     *    indicate a specific SCORM error condition (like invalid data format or range).
+     *    For these errors, the method:
+     *    - Sets the lastErrorCode to the error code from the ValidationError
+     *    - Returns SCORM_FALSE to indicate failure to the caller
+     *
+     * 2. Standard JavaScript Error: For general JavaScript errors (like TypeError,
+     *    ReferenceError, etc.), the method:
+     *    - Logs the error message with stack trace to the logging service
+     *    - Sets a general SCORM error
+     *    - Returns SCORM_FALSE to indicate failure
+     *
+     * 3. Unknown exceptions: For any other type of exception that doesn't match the
+     *    above categories, the method:
+     *    - Logs the entire exception object to the logging service
+     *    - Sets a general SCORM error
+     *    - Returns SCORM_FALSE to indicate failure
+     *
+     * This method is critical for maintaining SCORM compliance by ensuring that
+     * all errors are properly translated into the appropriate SCORM error codes.
+     *
+     * @param {string} CMIElement
+     * @param {ValidationError|Error|unknown} e - The exception that was thrown
+     * @param {string} returnValue - The default return value (typically an empty string)
+     * @return {string} - Either the original returnValue or SCORM_FALSE if an error occurred
+     *
+     * @example
+     * try {
+     *   const value = getCMIValue("cmi.core.score.raw");
+     *   return value;
+     * } catch (e) {
+     *   return handleValueAccessException(e, "");
+     * }
+     */ key: "handleValueAccessException",
+              value: function handleValueAccessException(CMIElement, e, returnValue) {
+                  if (_instanceof$4(e, ValidationError)) {
+                      var validationError = e;
+                      this._lastErrorCode = String(validationError.errorCode);
+                      this._lastDiagnostic = "";
+                      var errorMessage = "Validation Error ".concat(validationError.errorCode, ": ").concat(validationError.message, " [Element: ").concat(CMIElement, "]");
+                      this._loggingService.warn(errorMessage);
+                      returnValue = global_constants.SCORM_FALSE;
+                  } else if (_instanceof$4(e, Error)) {
+                      var errorType = e.constructor.name;
+                      var errorMessage1 = "".concat(errorType, ": ").concat(e.message, " [Element: ").concat(CMIElement, "]");
+                      var stackTrace = e.stack || "";
+                      this._loggingService.error("".concat(errorMessage1, "\n").concat(stackTrace));
+                      this.throwSCORMError(CMIElement, this._errorCodes.GENERAL, "".concat(errorType, ": ").concat(e.message));
+                      returnValue = global_constants.SCORM_FALSE;
+                  } else {
+                      var errorMessage2 = "Unknown error occurred while accessing [Element: ".concat(CMIElement, "]");
+                      this._loggingService.error(errorMessage2);
+                      try {
+                          var errorDetails = JSON.stringify(e);
+                          this._loggingService.error("Error details: ".concat(errorDetails));
+                      } catch (jsonError) {
+                          this._loggingService.error("Could not stringify error object for details");
+                      }
+                      this.throwSCORMError(CMIElement, this._errorCodes.GENERAL, "Unknown error");
+                      returnValue = global_constants.SCORM_FALSE;
+                  }
+                  return returnValue;
+              }
+          },
+          {
+              key: "errorCodes",
+              get: /**
+     * Get the error codes object
+     *
+     * @return {ErrorCode} - The error codes object
+     */ function get() {
+                  return this._errorCodes;
+              }
+          }
+      ]);
+      return ErrorHandlingService;
+  }();
+  function createErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
+      return new ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService);
+  }
+
+  function _class_call_check$g(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$g(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$g(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$g(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$e(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$e = Object.defineProperty;
+  var __defNormalProp$e = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$e(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$e = function __publicField(obj, key, value) {
+      return __defNormalProp$e(obj, (typeof key === "undefined" ? "undefined" : _type_of$e(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var EventService = /*#__PURE__*/ function() {
+      function EventService(apiLog) {
+          _class_call_check$g(this, EventService);
+          // Map of function names to listeners for faster lookups
+          __publicField$e(this, "listenerMap", /* @__PURE__ */ new Map());
+          // Total count of listeners for logging
+          __publicField$e(this, "listenerCount", 0);
+          // Function to log API messages
+          __publicField$e(this, "apiLog");
+          this.apiLog = apiLog;
+      }
+      _create_class$g(EventService, [
+          {
+              /**
+     * Parses a listener name into its components
+     *
+     * @param {string} listenerName - The name of the listener
+     * @returns {ParsedListener|null} - The parsed listener information or null if invalid
+     */ key: "parseListenerName",
+              value: function parseListenerName(listenerName) {
+                  if (!listenerName) return null;
+                  var listenerSplit = listenerName.split(".");
+                  var functionName = listenerSplit[0];
+                  var CMIElement = null;
+                  if (listenerSplit.length > 1) {
+                      CMIElement = listenerName.replace("".concat(functionName, "."), "");
+                  }
+                  return {
+                      functionName: functionName !== null && functionName !== void 0 ? functionName : listenerName,
+                      CMIElement: CMIElement
+                  };
+              }
+          },
+          {
+              /**
+     * Provides a mechanism for attaching to a specific SCORM event
+     *
+     * @param {string} listenerName - The name of the listener
+     * @param {Function} callback - The callback function to execute when the event occurs
+     */ key: "on",
+              value: function on(listenerName, callback) {
+                  if (!callback) return;
+                  var listenerFunctions = listenerName.split(" ");
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = listenerFunctions[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var listenerFunction = _step.value;
+                          var _this_listenerMap_get;
+                          var parsedListener = this.parseListenerName(listenerFunction);
+                          if (!parsedListener) continue;
+                          var functionName = parsedListener.functionName, CMIElement = parsedListener.CMIElement;
+                          var listeners = (_this_listenerMap_get = this.listenerMap.get(functionName)) !== null && _this_listenerMap_get !== void 0 ? _this_listenerMap_get : [];
+                          listeners.push({
+                              functionName: functionName,
+                              CMIElement: CMIElement,
+                              callback: callback
+                          });
+                          this.listenerMap.set(functionName, listeners);
+                          this.listenerCount++;
+                          this.apiLog("on", "Added event listener: ".concat(this.listenerCount), LogLevelEnum.INFO, functionName);
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              /**
+     * Provides a mechanism for detaching a specific SCORM event listener
+     *
+     * @param {string} listenerName - The name of the listener to remove
+     * @param {Function} callback - The callback function to remove
+     */ key: "off",
+              value: function off(listenerName, callback) {
+                  if (!callback) return;
+                  var listenerFunctions = listenerName.split(" ");
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      var _this, _loop = function() {
+                          var listenerFunction = _step.value;
+                          var parsedListener = _this.parseListenerName(listenerFunction);
+                          if (!parsedListener) return "continue";
+                          var functionName = parsedListener.functionName, CMIElement = parsedListener.CMIElement;
+                          var listeners = _this.listenerMap.get(functionName);
+                          if (!listeners) return "continue";
+                          var removeIndex = listeners.findIndex(function(obj) {
+                              return obj.CMIElement === CMIElement && obj.callback === callback;
+                          });
+                          if (removeIndex !== -1) {
+                              listeners.splice(removeIndex, 1);
+                              _this.listenerCount--;
+                              if (listeners.length === 0) {
+                                  _this.listenerMap.delete(functionName);
+                              }
+                              _this.apiLog("off", "Removed event listener: ".concat(_this.listenerCount), LogLevelEnum.INFO, functionName);
+                          }
+                      };
+                      for(var _iterator = listenerFunctions[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_this = this, _loop();
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              /**
+     * Provides a mechanism for clearing all listeners from a specific SCORM event
+     *
+     * Note: clear() differs from off() in CMIElement matching behavior:
+     * - clear() with CMIElement=null removes ALL listeners for the function
+     * - off() requires exact CMIElement match AND callback match
+     * This allows clear() to remove all listeners at once, while off() is surgical.
+     *
+     * @param {string} listenerName - The name of the listener to clear
+     */ key: "clear",
+              value: function clear(listenerName) {
+                  var listenerFunctions = listenerName.split(" ");
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      var _this, _loop = function() {
+                          var listenerFunction = _step.value;
+                          var parsedListener = _this.parseListenerName(listenerFunction);
+                          if (!parsedListener) return "continue";
+                          var functionName = parsedListener.functionName, CMIElement = parsedListener.CMIElement;
+                          if (_this.listenerMap.has(functionName)) {
+                              var listeners = _this.listenerMap.get(functionName);
+                              var newListeners = CMIElement === null ? [] : listeners.filter(function(obj) {
+                                  return obj.CMIElement !== CMIElement;
+                              });
+                              _this.listenerCount -= listeners.length - newListeners.length;
+                              if (newListeners.length === 0) {
+                                  _this.listenerMap.delete(functionName);
+                              } else {
+                                  _this.listenerMap.set(functionName, newListeners);
+                              }
+                          }
+                      };
+                      for(var _iterator = listenerFunctions[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_this = this, _loop();
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              /**
+     * Processes any 'on' listeners that have been created
+     *
+     * @param {string} functionName - The name of the function that triggered the event
+     * @param {string} CMIElement - The CMI element that was affected
+     * @param {any} value - The value that was set
+     * @param {CommitEventContext} context - Optional context for commit lifecycle events
+     */ key: "processListeners",
+              value: function processListeners(functionName, CMIElement, value, context) {
+                  this.apiLog(functionName, value, LogLevelEnum.INFO, CMIElement);
+                  var listeners = this.listenerMap.get(functionName);
+                  if (!listeners) return;
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = listeners[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var listener = _step.value;
+                          var listenerHasCMIElement = !!listener.CMIElement;
+                          var CMIElementsMatch = false;
+                          if (CMIElement && listener.CMIElement) {
+                              if (listener.CMIElement.endsWith("*")) {
+                                  var prefix = listener.CMIElement.slice(0, -1);
+                                  CMIElementsMatch = CMIElement.startsWith(prefix);
+                              } else {
+                                  CMIElementsMatch = listener.CMIElement === CMIElement;
+                              }
+                          }
+                          if (!listenerHasCMIElement || CMIElementsMatch) {
+                              this.apiLog("processListeners", "Processing listener: ".concat(listener.functionName), LogLevelEnum.DEBUG, CMIElement);
+                              if (functionName.startsWith("Sequence")) {
+                                  listener.callback(value);
+                              } else if (functionName === "CommitError") {
+                                  if (context !== void 0) {
+                                      listener.callback(value, context);
+                                  } else {
+                                      listener.callback(value);
+                                  }
+                              } else if (functionName === "CommitSuccess") {
+                                  if (context !== void 0) {
+                                      listener.callback(context);
+                                  } else {
+                                      listener.callback();
+                                  }
+                              } else {
+                                  listener.callback(CMIElement, value);
+                              }
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              /**
+     * Resets the event service by clearing all listeners
+     */ key: "reset",
+              value: function reset() {
+                  this.listenerMap.clear();
+                  this.listenerCount = 0;
+              }
+          }
+      ]);
+      return EventService;
+  }();
+
+  function _array_like_to_array$3(arr, len) {
+      if (len == null || len > arr.length) len = arr.length;
+      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+      return arr2;
+  }
+  function _array_with_holes$2(arr) {
+      if (Array.isArray(arr)) return arr;
+  }
+  function _class_call_check$f(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$f(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$f(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$f(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _define_property$4(obj, key, value) {
+      if (key in obj) {
+          Object.defineProperty(obj, key, {
+              value: value,
+              enumerable: true,
+              configurable: true,
+              writable: true
+          });
+      } else obj[key] = value;
+      return obj;
+  }
+  function _instanceof$3(left, right) {
+      "@swc/helpers - instanceof";
+      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
+          return !!right[Symbol.hasInstance](left);
+      } else return left instanceof right;
+  }
+  function _iterable_to_array_limit$2(arr, i) {
+      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
+      if (_i == null) return;
+      var _arr = [];
+      var _n = true;
+      var _d = false;
+      var _s, _e;
+      try {
+          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
+              _arr.push(_s.value);
+              if (i && _arr.length === i) break;
+          }
+      } catch (err) {
+          _d = true;
+          _e = err;
+      } finally{
+          try {
+              if (!_n && _i["return"] != null) _i["return"]();
+          } finally{
+              if (_d) throw _e;
+          }
+      }
+      return _arr;
+  }
+  function _non_iterable_rest$2() {
+      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _object_spread$4(target) {
+      for(var i = 1; i < arguments.length; i++){
+          var source = arguments[i] != null ? arguments[i] : {};
+          var ownKeys = Object.keys(source);
+          if (typeof Object.getOwnPropertySymbols === "function") {
+              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+              }));
+          }
+          ownKeys.forEach(function(key) {
+              _define_property$4(target, key, source[key]);
+          });
+      }
+      return target;
+  }
+  function _sliced_to_array$2(arr, i) {
+      return _array_with_holes$2(arr) || _iterable_to_array_limit$2(arr, i) || _unsupported_iterable_to_array$3(arr, i) || _non_iterable_rest$2();
+  }
+  function _type_of$d(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  function _unsupported_iterable_to_array$3(o, minLen) {
+      if (!o) return;
+      if (typeof o === "string") return _array_like_to_array$3(o, minLen);
+      var n = Object.prototype.toString.call(o).slice(8, -1);
+      if (n === "Object" && o.constructor) n = o.constructor.name;
+      if (n === "Map" || n === "Set") return Array.from(o);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$3(o, minLen);
+  }
+  var __defProp$d = Object.defineProperty;
+  var __defNormalProp$d = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$d(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$d = function __publicField(obj, key, value) {
+      return __defNormalProp$d(obj, (typeof key === "undefined" ? "undefined" : _type_of$d(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var SynchronousHttpService = /*#__PURE__*/ function() {
+      function SynchronousHttpService(settings, error_codes) {
+          _class_call_check$f(this, SynchronousHttpService);
+          __publicField$d(this, "settings");
+          __publicField$d(this, "error_codes");
+          this.settings = settings;
+          this.error_codes = error_codes;
+      }
+      _create_class$f(SynchronousHttpService, [
+          {
+              /**
+     * Sends synchronous HTTP requests to the LMS
+     * @param {string} url - The URL endpoint to send the request to
+     * @param {CommitObject|StringKeyMap|Array} params - The data to send to the LMS
+     * @param {boolean} immediate - Whether this is a termination commit (use sendBeacon)
+     * @param {Function} _apiLog - Function to log API messages (unused in synchronous mode - errors returned directly)
+     * @param {Function} _processListeners - Function to trigger event listeners (unused in synchronous mode - no async events)
+     * @param {CommitMetadata} metadata - Metadata describing the captured commit
+     * @param {Function} _onRequestComplete - Completion callback (unused because requests settle before return)
+     * @return {ResultObject} - The result of the request (synchronous)
+     *
+     * @remarks
+     * The apiLog and processListeners parameters are part of the IHttpService interface contract
+     * but are not used by SynchronousHttpService because:
+     * - Synchronous XHR blocks until complete, so errors are returned directly to the caller
+     * - No async events need to be triggered (CommitSuccess/CommitError) since results are synchronous
+     * - AsynchronousHttpService uses these parameters to handle background request results
+     */ key: "processHttpRequest",
+              value: function processHttpRequest(url, params) {
+                  var immediate = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, metadata = arguments.length > 5 ? arguments[5] : void 0;
+                  if (immediate) {
+                      return this._handleImmediateRequest(url, params, metadata);
+                  }
+                  return this._performSyncXHR(url, params, metadata);
+              }
+          },
+          {
+              /**
+     * Handles an immediate request using sendBeacon, or a synchronous XHR when sendBeacon is missing
+     * @param {string} url - The URL to send the request to
+     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+     * @param {CommitMetadata} metadata - Metadata describing the captured commit
+     * @return {ResultObject} - The result based on beacon success
+     * @private
+     */ key: "_handleImmediateRequest",
+              value: function _handleImmediateRequest(url, params, metadata) {
+                  if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
+                      return this._performSyncXHR(url, params, metadata);
+                  }
+                  var handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
+                  var requestPayload = handledPayload !== null && handledPayload !== void 0 ? handledPayload : params;
+                  var body = this._prepareRequestBody(requestPayload).body;
+                  var beaconContentType = this.settings.terminationCommitContentType;
+                  this._warnIfBeaconContentTypeUnsafe(url, beaconContentType);
+                  var beaconSuccess = navigator.sendBeacon(url, new Blob([
+                      body
+                  ], {
+                      type: beaconContentType
+                  }));
+                  return {
+                      result: beaconSuccess ? "true" : "false",
+                      errorCode: beaconSuccess ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391
+                  };
+              }
+          },
+          {
+              key: "_warnIfBeaconContentTypeUnsafe",
+              value: function _warnIfBeaconContentTypeUnsafe(url, contentType) {
+                  if (isCrossOriginUrl(url) && !isCorsSafelistedContentType(contentType)) {
+                      var _this_settings_onLogMessage, _this_settings;
+                      (_this_settings_onLogMessage = (_this_settings = this.settings).onLogMessage) === null || _this_settings_onLogMessage === void 0 ? void 0 : _this_settings_onLogMessage.call(_this_settings, LogLevelEnum.WARN, 'sendBeacon to cross-origin URL with non-CORS-safelisted Content-Type "'.concat(contentType, '" may be silently dropped by the browser (Beacon cannot preflight). Use fetch (useAsynchronousCommits + asyncModeBeaconBehavior:"never") for cross-origin JSON/auth on terminate.'));
+                  }
+              }
+          },
+          {
+              /**
+     * Performs a synchronous XMLHttpRequest
+     * @param {string} url - The URL to send the request to
+     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+     * @param {CommitMetadata} metadata - Metadata describing the captured commit
+     * @return {ResultObject} - The result of the request
+     * @private
+     */ key: "_performSyncXHR",
+              value: function _performSyncXHR(url, params, metadata) {
+                  var handledPayload = metadata === void 0 ? this.settings.requestHandler(params) : this.settings.requestHandler(params, metadata);
+                  var requestPayload = handledPayload !== null && handledPayload !== void 0 ? handledPayload : params;
+                  var _this__prepareRequestBody = this._prepareRequestBody(requestPayload), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
+                  var xhr = new XMLHttpRequest();
+                  xhr.open("POST", url, false);
+                  xhr.setRequestHeader("Content-Type", contentType);
+                  Object.entries(this.settings.xhrHeaders).forEach(function(param) {
+                      var _param = _sliced_to_array$2(param, 2), key = _param[0], value = _param[1];
+                      xhr.setRequestHeader(key, String(value));
+                  });
+                  if (this.settings.xhrWithCredentials) {
+                      xhr.withCredentials = true;
+                  }
+                  try {
+                      xhr.send(body);
+                      return this.settings.xhrResponseHandler(xhr);
+                  } catch (e) {
+                      var message = _instanceof$3(e, Error) ? e.message : String(e);
+                      return {
+                          result: global_constants.SCORM_FALSE,
+                          errorCode: this.error_codes.GENERAL_COMMIT_FAILURE || 391,
+                          errorMessage: message
+                      };
+                  }
+              }
+          },
+          {
+              key: "performAsyncRequest",
+              value: function performAsyncRequest(url, params, metadata) {
+                  var _this = this;
+                  return new Promise(function(resolve) {
+                      var failure = function failure(error) {
+                          return resolve(_object_spread$4({
+                              result: global_constants.SCORM_FALSE,
+                              errorCode: _this.error_codes.GENERAL_COMMIT_FAILURE || 391
+                          }, _instanceof$3(error, Error) ? {
+                              errorMessage: error.message
+                          } : {}));
+                      };
+                      try {
+                          var handledPayload = metadata === void 0 ? _this.settings.requestHandler(params) : _this.settings.requestHandler(params, metadata);
+                          var requestPayload = handledPayload !== null && handledPayload !== void 0 ? handledPayload : params;
+                          var _this__prepareRequestBody = _this._prepareRequestBody(requestPayload), body = _this__prepareRequestBody.body, contentType = _this__prepareRequestBody.contentType;
+                          var xhr = new XMLHttpRequest();
+                          xhr.open("POST", url, true);
+                          xhr.setRequestHeader("Content-Type", contentType);
+                          Object.entries(_this.settings.xhrHeaders).forEach(function(param) {
+                              var _param = _sliced_to_array$2(param, 2), key = _param[0], value = _param[1];
+                              xhr.setRequestHeader(key, String(value));
+                          });
+                          if (_this.settings.xhrWithCredentials) {
+                              xhr.withCredentials = true;
+                          }
+                          xhr.onload = function() {
+                              try {
+                                  resolve(_this.settings.xhrResponseHandler(xhr));
+                              } catch (error) {
+                                  failure(error);
+                              }
+                          };
+                          xhr.onerror = function() {
+                              return failure();
+                          };
+                          xhr.ontimeout = function() {
+                              return failure();
+                          };
+                          xhr.send(body);
+                      } catch (error) {
+                          failure(error);
+                      }
+                  });
+              }
+          },
+          {
+              /**
+     * Prepares the request body and content type based on params type
+     * @param {CommitObject|StringKeyMap|Array} params - The parameters to include in the request
+     * @return {Object} - Object containing body and contentType
+     * @private
+     */ key: "_prepareRequestBody",
+              value: function _prepareRequestBody(params) {
+                  var body = _instanceof$3(params, Array) ? params.join("&") : JSON.stringify(params);
+                  var contentType = _instanceof$3(params, Array) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType;
+                  return {
+                      body: body,
+                      contentType: contentType
+                  };
+              }
+          },
+          {
+              /**
+     * Updates the service settings
+     * @param {InternalSettings} settings - The new settings
+     */ key: "updateSettings",
+              value: function updateSettings(settings) {
+                  this.settings = settings;
+              }
+          }
+      ]);
+      return SynchronousHttpService;
+  }();
+
+  function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
+      try {
+          var info = gen[key](arg);
+          var value = info.value;
+      } catch (error) {
+          reject(error);
+          return;
+      }
+      if (info.done) resolve(value);
+      else Promise.resolve(value).then(_next, _throw);
+  }
+  function _async_to_generator(fn) {
+      return function() {
+          var self = this, args = arguments;
+          return new Promise(function(resolve, reject) {
+              var gen = fn.apply(self, args);
+              function _next(value) {
+                  asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value);
+              }
+              function _throw(err) {
+                  asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err);
+              }
+              _next(undefined);
+          });
+      };
+  }
+  function _class_call_check$e(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$e(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$e(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$e(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _define_property$3(obj, key, value) {
+      if (key in obj) {
+          Object.defineProperty(obj, key, {
+              value: value,
+              enumerable: true,
+              configurable: true,
+              writable: true
+          });
+      } else obj[key] = value;
+      return obj;
+  }
+  function _instanceof$2(left, right) {
+      "@swc/helpers - instanceof";
+      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
+          return !!right[Symbol.hasInstance](left);
+      } else return left instanceof right;
+  }
+  function _object_spread$3(target) {
+      for(var i = 1; i < arguments.length; i++){
+          var source = arguments[i] != null ? arguments[i] : {};
+          var ownKeys = Object.keys(source);
+          if (typeof Object.getOwnPropertySymbols === "function") {
+              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+              }));
+          }
+          ownKeys.forEach(function(key) {
+              _define_property$3(target, key, source[key]);
+          });
+      }
+      return target;
+  }
+  function ownKeys$1(object, enumerableOnly) {
+      var keys = Object.keys(object);
+      if (Object.getOwnPropertySymbols) {
+          var symbols = Object.getOwnPropertySymbols(object);
+          keys.push.apply(keys, symbols);
+      }
+      return keys;
+  }
+  function _object_spread_props$1(target, source) {
+      source = source != null ? source : {};
+      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+      else {
+          ownKeys$1(Object(source)).forEach(function(key) {
+              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+          });
+      }
+      return target;
+  }
+  function _ts_generator(thisArg, body) {
+      var f, y, t, _ = {
+          label: 0,
+          sent: function() {
+              if (t[0] & 1) throw t[1];
+              return t[1];
+          },
+          trys: [],
+          ops: []
+      }, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype), d = Object.defineProperty;
+      return d(g, "next", {
+          value: verb(0)
+      }), d(g, "throw", {
+          value: verb(1)
+      }), d(g, "return", {
+          value: verb(2)
+      }), typeof Symbol === "function" && d(g, Symbol.iterator, {
+          value: function() {
+              return this;
+          }
+      }), g;
+      function verb(n) {
+          return function(v) {
+              return step([
+                  n,
+                  v
+              ]);
+          };
+      }
+      function step(op) {
+          if (f) throw new TypeError("Generator is already executing.");
+          while(g && (g = 0, op[0] && (_ = 0)), _)try {
+              if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+              if (y = 0, t) op = [
+                  op[0] & 2,
+                  t.value
+              ];
+              switch(op[0]){
+                  case 0:
+                  case 1:
+                      t = op;
+                      break;
+                  case 4:
+                      _.label++;
+                      return {
+                          value: op[1],
+                          done: false
+                      };
+                  case 5:
+                      _.label++;
+                      y = op[1];
+                      op = [
+                          0
+                      ];
+                      continue;
+                  case 7:
+                      op = _.ops.pop();
+                      _.trys.pop();
+                      continue;
+                  default:
+                      if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+                          _ = 0;
+                          continue;
+                      }
+                      if (op[0] === 3 && (!t || op[1] > t[0] && op[1] < t[3])) {
+                          _.label = op[1];
+                          break;
+                      }
+                      if (op[0] === 6 && _.label < t[1]) {
+                          _.label = t[1];
+                          t = op;
+                          break;
+                      }
+                      if (t && _.label < t[2]) {
+                          _.label = t[2];
+                          _.ops.push(op);
+                          break;
+                      }
+                      if (t[2]) _.ops.pop();
+                      _.trys.pop();
+                      continue;
+              }
+              op = body.call(thisArg, _);
+          } catch (e) {
+              op = [
+                  6,
+                  e
+              ];
+              y = 0;
+          } finally{
+              f = t = 0;
+          }
+          if (op[0] & 5) throw op[1];
+          return {
+              value: op[0] ? op[1] : void 0,
+              done: true
+          };
+      }
+  }
+  function _type_of$c(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$c = Object.defineProperty;
+  var __defNormalProp$c = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$c(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$c = function __publicField(obj, key, value) {
+      return __defNormalProp$c(obj, (typeof key === "undefined" ? "undefined" : _type_of$c(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var OfflineStorageService = /*#__PURE__*/ function() {
+      function OfflineStorageService(settings, error_codes, apiLog, httpService) {
+          var getLearnerId = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : function() {
+              return "";
+          }, processListeners = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : function() {};
+          _class_call_check$e(this, OfflineStorageService);
+          __publicField$c(this, "apiLog", apiLog);
+          __publicField$c(this, "httpService", httpService);
+          __publicField$c(this, "getLearnerId", getLearnerId);
+          __publicField$c(this, "processListeners", processListeners);
+          __publicField$c(this, "settings");
+          __publicField$c(this, "error_codes");
+          __publicField$c(this, "storeName", "scorm_again_offline_data");
+          __publicField$c(this, "syncQueue", "scorm_again_sync_queue");
+          __publicField$c(this, "isOnline", navigator.onLine);
+          __publicField$c(this, "syncInProgress", false);
+          __publicField$c(this, "boundOnlineStatusChangeHandler");
+          __publicField$c(this, "boundCustomNetworkStatusHandler");
+          this.settings = settings;
+          this.error_codes = error_codes;
+          this.boundOnlineStatusChangeHandler = this.handleOnlineStatusChange.bind(this);
+          this.boundCustomNetworkStatusHandler = this.handleCustomNetworkStatus.bind(this);
+          window.addEventListener("online", this.boundOnlineStatusChangeHandler);
+          window.addEventListener("offline", this.boundOnlineStatusChangeHandler);
+          window.addEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
+      }
+      _create_class$e(OfflineStorageService, [
+          {
+              /**
+     * Handle changes in online status
+     */ key: "handleOnlineStatusChange",
+              value: function handleOnlineStatusChange() {
+                  var wasOnline = this.isOnline;
+                  this.isOnline = navigator.onLine;
+                  if (!wasOnline && this.isOnline) {
+                      this.syncAfterReconnect();
+                  } else if (wasOnline && !this.isOnline) {
+                      this.apiLog("OfflineStorageService", "Device is offline, data will be stored locally", LogLevelEnum.INFO);
+                  }
+              }
+          },
+          {
+              /**
+     * Handle custom network status events from external code
+     * This allows mobile apps or other external code to programmatically update network status
+     * @param {Event} event - The custom event containing network status
+     */ key: "handleCustomNetworkStatus",
+              value: function handleCustomNetworkStatus(event) {
+                  if (!_instanceof$2(event, CustomEvent)) {
+                      this.apiLog("OfflineStorageService", "Invalid network status event received", LogLevelEnum.WARN);
+                      return;
+                  }
+                  var online = event.detail.online;
+                  if (typeof online !== "boolean") {
+                      this.apiLog("OfflineStorageService", "Invalid online status value in custom event", LogLevelEnum.WARN);
+                      return;
+                  }
+                  var wasOnline = this.isOnline;
+                  this.isOnline = online;
+                  this.apiLog("OfflineStorageService", "Network status updated via custom event: ".concat(online ? "online" : "offline"), LogLevelEnum.INFO);
+                  if (!wasOnline && this.isOnline) {
+                      this.syncAfterReconnect();
+                  } else if (wasOnline && !this.isOnline) {
+                      this.apiLog("OfflineStorageService", "Device is offline, data will be stored locally", LogLevelEnum.INFO);
+                  }
+              }
+          },
+          {
+              /**
+     * Sync queued data when the device comes back online.
+     */ key: "syncAfterReconnect",
+              value: function syncAfterReconnect() {
+                  var _this = this;
+                  if (!this.hasQueuedData(this.settings.courseId)) {
+                      this.apiLog("OfflineStorageService", "Device is back online, nothing to sync", LogLevelEnum.INFO);
+                      return;
+                  }
+                  this.apiLog("OfflineStorageService", "Device is back online, attempting to sync...", LogLevelEnum.INFO);
+                  this.syncOfflineData().then(function(success) {
+                      if (success) {
+                          _this.apiLog("OfflineStorageService", "Sync completed successfully", LogLevelEnum.INFO);
+                      } else {
+                          _this.apiLog("OfflineStorageService", "Sync failed", LogLevelEnum.ERROR);
+                      }
+                  }, function(error) {
+                      _this.apiLog("OfflineStorageService", "Error during sync: ".concat(error), LogLevelEnum.ERROR);
+                  });
+              }
+          },
+          {
+              /**
+     * Store commit data offline
+     * @param {string} courseId - Identifier for the course
+     * @param {CommitObject} commitData - The data to store offline
+     * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
+     * @returns {ResultObject} - Result of the storage operation
+     */ key: "storeOffline",
+              value: function storeOffline(courseId, commitData, metadata) {
+                  try {
+                      var _ref;
+                      var queueItem = _object_spread$3({
+                          id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
+                          courseId: courseId,
+                          learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId(),
+                          timestamp: Date.now(),
+                          data: commitData,
+                          syncAttempts: 0
+                      }, (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== void 0 ? {
+                          isTerminateCommit: metadata.isTerminateCommit
+                      } : {}, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
+                          sequence: metadata.sequence
+                      } : {});
+                      var currentQueue = this.getFromStorage(this.syncQueue) || [];
+                      currentQueue.push(queueItem);
+                      this.saveToStorage(this.syncQueue, currentQueue);
+                      this.saveToStorage("".concat(this.storeName, "_").concat(courseId), commitData);
+                      this.apiLog("OfflineStorageService", "Stored data offline for course ".concat(courseId), LogLevelEnum.INFO);
+                      return {
+                          result: global_constants.SCORM_TRUE,
+                          errorCode: 0
+                      };
+                  } catch (error) {
+                      var _this_error_codes_GENERAL;
+                      var errorMessage = _instanceof$2(error, Error) ? error.message : String(error);
+                      var isQuotaError = errorMessage.includes("storage quota");
+                      this.apiLog("OfflineStorageService", isQuotaError ? "storage quota exceeded - cannot store offline data for course ".concat(courseId) : "Error storing offline data: ".concat(error), LogLevelEnum.ERROR);
+                      return {
+                          result: global_constants.SCORM_FALSE,
+                          errorCode: (_this_error_codes_GENERAL = this.error_codes.GENERAL) !== null && _this_error_codes_GENERAL !== void 0 ? _this_error_codes_GENERAL : 0
+                      };
+                  }
+              }
+          },
+          {
+              key: "getOfflineData",
+              value: /**
+     * Get the stored offline data for a course
+     * @param {string} courseId - Identifier for the course
+     * @returns {Promise<CommitObject|null>} - The stored data or null if not found
+     */ function getOfflineData(courseId) {
+                  return _async_to_generator(function() {
+                      var data;
+                      return _ts_generator(this, function(_state) {
+                          try {
+                              data = this.getFromStorage("".concat(this.storeName, "_").concat(courseId));
+                              return [
+                                  2,
+                                  data || null
+                              ];
+                          } catch (error) {
+                              this.apiLog("OfflineStorageService", "Error retrieving offline data: ".concat(error), LogLevelEnum.ERROR);
+                              return [
+                                  2,
+                                  null
+                              ];
+                          }
+                          return [
+                              2
+                          ];
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              key: "getPendingOfflineData",
+              value: function getPendingOfflineData(courseId, learnerId) {
+                  var queue = this.getFromStorage(this.syncQueue) || [];
+                  return queue.filter(function(item) {
+                      return item.courseId === courseId && item.learnerId === learnerId;
+                  }).map(function(item) {
+                      return item.data;
+                  });
+              }
+          },
+          {
+              key: "syncOfflineData",
+              value: /**
+     * Synchronize offline data with the LMS when connection is available
+     * @returns {Promise<boolean>} - Success status of synchronization
+     */ function syncOfflineData() {
+                  return _async_to_generator(function() {
+                      var _this, started, success, syncQueue, learnerId, matches, matchingCount, allAccepted, remainingQueue, _iteratorNormalCompletion, _didIteratorError, _iteratorError, _iterator, _step, item, _this_settings_maxSyncAttempts, maxAttempts, syncResult, error, err, _iteratorNormalCompletion1, _didIteratorError1, _iteratorError1, _this1, _loop, _iterator1, _step1, error1;
+                      return _ts_generator(this, function(_state) {
+                          switch(_state.label){
+                              case 0:
+                                  _this = this;
+                                  if (this.syncInProgress || !this.isOnline) {
+                                      return [
+                                          2,
+                                          false
+                                      ];
+                                  }
+                                  this.syncInProgress = true;
+                                  started = false;
+                                  success = false;
+                                  _state.label = 1;
+                              case 1:
+                                  _state.trys.push([
+                                      1,
+                                      12,
+                                      13,
+                                      14
+                                  ]);
+                                  syncQueue = this.getFromStorage(this.syncQueue) || [];
+                                  learnerId = this.getLearnerId();
+                                  matches = function matches(item) {
+                                      return item.courseId === _this.settings.courseId && (item.learnerId === void 0 || item.learnerId === learnerId);
+                                  };
+                                  matchingCount = syncQueue.filter(matches).length;
+                                  if (matchingCount === 0) {
+                                      return [
+                                          2,
+                                          false
+                                      ];
+                                  }
+                                  started = true;
+                                  this.processListeners("OfflineDataSyncing");
+                                  allAccepted = true;
+                                  this.apiLog("OfflineStorageService", "Found ".concat(matchingCount, " items to sync"), LogLevelEnum.INFO);
+                                  remainingQueue = [];
+                                  _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                                  _state.label = 2;
+                              case 2:
+                                  _state.trys.push([
+                                      2,
+                                      9,
+                                      10,
+                                      11
+                                  ]);
+                                  _iterator = syncQueue[Symbol.iterator]();
+                                  _state.label = 3;
+                              case 3:
+                                  if (!!(_iteratorNormalCompletion = (_step = _iterator.next()).done)) return [
+                                      3,
+                                      8
+                                  ];
+                                  item = _step.value;
+                                  if (!matches(item)) {
+                                      remainingQueue.push(item);
+                                      return [
+                                          3,
+                                          7
+                                      ];
+                                  }
+                                  maxAttempts = (_this_settings_maxSyncAttempts = this.settings.maxSyncAttempts) !== null && _this_settings_maxSyncAttempts !== void 0 ? _this_settings_maxSyncAttempts : 5;
+                                  if (item.syncAttempts >= maxAttempts) {
+                                      this.apiLog("OfflineStorageService", "Removing abandoned item ".concat(item.id, " after ").concat(maxAttempts, " failed sync attempts"), LogLevelEnum.WARN);
+                                      allAccepted = false;
+                                      return [
+                                          3,
+                                          7
+                                      ];
+                                  }
+                                  _state.label = 4;
+                              case 4:
+                                  _state.trys.push([
+                                      4,
+                                      6,
+                                      ,
+                                      7
+                                  ]);
+                                  return [
+                                      4,
+                                      this.sendDataToLMS(item.data, _object_spread$3({}, item.isTerminateCommit !== void 0 ? {
+                                          isTerminateCommit: item.isTerminateCommit
+                                      } : {}, item.sequence !== void 0 ? {
+                                          sequence: item.sequence
+                                      } : {}))
+                                  ];
+                              case 5:
+                                  syncResult = _state.sent();
+                                  if (syncResult.result === true || syncResult.result === global_constants.SCORM_TRUE) {
+                                      this.apiLog("OfflineStorageService", "Successfully synced item ".concat(item.id), LogLevelEnum.INFO);
+                                  } else {
+                                      allAccepted = false;
+                                      item.syncAttempts++;
+                                      remainingQueue.push(item);
+                                      this.apiLog("OfflineStorageService", "Failed to sync item ".concat(item.id, ", attempt #").concat(item.syncAttempts), LogLevelEnum.WARN);
+                                  }
+                                  return [
+                                      3,
+                                      7
+                                  ];
+                              case 6:
+                                  error = _state.sent();
+                                  allAccepted = false;
+                                  item.syncAttempts++;
+                                  remainingQueue.push(item);
+                                  this.apiLog("OfflineStorageService", "Error syncing item ".concat(item.id, ": ").concat(error), LogLevelEnum.ERROR);
+                                  return [
+                                      3,
+                                      7
+                                  ];
+                              case 7:
+                                  _iteratorNormalCompletion = true;
+                                  return [
+                                      3,
+                                      3
+                                  ];
+                              case 8:
+                                  return [
+                                      3,
+                                      11
+                                  ];
+                              case 9:
+                                  err = _state.sent();
+                                  _didIteratorError = true;
+                                  _iteratorError = err;
+                                  return [
+                                      3,
+                                      11
+                                  ];
+                              case 10:
+                                  try {
+                                      if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                          _iterator.return();
+                                      }
+                                  } finally{
+                                      if (_didIteratorError) {
+                                          throw _iteratorError;
+                                      }
+                                  }
+                                  return [
+                                      7
+                                  ];
+                              case 11:
+                                  this.saveToStorage(this.syncQueue, remainingQueue);
+                                  _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                                  try {
+                                      _loop = function() {
+                                          var courseId = _step1.value;
+                                          if (!remainingQueue.some(function(item) {
+                                              return item.courseId === courseId;
+                                          })) {
+                                              _this1.removeFromStorage("".concat(_this1.storeName, "_").concat(courseId));
+                                          }
+                                      };
+                                      for(_iterator1 = new Set(syncQueue.filter(matches).map(function(item) {
+                                          return item.courseId;
+                                      }))[Symbol.iterator](); !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true)_this1 = this, _loop();
+                                  } catch (err) {
+                                      _didIteratorError1 = true;
+                                      _iteratorError1 = err;
+                                  } finally{
+                                      try {
+                                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                                              _iterator1.return();
+                                          }
+                                      } finally{
+                                          if (_didIteratorError1) {
+                                              throw _iteratorError1;
+                                          }
+                                      }
+                                  }
+                                  this.apiLog("OfflineStorageService", "Sync completed. ".concat(syncQueue.length - remainingQueue.length, " items synced, ").concat(remainingQueue.length, " items remaining"), LogLevelEnum.INFO);
+                                  success = allAccepted;
+                                  return [
+                                      2,
+                                      success
+                                  ];
+                              case 12:
+                                  error1 = _state.sent();
+                                  if (!started) {
+                                      started = true;
+                                      this.processListeners("OfflineDataSyncing");
+                                  }
+                                  this.apiLog("OfflineStorageService", "Error during sync process: ".concat(error1), LogLevelEnum.ERROR);
+                                  return [
+                                      2,
+                                      false
+                                  ];
+                              case 13:
+                                  this.syncInProgress = false;
+                                  if (started) {
+                                      this.processListeners(success ? "OfflineDataSynced" : "OfflineDataSyncFailed");
+                                  }
+                                  return [
+                                      7
+                                  ];
+                              case 14:
+                                  return [
+                                      2
+                                  ];
+                          }
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              key: "sendDataToLMS",
+              value: /**
+     * Send data to the LMS when online
+     * @param {CommitObject} data - The data to send to the LMS
+     * @param {OfflineCommitMetadata} metadata - Metadata captured with the original commit
+     * @returns {Promise<ResultObject>} - Result of the sync operation
+     */ function sendDataToLMS(data, metadata) {
+                  return _async_to_generator(function() {
+                      var _this, configuredCommitUrl, _ref, _this_settings_requestHandler, lmsCommitUrl, requestUrl, commitMetadata, httpService, processedData, init, response, result, _tmp, error;
+                      return _ts_generator(this, function(_state) {
+                          switch(_state.label){
+                              case 0:
+                                  _this = this;
+                                  configuredCommitUrl = this.settings.lmsCommitUrl;
+                                  if (!configuredCommitUrl) {
+                                      return [
+                                          2,
+                                          {
+                                              result: global_constants.SCORM_FALSE,
+                                              errorCode: this.error_codes.GENERAL || 101
+                                          }
+                                      ];
+                                  }
+                                  _state.label = 1;
+                              case 1:
+                                  _state.trys.push([
+                                      1,
+                                      11,
+                                      ,
+                                      12
+                                  ]);
+                                  lmsCommitUrl = String(configuredCommitUrl);
+                                  requestUrl = (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) && this.settings.terminateCommitParam ? appendQueryParam(lmsCommitUrl, this.settings.terminateCommitParam, "true") : lmsCommitUrl;
+                                  commitMetadata = _object_spread$3({
+                                      isTerminateCommit: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== null && _ref !== void 0 ? _ref : false,
+                                      trigger: "offline-replay"
+                                  }, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
+                                      sequence: metadata.sequence
+                                  } : {});
+                                  httpService = this.httpService;
+                                  if (!(_instanceof$2(httpService, SynchronousHttpService) && !("reportsRequestCompletion" in httpService && httpService.reportsRequestCompletion))) return [
+                                      3,
+                                      3
+                                  ];
+                                  return [
+                                      4,
+                                      httpService.performAsyncRequest(requestUrl, data, commitMetadata)
+                                  ];
+                              case 2:
+                                  return [
+                                      2,
+                                      _state.sent()
+                                  ];
+                              case 3:
+                                  if (!httpService) return [
+                                      3,
+                                      5
+                                  ];
+                                  return [
+                                      4,
+                                      new Promise(function(resolve, reject) {
+                                          try {
+                                              var result2 = httpService.processHttpRequest(requestUrl, data, false, _this.apiLog, function(event, _element, errorCode) {
+                                                  if (event === "CommitSuccess") resolve({
+                                                      result: "true",
+                                                      errorCode: 0
+                                                  });
+                                                  if (event === "CommitError") resolve({
+                                                      result: "false",
+                                                      errorCode: errorCode
+                                                  });
+                                              }, commitMetadata, // A deferring service settles each request through this callback. If it sent
+                                              // no commit event first, the replay counts as failed and stays queued.
+                                              function() {
+                                                  return resolve({
+                                                      result: "false",
+                                                      errorCode: _this.error_codes.GENERAL_COMMIT_FAILURE || 391
+                                                  });
+                                              });
+                                              if (!httpService.reportsRequestCompletion) resolve(result2);
+                                          } catch (error) {
+                                              reject(error);
+                                          }
+                                      })
+                                  ];
+                              case 4:
+                                  return [
+                                      2,
+                                      _state.sent()
+                                  ];
+                              case 5:
+                                  processedData = (_this_settings_requestHandler = this.settings.requestHandler(data, commitMetadata)) !== null && _this_settings_requestHandler !== void 0 ? _this_settings_requestHandler : data;
+                                  init = {
+                                      method: "POST",
+                                      mode: this.settings.fetchMode,
+                                      body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
+                                      headers: _object_spread_props$1(_object_spread$3({}, this.settings.xhrHeaders), {
+                                          "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
+                                      })
+                                  };
+                                  if (this.settings.xhrWithCredentials) {
+                                      init.credentials = "include";
+                                  }
+                                  return [
+                                      4,
+                                      fetch(requestUrl, init)
+                                  ];
+                              case 6:
+                                  response = _state.sent();
+                                  if (!(typeof this.settings.responseHandler === "function")) return [
+                                      3,
+                                      8
+                                  ];
+                                  return [
+                                      4,
+                                      this.settings.responseHandler(response)
+                                  ];
+                              case 7:
+                                  _tmp = _state.sent();
+                                  return [
+                                      3,
+                                      10
+                                  ];
+                              case 8:
+                                  return [
+                                      4,
+                                      response.json()
+                                  ];
+                              case 9:
+                                  _tmp = _state.sent();
+                                  _state.label = 10;
+                              case 10:
+                                  result = _tmp;
+                                  if (response.status >= 200 && response.status <= 299 && (result.result === true || result.result === global_constants.SCORM_TRUE)) {
+                                      if (!Object.hasOwnProperty.call(result, "errorCode")) {
+                                          result.errorCode = 0;
+                                      }
+                                      return [
+                                          2,
+                                          result
+                                      ];
+                                  } else {
+                                      if (!Object.hasOwnProperty.call(result, "errorCode")) {
+                                          result.errorCode = this.error_codes.GENERAL;
+                                      }
+                                      return [
+                                          2,
+                                          result
+                                      ];
+                                  }
+                              case 11:
+                                  error = _state.sent();
+                                  this.apiLog("OfflineStorageService", "Error sending data to LMS: ".concat(error), LogLevelEnum.ERROR);
+                                  return [
+                                      2,
+                                      {
+                                          result: global_constants.SCORM_FALSE,
+                                          errorCode: this.error_codes.GENERAL || 101
+                                      }
+                                  ];
+                              case 12:
+                                  return [
+                                      2
+                                  ];
+                          }
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              /**
+     * Check if the device is currently online
+     * @returns {boolean} - Online status
+     */ key: "isDeviceOnline",
+              value: function isDeviceOnline() {
+                  return this.isOnline;
+              }
+          },
+          {
+              // noinspection JSValidateJSDoc
+              /**
+     * Get item from localStorage
+     * @param {string} key - The key to retrieve
+     * @returns {T|null} - The retrieved data
+     */ key: "getFromStorage",
+              value: function getFromStorage(key) {
+                  var storedData = localStorage.getItem(key);
+                  if (storedData) {
+                      try {
+                          return JSON.parse(storedData);
+                      } catch (e) {
+                          return null;
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Save item to localStorage
+     * @param {string} key - The key to store under
+     * @param {any} data - The data to store
+     * @returns {void}
+     * @throws {Error} Re-throws QuotaExceededError for handling upstream
+     */ key: "saveToStorage",
+              value: function saveToStorage(key, data) {
+                  try {
+                      localStorage.setItem(key, JSON.stringify(data));
+                  } catch (error) {
+                      if (_instanceof$2(error, DOMException) && error.name === "QuotaExceededError") {
+                          throw new Error("storage quota exceeded - localStorage is full", {
+                              cause: error
+                          });
+                      }
+                      throw error;
+                  }
+              }
+          },
+          {
+              key: "removeFromStorage",
+              value: function removeFromStorage(key) {
+                  try {
+                      localStorage.removeItem(key);
+                  } catch (error) {
+                      if (_instanceof$2(error, DOMException) && error.name === "QuotaExceededError") {
+                          throw new Error("storage quota exceeded - localStorage is full", {
+                              cause: error
+                          });
+                      }
+                      throw error;
+                  }
+              }
+          },
+          {
+              key: "hasPendingOfflineData",
+              value: /**
+     * Check if there is pending offline data for a course
+     * @param {string} courseId - Identifier for the course
+     * @returns {Promise<boolean>} - Whether there is pending data
+     */ function hasPendingOfflineData(courseId) {
+                  return _async_to_generator(function() {
+                      return _ts_generator(this, function(_state) {
+                          return [
+                              2,
+                              this.hasQueuedData(courseId)
+                          ];
+                      });
+                  }).call(this);
+              }
+          },
+          {
+              /**
+     * Check for queued data matching the course and current learner.
+     */ key: "hasQueuedData",
+              value: function hasQueuedData(courseId) {
+                  var queue = this.getFromStorage(this.syncQueue) || [];
+                  var learnerId = this.getLearnerId();
+                  return queue.some(function(item) {
+                      return item.courseId === courseId && (item.learnerId === void 0 || item.learnerId === learnerId);
+                  });
+              }
+          },
+          {
+              /**
+     * Update the service settings
+     * @param {Settings} settings - The new settings
+     */ key: "updateSettings",
+              value: function updateSettings(settings) {
+                  this.settings = settings;
+              }
+          },
+          {
+              /**
+     * Clean up event listeners
+     * Should be called when the service is no longer needed
+     */ key: "destroy",
+              value: function destroy() {
+                  window.removeEventListener("online", this.boundOnlineStatusChangeHandler);
+                  window.removeEventListener("offline", this.boundOnlineStatusChangeHandler);
+                  window.removeEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
+              }
+          }
+      ]);
+      return OfflineStorageService;
+  }();
 
   function _array_like_to_array$2(arr, len) {
       if (len == null || len > arr.length) len = arr.length;

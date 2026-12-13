@@ -1,3 +1,45 @@
+class CrossFrameCMICache {
+  values = /* @__PURE__ */ new Map();
+  localWrites = /* @__PURE__ */ new Map();
+  constructor(initialValues) {
+    for (const [key, value] of Object.entries(initialValues)) {
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        this.values.set(key, String(value));
+      }
+    }
+  }
+  read(key) {
+    return this.values.get(key) ?? "";
+  }
+  write(key, value) {
+    this.values.set(key, String(value));
+    this.localWrites.set(key, Date.now());
+  }
+  applyRead(key, result, requestTime) {
+    this.merge(key, requestTime, () => String(result));
+  }
+  applySnapshot(snapshot, requestTime) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    for (const [key, value] of Object.entries(snapshot)) {
+      this.merge(key, requestTime, () => value);
+    }
+  }
+  merge(key, requestTime, value) {
+    if ((this.localWrites.get(key) ?? 0) < requestTime) {
+      this.values.set(key, value());
+      this.localWrites.delete(key);
+    }
+  }
+  // Error strings and diagnostics share the original key space but are never local CMI writes.
+  storeMessage(key, message) {
+    this.values.set(key, message);
+  }
+  clear() {
+    this.values.clear();
+    this.localWrites.clear();
+  }
+}
+
 const global_errors = {
   GENERAL: 101};
 
@@ -22,8 +64,7 @@ const SCORM_2004_METHODS = /* @__PURE__ */ new Set([
   "GetDiagnostic"
 ]);
 class CrossFrameAPI {
-  _cache = /* @__PURE__ */ new Map();
-  _cacheTimestamps = /* @__PURE__ */ new Map();
+  _cache;
   _lastError = "0";
   _pending = /* @__PURE__ */ new Map();
   _counter = 0;
@@ -83,58 +124,42 @@ class CrossFrameAPI {
           return "";
         }
         if (isSet && args.length >= 2) {
-          const key = args[0];
-          target._cache.set(key, String(args[1]));
-          target._cacheTimestamps.set(key, Date.now());
+          target._cache.write(args[0], args[1]);
           target._lastError = "0";
         }
         const requestTime = Date.now();
         target._post(methodName, args).then((res) => {
           if (isGet && args.length >= 1) {
-            const key = args[0];
-            const localModTime = target._cacheTimestamps.get(key) ?? 0;
-            if (localModTime < requestTime) {
-              target._cache.set(key, String(res));
-              target._cacheTimestamps.delete(key);
-            }
+            target._cache.applyRead(args[0], res, requestTime);
             target._lastError = "0";
           }
           if (isErrorString && args.length >= 1) {
             const code = String(args[0]);
-            target._cache.set(`error_${code}`, String(res));
+            target._cache.storeMessage(`error_${code}`, String(res));
           }
           if (isDiagnostic && args.length >= 1) {
             const code = String(args[0]);
-            target._cache.set(`diag_${code}`, String(res));
+            target._cache.storeMessage(`diag_${code}`, String(res));
           }
           if (methodName === "GetLastError" || methodName === "LMSGetLastError") {
             target._lastError = String(res);
           }
         }).catch((err) => target._capture(methodName, err));
         if (isGet && args.length >= 1) {
-          return target._cache.get(args[0]) ?? "";
+          return target._cache.read(args[0]);
         }
         if (isErrorString && args.length >= 1) {
           const code = String(args[0]);
-          return target._cache.get(`error_${code}`) ?? "";
+          return target._cache.read(`error_${code}`);
         }
         if (isDiagnostic && args.length >= 1) {
           const code = String(args[0]);
-          return target._cache.get(`diag_${code}`) ?? "";
+          return target._cache.read(`diag_${code}`);
         }
         if (isInit || isFinish || isCommit || isSet) {
           const result = "true";
           target._post("getFlattenedCMI", []).then((all) => {
-            if (all && typeof all === "object") {
-              const entries = Object.entries(all);
-              entries.forEach(([key, val]) => {
-                const localModTime = target._cacheTimestamps.get(key) ?? 0;
-                if (localModTime < requestTime) {
-                  target._cache.set(key, val);
-                  target._cacheTimestamps.delete(key);
-                }
-              });
-            }
+            target._cache.applySnapshot(all, requestTime);
             target._lastError = "0";
           }).catch((err) => target._capture("getFlattenedCMI", err));
           return result;
@@ -159,11 +184,7 @@ class CrossFrameAPI {
     this._heartbeatInterval = options.heartbeatInterval ?? 3e4;
     this._heartbeatTimeout = options.heartbeatTimeout ?? 6e4;
     this._scormMethods = options.scormVersion === "1.2" ? SCORM_12_METHODS : options.scormVersion === "2004" ? SCORM_2004_METHODS : /* @__PURE__ */ new Set([...SCORM_12_METHODS, ...SCORM_2004_METHODS]);
-    for (const [element, value] of Object.entries(options.initialValues ?? {})) {
-      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-        this._cache.set(element, String(value));
-      }
-    }
+    this._cache = new CrossFrameCMICache(options.initialValues ?? {});
     if (targetOrigin === "*") {
       console.warn(
         "CrossFrameAPI: Using wildcard origin ('*') allows any origin to receive messages. This is insecure for production use. Specify an explicit origin (e.g., 'https://lms.example.com') to restrict message recipients."
@@ -192,7 +213,6 @@ class CrossFrameAPI {
     }
     this._pending.clear();
     this._cache.clear();
-    this._cacheTimestamps.clear();
     this._eventListeners.clear();
   }
   /**
@@ -336,7 +356,7 @@ class CrossFrameAPI {
     const match = /(?:error code|code)?\s*(\d{3})\b/i.exec(errorMessage);
     const code = explicitCode ?? match?.[1] ?? String(global_errors.GENERAL);
     this._lastError = code;
-    this._cache.set(`error_${code}`, errorMessage);
+    this._cache.storeMessage(`error_${code}`, errorMessage);
   }
 }
 
