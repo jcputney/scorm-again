@@ -17,9 +17,14 @@ The exemption covers duration and calendar checks too. Availability, manifest
 rules and limits on other activities along the path still apply. Jump prediction
 uses the delivery checks without emitting delivery or limit events.
 
-Flow checks the actual activity before evaluating projected objectives. The
-built-in projection preserves limit inputs. A custom callback can change them
-even on the original object, so Flow rechecks the returned activity in that case.
+Flow checks limits on the original activity before projecting objectives.
+The built-in projection preserves limit inputs. During ordinary traversal,
+Flow rechecks the result of a custom callback because it can change those
+inputs even when it returns the same object.
+
+Explicit cluster choice checks limits only on the original cluster. It ignores
+the cluster's own Skip rule and evaluates only Disabled rules against the
+callback result. Ordinary traversal checks resume when descending into children.
 
 ## Why the manifest condition stays separate
 
