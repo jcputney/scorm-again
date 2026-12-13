@@ -1,5 +1,6 @@
 import { Activity } from "../activity";
 import { ActivityTree } from "../activity_tree";
+import { isObjectiveProjection } from "../objectives/objective_evaluation_context";
 import { RuleEvaluationEngine } from "../rules/rule_evaluation_engine";
 import { FlowSubprocessResult, FlowSubprocessMode } from "../rules/sequencing_request_types";
 import { RuleActionType } from "../sequencing_rules";
@@ -445,6 +446,7 @@ export class FlowTraversalService {
     }
 
     // Check pre-condition rules
+    const callback = this.activityEvaluationCallback;
     const evaluationActivity = this.getActivityForEvaluation(activity);
     // @spec SN Book: SB.2.9 / SB.2.9.1 - explicitly choosing a cluster bypasses
     // its own Skip rule, while Disabled and limit conditions still refuse it.
@@ -459,7 +461,9 @@ export class FlowTraversalService {
             ) !== RuleActionType.DISABLED,
           wasSkipped: false,
         }
-      : this.ruleEngine.canDeliverActivity(evaluationActivity);
+      : callback && !isObjectiveProjection(callback)
+        ? this.ruleEngine.canDeliverActivity(evaluationActivity)
+        : this.ruleEngine.evaluateDeliveryPreconditions(evaluationActivity);
     activity.wasSkipped = deliveryCheck.wasSkipped;
 
     return deliveryCheck.canDeliver;

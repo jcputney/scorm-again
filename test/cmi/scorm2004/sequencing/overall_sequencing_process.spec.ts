@@ -75,6 +75,20 @@ describe("Overall Sequencing Process (OP.1)", () => {
     );
   });
 
+  it("checks limits once across a built-in objective projection after rebuilding traversal", () => {
+    activityTree.currentActivity = grandchild1;
+    child1.isActive = true;
+    sequencingProcess.now = () => new Date();
+    const engine = sequencingProcess.getRuleEngine();
+    const limits = vi.spyOn(engine, "checkLimitConditions");
+    const rules = vi.spyOn(engine, "checkSequencingRules");
+
+    expect(sequencingProcess.getTraversalService().checkActivityProcess(child2)).toBe(true);
+    expect(rules.mock.calls[0]?.[0]).toBeInstanceOf(Activity);
+    expect(rules.mock.calls[0]?.[0]).not.toBe(child2);
+    expect(limits).toHaveBeenCalledExactlyOnceWith(child2);
+  });
+
   describe("processNavigationRequest", () => {
     describe("START navigation", () => {
       it("should successfully start a new session", () => {

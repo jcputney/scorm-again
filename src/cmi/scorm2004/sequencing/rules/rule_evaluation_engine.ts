@@ -366,7 +366,14 @@ export class RuleEvaluationEngine {
       return { canDeliver: false, wasSkipped: false };
     }
 
-    // Check pre-condition rules
+    return this.evaluateDeliveryPreconditions(activity);
+  }
+
+  /** Evaluate only the preconditions once UP.1 has accepted the activity. */
+  public evaluateDeliveryPreconditions(activity: Activity): {
+    canDeliver: boolean;
+    wasSkipped: boolean;
+  } {
     const preConditionResult = this.checkSequencingRules(
       activity,
       activity.sequencingRules.preConditionRules,
