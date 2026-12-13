@@ -48,6 +48,9 @@ const accepted: [string, string, string][] = [
   ...["Paris, France", " Bob ", "Bob[,] Alice", "{case_matters=true}Paris", "", newline].map(
     (value): [string, string, string] => ["fill-in", pattern, value],
   ),
+  ["fill-in", pattern, "{lang=en Paris"],
+  ["fill-in", pattern, "a[,]{lang=en Paris"],
+  ["fill-in", pattern, "{lang=en}" + "x".repeat(251)],
   ["fill-in", "learner_response", "Paris, France"],
   ["fill-in", "learner_response", newline],
   // One free-text item longer than the 250-char SPM, with literal commas
@@ -85,6 +88,19 @@ describe("SCORM 2004 interaction values", () => {
     expect(api.GetLastError()).toBe("0");
     expect(api.GetValue(path)).toBe(value);
     expect(api.GetLastError()).toBe("0");
+  });
+
+  it("preserves unclosed language text on overwrite and rejects a malformed closed tag (#1846)", () => {
+    const api = createAPI();
+    const path = `cmi.interactions.0.${pattern}`;
+    expect(api.SetValue("cmi.interactions.0.id", "q1")).toBe("true");
+    expect(api.SetValue("cmi.interactions.0.type", "fill-in")).toBe("true");
+    expect(api.SetValue(path, "{lang=en}Paris")).toBe("true");
+    expect(api.SetValue(path, "a[,]{lang=en Paris")).toBe("true");
+    expect(api.GetLastError()).toBe("0");
+    expect(api.SetValue(path, "a[,]{lang=123}Paris")).toBe("false");
+    expect(api.GetLastError()).toBe("406");
+    expect(api.GetValue(path)).toBe("a[,]{lang=en Paris");
   });
 
   it.each(emptyPatterns)("overwrites an existing %s pattern with empty text", (type) => {
@@ -129,6 +145,7 @@ describe("SCORM 2004 interaction values", () => {
 
   it.each([
     ...rejected,
+    ["fill-in", pattern, "{lang=123}Paris"],
     ["fill-in", pattern, "{lang=en}{lang=fr}Paris"],
     ["long-fill-in", pattern, "{order_matters=true}Paris"],
     ["long-fill-in", pattern, "{case_matters=yes}Paris"],
