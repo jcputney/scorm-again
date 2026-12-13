@@ -67,6 +67,15 @@ describe("DMI array bindings", () => {
     expect(find("G0")?.success_status).toBe("passed");
     expect(find("G1")?.success_status).toBe("failed");
   });
+  it("addresses one nested objective through padded and plain indexes", () => {
+    const api = create();
+    expect(api.lmsSetValue("cmi.interactions.00.id", "urn:first")).toBe("true");
+    expect(api.lmsSetValue("cmi.interactions.00.type", "true-false")).toBe("true");
+    expect(api.lmsSetValue("cmi.interactions.00.objectives.00.id", "urn:obj")).toBe("true");
+    expect(api.lmsGetValue("cmi.interactions.0.objectives.0.id")).toBe("urn:obj");
+    expect(api.lmsGetValue("cmi.interactions.00.objectives.00.id")).toBe("urn:obj");
+    expect(api.lmsGetValue("cmi.interactions.0.objectives._count")).toBe("1");
+  });
   it("records zero-padded writes under the plain element name (#1836)", () => {
     const api = create();
     api.lmsSetValue("cmi.objectives.00.id", "urn:objective");
@@ -79,6 +88,10 @@ describe("DMI array bindings", () => {
   it("reads an explicitly empty objective description through either index form (#1836)", () => {
     const api = create();
     expect(api.lmsSetValue("cmi.objectives.0.id", "x")).toBe("true");
+    for (const index of ["0", "00"]) {
+      expect(api.lmsGetValue(`cmi.objectives.${index}.description`)).toBe("");
+      expect(api.lmsGetLastError()).toBe("403");
+    }
     expect(api.lmsSetValue("cmi.objectives.00.description", "")).toBe("true");
     expect(api.lmsGetValue("cmi.objectives.0.description")).toBe("");
     expect(api.lmsGetLastError()).toBe("0");
@@ -96,22 +109,25 @@ describe("DMI array bindings", () => {
     expect(api.lmsSetValue(element, "x")).toBe("false");
     expect(api.lmsGetLastError()).toBe("133");
   });
-  it("maps direct zero-padded objective writes to their global objective (#1836)", () => {
-    const api = new Scorm2004API({ logLevel: 5, globalObjectiveIds: ["G0", "G1"] });
-    api.lmsInitialize();
-    // Seed the global slots in the opposite order from the local writes.
-    for (const id of ["G0", "G1"]) {
-      const objective = new CMIObjectivesObject();
-      objective.id = id;
-      api.globalObjectives.push(objective);
-    }
-    expect(api.setCMIValue("cmi.objectives.00.id", "G1")).toBe("true");
-    expect(api.setCMIValue("cmi.objectives.01.id", "G0")).toBe("true");
-    expect(api.setCMIValue("cmi.objectives.01.success_status", "passed")).toBe("true");
-    expect(api.setCMIValue("cmi.objectives.00.success_status", "failed")).toBe("true");
-    expect.soft(api.globalObjectives[0]?.success_status).toBe("passed");
-    expect.soft(api.globalObjectives[1]?.success_status).toBe("failed");
-  });
+  it.each(["setCMIValue", "lmsSetValue"] as const)(
+    "maps %s writes to reversed global slots (#1836)",
+    (write) => {
+      const api = new Scorm2004API({ logLevel: 5, globalObjectiveIds: ["G0", "G1"] });
+      api.lmsInitialize();
+      // Seed the global slots in the opposite order from the local writes.
+      for (const id of ["G0", "G1"]) {
+        const objective = new CMIObjectivesObject();
+        objective.id = id;
+        api.globalObjectives.push(objective);
+      }
+      expect(api[write]("cmi.objectives.00.id", "G1")).toBe("true");
+      expect(api[write]("cmi.objectives.01.id", "G0")).toBe("true");
+      expect(api[write]("cmi.objectives.01.success_status", "passed")).toBe("true");
+      expect(api[write]("cmi.objectives.00.success_status", "failed")).toBe("true");
+      expect.soft(api.globalObjectives[0]?.success_status).toBe("passed");
+      expect.soft(api.globalObjectives[1]?.success_status).toBe("failed");
+    },
+  );
   it("notifies SetValue listeners with the plain index form (#1836)", () => {
     const api = create();
     const listener = vi.fn();
@@ -119,6 +135,19 @@ describe("DMI array bindings", () => {
     expect(api.lmsSetValue("cmi.objectives.00.id", "x")).toBe("true");
     expect(listener).toHaveBeenCalledOnce();
     expect(listener).toHaveBeenCalledWith("cmi.objectives.0.id", "x");
+  });
+  it.each(["+2", " 2"])("retains the sequential-index diagnostic for %s", (index) => {
+    const api = create();
+    const error = vi.spyOn(api, "throwSCORMError");
+    const element = `cmi.interactions.${index}.description`;
+    expect(api.lmsSetValue(element, "x")).toBe("false");
+    expect(api.lmsGetLastError()).toBe("351");
+    expect(error).toHaveBeenCalledWith(
+      element,
+      351,
+      expect.stringContaining("Array indices must be sequential"),
+    );
+    expect(api.lmsGetValue("cmi.interactions._count")).toBe("0");
   });
   it("rejects a long non-numeric index without creating an entry (#1836)", () => {
     const api = create();

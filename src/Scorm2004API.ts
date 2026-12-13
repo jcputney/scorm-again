@@ -1,10 +1,11 @@
 import BaseAPI from "./BaseAPI";
+import { ParsedNavigationRequest, StringKeyMap, parseNavigationRequest } from "./utilities";
 import {
-  ParsedNavigationRequest,
-  StringKeyMap,
-  parseNavigationRequest,
-  stringMatches,
-} from "./utilities";
+  collectionIndex,
+  parseCMIPath,
+  requestValidityTarget,
+  splitCMIElement,
+} from "./utilities/cmi_path";
 import { BaseCMI } from "./cmi/common/base_cmi";
 import { CMIArray } from "./cmi/common/array";
 import { CMI } from "./cmi/scorm2004/cmi";
@@ -80,7 +81,7 @@ import {
  * elements (_version, _children, _count, learner_id, learner_name, launch_data),
  * and array `.id` (a missing array entry already yields 403 during traversal).
  *
- * Array indices are normalized to "N" for lookup (see {@link normalizeCMIIndices}).
+ * Array indices are normalized to "N" for lookup (see {@link parseCMIPath}).
  */
 const NO_DEFAULT_2004_ELEMENTS: ReadonlySet<string> = new Set<string>([
   "cmi.suspend_data",
@@ -109,24 +110,6 @@ const NO_DEFAULT_2004_ELEMENTS: ReadonlySet<string> = new Set<string>([
   "cmi.comments_from_learner.N.timestamp",
   "adl.data.N.store",
 ]);
-
-/** Replace each numeric array-index segment with "N" so paths match the table. */
-function normalizeCMIIndices(CMIElement: string): string {
-  return CMIElement.replace(/\.\d+(?=\.|$)/g, ".N");
-}
-
-/**
- * Strip leading zeros from numeric collection index segments (#1836).
- * Elements with a {target=...} part have no collection index, and an activity ID
- * there may itself contain digit segments (unit.01.part), so they stay as they are.
- */
-function canonicalizeCMIIndices(CMIElement: string): string {
-  if (typeof CMIElement !== "string" || CMIElement.indexOf("{") !== -1) return CMIElement;
-
-  return CMIElement.split(".")
-    .map((segment) => (/^\d+$/.test(segment) ? segment.replace(/^0+(?=\d)/, "") : segment))
-    .join(".");
-}
 
 /**
  * API class for SCORM 2004
@@ -904,40 +887,34 @@ class Scorm2004API extends BaseAPI {
       return "";
     }
 
-    const adlNavRequestRegex = "^adl\\.nav\\.request_valid\\.(choice|jump)\\.{target=([^{}\\s]+)}$";
-    if (stringMatches(CMIElement, adlNavRequestRegex)) {
-      const matches = CMIElement.match(adlNavRequestRegex);
-      if (matches) {
-        const request = matches[1];
-        const target = matches[2]?.replace(/{target=/g, "").replace(/}/g, "") || "";
-        if (request === "choice" || request === "jump") {
-          this.lastErrorCode = "0";
-          const overallProcess = this._sequencing?.overallSequencingProcess;
+    const validity = requestValidityTarget(CMIElement);
+    if (validity) {
+      const { request, target } = validity;
+      this.lastErrorCode = "0";
+      const overallProcess = this._sequencing?.overallSequencingProcess;
 
-          if (this.settings.scoItemIdValidator) {
-            return String(this.settings.scoItemIdValidator(target));
-          }
-
-          // Choice and jump have live sequencing predictors.
-          if (overallProcess?.predictChoiceEnabled && request === "choice") {
-            return overallProcess.predictChoiceEnabled(target) ? "true" : "false";
-          }
-
-          if (overallProcess?.predictJumpEnabled && request === "jump") {
-            return overallProcess.predictJumpEnabled(target) ? "true" : "false";
-          }
-
-          const staticValue = this.adl.nav.request_valid[request].getStaticValue(target);
-          if (staticValue !== undefined) {
-            return staticValue;
-          }
-
-          if (this._extractedScoItemIds.length > 0) {
-            return String(this._extractedScoItemIds.includes(target));
-          }
-          return String(this.settings?.scoItemIds?.includes(target));
-        }
+      if (this.settings.scoItemIdValidator) {
+        return String(this.settings.scoItemIdValidator(target));
       }
+
+      // Choice and jump have live sequencing predictors.
+      if (overallProcess?.predictChoiceEnabled && request === "choice") {
+        return overallProcess.predictChoiceEnabled(target) ? "true" : "false";
+      }
+
+      if (overallProcess?.predictJumpEnabled && request === "jump") {
+        return overallProcess.predictJumpEnabled(target) ? "true" : "false";
+      }
+
+      const staticValue = this.adl.nav.request_valid[request].getStaticValue(target);
+      if (staticValue !== undefined) {
+        return staticValue;
+      }
+
+      if (this._extractedScoItemIds.length > 0) {
+        return String(this._extractedScoItemIds.includes(target));
+      }
+      return String(this.settings?.scoItemIds?.includes(target));
     }
 
     if (CMIElement === "cmi.completion_status") {
@@ -960,8 +937,8 @@ class Scorm2004API extends BaseAPI {
    */
   lmsSetValue(element: string, value: any): string {
     // Use plain collection indexes for writes, listeners, and logs (#1836).
-    const CMIElement = canonicalizeCMIIndices(element);
-    const oldValue = this._peekCMIValue(CMIElement);
+    const { canonical: CMIElement, segments } = parseCMIPath(element);
+    const oldValue = this._peekCMIValue(segments);
 
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);
 
@@ -1105,16 +1082,12 @@ class Scorm2004API extends BaseAPI {
   }
 
   override setCMIValue(CMIElement: string, value: any): string {
-    CMIElement = canonicalizeCMIIndices(CMIElement);
-    if (stringMatches(CMIElement, "cmi\\.objectives\\.\\d+")) {
-      const parts = CMIElement.split(".");
-      const index = Number(parts[2]);
-      const element_base = `cmi.objectives.${index}`;
-
+    const path = parseCMIPath(CMIElement);
+    CMIElement = path.canonical;
+    const index = path.objectiveIndex;
+    if (index !== undefined) {
       let objective_id;
-      const setting_id = stringMatches(CMIElement, "cmi\\.objectives\\.\\d+\\.id");
-
-      if (setting_id) {
+      if (path.segments[3] === "id") {
         objective_id = value;
       } else {
         const objective = this.cmi.objectives.findObjectiveByIndex(index);
@@ -1137,10 +1110,7 @@ class Scorm2004API extends BaseAPI {
         const { index: global_index } =
           this._globalObjectiveManager.findOrCreateGlobalObjective(objective_id);
 
-        const global_element = CMIElement.replace(
-          element_base,
-          `_globalObjectives.${global_index}`,
-        );
+        const global_element = path.globalObjectivePath(global_index);
         this._commonSetCMIValue("SetGlobalObjectiveValue", true, global_element, value);
 
         const updatedObjective = this._globalObjectiveManager.globalObjectives[global_index];
@@ -1184,10 +1154,11 @@ class Scorm2004API extends BaseAPI {
    * @param {*} value
    */
   validateCorrectResponse(CMIElement: string, value: any) {
-    const parts = CMIElement.split(".");
-    const index = Number(parts[2]);
-    const interaction = this.cmi.interactions.childArray[index] as
-      CMIInteractionsObject | undefined;
+    const index = collectionIndex(splitCMIElement(CMIElement)[2]);
+    const interaction =
+      index === undefined
+        ? undefined
+        : (this.cmi.interactions.childArray[index] as CMIInteractionsObject | undefined);
 
     if (!interaction) {
       this.throwSCORMError(CMIElement, scorm2004_errors.DEPENDENCY_NOT_ESTABLISHED, CMIElement);
@@ -1202,15 +1173,11 @@ class Scorm2004API extends BaseAPI {
    * mutating lastErrorCode. Returns null if the element doesn't exist.
    * Used internally to capture old values before SetValue overwrites them.
    *
-   * @param {string} CMIElement - dot-delimited CMI path (e.g. "cmi.interactions.0.id")
+   * @param segments - Parsed segments of the write path
    * @return {*} the current value, or null if the path doesn't resolve
    */
-  private _peekCMIValue(CMIElement: string): any {
-    if (!CMIElement || typeof CMIElement !== "string") {
-      return null;
-    }
-
-    const segments = CMIElement.split(".");
+  private _peekCMIValue(segments: string[]): any {
+    if (!segments.length) return null;
     let refObject: any = this;
 
     for (let i = 0; i < segments.length; i++) {
@@ -1235,10 +1202,9 @@ class Scorm2004API extends BaseAPI {
           return refObject;
         }
 
-        const nextSegment = segments[nextIndex] as string;
-        const index = Number(nextSegment);
+        const index = collectionIndex(segments[nextIndex]);
 
-        if (!Number.isNaN(index) && Number.isInteger(index) && index >= 0) {
+        if (index !== undefined) {
           if (index >= refObject.childArray.length) {
             return null;
           }
@@ -1288,9 +1254,10 @@ class Scorm2004API extends BaseAPI {
    */
   protected override checkUninitializedGet(CMIElement: string, returnValue: any): void {
     if (returnValue !== "") return;
-    if (this._setCMIElements.has(canonicalizeCMIIndices(CMIElement))) return;
+    const path = parseCMIPath(CMIElement);
+    if (this._setCMIElements.has(path.canonical)) return;
     if (this.adl.isConfiguredSharedDataElement(CMIElement)) return;
-    if (!NO_DEFAULT_2004_ELEMENTS.has(normalizeCMIIndices(CMIElement))) return;
+    if (!NO_DEFAULT_2004_ELEMENTS.has(path.lookupKey)) return;
 
     this.throwSCORMError(
       CMIElement,
