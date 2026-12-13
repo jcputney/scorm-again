@@ -64,6 +64,7 @@ describe("SCORM 2004 LMS request validity maps", () => {
       const api = createAPI();
       const entries = {
         "{target=unit.1}": "false",
+        "{target=unit.1.part}": "false",
         "{target=unit.01.part}": "true",
         "{target=act1}": "false",
       };
@@ -71,6 +72,7 @@ describe("SCORM 2004 LMS request validity maps", () => {
       expect(api.adl.nav.request_valid[request].getAll()).toEqual(entries);
       api.Initialize("");
       expect(api.GetValue(`adl.nav.request_valid.${request}.{target=unit.1}`)).toBe("false");
+      expect(api.GetValue(`adl.nav.request_valid.${request}.{target=unit.1.part}`)).toBe("false");
       // Padded index rewriting (#1836) must leave activity IDs alone.
       expect(api.GetValue(`adl.nav.request_valid.${request}.{target=unit.01.part}`)).toBe("true");
     });

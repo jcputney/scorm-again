@@ -131,6 +131,19 @@ describe("SCORM 2004 GetValue 403 (VALUE_NOT_INITIALIZED)", () => {
       },
     );
 
+    it("preserves the original padded path in read diagnostics", () => {
+      const onLogMessage = vi.fn();
+      const api = init2004(undefined, { logLevel: LogLevelEnum.WARN, onLogMessage });
+      expect(api.lmsSetValue("cmi.objectives.0.id", "obj-1")).toBe("true");
+      onLogMessage.mockClear();
+      expect(api.lmsGetValue("cmi.objectives.00.description")).toBe("");
+      expect(api.lmsGetLastError()).toBe("403");
+      expect(getLogLevelsForElement(onLogMessage, "cmi.objectives.00.description")).toEqual([
+        LogLevelEnum.WARN,
+        LogLevelEnum.WARN,
+      ]);
+    });
+
     it("keeps out-of-range collection reads at ERROR", () => {
       const onLogMessage = vi.fn();
       const api = init2004(undefined, {
@@ -162,6 +175,29 @@ describe("SCORM 2004 GetValue 403 (VALUE_NOT_INITIALIZED)", () => {
       expect(api.lmsSetValue("cmi.suspend_data", "")).toBe("true");
       expect(api.lmsGetValue("cmi.suspend_data")).toBe("");
       expect(api.lmsGetLastError()).toBe("0");
+    });
+
+    it.each(["nested", "flattened"])("tracks padded %s launch data until reset", (source) => {
+      const api = new Scorm2004API({ logLevel: 5 });
+      if (source === "nested") {
+        api.loadFromJSON({ cmi: { objectives: { "00": { id: "x", description: "launch" } } } });
+      } else {
+        api.loadFromFlattenedJSON({
+          "cmi.objectives.00.description": "launch",
+          "cmi.objectives.00.id": "x",
+        });
+      }
+      expect(api.lmsInitialize()).toBe("true");
+      for (const index of ["0", "00"]) {
+        expect(api.lmsGetValue(`cmi.objectives.${index}.description`)).toBe("launch");
+        expect(api.lmsGetLastError()).toBe("0");
+      }
+      expect(api.lmsSetValue("cmi.objectives.00.description", "")).toBe("true");
+      api.reset();
+      expect(api.lmsInitialize()).toBe("true");
+      expect(api.lmsSetValue("cmi.objectives.0.id", "x")).toBe("true");
+      expect(api.lmsGetValue("cmi.objectives.00.description")).toBe("");
+      expect(api.lmsGetLastError()).toBe("403");
     });
 
     it("a launch-seeded (loadFromJSON) value reads back with error 0", () => {

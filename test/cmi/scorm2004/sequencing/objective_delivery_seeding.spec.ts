@@ -735,7 +735,7 @@ describe("SCORM 2004 sequencing objective delivery seeding", () => {
     expect(deliveredObjective?.normalizedMeasure).toBe(0.5);
   });
 
-  it("writes an explicitly unknown objective satisfaction status to the global map", () => {
+  it.each([true, false])("transfers unknown only if SCO wrote it (%s)", (written) => {
     const api = createApi({
       id: "explicit-unknown-objective-status",
       title: "Explicit unknown objective status",
@@ -804,11 +804,16 @@ describe("SCORM 2004 sequencing objective delivery seeding", () => {
     prepareNextVisit(api);
 
     expect(api.lmsGetValue("cmi.objectives.0.success_status")).toBe("passed");
-    expect(api.lmsSetValue("cmi.objectives.0.success_status", "unknown")).toBe("true");
+    // Seed the LMS value after delivery has populated the mapped status.
+    expect(api.setCMIValue("cmi.objectives.00.success_status", "unknown")).toBe("true");
+    expect(api.lmsGetValue("cmi.objectives.0.success_status")).toBe("unknown");
+    if (written) {
+      expect(api.lmsSetValue("cmi.objectives.00.success_status", "unknown")).toBe("true");
+    }
     expect(api.lmsSetValue("cmi.objectives.0.score.scaled", "0.8")).toBe("true");
     continueToNextActivity(api);
     expect(globalObjective(api, "global-objective")).toMatchObject({
-      satisfiedStatusKnown: false,
+      satisfiedStatusKnown: !written,
       normalizedMeasure: 0.8,
       normalizedMeasureKnown: true,
     });
@@ -816,7 +821,7 @@ describe("SCORM 2004 sequencing objective delivery seeding", () => {
     prepareNextVisit(api);
     // @spec SCORM 2004 4th Ed. RTE 4.2.17 / SN 3.10.3: an explicit unknown
     // status clears satisfaction knowledge without clearing the objective measure.
-    expect(api.lmsGetValue("cmi.objectives.0.success_status")).toBe("unknown");
+    expect(api.lmsGetValue("cmi.objectives.0.success_status")).toBe(written ? "unknown" : "passed");
     expect(api.lmsGetValue("cmi.objectives.0.score.scaled")).toBe("0.8");
   });
 

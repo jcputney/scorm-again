@@ -3,9 +3,12 @@ import { CMIArray } from "../cmi/common/array";
 import { global_constants, LogLevelEnum } from "../constants";
 import { StringKeyMap, stringMatches } from "../utilities";
 import { ErrorCode } from "../constants/error_codes";
-
-/** Prefix for SCORM 2004 target attribute syntax */
-const TARGET_ATTRIBUTE_PREFIX = "{target=";
+import {
+  splitCMIElement,
+  TARGET_ATTRIBUTE_PREFIX,
+  readTraversalIndex,
+  writeTraversalIndex,
+} from "../utilities/cmi_path";
 
 /**
  * Helper function to safely get an error code with validation.
@@ -478,14 +481,12 @@ export class CMIValueAccessService {
     invalidErrorMessage: string,
     createdEntries: CMIArray[],
   ): { refObject: StringKeyMap | BaseCMI; idx: number; foundFirstIndex: boolean; error: boolean } {
-    const index = parseInt(structure[idx + 1] || "0", 10);
-
-    const token = structure[idx + 1] ?? "";
-    if (
-      scorm2004 &&
-      /^-?\d/.test(token) &&
-      (!/^\d+$/.test(token) || index > refObject.childArray.length)
-    ) {
+    const index = writeTraversalIndex(
+      structure[idx + 1] ?? "",
+      scorm2004,
+      refObject.childArray.length,
+    );
+    if (index === null) {
       this.context.throwSCORMError(
         CMIElement,
         getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"),
@@ -630,7 +631,7 @@ export class CMIValueAccessService {
     foundFirstIndex: boolean;
     error: boolean;
   } {
-    const index = parseInt(structure[idx + 1] || "", 10);
+    const index = readTraversalIndex(structure[idx + 1] ?? "", scorm2004);
 
     if (!isNaN(index)) {
       const item = refObject.childArray[index];
@@ -708,10 +709,4 @@ export class CMIValueAccessService {
       error: false,
     };
   }
-}
-
-/** Preserve periods within a trailing navigation target identifier. */
-function splitCMIElement(element: string): string[] {
-  const targetPath = element.match(/^(.*)\.(\{target=[^{}]*\})$/);
-  return targetPath ? [...targetPath[1]!.split("."), targetPath[2]!] : element.split(".");
 }
