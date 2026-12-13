@@ -95,10 +95,45 @@ describe("SCORM 2004 jump validity", () => {
     expect(jump(api, "quiz")).toBe("false");
   });
 
-  it("predicts and delivers an unlimited jump without prediction events", () => {
+  it.each([0, 5])("rejects a zero attempt limit with %i prior attempts", (count) => {
     const { api, tree, process, limit, delivery } = fixture();
     const quiz = tree.getActivity("quiz")!;
     quiz.attemptLimit = 0;
+    quiz.attemptCount = count;
+    expect(jump(api, "quiz")).toBe("false");
+    expect(limit).not.toHaveBeenCalled();
+    expect(delivery).not.toHaveBeenCalled();
+    expect(process.processNavigationRequest(NavigationRequestType.JUMP, "quiz").valid).toBe(false);
+  });
+
+  it("exempts untracked leaves without bypassing ancestor limits or Disabled rules", () => {
+    const { api, tree, process, limit, delivery } = fixture();
+    const quiz = tree.getActivity("quiz")!;
+    quiz.sequencingControls.tracked = false;
+    quiz.attemptLimit = 0;
+    tree.getActivity("locked")!.sequencingControls.tracked = false;
+    expect(jump(api, "locked")).toBe("false");
+    tree.root!.isActive = false;
+    tree.root!.attemptLimit = 0;
+    expect(jump(api, "quiz")).toBe("false");
+    expect(limit).not.toHaveBeenCalled();
+    expect(delivery).not.toHaveBeenCalled();
+    expect(process.processNavigationRequest(NavigationRequestType.JUMP, "quiz").valid).toBe(false);
+    limit.mockClear();
+    delivery.mockClear();
+    tree.root!.attemptLimit = null;
+    expect(jump(api, "quiz")).toBe("true");
+    expect(limit).not.toHaveBeenCalled();
+    expect(delivery).not.toHaveBeenCalled();
+    const result = process.processNavigationRequest(NavigationRequestType.JUMP, "quiz");
+    expect(result.valid).toBe(true);
+    expect(result.targetActivity).toBe(quiz);
+  });
+
+  it("predicts and delivers an unlimited jump without prediction events", () => {
+    const { api, tree, process, limit, delivery } = fixture();
+    const quiz = tree.getActivity("quiz")!;
+    quiz.attemptLimit = null;
     quiz.attemptCount = 5;
     expect(jump(api, "quiz")).toBe("true");
     expect(limit).not.toHaveBeenCalled();

@@ -3,6 +3,26 @@ import { ActivityTree } from "../activity_tree";
 import { ActivityTreeQueries } from "../utils/activity_tree_queries";
 import { GlobalObjective, GlobalObjectiveSynchronizer } from "./global_objective_synchronizer";
 
+type ObjectiveProjection = (activity: Activity, target: Activity) => Activity;
+
+// Only callbacks created here are known to leave all UP.1 inputs unchanged.
+// A custom callback can mutate its input even if it returns the same activity.
+const objectiveProjections = new WeakMap<ObjectiveProjection, boolean>();
+
+export function createObjectiveProjection(
+  activityTree: ActivityTree,
+  globalObjectives: Map<string, GlobalObjective>,
+): ObjectiveProjection {
+  const context = new ObjectiveEvaluationContext(activityTree, globalObjectives);
+  const project: ObjectiveProjection = (activity, target) => context.project(activity, target);
+  objectiveProjections.set(project, true);
+  return project;
+}
+
+export function isObjectiveProjection(callback: ObjectiveProjection): boolean {
+  return objectiveProjections.has(callback);
+}
+
 /**
  * Disposable objective state for evaluating a possible branch change.
  * @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 / DB.1.1 - validation must not commit UP.3/UP.4.

@@ -131,6 +131,8 @@ const settings = {
 | `auxiliaryResources[]` | Array of `{ resourceId, purpose }` entries for job aids, help, etc. |
 | `sequencingCollectionRefs`, `sequencingIdRef` | One or many collection IDs to reuse shared settings. `sequencingIdRef` is the manifest-oriented alias. |
 
+For new tracked attempts, `attemptLimit: 0` blocks access. Omit the limit or set it to `null` for unlimited attempts. See [attempt limits, resume and duration accounting](limit-conditions.md) for the exemptions and Jump behavior.
+
 ### 2.2 Collections
 
 Collections let you define reusable sequencing bundles. A collection may contain objectives, controls, rules, rollup considerations, selection state, hide directives, and auxiliary resources. Supply collections as either a record keyed by ID or an array whose entries include `id`. Activities reference collections via `sequencingCollectionRefs` or `sequencingIdRef`; scorm-again merges collection data with per-activity settings (collection values apply first, activity overrides last).

@@ -1,3 +1,5 @@
+import { RuleEvaluationEngine } from "../../../../src/cmi/scorm2004/sequencing/rules/rule_evaluation_engine";
+import { DeliveryValidator } from "../../../../src/cmi/scorm2004/sequencing/validation/delivery_validator";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   NavigationRequestType,
@@ -181,6 +183,38 @@ describe("State Persistence (Multi-Session Support)", () => {
       expect(lesson1State.attemptCompletionAmount).toBe(0.5);
       expect(lesson1State.attemptCompletionAmountStatus).toBe(true);
     });
+
+    it.each(["attempt", "activity"] as const)(
+      "restores distinct %s durations for Flow and delivery",
+      (kind) => {
+        const engine = new RuleEvaluationEngine();
+        const delivery = new DeliveryValidator(activityTree);
+        const absolute = `${kind}AbsoluteDurationValue` as const;
+        const experienced = `${kind}ExperiencedDuration` as const;
+        lesson2[`${kind}AbsoluteDurationLimit`] = "PT10S";
+        lesson2[absolute] = "PT10S";
+        lesson2[experienced] = "PT9S";
+        lesson2.isSuspended = true;
+        expect(engine.checkLimitConditions(lesson2)).toBe(false);
+        expect(delivery.checkLimitConditions(lesson2)).toBe(true);
+        const saved = JSON.parse(JSON.stringify(overallProcess.getSequencingState()));
+
+        lesson2.isSuspended = false;
+        lesson2[absolute] = "PT9S";
+        lesson2[experienced] = "PT10S";
+        expect(engine.checkLimitConditions(lesson2)).toBe(true);
+        expect(delivery.checkLimitConditions(lesson2)).toBe(true);
+
+        expect(overallProcess.restoreSequencingState(saved)).toBe(true);
+        expect(lesson2.isSuspended).toBe(true);
+        expect(lesson2[absolute]).toBe("PT10S");
+        expect(lesson2[experienced]).toBe("PT9S");
+        expect(delivery.checkLimitConditions(lesson2)).toBe(true);
+        lesson2.isSuspended = false;
+        expect(engine.checkLimitConditions(lesson2)).toBe(false);
+        expect(delivery.checkLimitConditions(lesson2)).toBe(false);
+      },
+    );
 
     it("should capture duration tracking", () => {
       overallProcess.processNavigationRequest(NavigationRequestType.START);

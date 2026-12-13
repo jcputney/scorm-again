@@ -75,6 +75,20 @@ describe("Overall Sequencing Process (OP.1)", () => {
     );
   });
 
+  it("checks limits once across a built-in objective projection after rebuilding traversal", () => {
+    activityTree.currentActivity = grandchild1;
+    child1.isActive = true;
+    sequencingProcess.now = () => new Date();
+    const engine = sequencingProcess.getRuleEngine();
+    const limits = vi.spyOn(engine, "checkLimitConditions");
+    const rules = vi.spyOn(engine, "checkSequencingRules");
+
+    expect(sequencingProcess.getTraversalService().checkActivityProcess(child2)).toBe(true);
+    expect(rules.mock.calls[0]?.[0]).toBeInstanceOf(Activity);
+    expect(rules.mock.calls[0]?.[0]).not.toBe(child2);
+    expect(limits).toHaveBeenCalledExactlyOnceWith(child2);
+  });
+
   describe("processNavigationRequest", () => {
     describe("START navigation", () => {
       it("should successfully start a new session", () => {
@@ -1379,9 +1393,10 @@ describe("Overall Sequencing Process (OP.1)", () => {
   describe("Phase 1: Navigation Request Process Gaps", () => {
     describe("JUMP navigation", () => {
       it.each([
-        [0, 5, "PT0S", "PT100S", true],
+        [null, 5, "PT0S", "PT100S", true],
+        [0, 5, "PT0S", "PT0S", false],
         [2, 2, "PT0S", "PT0S", false],
-        [0, 0, "PT20S", "PT0S", false],
+        [null, 0, "PT20S", "PT0S", false],
       ] as const)(
         "agrees with delivery for limit %s, count %s, absolute %s, experienced %s",
         (limit, count, absolute, experienced, expected) => {

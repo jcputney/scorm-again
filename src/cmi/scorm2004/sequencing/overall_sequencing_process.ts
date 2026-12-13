@@ -1,4 +1,4 @@
-import { ObjectiveEvaluationContext } from "./objectives/objective_evaluation_context";
+import { createObjectiveProjection } from "./objectives/objective_evaluation_context";
 import { Activity } from "./activity";
 import { ActivityTree } from "./activity_tree";
 import {
@@ -222,13 +222,11 @@ export class OverallSequencingProcess {
     });
 
     // @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 / DB.1.1 / SM.7 - project mapped objectives until delivery is accepted.
-    const evaluationContext = new ObjectiveEvaluationContext(
+    const project = createObjectiveProjection(
       this.activityTree,
       this.globalObjectiveService.getMap(),
     );
-    this.sequencingProcess?.setActivityEvaluationCallback((activity, target) =>
-      evaluationContext.project(activity, target),
-    );
+    this.sequencingProcess?.setActivityEvaluationCallback(project);
 
     // Set up delivery handler callbacks
     // @spec SCORM 2004 SN 4th Ed. DB.2 / UP.3 / UP.4 - commit old branch attempts once delivery succeeds.
@@ -236,7 +234,7 @@ export class OverallSequencingProcess {
       this.terminationHandler.endAttempt(activity),
     );
     this.deliveryHandler.setCheckActivityCallback((activity, target) =>
-      this.deliveryValidator.checkActivity(evaluationContext.project(activity, target)),
+      this.deliveryValidator.checkActivity(project(activity, target)),
     );
     this.deliveryHandler.setInvalidateCacheCallback(() => {
       this.navigationLookAhead.invalidateCache();

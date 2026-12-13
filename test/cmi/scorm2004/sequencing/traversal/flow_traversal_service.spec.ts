@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FlowTraversalService } from "../../../../../src/cmi/scorm2004/sequencing/traversal/flow_traversal_service";
 import { RuleEvaluationEngine } from "../../../../../src/cmi/scorm2004/sequencing/rules/rule_evaluation_engine";
 import { FlowSubprocessMode } from "../../../../../src/cmi/scorm2004/sequencing/rules/sequencing_request_types";
@@ -482,6 +482,57 @@ describe("FlowTraversalService", () => {
   });
 
   describe("checkActivityProcess", () => {
+    it("checks limits once without a projection and records Skip on the real activity", () => {
+      const limits = vi.spyOn(ruleEngine, "checkLimitConditions");
+      const rule = new SequencingRule(RuleActionType.SKIP);
+      rule.addCondition(new RuleCondition(RuleConditionType.ALWAYS));
+      lesson1.sequencingRules.addPreConditionRule(rule);
+
+      expect(service.checkActivityProcess(lesson1)).toBe(false);
+      expect(lesson1.wasSkipped).toBe(true);
+      expect(limits).toHaveBeenCalledExactlyOnceWith(lesson1);
+    });
+
+    it.each([true, false])(
+      "checks availability before real limits and projection (available=%s)",
+      (available) => {
+        const limits = vi.spyOn(ruleEngine, "checkLimitConditions");
+        const project = vi.fn(() => lesson2);
+        service.setActivityEvaluationCallback(project);
+        lesson1.isAvailable = available;
+        lesson1.attemptLimit = 1;
+        lesson1.attemptCount = 1;
+        lesson1.wasSkipped = true;
+
+        expect(service.checkActivityProcess(lesson1)).toBe(false);
+        expect(limits).toHaveBeenCalledTimes(available ? 1 : 0);
+        expect(project).not.toHaveBeenCalled();
+        expect(lesson1.wasSkipped).toBe(true);
+      },
+    );
+
+    it.each([true, false])("rechecks limits after a custom callback (same activity=%s)", (same) => {
+      const limits = vi.spyOn(ruleEngine, "checkLimitConditions");
+      lesson1.wasSkipped = true;
+      service.setActivityEvaluationCallback((activity) => {
+        const view = same ? activity : lesson2;
+        view.attemptLimit = 1;
+        view.attemptCount = 1;
+        return view;
+      });
+
+      expect(service.checkActivityProcess(lesson1)).toBe(false);
+      expect(limits).toHaveBeenCalledTimes(2);
+      expect(limits.mock.calls[1]?.[0]).toBe(same ? lesson1 : lesson2);
+      expect(lesson1.wasSkipped).toBe(false);
+    });
+
+    it("refuses a chosen cluster at its real limit even when ignoring Skip", () => {
+      chapter1.attemptLimit = 1;
+      chapter1.attemptCount = 1;
+      expect(service.checkActivityProcess(chapter1, true)).toBe(false);
+    });
+
     it.each([true, false])(
       "checks Disabled independently when ignoring Skip: disabled=%s (UP.5)",
       (disabled) => {

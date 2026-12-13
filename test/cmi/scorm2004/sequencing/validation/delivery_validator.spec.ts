@@ -473,6 +473,32 @@ describe("DeliveryValidator", () => {
   });
 
   describe("checkLimitConditions (UP.1)", () => {
+    it.each([
+      ["zero", { attemptLimit: 0 }],
+      ["at limit", { attemptLimit: 1, attemptCount: 1 }],
+      ["above limit", { attemptLimit: 1, attemptCount: 2 }],
+      [
+        "attempt duration",
+        { attemptAbsoluteDurationLimit: "PT1S", attemptAbsoluteDurationValue: "PT1S" },
+      ],
+      [
+        "activity duration",
+        { activityAbsoluteDurationLimit: "PT1S", activityAbsoluteDurationValue: "PT1S" },
+      ],
+      ["calendar", { endTimeLimit: "2000-01-01T00:00:00Z" }],
+    ] as const)("exempts untracked activities from %s checks", (_, settings) => {
+      Object.assign(grandchild1, settings);
+      expect(validator.checkLimitConditions(grandchild1)).toBe(false);
+      grandchild1.sequencingControls.tracked = false;
+      eventCallback.mockClear();
+      expect(validator.checkLimitConditions(grandchild1)).toBe(true);
+      expect(eventCallback).toHaveBeenCalledTimes(1);
+      expect(eventCallback).toHaveBeenCalledWith(
+        "onLimitConditionCheck",
+        expect.objectContaining({ result: true, failureReason: "" }),
+      );
+    });
+
     /** @spec SCORM 2004 4th Ed. SN UP.1: an active attempt is in progress. */
     it("passes for an active activity at its attempt limit", () => {
       grandchild1.attemptLimit = 2;
