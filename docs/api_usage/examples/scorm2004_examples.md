@@ -568,6 +568,11 @@ window.API_1484_11.Commit("");
 
 ### Recording a Fill-in Question
 
+Each item in a fill-in correct response pattern can start with a language tag
+such as `{lang=en}Paris`. An unclosed prefix such as `{lang=en Paris` counts as
+literal text, including after `[,]`. A closed invalid tag such as `{lang=123}`
+returns error 406.
+
 ```javascript
 // Set interaction ID
 window.API_1484_11.SetValue("cmi.interactions.2.id", "question3");

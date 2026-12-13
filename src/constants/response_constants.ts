@@ -110,8 +110,9 @@ export const CorrectResponses: Responses = {
     delimiter: "[,]",
     unique: false,
     duplicate: false,
-    // SPM is a minimum supported size, not a maximum on localized text.
-    format: scorm2004_regex.CMILangString,
+    // stripCorrectResponsePrefixes validates complete language tags on each item.
+    // The remaining text can start with an unclosed "{lang=" and exceed 250 characters.
+    format: scorm2004_regex.CMIFeedback,
   },
   "long-fill-in": {
     max: 1,
