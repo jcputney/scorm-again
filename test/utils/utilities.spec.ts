@@ -35,6 +35,11 @@ describe("Utility Tests", () => {
     it("Empty seconds returns 00:00:00", () => {
       expect(Utilities.getSecondsAsHHMMSS(null)).toEqual("00:00:00");
     });
+
+    it("carries a fraction that rounds up into the next second", () => {
+      expect(Utilities.getSecondsAsHHMMSS(30.999)).toEqual("00:00:31");
+      expect(Utilities.getSecondsAsHHMMSS(59.996)).toEqual("00:01:00");
+    });
   });
 
   describe("getSecondsAsISODuration()", () => {
