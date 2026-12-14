@@ -24,7 +24,7 @@ jobs:
 
       - name: Enable auto-merge (patch/minor, automerge-labelled only)
         if: >-
-          steps.meta.outputs.package-ecosystem == 'npm' &&
+          contains(fromJSON('["npm_and_yarn","npm"]'), steps.meta.outputs.package-ecosystem) &&
           contains(github.event.pull_request.labels.*.name, 'automerge') &&
           (steps.meta.outputs.update-type == 'version-update:semver-patch' ||
            steps.meta.outputs.update-type == 'version-update:semver-minor')
