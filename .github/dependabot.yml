@@ -2,14 +2,9 @@
 # Dependabot version updates.
 # Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 #
-# Auto-merge policy: the root npm devDependencies carry the "automerge" label;
-# .github/workflows/dependabot-auto-merge.yml enables GitHub auto-merge for
-# patch/minor bumps once the required "Build & Unit Tests" check passes. Major
-# bumps, docs-site, and github-actions updates are deliberately left for manual
-# review (no "automerge" label). The published package has zero runtime
-# dependencies, so the only supply-chain surface is the build/release pipeline,
-# which stays human-gated at release time. The cooldown windows give the
-# ecosystem time to yank a compromised release before Dependabot opens the PR.
+# Root and docs-site npm patch/minor updates with the automerge label
+# can queue for merge after CI Gate and independent review. Actions and
+# major updates remain manual. Cooldowns apply to routine version updates.
 
 version: 2
 updates:
@@ -44,9 +39,7 @@ updates:
           - "minor"
           - "patch"
 
-  # Docs site build tooling. Auto-merged like the root deps: the "CI Gate" check
-  # runs the VitePress build (docs-build job) on docs-site PRs, so patch/minor
-  # bumps merge automatically once that build is green.
+  # Docs changes also require the VitePress build through CI Gate.
   - package-ecosystem: "npm"
     directory: "/docs-site"
     schedule:

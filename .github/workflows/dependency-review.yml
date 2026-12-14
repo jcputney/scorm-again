@@ -1,0 +1,7 @@
+name: Dependency review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    uses: elearnkit/workflows/.github/workflows/dependency-review.yml@c6cbe4d44bc02801836bcfc8f5c717ec39fa797b

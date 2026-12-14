@@ -1,14 +1,8 @@
 ---
 name: Build and Test Pipeline
 permissions:
-  contents: write
-  pull-requests: write
-  checks: write
-  actions: read
-  statuses: write
-  deployments: write
-  issues: write
-  discussions: write
+  contents: read
+  pull-requests: read
 
 on:
   push:
@@ -82,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Fail if PR modifies files in dist/
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -102,16 +96,19 @@ jobs:
             }
 
   build-and-unit:
+    permissions:
+      contents: read
+      pull-requests: write
     name: Build & Unit Tests
     needs: changes
     if: needs.changes.outputs.lib == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
           cache: "npm"
@@ -127,13 +124,13 @@ jobs:
 
       - name: Upload coverage reports to Codecov
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload test results to Codecov
         if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
@@ -141,7 +138,7 @@ jobs:
 
       - name: 'Report Coverage'
         if: always()
-        uses: davelosert/vitest-coverage-report-action@v2.13.2
+        uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2.13.2
         with:
           json-summary-path: './coverage/unit/coverage-summary.json'
           json-final-path: './coverage/unit/coverage-final.json'
@@ -174,7 +171,7 @@ jobs:
 
       # Upload build artifacts for integration tests
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-output
           path: |
@@ -194,10 +191,10 @@ jobs:
         shard: [ 1, 2, 3, 4 ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
           cache: "npm"
@@ -206,13 +203,13 @@ jobs:
         run: npm ci
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-output
 
       # Cache Playwright browsers
       - name: Cache Playwright browsers
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -238,7 +235,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: playwright-results-${{ matrix.browser }}-shard-${{ matrix.shard }}
           path: test-results/
@@ -247,7 +244,7 @@ jobs:
 
       - name: Upload coverage artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' && matrix.browser == 'chromium'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-shard-${{ matrix.shard }}
           path: coverage/e2e/shard-${{ matrix.shard }}/
@@ -268,10 +265,10 @@ jobs:
         shard: [ 1, 2, 3, 4 ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
           cache: "npm"
@@ -280,12 +277,12 @@ jobs:
         run: npm ci
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-output
 
       - name: Cache Playwright browsers
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -304,7 +301,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: playwright-results-webkit-shard-${{ matrix.shard }}
           path: test-results/
@@ -319,10 +316,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
           cache: "npm"
@@ -331,7 +328,7 @@ jobs:
         run: npm ci
 
       - name: Download unit test coverage
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-output
           path: .
@@ -340,25 +337,25 @@ jobs:
         run: mkdir -p coverage/e2e coverage/merged
 
       - name: Download coverage shard 1
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-shard-1
           path: coverage/e2e/shard-1
 
       - name: Download coverage shard 2
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-shard-2
           path: coverage/e2e/shard-2
 
       - name: Download coverage shard 3
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-shard-3
           path: coverage/e2e/shard-3
 
       - name: Download coverage shard 4
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-shard-4
           path: coverage/e2e/shard-4
@@ -374,7 +371,7 @@ jobs:
         run: npx tsx scripts/merge-coverage.ts
 
       - name: Upload combined coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage/merged/lcov.info
@@ -382,23 +379,26 @@ jobs:
           name: combined-coverage
 
       - name: Upload combined coverage report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: combined-coverage-report
           path: coverage/merged/
           retention-days: 30
 
   performance-tests:
+    permissions:
+      contents: read
+      issues: write
     name: Performance Tests
     needs: build-and-unit
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
           cache: "npm"
@@ -407,7 +407,7 @@ jobs:
         run: npm ci
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-output
 
@@ -417,7 +417,7 @@ jobs:
         continue-on-error: true
 
       - name: Upload performance benchmark results
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: performance-benchmark
           path: reports/performance-benchmark.json
@@ -425,7 +425,7 @@ jobs:
 
       - name: Create issue for performance regression
         if: steps.performance_test.outcome == 'failure'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -458,10 +458,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
           cache: "npm"
@@ -501,7 +501,7 @@ jobs:
         working-directory: examples/react-native-offline
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # npm ci runs the example's dependency lifecycle scripts, and no step
           # here needs a Git credential, so keep it out of .git/config.
@@ -509,7 +509,7 @@ jobs:
 
       - name: Setup Node.js
         # Expo SDK 58 supports Node 22, 24 and 26, not 25.
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: "npm"
@@ -560,13 +560,15 @@ jobs:
           echo "All required jobs passed or were skipped."
 
   finalize:
+    permissions:
+      contents: write
     name: Finalize & Commit
     needs: [ build-and-unit, integration-tests, merge-integration-coverage, performance-tests ]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Do not persist checkout credentials into .git/config: this job runs
           # third-party code (npm install lifecycle scripts, codecov bundle
@@ -575,7 +577,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
           cache: "npm"
@@ -592,7 +594,7 @@ jobs:
         run: rm -rf dist
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-output
 
@@ -607,10 +609,24 @@ jobs:
       - name: Format code with Prettier
         run: npm run prettier
 
-      # The dist/ push uses a deploy key that bypasses the master ruleset.
-      # Write it to disk just before the push and remove it afterward.
-      # Use HTTPS with the PAT or github.token only if DIST_DEPLOY_KEY is unset.
-      - name: Set scoped push credentials
+      # The organization uses its release App. Preserve the original owner’s push path until transfer.
+      - name: Create a repository-scoped token for eLearnKit
+        if: github.repository_owner == 'elearnkit'
+        id: writer
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Use GitHub CLI as the Git credential helper
+        if: github.repository_owner == 'elearnkit'
+        run: gh auth setup-git
+        env:
+          GH_TOKEN: ${{ steps.writer.outputs.token }}
+
+      - name: Set scoped push credentials for the original repository
+        if: github.repository_owner == 'jcputney'
         env:
           DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
           PUSH_TOKEN: ${{ secrets.DIST_COMMIT_TOKEN || github.token }}
@@ -629,7 +645,9 @@ jobs:
           fi
 
       - name: Commit and Push Changes
-        uses: stefanzweifel/git-auto-commit-action@v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        env:
+          GH_TOKEN: ${{ steps.writer.outputs.token }}
         with:
           commit_message: "[skip ci] Add changes during build"
           file_pattern: "dist"
