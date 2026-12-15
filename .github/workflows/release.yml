@@ -218,6 +218,16 @@ jobs:
         with:
           name: release-input
           path: release-files
+      # The version bump later switches from the tag to master with both
+      # files modified. Refuse a stale tag before uploading assets or publishing.
+      - name: Check package files against master
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet HEAD origin/master -- package.json package-lock.json; then
+            echo "::error::Release package files must match master. Check package.json and package-lock.json."
+            exit 1
+          fi
+
       - name: Verify and stage release assets
         working-directory: release-files
         env:

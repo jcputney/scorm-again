@@ -28,6 +28,12 @@ on:
   workflow_dispatch:
 
 jobs:
+  dependencies:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: elearnkit/workflows/.github/workflows/dependency-review.yml@c6cbe4d44bc02801836bcfc8f5c717ec39fa797b
+
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
@@ -541,7 +547,7 @@ jobs:
   # paths it covers.
   ci-gate:
     name: CI Gate
-    needs: [ changes, guard-dist, build-and-unit, docs-build, example-check ]
+    needs: [ changes, dependencies, guard-dist, build-and-unit, docs-build, example-check ]
     if: always()
     runs-on: ubuntu-latest
     steps:

@@ -1,5 +1,19 @@
 # Release and transfer checks
 
+## Before either release trigger
+
+Both `package.json` and `package-lock.json` on the approved release tag must match
+`master` exactly, including dependency versions and lockfile contents. Check this
+before creating the release or dispatching the workflow. From a full checkout, run
+
+```sh
+git fetch origin master --tags
+git diff --exit-code TAG origin/master -- package.json package-lock.json
+```
+
+Replace `TAG` with the release tag. The publish job repeats this check before
+staging assets. Avoid merging package changes until the version bump lands.
+
 ## Current owner
 
 Under jcputney, keep the existing release-created trigger and distribution push setup.
@@ -26,10 +40,11 @@ uploads the SBOM and checksums before npm publication.
 
 ## After transfer
 
-Push an approved release tag matching package.json, then dispatch the workflow at that
-tag with `gh workflow run release.yml --ref TAG`. Publishing a GitHub release by hand
-will no longer trigger npm. The workflow stages assets on a draft, publishes the verified
-tarball to npm, publishes the draft, then commits the version bump.
+Push the approved release tag, verify both package files as above, then dispatch
+the workflow at that tag with `gh workflow run release.yml --ref TAG`. Publishing a
+GitHub release by hand will no longer trigger npm. The workflow stages assets on a
+draft, publishes the verified tarball to npm, publishes the draft, then commits the
+version bump.
 
 If npm already accepted the version, verify the registry tarball against the staged
 checksum and finish the remaining GitHub steps manually. Do not retry an npm publish
