@@ -1,12 +1,7 @@
 name: Dependabot auto-merge
 
-# Enables GitHub auto-merge for Dependabot pull requests that are:
-#   1. labelled "automerge" (only the root npm devDependencies carry it), and
-#   2. patch or minor bumps (majors still need human approval).
-#
-# The master ruleset requires "CI Gate" and one approving review. This workflow
-# supplies that approval for the same PRs it auto-merges.
-# The synchronize event re-approves after a rebase because the ruleset dismisses stale approvals.
+# Queue eligible npm updates. The master ruleset still requires CI Gate
+# and an independent approving review after the latest push.
 on:
   pull_request:
     types: [opened, reopened, synchronize, labeled]
@@ -19,7 +14,7 @@ jobs:
   dependabot:
     name: Auto-merge Dependabot PRs
     runs-on: ubuntu-latest
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     steps:
       - name: Fetch Dependabot metadata
         id: meta
@@ -27,18 +22,9 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Approve PR (patch/minor, automerge-labelled only)
-        if: >-
-          contains(github.event.pull_request.labels.*.name, 'automerge') &&
-          (steps.meta.outputs.update-type == 'version-update:semver-patch' ||
-           steps.meta.outputs.update-type == 'version-update:semver-minor')
-        run: gh pr review --approve "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Enable auto-merge (patch/minor, automerge-labelled only)
         if: >-
+          contains(fromJSON('["npm_and_yarn","npm"]'), steps.meta.outputs.package-ecosystem) &&
           contains(github.event.pull_request.labels.*.name, 'automerge') &&
           (steps.meta.outputs.update-type == 'version-update:semver-patch' ||
            steps.meta.outputs.update-type == 'version-update:semver-minor')
