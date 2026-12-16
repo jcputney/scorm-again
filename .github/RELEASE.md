@@ -20,7 +20,14 @@ release files. Start with the separate `dist/` commit from **Finalize & Commit**
 if CI pushed one, or the tested push head if the build produced no changes.
 For later release files such as an updated README, choose a descendant after
 checking the intervening diff. Verify that `dist/` is unchanged and that no
-build inputs changed. If they did, verify the corresponding newer build first.
+build inputs changed.
+
+If a build input changed, wait for a successful push build containing that
+change before tagging. If the input falls outside the push filter (for example,
+`tsconfig.types.json`), open a PR adding the missing path to both
+`on.push.paths` and the `lib` detection pattern in `.github/workflows/main.yml`.
+Merging the workflow change triggers a build because the workflow itself is
+a matching path. Repeat the distribution checks above on that push.
 
 Both `package.json` and `package-lock.json` on the approved release tag must match
 `master` exactly, including dependency versions and lockfile contents. Check this
