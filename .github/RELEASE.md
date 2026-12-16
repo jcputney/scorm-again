@@ -2,15 +2,23 @@
 
 ## Before either release trigger
 
-Check the **Build and Test Pipeline** on the merged `master` commit and confirm
-that **Finalize & Commit** completed before selecting the release tag. A green
-PR can still have a failed **Dependency vulnerability scanning** step. The PR
-reports the failure, but on `master` it stops the build before CI updates `dist/`.
+Find the latest **Build and Test Pipeline** push run on `master` for the
+release source. Use `gh run list --workflow main.yml --branch master --event push`
+and match the run to the latest commit that touched a path in the workflow's
+`on.push.paths` list. A change only to `.github/RELEASE.md` starts no run.
+In that case inspect the preceding matching push. Manual dispatch skips
+**Finalize & Commit**.
 
-If that step fails, reproduce it with `npm ci` followed by
+Confirm that **Finalize & Commit** succeeded. A green PR can still have a failed
+**Dependency vulnerability scanning** step. On `master` that failure stops the
+build before CI updates `dist/`. Reproduce it with `npm ci` followed by
 `npm audit --audit-level=moderate` at the repository root. After a dependency
-fix merges, verify the new `master` build and use the resulting distribution
-commit if CI updated `dist/`.
+fix merges, check the new push run.
+
+Tag the commit containing the distribution built from the release source.
+If CI pushed a separate `dist/` commit, use that commit. If the build produced
+no changes, use the tested commit. Check for later source or package changes
+before tagging.
 
 Both `package.json` and `package-lock.json` on the approved release tag must match
 `master` exactly, including dependency versions and lockfile contents. Check this
