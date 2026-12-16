@@ -223,6 +223,12 @@ Use the snapshot for the learner and attempt being launched. The cache converts
 string, number, and boolean values to strings. The LMS continues to refresh the
 cache asynchronously after launch.
 
+The snapshot includes string counts such as `cmi.interactions._count`, even for
+empty collections (`"0"`). It also includes each interaction's objective and
+correct response counts, and both comment counts in SCORM 2004. After a write,
+the count changes when the LMS snapshot arrives. A read in the same call stack
+can still return the previous count.
+
 ### Message Protocol
 
 Messages use a simple request/response protocol:

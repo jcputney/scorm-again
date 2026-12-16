@@ -138,14 +138,14 @@ export default class CrossFrameAPI {
         }
 
         // Capture request time for cache merge protection
-        const requestTime = Date.now();
+        const request = { time: Date.now(), order: target._counter };
 
         // Fire off async postMessage to refresh cache and error
         target
           ._post(methodName, args)
           .then((res) => {
             if (isGet && args.length >= 1) {
-              target._cache.applyRead(args[0] as string, res, requestTime);
+              target._cache.applyRead(args[0] as string, res, request);
               target._lastError = "0";
             }
             if (isErrorString && args.length >= 1) {
@@ -181,7 +181,7 @@ export default class CrossFrameAPI {
           target
             ._post("getFlattenedCMI", [])
             .then((all: unknown) => {
-              target._cache.applySnapshot(all, requestTime);
+              target._cache.applySnapshot(all, request);
               // reset error
               target._lastError = "0";
             })
