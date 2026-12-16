@@ -1632,7 +1632,23 @@ export default abstract class BaseAPI implements IBaseAPI {
    * Returns a flattened JSON object representing the current CMI data.
    */
   getFlattenedCMI(): StringKeyMap {
-    return flatten(this.renderCMIToJSONObject());
+    const snapshot = flatten(this.renderCMIToJSONObject());
+    // CMIArray.toJSON serializes entries only. Cross-frame readers also need
+    // the live counts, including zero, without issuing stateful GetValue calls.
+    const addCounts = (model: BaseCMI, prefix: string) => {
+      for (const [name, collection] of Object.entries(model)) {
+        if (!(collection instanceof CMIArray)) continue;
+        const path = `${prefix}.${name}`;
+        snapshot[`${path}._count`] = String(collection._count);
+        if (name === "interactions") {
+          collection.childArray.forEach((interaction, index) => {
+            if (interaction) addCounts(interaction, `${path}.${index}`);
+          });
+        }
+      }
+    };
+    addCounts(this.cmi, "cmi");
+    return snapshot;
   }
 
   /**
