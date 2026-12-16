@@ -84,6 +84,7 @@ this.CrossFrameAPI = (function () {
           _class_call_check$1(this, CrossFrameCMICache);
           __publicField$1(this, "values", /* @__PURE__ */ new Map());
           __publicField$1(this, "localWrites", /* @__PURE__ */ new Map());
+          __publicField$1(this, "countOrders", /* @__PURE__ */ new Map());
           var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
           try {
               for(var _iterator = Object.entries(initialValues)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
@@ -118,27 +119,28 @@ this.CrossFrameAPI = (function () {
           {
               key: "write",
               value: function write(key, value) {
+                  if (isCount(key)) return;
                   this.values.set(key, String(value));
                   this.localWrites.set(key, Date.now());
               }
           },
           {
               key: "applyRead",
-              value: function applyRead(key, result, requestTime) {
-                  this.merge(key, requestTime, function() {
+              value: function applyRead(key, result, request) {
+                  this.merge(key, request, function() {
                       return String(result);
                   });
               }
           },
           {
               key: "applySnapshot",
-              value: function applySnapshot(snapshot, requestTime) {
+              value: function applySnapshot(snapshot, request) {
                   if (!snapshot || (typeof snapshot === "undefined" ? "undefined" : _type_of$1(snapshot)) !== "object") return;
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       var _this, _loop = function() {
                           var _step_value = _sliced_to_array(_step.value, 2), key = _step_value[0], value = _step_value[1];
-                          _this.merge(key, requestTime, function() {
+                          _this.merge(key, request, function() {
                               return value;
                           });
                       };
@@ -161,9 +163,14 @@ this.CrossFrameAPI = (function () {
           },
           {
               key: "merge",
-              value: function merge(key, requestTime, value) {
+              value: function merge(key, request, value) {
                   var _this_localWrites_get;
-                  if (((_this_localWrites_get = this.localWrites.get(key)) !== null && _this_localWrites_get !== void 0 ? _this_localWrites_get : 0) < requestTime) {
+                  if (((_this_localWrites_get = this.localWrites.get(key)) !== null && _this_localWrites_get !== void 0 ? _this_localWrites_get : 0) < request.time) {
+                      if (isCount(key)) {
+                          var _this_countOrders_get;
+                          if (((_this_countOrders_get = this.countOrders.get(key)) !== null && _this_countOrders_get !== void 0 ? _this_countOrders_get : -1) > request.order) return;
+                          this.countOrders.set(key, request.order);
+                      }
                       this.values.set(key, value());
                       this.localWrites.delete(key);
                   }
@@ -181,11 +188,15 @@ this.CrossFrameAPI = (function () {
               value: function clear() {
                   this.values.clear();
                   this.localWrites.clear();
+                  this.countOrders.clear();
               }
           }
       ]);
       return CrossFrameCMICache;
   }();
+  function isCount(key) {
+      return typeof key === "string" && key.startsWith("cmi.") && key.endsWith("._count");
+  }
 
   function _define_property(obj, key, value) {
       if (key in obj) {
@@ -444,10 +455,13 @@ this.CrossFrameAPI = (function () {
                           target._cache.write(args[0], args[1]);
                           target._lastError = "0";
                       }
-                      var requestTime = Date.now();
+                      var request = {
+                          time: Date.now(),
+                          order: target._counter
+                      };
                       target._post(methodName, args).then(function(res) {
                           if (isGet && args.length >= 1) {
-                              target._cache.applyRead(args[0], res, requestTime);
+                              target._cache.applyRead(args[0], res, request);
                               target._lastError = "0";
                           }
                           if (isErrorString && args.length >= 1) {
@@ -478,7 +492,7 @@ this.CrossFrameAPI = (function () {
                       if (isInit || isFinish || isCommit || isSet) {
                           var result = "true";
                           target._post("getFlattenedCMI", []).then(function(all) {
-                              target._cache.applySnapshot(all, requestTime);
+                              target._cache.applySnapshot(all, request);
                               target._lastError = "0";
                           }).catch(function(err) {
                               return target._capture("getFlattenedCMI", err);

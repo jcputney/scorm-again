@@ -26201,7 +26201,39 @@
      * Returns a flattened JSON object representing the current CMI data.
      */ key: "getFlattenedCMI",
               value: function getFlattenedCMI() {
-                  return flatten(this.renderCMIToJSONObject());
+                  var snapshot = flatten(this.renderCMIToJSONObject());
+                  var addCounts = function addCounts1(model, prefix) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          var _loop = function() {
+                              var _step_value = _sliced_to_array$7(_step.value, 2), name = _step_value[0], collection = _step_value[1];
+                              if (!_instanceof$3(collection, CMIArray)) return "continue";
+                              var path = "".concat(prefix, ".").concat(name);
+                              snapshot["".concat(path, "._count")] = String(collection._count);
+                              if (name === "interactions") {
+                                  collection.childArray.forEach(function(interaction, index) {
+                                      if (interaction) addCounts(interaction, "".concat(path, ".").concat(index));
+                                  });
+                              }
+                          };
+                          for(var _iterator = Object.entries(model)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_loop();
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  };
+                  addCounts(this.cmi, "cmi");
+                  return snapshot;
               }
           },
           {

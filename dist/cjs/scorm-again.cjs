@@ -18500,7 +18500,21 @@ class BaseAPI {
    * Returns a flattened JSON object representing the current CMI data.
    */
   getFlattenedCMI() {
-    return flatten(this.renderCMIToJSONObject());
+    const snapshot = flatten(this.renderCMIToJSONObject());
+    const addCounts = (model, prefix) => {
+      for (const [name, collection] of Object.entries(model)) {
+        if (!(collection instanceof CMIArray)) continue;
+        const path = `${prefix}.${name}`;
+        snapshot[`${path}._count`] = String(collection._count);
+        if (name === "interactions") {
+          collection.childArray.forEach((interaction, index) => {
+            if (interaction) addCounts(interaction, `${path}.${index}`);
+          });
+        }
+      }
+    };
+    addCounts(this.cmi, "cmi");
+    return snapshot;
   }
   /**
    * Loads CMI data from a hierarchical JSON object.
@@ -28206,6 +28220,7 @@ if (typeof window !== "undefined") {
 class CrossFrameCMICache {
   values = /* @__PURE__ */ new Map();
   localWrites = /* @__PURE__ */ new Map();
+  countOrders = /* @__PURE__ */ new Map();
   constructor(initialValues) {
     for (const [key, value] of Object.entries(initialValues)) {
       if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
@@ -28217,20 +28232,25 @@ class CrossFrameCMICache {
     return this.values.get(key) ?? "";
   }
   write(key, value) {
+    if (isCount(key)) return;
     this.values.set(key, String(value));
     this.localWrites.set(key, Date.now());
   }
-  applyRead(key, result, requestTime) {
-    this.merge(key, requestTime, () => String(result));
+  applyRead(key, result, request) {
+    this.merge(key, request, () => String(result));
   }
-  applySnapshot(snapshot, requestTime) {
+  applySnapshot(snapshot, request) {
     if (!snapshot || typeof snapshot !== "object") return;
     for (const [key, value] of Object.entries(snapshot)) {
-      this.merge(key, requestTime, () => value);
+      this.merge(key, request, () => value);
     }
   }
-  merge(key, requestTime, value) {
-    if ((this.localWrites.get(key) ?? 0) < requestTime) {
+  merge(key, request, value) {
+    if ((this.localWrites.get(key) ?? 0) < request.time) {
+      if (isCount(key)) {
+        if ((this.countOrders.get(key) ?? -1) > request.order) return;
+        this.countOrders.set(key, request.order);
+      }
       this.values.set(key, value());
       this.localWrites.delete(key);
     }
@@ -28242,7 +28262,11 @@ class CrossFrameCMICache {
   clear() {
     this.values.clear();
     this.localWrites.clear();
+    this.countOrders.clear();
   }
+}
+function isCount(key) {
+  return typeof key === "string" && key.startsWith("cmi.") && key.endsWith("._count");
 }
 
 const SCORM_12_METHODS = /* @__PURE__ */ new Set([
@@ -28329,10 +28353,10 @@ class CrossFrameAPI {
           target._cache.write(args[0], args[1]);
           target._lastError = "0";
         }
-        const requestTime = Date.now();
+        const request = { time: Date.now(), order: target._counter };
         target._post(methodName, args).then((res) => {
           if (isGet && args.length >= 1) {
-            target._cache.applyRead(args[0], res, requestTime);
+            target._cache.applyRead(args[0], res, request);
             target._lastError = "0";
           }
           if (isErrorString && args.length >= 1) {
@@ -28361,7 +28385,7 @@ class CrossFrameAPI {
         if (isInit || isFinish || isCommit || isSet) {
           const result = "true";
           target._post("getFlattenedCMI", []).then((all) => {
-            target._cache.applySnapshot(all, requestTime);
+            target._cache.applySnapshot(all, request);
             target._lastError = "0";
           }).catch((err) => target._capture("getFlattenedCMI", err));
           return result;

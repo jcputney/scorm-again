@@ -4213,7 +4213,21 @@ class BaseAPI {
    * Returns a flattened JSON object representing the current CMI data.
    */
   getFlattenedCMI() {
-    return flatten(this.renderCMIToJSONObject());
+    const snapshot = flatten(this.renderCMIToJSONObject());
+    const addCounts = (model, prefix) => {
+      for (const [name, collection] of Object.entries(model)) {
+        if (!(collection instanceof CMIArray)) continue;
+        const path = `${prefix}.${name}`;
+        snapshot[`${path}._count`] = String(collection._count);
+        if (name === "interactions") {
+          collection.childArray.forEach((interaction, index) => {
+            if (interaction) addCounts(interaction, `${path}.${index}`);
+          });
+        }
+      }
+    };
+    addCounts(this.cmi, "cmi");
+    return snapshot;
   }
   /**
    * Loads CMI data from a hierarchical JSON object.
