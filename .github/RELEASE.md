@@ -2,6 +2,33 @@
 
 ## Before either release trigger
 
+Use `gh run list --workflow main.yml --branch master --event push --json databaseId,headSha,conclusion`
+to find the **Build and Test Pipeline** run for the latest push that changed
+a path in `on.push.paths`. The run's `headSha` identifies the last commit of
+that push, even if an earlier commit triggered the path match. A push changing
+only `.github/RELEASE.md` starts no run. In that case inspect the preceding
+matching push. Manual dispatch skips **Finalize & Commit**.
+
+Confirm that **Finalize & Commit** succeeded. A green PR can still have a failed
+**Dependency vulnerability scanning** step. On `master` that failure stops the
+build before CI updates `dist/`. Reproduce it with `npm ci` followed by
+`npm audit --audit-level=moderate` at the repository root. After a dependency
+fix merges, check the new push run.
+
+Choose a tag target that includes the verified distribution and all intended
+release files. Start with the separate `dist/` commit from **Finalize & Commit**
+if CI pushed one, or the tested push head if the build produced no changes.
+For later release files such as an updated README, choose a descendant after
+checking the intervening diff. Verify that `dist/` is unchanged and that no
+build inputs changed.
+
+If a build input changed, wait for a successful push build containing that
+change before tagging. If the input falls outside the push filter (for example,
+`tsconfig.types.json`), open a PR adding the missing path to both
+`on.push.paths` and the `lib` detection pattern in `.github/workflows/main.yml`.
+Merging the workflow change triggers a build because the workflow itself is
+a matching path. Repeat the distribution checks above on that push.
+
 Both `package.json` and `package-lock.json` on the approved release tag must match
 `master` exactly, including dependency versions and lockfile contents. Check this
 before creating the release or dispatching the workflow. From a full checkout, run
