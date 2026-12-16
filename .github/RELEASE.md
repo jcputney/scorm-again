@@ -2,12 +2,12 @@
 
 ## Before either release trigger
 
-Find the latest **Build and Test Pipeline** push run on `master` for the
-release source. Use `gh run list --workflow main.yml --branch master --event push`
-and match the run to the latest commit that touched a path in the workflow's
-`on.push.paths` list. A change only to `.github/RELEASE.md` starts no run.
-In that case inspect the preceding matching push. Manual dispatch skips
-**Finalize & Commit**.
+Use `gh run list --workflow main.yml --branch master --event push --json databaseId,headSha,conclusion`
+to find the **Build and Test Pipeline** run for the latest push that changed
+a path in `on.push.paths`. The run's `headSha` identifies the last commit of
+that push, even if an earlier commit triggered the path match. A push changing
+only `.github/RELEASE.md` starts no run. In that case inspect the preceding
+matching push. Manual dispatch skips **Finalize & Commit**.
 
 Confirm that **Finalize & Commit** succeeded. A green PR can still have a failed
 **Dependency vulnerability scanning** step. On `master` that failure stops the
@@ -15,10 +15,12 @@ build before CI updates `dist/`. Reproduce it with `npm ci` followed by
 `npm audit --audit-level=moderate` at the repository root. After a dependency
 fix merges, check the new push run.
 
-Tag the commit containing the distribution built from the release source.
-If CI pushed a separate `dist/` commit, use that commit. If the build produced
-no changes, use the tested commit. Check for later source or package changes
-before tagging.
+Choose a tag target that includes the verified distribution and all intended
+release files. Start with the separate `dist/` commit from **Finalize & Commit**
+if CI pushed one, or the tested push head if the build produced no changes.
+For later release files such as an updated README, choose a descendant after
+checking the intervening diff. Verify that `dist/` is unchanged and that no
+build inputs changed. If they did, verify the corresponding newer build first.
 
 Both `package.json` and `package-lock.json` on the approved release tag must match
 `master` exactly, including dependency versions and lockfile contents. Check this
