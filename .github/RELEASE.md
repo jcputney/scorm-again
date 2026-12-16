@@ -2,6 +2,16 @@
 
 ## Before either release trigger
 
+Check the **Build and Test Pipeline** on the merged `master` commit and confirm
+that **Finalize & Commit** completed before selecting the release tag. A green
+PR can still have a failed **Dependency vulnerability scanning** step. The PR
+reports the failure, but on `master` it stops the build before CI updates `dist/`.
+
+If that step fails, reproduce it with `npm ci` followed by
+`npm audit --audit-level=moderate` at the repository root. After a dependency
+fix merges, verify the new `master` build and use the resulting distribution
+commit if CI updated `dist/`.
+
 Both `package.json` and `package-lock.json` on the approved release tag must match
 `master` exactly, including dependency versions and lockfile contents. Check this
 before creating the release or dispatching the workflow. From a full checkout, run
