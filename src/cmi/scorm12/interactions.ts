@@ -252,14 +252,14 @@ export class CMIInteractionsObject extends BaseCMI {
 
   /**
    * Setter for _result
-   * @spec RTE 3.4.2.7.6 - cmi.interactions.n.result
+   * @spec RTE pp. 3-56 and 3-59 - cmi.interactions.n.result
    * Per SCORM 1.2 spec, valid values are "correct", "wrong", "unanticipated", "neutral", or a numeric score.
    * The spec requires "wrong" not "incorrect" for failed interactions.
    * @param {string} result
    */
   set result(result: string) {
     // SCORM 1.2 clarification: Normalize 'incorrect' to 'wrong'
-    // The SCORM 1.2 specification (RTE 3.4.2.7.6) defines "wrong" as the valid result value
+    // The SCORM 1.2 specification (RTE pp. 3-56 and 3-59) defines "wrong" as the valid result value
     // for incorrect responses, not "incorrect". Some content may use "incorrect" due to
     // confusion with SCORM 2004 or common language, so we normalize it here for compatibility.
     let normalizedResult = result;
@@ -356,7 +356,7 @@ export class CMIInteractionsObject extends BaseCMI {
 /**
  * Class representing SCORM 1.2's cmi.interactions.n.objectives.n object
  *
- * Per SCORM 1.2 RTE Section 3.4.2.7.3:
+ * Per SCORM 1.2 RTE p. 3-58:
  * - Associates an interaction with one or more objectives
  * - id: Identifier matching an objective in cmi.objectives
  * - Write-only data element
@@ -428,7 +428,7 @@ export class CMIInteractionsObjectivesObject extends BaseCMI {
 /**
  * Class representing SCORM 1.2's cmi.interactions.correct_responses.n object
  *
- * Per SCORM 1.2 RTE Section 3.4.2.7.4:
+ * Per SCORM 1.2 RTE pp. 3-53 to 3-55 and 3-58:
  * - Defines correct response patterns for an interaction
  * - pattern: Expected correct response (format depends on interaction type)
  * - Multiple patterns allowed for interactions with multiple correct answers

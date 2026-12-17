@@ -256,7 +256,7 @@ export class CMICore extends BaseCMI {
 
   /**
    * Getter for _total_time
-   * @spec RTE 3.4.2.1.13 - cmi.core.total_time
+   * @spec RTE p. 3-58 - cmi.core.total_time
    * @return {string}
    */
   get total_time(): string {
@@ -265,7 +265,7 @@ export class CMICore extends BaseCMI {
 
   /**
    * Setter for _total_time. Can only be called before  initialization.
-   * @spec RTE 3.4.2.1.13 - cmi.core.total_time
+   * @spec RTE p. 3-58 - cmi.core.total_time
    * @param {string} total_time
    */
   set total_time(total_time: string) {
@@ -341,7 +341,7 @@ export class CMICore extends BaseCMI {
   /**
    * Setter for _exit
    *
-   * @spec RTE 3.4.2.1.4 - cmi.core.exit
+   * @spec RTE pp. 3-31 and 3-59 - cmi.core.exit
    *
    * SPEC COMPLIANCE NOTE:
    * The SCORM 1.2 specification defines exit vocabulary as: "time-out", "suspend", "logout", or ""

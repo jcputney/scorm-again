@@ -8,6 +8,8 @@ description: Comprehensive guide for implementing and using the SCORM 2004 API w
 
 This document provides comprehensive examples for using the SCORM 2004 API in scorm-again.
 
+See [SCORM compatibility](./compatibility#scorm-2004) for values that scorm-again accepts beyond the standard formats.
+
 ## Table of Contents
 
 1. [SCO-Side API Discovery](#sco-side-api-discovery)

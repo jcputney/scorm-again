@@ -9,6 +9,13 @@ const create = () => {
 };
 
 describe("DMI array bindings", () => {
+  it("accepts a loose URN, a future timestamp and a duration without T", () => {
+    const api = create();
+    expect(api.SetValue("cmi.interactions.0.id", "urn:")).toBe("true");
+    expect(api.SetValue("cmi.interactions.0.timestamp", "2039-01-01T00:00:00.123Z")).toBe("true");
+    expect(api.SetValue("cmi.interactions.0.latency", "P1Y6M14D4H15M6.34S")).toBe("true");
+  });
+
   it.each(["cmi.objectives.0.id", "cmi.interactions.0.id", "cmi.comments_from_learner.0.comment"])(
     "reads missing %s with 301",
     (element) => {

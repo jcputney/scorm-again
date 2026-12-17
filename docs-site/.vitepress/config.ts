@@ -117,6 +117,7 @@ export default defineConfig({
           items: [
             { text: "SCORM 1.2 Guide", link: "/docs/scorm-standards/scorm12-guide" },
             { text: "SCORM 2004 Guide", link: "/docs/scorm-standards/scorm2004-guide" },
+            { text: "SCORM Compatibility", link: "/docs/scorm-standards/compatibility" },
           ],
         },
         {

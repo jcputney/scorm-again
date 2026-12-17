@@ -78,7 +78,7 @@ export class CMIObjectivesObject extends BaseCMI {
 
   /**
    * Getter for _id
-   * @spec RTE 3.4.2.6.1 - cmi.objectives.n.id
+   * @spec RTE p. 3-58 - cmi.objectives.n.id
    * @return {string}
    */
   get id(): string {
@@ -87,7 +87,7 @@ export class CMIObjectivesObject extends BaseCMI {
 
   /**
    * Setter for _id
-   * @spec RTE 3.4.2.6.1 - cmi.objectives.n.id
+   * @spec RTE p. 3-58 - cmi.objectives.n.id
    * @param {string} id
    */
   set id(id: string) {
