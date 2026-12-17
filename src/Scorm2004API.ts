@@ -115,6 +115,10 @@ const NO_DEFAULT_2004_ELEMENTS: ReadonlySet<string> = new Set<string>([
  * API class for SCORM 2004
  */
 class Scorm2004API extends BaseAPI {
+  protected get scorm2004(): boolean {
+    return true;
+  }
+
   private _version: string = "1.0";
   private readonly _sequencing: Sequencing;
   private _sequencingService: SequencingService | null = null;

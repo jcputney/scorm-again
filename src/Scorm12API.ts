@@ -31,6 +31,10 @@ import { IHttpService } from "./interfaces";
  * API class for SCORM 1.2
  */
 class Scorm12API extends BaseAPI {
+  protected get scorm2004(): boolean {
+    return false;
+  }
+
   /**
    * Static global storage for learner preferences
    * When globalStudentPreferences is enabled, preferences persist across SCO instances
