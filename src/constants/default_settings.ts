@@ -114,6 +114,7 @@ export const DefaultSettings: InternalSettings = {
   mastery_override: false,
   score_overrides_status: false,
   completion_status_on_failed: "completed",
+  allowDynamicSharedDataStores: true,
   scoItemIds: [],
   scoItemIdValidator: false,
   globalObjectiveIds: [],

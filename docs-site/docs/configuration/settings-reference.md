@@ -84,6 +84,7 @@ window.API_1484_11 = new Scorm2004API(settings);
 | Setting | Default | Type | Description |
 |---------|---------|------|-------------|
 | `autoProgress` | `false` | boolean | In case Sequencing is being used, you can tell the API to automatically throw the `SequenceNext` event. |
+| `allowDynamicSharedDataStores` | `true` | boolean | SCORM 2004 only. By default, `SetValue` can append an `adl.data.n.store` entry at `_count` and logs a warning when it does. The entry stays local to the activity. Set this to `false` to reject creation with error 351. Configured stores remain writable according to their maps. The default will become `false` in the next major version. |
 | `scoItemIds` | `[]` | string[] | A list of valid SCO IDs to be used for choice/jump sequence validation. If a `sequencing` configuration is provided with an activity tree, this list will be automatically populated with all activity IDs from the tree. |
 | `scoItemIdValidator` | `false` | false \| function | A function to be called during choice/jump sequence checks to determine if a SCO ID is valid. Could be used to call an API to check validity. |
 | `globalObjectiveIds` | `[]` | string[] | Host-defined objective IDs exposed directly as global CMI rows. Manifest `<imsss:mapInfo>` targets are discovered from the activity tree and should not be duplicated here. |

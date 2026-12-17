@@ -268,3 +268,98 @@ describe("SCORM 2004 shared data", () => {
     ]);
   });
 });
+
+describe("SCORM 2004 dynamic shared data", () => {
+  it("allows creation by default and warns only on creation", () => {
+    const onLogMessage = vi.fn();
+    const api = new Scorm2004API({ logLevel: LogLevelEnum.WARN, onLogMessage });
+    api.Initialize("");
+    expect(api.SetValue("adl.data.0.store", "hello")).toBe("true");
+    expect(api.SetValue("adl.data.0.store", "again")).toBe("true");
+    expect(onLogMessage).toHaveBeenCalledExactlyOnceWith(
+      LogLevelEnum.WARN,
+      expect.stringContaining("adl.data.0.store"),
+    );
+  });
+
+  for (const allowDynamicSharedDataStores of [true, false]) {
+    describe(`allowDynamicSharedDataStores = ${allowDynamicSharedDataStores}`, () => {
+      for (const count of [0, 3]) {
+        for (const index of [count, count + 1]) {
+          it(`writes index ${index} with ${count} maps`, () => {
+            const onLogMessage = vi.fn();
+            const config = settings();
+            config.sequencing.activityTree.children[0]!.sharedDataMaps = [
+              TARGET,
+              SECOND_TARGET,
+              READ_ONLY_TARGET,
+            ]
+              .slice(0, count)
+              .map((targetID) => ({ targetID, readSharedData: true, writeSharedData: true }));
+            const api = new Scorm2004API({
+              ...(count ? config : {}),
+              allowDynamicSharedDataStores,
+              logLevel: LogLevelEnum.WARN,
+              onLogMessage,
+            });
+            api.Initialize("");
+            expect(api.GetValue("adl.data._count")).toBe(String(count));
+            if (count) expect(api.SetValue("adl.data.0.store", "mapped")).toBe("true");
+            const created = allowDynamicSharedDataStores && index === count;
+            expect(api.SetValue(`adl.data.${index}.store`, "local")).toBe(String(created));
+            expect(api.GetLastError()).toBe(created ? "0" : "351");
+            expect(api.GetValue("adl.data._count")).toBe(String(count + Number(created)));
+            const commit = api.renderCommitObject(false);
+            expect(commit.sharedData).toEqual(count ? { [TARGET]: "mapped" } : undefined);
+            const data = (commit.runtimeData.adl as any)?.data;
+            expect(data?.[index]?.store).toBe(created ? "local" : undefined);
+            if (count) expect(data[0].store).toBe("mapped");
+            expect(
+              onLogMessage.mock.calls.filter(
+                ([level, message]) =>
+                  level === LogLevelEnum.WARN && message.includes("allowDynamicSharedDataStores"),
+              ),
+            ).toHaveLength(Number(created));
+          });
+        }
+      }
+
+      it("accepts host JSON and flattened entries without warning", () => {
+        const onLogMessage = vi.fn();
+        const api = new Scorm2004API({
+          allowDynamicSharedDataStores,
+          logLevel: LogLevelEnum.WARN,
+          onLogMessage,
+        });
+        api.loadFromJSON({ adl: { data: { "0": { store: "nested" } } } });
+        api.loadFromFlattenedJSON({ "adl.data.1.store": "flat" });
+        api.Initialize("");
+        expect(api.GetValue("adl.data.0.store")).toBe("nested");
+        expect(api.GetValue("adl.data.1.store")).toBe("flat");
+        expect(api.SetValue("adl.data.1.store", "changed")).toBe("true");
+        expect(onLogMessage).not.toHaveBeenCalled();
+      });
+
+      it("delivers and restores only the next activity's mapped data", () => {
+        const config = { ...settings(), allowDynamicSharedDataStores };
+        const delivered: string[] = [];
+        const api = new Scorm2004API(config);
+        api.on("ActivityDelivery", (id) => delivered.push(String(id)));
+        api.Initialize("");
+        expect(api.SetValue("adl.data.0.store", "shared")).toBe("true");
+        expect(api.SetValue("adl.data.1.store", "local")).toBe(
+          String(allowDynamicSharedDataStores),
+        );
+        api.SetValue("adl.nav.request", "continue");
+        expect(api.Terminate("")).toBe("true");
+        expect(delivered).toEqual(["first", "second"]);
+        expect(api.adl.data._count).toBe(1);
+        const restored = new Scorm2004API(config);
+        expect(restored.deserializeSequencingState(api.serializeSequencingState())).toBe(true);
+        restored.Initialize("");
+        expect(restored.GetValue("adl.data._count")).toBe("1");
+        expect(restored.GetValue("adl.data.0.store")).toBe("shared");
+      });
+    });
+  }
+});

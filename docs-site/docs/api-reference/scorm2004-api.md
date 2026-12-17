@@ -842,6 +842,21 @@ adl: {
 }
 ```
 
+#### Shared data stores
+
+Use `GetValue("adl.data._count")` to find the number of stores available to the current activity.
+The activity's `sharedDataMaps` control which shared stores the SCO can read and write.
+
+In 3.x, `allowDynamicSharedDataStores` defaults to `true`. A SCO can call
+`SetValue("adl.data.0.store", "notes")` when the count is zero. This appends a store and logs a warning.
+The runtime commit includes the new entry in `adl.data`. Other activities cannot access it through `sharedData`.
+
+Set `allowDynamicSharedDataStores` to `false` to reject writes at the count.
+`SetValue` returns `"false"` with error 351 and leaves the count unchanged.
+Both modes reject indexes above the count with error 351.
+This setting only controls SCO creation during a session. Host loading and sequencing state restore can still create stores.
+The default will become `false` in the next major version.
+
 ## Error Codes
 
 SCORM 2004 defines the following error codes:
