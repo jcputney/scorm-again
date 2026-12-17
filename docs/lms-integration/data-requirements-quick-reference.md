@@ -469,7 +469,6 @@ On `Terminate()`/`LMSFinish()`:
 | `commitRequestDataType` | `string` | `"application/json;charset=UTF-8"` | Content-Type header for commits |
 | `autoProgress` | `boolean` | `false` | Auto-advance through SCOs (SCORM 2004) |
 | `logLevel` | `LogLevel` | `4` (ERROR) | Logging verbosity: 1=DEBUG, 2=INFO, 3=WARN, 4=ERROR, 5=NONE |
-| `strict_errors` | `boolean` | `true` | Strictly validate per SCORM spec |
 
 ### HTTP Settings
 
@@ -498,7 +497,6 @@ On `Terminate()`/`LMSFinish()`:
 |---------|------|---------|-------------|
 | `mastery_override` | `boolean` | `true` | SCORM 1.2 only. In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. If the SCO reports no status and `lesson_status` remains `not attempted`, the API also compares the scores with `mastery_override: false`. |
 | `score_overrides_status` | `boolean` | `false` | SCORM 1.2 only. When enabled, `LMSFinish` can override `cmi.core.lesson_status`, whatever its value is. This requires normal mode, `cmi.core.credit` set to `credit`, and both scores. The result is `passed` if the raw score meets or exceeds the mastery score, otherwise `failed`. |
-| `completion_status_on_failed` | `string` | `"completed"` | Completion status when failed: `"completed"` or `"incomplete"` |
 | `autoCompleteLessonStatus` | `boolean` | `false` | At `LMSFinish`, if the SCO reports no status and `lesson_status` is still `not attempted`, use `completed` when true or `incomplete` when false. This includes suspended attempts. Browse mode and `no-credit` skip this rule. A mastery result takes precedence. |
 | `selfReportSessionTime` | `boolean` | `false` | Measure elapsed time from `Initialize()` and use it instead of relying on SCO-reported `session_time` |
 | `alwaysSendTotalTime` | `boolean` | `false` | Always include total_time in commits |
