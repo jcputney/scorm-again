@@ -95,6 +95,282 @@ describe("Offline commit, restore and replay", () => {
     expect(restored.cmi.core.lesson_status).toBe("failed");
   });
 
+  describe("SCORM 2004 offline shared data", () => {
+    const map = (targetID: string, writeSharedData = true) => ({
+      targetID,
+      readSharedData: true,
+      writeSharedData,
+    });
+    const tree = (...activities: ReturnType<typeof map>[][]) => ({
+      activityTree: {
+        id: "course",
+        title: "Course",
+        sequencingControls: { flow: true },
+        children: activities.map((sharedDataMaps, i) => ({
+          id: "sco" + i,
+          title: "SCO " + i,
+          sharedDataMaps,
+        })),
+      },
+    });
+    const launch = (extra: Settings, host: Record<string, string> = {}) => {
+      const api = create("2004", extra) as Scorm2004API;
+      api.loadFromJSON({ cmi: { learner_id: "learner" } });
+      api.restoreSharedDataSnapshot(host);
+      expect(api.Initialize("")).toBe("true");
+      return api;
+    };
+    const committedStore = (index: number) => {
+      const data = JSON.parse(localStorage.getItem(queueKey)!).at(-1).data;
+      const runtime = data.runtimeData ?? data;
+      return runtime.adl?.data[index].store ?? runtime[`adl.data.${index}.store`];
+    };
+
+    for (const dataCommitFormat of ["json", "flattened"] as const) {
+      for (const renderCommonCommitFields of [false, true]) {
+        const format = { dataCommitFormat, renderCommonCommitFields };
+        const label = `${dataCommitFormat}, common fields ${renderCommonCommitFields}`;
+
+        it.each([true, false])(
+          `${label}: restores anonymous stores by index with dynamic stores %s`,
+          (allowDynamicSharedDataStores) => {
+            const first = launch(format);
+            expect(first.SetValue("adl.data.0.store", "one")).toBe("true");
+            expect(first.SetValue("adl.data.1.store", "two")).toBe("true");
+            expect(first.Commit("")).toBe("true");
+            const restored = launch({ ...format, allowDynamicSharedDataStores });
+            expect(restored.GetValue("adl.data.0.store")).toBe("one");
+            expect(restored.GetValue("adl.data.1.store")).toBe("two");
+            expect(restored.Commit("")).toBe("true");
+            expect(committedStore(1)).toBe("two");
+          },
+        );
+
+        it(`${label}: restores writable mapped stores by ID in queue order`, () => {
+          const maps = [
+            map("notes"),
+            map("locked", false),
+            map("unused"),
+            map("seeded"),
+            map("clear"),
+          ];
+          const first = launch({ ...format, sequencing: tree(maps) }, { locked: "old host" });
+          expect(first.SetValue("adl.data.0.store", "old")).toBe("true");
+          expect(first.SetValue("adl.data.4.store", "old")).toBe("true");
+          expect(first.Commit("")).toBe("true");
+          expect(first.SetValue("adl.data.0.store", "latest")).toBe("true");
+          expect(first.SetValue("adl.data.4.store", "")).toBe("true");
+          expect(first.Commit("")).toBe("true");
+
+          const restored = launch(
+            {
+              ...format,
+              sequencing: tree([...maps].reverse()),
+              allowDynamicSharedDataStores: false,
+            },
+            { locked: "new host", seeded: "host" },
+          );
+          expect(restored.GetValue("adl.data.4.store")).toBe("latest");
+          expect(restored.GetValue("adl.data.3.store")).toBe("new host");
+          expect(restored.GetValue("adl.data.2.store")).toBe("");
+          expect(restored.GetLastError()).toBe("403");
+          expect(restored.GetValue("adl.data.1.store")).toBe("host");
+          expect(restored.GetValue("adl.data.0.store")).toBe("");
+          expect(restored.GetLastError()).toBe("0");
+          expect(restored.Commit("")).toBe("true");
+          expect(committedStore(4)).toBe("latest");
+        });
+
+        it(`${label}: restores a store longer than 64000 characters`, () => {
+          const extra = { ...format, sequencing: tree([map("notes")]) };
+          const value = "x".repeat(70000);
+          const first = launch(extra);
+          expect(first.SetValue("adl.data.0.store", value)).toBe("true");
+          expect(first.Commit("")).toBe("true");
+          expect(launch(extra).GetValue("adl.data.0.store")).toBe(value);
+        });
+
+        const mixed = {
+          ...format,
+          sequencing: tree(
+            [map("locked", false), map("notes")],
+            [map("locked"), map("notes", false)],
+          ),
+        };
+
+        it.each(["Commit", "Terminate"] as const)(
+          `${label}: restores only the writing activity's stores on %s`,
+          (method) => {
+            const first = launch(mixed, { locked: "old host" });
+            expect(first.SetValue("adl.data.1.store", "saved")).toBe("true");
+            if (method === "Terminate")
+              expect(first.SetValue("adl.nav.request", "continue")).toBe("true");
+            expect(first[method]("")).toBe("true");
+            const restored = launch(mixed, { locked: "new host" });
+            expect(restored.GetValue("adl.data.0.store")).toBe("new host");
+            expect(restored.GetValue("adl.data.1.store")).toBe("saved");
+          },
+        );
+
+        it(`${label}: restores legacy CMI and uses only payload sharedData for IDs`, () => {
+          const extra = { ...format, sequencing: tree([map("notes")]) };
+          const first = launch(extra);
+          first.SetValue("cmi.location", "page");
+          first.SetValue("adl.data.0.store", "saved");
+          expect(first.Commit("")).toBe("true");
+          const [item] = JSON.parse(localStorage.getItem(queueKey)!);
+          delete item.writableSharedData;
+          localStorage.setItem(queueKey, JSON.stringify([item]));
+          const restored = launch(extra, { notes: "host" });
+          expect(restored.GetValue("cmi.location")).toBe("page");
+          expect(restored.GetValue("adl.data.0.store")).toBe(
+            dataCommitFormat === "flattened" && !renderCommonCommitFields ? "host" : "saved",
+          );
+        });
+
+        it(`${label}: keeps the writable snapshot out of sync requests`, async () => {
+          const first = launch(mixed, { locked: "host" });
+          first.SetValue("adl.data.1.store", "saved");
+          expect(first.Commit("")).toBe("true");
+          const [item] = JSON.parse(localStorage.getItem(queueKey)!);
+          expect(item.writableSharedData).toEqual({ notes: "saved" });
+          expect(item.data).not.toHaveProperty("writableSharedData");
+          expect(item.data).toEqual(first.getCommitObject(false));
+          online = true;
+          const service = (first as any)._offlineStorageService as OfflineStorageService;
+          (service as any).isOnline = true;
+          await service.syncOfflineData();
+          expect(requests).toHaveLength(1);
+          expect(JSON.parse(requests[0].body)).toEqual(item.data);
+        });
+
+        it(`${label}: ignores an uninitialized snapshot after a saved value`, () => {
+          const extra = { ...format, sequencing: tree([map("notes")]) };
+          const first = launch(extra);
+          first.SetValue("adl.data.0.store", "saved");
+          first.Commit("");
+          const empty = launch({ ...extra, courseId: "other" });
+          expect(empty.Commit("")).toBe("true");
+          const queue = JSON.parse(localStorage.getItem(queueKey)!);
+          queue[1].courseId = "course";
+          localStorage.setItem(queueKey, JSON.stringify(queue));
+          expect(launch(extra).GetValue("adl.data.0.store")).toBe("saved");
+        });
+      }
+    }
+
+    it.each(["json", "flattened"] as const)(
+      "%s: keeps newer in-memory writes and only exposes the next activity's maps",
+      (dataCommitFormat) => {
+        const extra = {
+          dataCommitFormat,
+          sequencing: tree(
+            [map("private"), map("notes"), map("live")],
+            [map("live"), map("notes", false)],
+          ),
+        };
+        const first = launch(extra);
+        first.SetValue("adl.data.0.store", "private");
+        first.SetValue("adl.data.1.store", "old");
+        first.SetValue("adl.data.2.store", "queued");
+        first.SetValue("adl.data.3.store", "anonymous");
+        first.Commit("");
+        first.SetValue("adl.data.1.store", "latest");
+        first.Commit("");
+
+        online = true;
+        const restored = launch(extra);
+        expect(restored.GetValue("adl.data._count")).toBe("3");
+        expect(restored.SetValue("adl.data.2.store", "live")).toBe("true");
+        expect(restored.SetValue("adl.nav.request", "continue")).toBe("true");
+        expect(restored.Terminate("")).toBe("true");
+        expect(JSON.parse(localStorage.getItem(queueKey)!)).toHaveLength(2);
+        restored.reset();
+        restored.loadFromJSON({ cmi: { learner_id: "learner" } });
+        expect(restored.Initialize("")).toBe("true");
+        expect(restored.GetValue("adl.data._count")).toBe("2");
+        expect(restored.GetValue("adl.data.0.id")).toBe("live");
+        expect(restored.GetValue("adl.data.0.store")).toBe("live");
+        expect(restored.GetValue("adl.data.1.id")).toBe("notes");
+        expect(restored.GetValue("adl.data.1.store")).toBe("latest");
+      },
+    );
+
+    it("requires the host to reload matching IDs without a tree", () => {
+      const open = (id: string) => {
+        const api = create("2004", { allowDynamicSharedDataStores: false }) as Scorm2004API;
+        api.loadFromJSON({
+          cmi: { learner_id: "learner" },
+          adl: { data: [{ id, store: "host" }] },
+        });
+        expect(api.Initialize("")).toBe("true");
+        return api;
+      };
+      const first = open("notes");
+      expect(first.SetValue("adl.data.0.store", "saved")).toBe("true");
+      expect(first.Commit("")).toBe("true");
+      expect(open("other").GetValue("adl.data.0.store")).toBe("host");
+      expect(open("notes").GetValue("adl.data.0.store")).toBe("saved");
+    });
+
+    it.each([true, false])(
+      "checks sequencing state load order with auto-load %s",
+      async (autoLoadOnInitialize) => {
+        let state: string | null = null;
+        const extra: Settings = {
+          sequencing: tree([map("notes")]),
+          sequencingStatePersistence: {
+            persistence: {
+              saveState: async (value) => {
+                state = value;
+                return true;
+              },
+              loadState: async () => state,
+            },
+            autoSaveOn: "never",
+            autoLoadOnInitialize: false,
+          },
+        };
+        const first = launch(extra);
+        first.SetValue("adl.data.0.store", "previous");
+        expect(await first.saveSequencingState()).toBe(true);
+        first.SetValue("adl.data.0.store", "queued");
+        expect(first.Commit("")).toBe("true");
+        const restored = create("2004", {
+          ...extra,
+          sequencingStatePersistence: {
+            ...extra.sequencingStatePersistence!,
+            autoLoadOnInitialize,
+          },
+        }) as Scorm2004API;
+        restored.loadFromJSON({ cmi: { learner_id: "learner" } });
+        const load = vi.spyOn(restored, "loadSequencingState");
+        if (!autoLoadOnInitialize) expect(await restored.loadSequencingState()).toBe(true);
+        expect(restored.Initialize("")).toBe("true");
+        expect(await load.mock.results[0].value).toBe(true);
+        expect(restored.GetValue("adl.data.0.store")).toBe(
+          autoLoadOnInitialize ? "previous" : "queued",
+        );
+      },
+    );
+
+    it("skips malformed entries and continues restoring shared data and CMI", () => {
+      const data = [
+        { sharedData: ["bad"], adl: { data: null } },
+        { "adl.data.0.id": 1, "adl.data.0.store": "bad" },
+        { "adl.data.0.id": "", "adl.data.0.store": "valid", "cmi.location": "page" },
+        { "adl.data.0.id": "", "adl.data.0.store": {} },
+      ];
+      localStorage.setItem(
+        queueKey,
+        JSON.stringify(data.map((data) => ({ courseId: "course", learnerId: "learner", data }))),
+      );
+      const restored = launch({});
+      expect(restored.GetValue("adl.data.0.store")).toBe("valid");
+      expect(restored.GetValue("cmi.location")).toBe("page");
+    });
+  });
+
   for (const version of ["1.2", "2004"]) {
     for (const dataCommitFormat of formats) {
       for (const renderCommonCommitFields of [true, false]) {

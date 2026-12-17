@@ -62,8 +62,10 @@ modes:
 - When online, data is sent directly to the LMS as usual
 - When offline, each commit is queued in localStorage in the configured `dataCommitFormat`, with the course id and the learner id
 - If the same course and learner still have unsynced commits when `Initialize` runs, the API loads them, oldest first, over any data you loaded from the LMS. Only values the SCO can write are restored. LMS-controlled values, such as the learner id, keep the values you loaded, and `exit` and `session_time` are not restored. Commits in the `params` format are not restored.
+- SCORM 2004 restores writable `adl.data` stores by ID from JSON and flattened commits. With an activity tree, the SCO sees only its mapped stores. Without a tree, the host must load the same ID again before `Initialize`. The API restores stores without IDs by index only when there is no activity tree.
+- With `sequencingStatePersistence`, the default automatic load replaces restored stores with saved sequencing data after `Initialize` returns. To keep offline writes, set `autoLoadOnInitialize: false` and await `loadSequencingState()` before `Initialize`.
 - When connection is restored, the commits for the current course and learner are synchronized back to the LMS. The stored copy for a course is removed once all of its commits have synced.
-- Commits queued by older versions have no learner id. They are synced for their course but never restored.
+- Some older commits have no learner id. They are synced for their course but never restored.
 
 ### Synchronization Events
 

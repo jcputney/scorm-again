@@ -356,6 +356,10 @@ export default abstract class BaseAPI implements IBaseAPI {
     return this.getCMIValue("core" in this.cmi ? "cmi.core.student_id" : "cmi.learner_id") || "";
   }
 
+  protected captureOfflineSharedData?(): Record<string, string>;
+
+  protected restoreOfflineExtensions?(runtime: StringKeyMap, shared: unknown): void;
+
   protected restoreOfflineData(): void {
     if (!this.settings.enableOfflineSupport || !this._courseId || !this.isNotInitialized()) {
       return;
@@ -406,6 +410,9 @@ export default abstract class BaseAPI implements IBaseAPI {
               () => true,
               () => {},
             );
+          }
+          if (!Array.isArray(runtimeData) && !Array.isArray(data)) {
+            this.restoreOfflineExtensions?.(runtimeData, data.sharedData);
           }
         } catch (error) {
           this.apiLog("Initialize", `Error restoring offline data: ${error}`, LogLevelEnum.ERROR);
@@ -1837,6 +1844,9 @@ export default abstract class BaseAPI implements IBaseAPI {
 
         return this._offlineStorageService.storeOffline(this._courseId, finalParams, {
           learnerId: this.getOfflineLearnerId(),
+          ...(this.captureOfflineSharedData && {
+            writableSharedData: this.captureOfflineSharedData(),
+          }),
           isTerminateCommit: immediate,
           sequence,
         });

@@ -1,5 +1,10 @@
 import BaseAPI from "./BaseAPI";
-import { ParsedNavigationRequest, StringKeyMap, parseNavigationRequest } from "./utilities";
+import {
+  ParsedNavigationRequest,
+  StringKeyMap,
+  flatten,
+  parseNavigationRequest,
+} from "./utilities";
 import {
   collectionIndex,
   parseCMIPath,
@@ -11,7 +16,7 @@ import { CMIArray } from "./cmi/common/array";
 import { CMI } from "./cmi/scorm2004/cmi";
 import { CMIObjectivesObject } from "./cmi/scorm2004/objectives";
 import { CMIInteractionsObject } from "./cmi/scorm2004/interactions";
-import { ADL } from "./cmi/scorm2004/adl";
+import { ADL, ADLDataObject } from "./cmi/scorm2004/adl";
 import { Sequencing } from "./cmi/scorm2004/sequencing/sequencing";
 import {
   Activity,
@@ -1099,6 +1104,59 @@ class Scorm2004API extends BaseAPI {
       super.restoreOfflineData();
     } finally {
       this._restoringFromJSON = false;
+    }
+  }
+
+  protected override captureOfflineSharedData(): Record<string, string> {
+    return this.adl.captureWritableSharedDataSnapshot();
+  }
+
+  protected override restoreOfflineExtensions(runtime: StringKeyMap, shared: unknown): void {
+    const sequenced = !!this.settings.sequencing?.activityTree;
+    // The backing stores survive delivery. Replaying on each SCO would undo live writes.
+    if (sequenced && this._sequencingService?.getSequencingState().isActive) return;
+
+    const entries = runtime.adl ? flatten({ adl: runtime.adl }) : runtime;
+    if (!Object.keys(entries).some((key) => key.startsWith("adl.data."))) return;
+    const visible = this.adl.data.childArray as ADLDataObject[];
+    const writable = new Set<string>();
+    if (sequenced) {
+      for (const activity of this._sequencing.activityTree.getAllActivities()) {
+        for (const map of activity.sharedDataMaps) {
+          if (map.writeSharedData) writable.add(map.targetID);
+        }
+      }
+    }
+    const updates: Record<string, string> = Object.create(null);
+    for (const [path, value] of Object.entries(entries)) {
+      const match = /^adl\.data\.(\d+)\.store$/.exec(path);
+      if (!match || typeof value !== "string") continue;
+      const index = Number(match[1]);
+      const id = entries[`adl.data.${index}.id`];
+      if (id === "" || id === undefined) {
+        if (!sequenced && index <= visible.length && !visible[index]?.id) {
+          this.setCMIValue(path, value);
+        }
+        continue;
+      }
+      if (
+        typeof id !== "string" ||
+        !shared ||
+        Array.isArray(shared) ||
+        typeof shared !== "object" ||
+        (shared as StringKeyMap)[id] !== value
+      ) {
+        continue;
+      }
+      if (sequenced) {
+        if (writable.has(id)) updates[id] = value;
+      } else {
+        const target = visible.find((store) => store.id === id);
+        if (target?.writeSharedData) target.store = value;
+      }
+    }
+    if (Object.keys(updates).length) {
+      this.restoreSharedDataSnapshot({ ...this.captureSharedDataSnapshot(), ...updates });
     }
   }
 

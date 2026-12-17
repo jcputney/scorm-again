@@ -10,6 +10,7 @@ type OfflinePayload = CommitObject | StringKeyMap | Array<any>;
 
 type OfflineCommitMetadata = {
   learnerId?: string;
+  writableSharedData?: Record<string, string>;
   isTerminateCommit?: boolean;
   sequence?: number;
 };
@@ -21,6 +22,7 @@ interface SyncQueueItem {
   id: string;
   courseId: string;
   learnerId?: string;
+  writableSharedData?: Record<string, string>;
   timestamp: number;
   data: OfflinePayload;
   syncAttempts: number;
@@ -191,6 +193,7 @@ export class OfflineStorageService {
         id: `${courseId}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         courseId,
         learnerId: metadata?.learnerId ?? this.getLearnerId(),
+        ...(metadata?.writableSharedData && { writableSharedData: metadata.writableSharedData }),
         timestamp: Date.now(),
         data: commitData,
         syncAttempts: 0,
@@ -261,7 +264,11 @@ export class OfflineStorageService {
     const queue = this.getFromStorage<SyncQueueItem[]>(this.syncQueue) || [];
     return queue
       .filter((item) => item.courseId === courseId && item.learnerId === learnerId)
-      .map((item) => item.data);
+      .map(({ data, writableSharedData }) =>
+        writableSharedData === undefined || Array.isArray(data)
+          ? data
+          : { ...data, sharedData: writableSharedData },
+      );
   }
 
   /**

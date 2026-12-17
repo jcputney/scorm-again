@@ -413,7 +413,12 @@ export interface IOfflineStorageService {
   storeOffline(
     courseId: string,
     commitData: CommitObject | StringKeyMap | Array<any>,
-    metadata?: { learnerId?: string; isTerminateCommit?: boolean; sequence?: number },
+    metadata?: {
+      learnerId?: string;
+      writableSharedData?: Record<string, string>;
+      isTerminateCommit?: boolean;
+      sequence?: number;
+    },
   ): ResultObject;
 
   /**
