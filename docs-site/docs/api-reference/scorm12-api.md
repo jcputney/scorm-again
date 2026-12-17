@@ -564,6 +564,11 @@ cmi: {
 }
 ```
 
+Collection indexes start at 0 and must contain only digits. Use consecutive indexes for objectives, interactions and nested entries.
+Leading zeros are allowed, so `cmi.objectives.00.id` refers to entry 0.
+For objectives, `LMSSetValue` and `LMSGetValue` return error 201 for indexes such as `0x`, `+0`, `-1` or ` 0`.
+An empty index (`cmi.objectives..id`) gives error 201 on writes and 401 on reads. An unknown name such as `x` gives 401 on both.
+
 **See Also:**
 - [SCORM 1.2 Data Model Guide](/docs/scorm-standards/scorm12-guide)
 

@@ -557,8 +557,9 @@ var json = {
 </details>
 
 Another option for initializing the CMI object in bulk is by supplying a "flattened" JSON object.
-Note that it can be a
-partial CMI JSON object:
+You can supply a partial CMI object. In both editions, collection indexes must contain only digits.
+`loadFromFlattenedJSON` accepts leading zeros and skips keys with malformed indexes.
+For example, `cmi.objectives.00.id` sets entry 0, while `cmi.objectives.0x.id` leaves it unchanged.
 
 ```javascript
 window.API_1484_11.loadFromFlattenedJSON(json);

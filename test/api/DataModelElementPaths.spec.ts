@@ -255,20 +255,96 @@ for (const modern of [false, true]) {
       check(modern ? "123" : "401", modern ? "133" : "401");
     });
 
-    it.each([
-      ["0x", "201", "0", "301", "351"],
-      ["+2", "201", "201", "301", "351"],
-      ["-1", "201", "401", "301", "351"],
-      [" 0", "201", "401", "301", "401"],
-      ["", "401", "401", "401", "401"],
-    ])("retains index diagnostics for '%s'", (token, get12, set12, get04, set04) => {
+    for (const populated of [false, true]) {
+      describe(populated ? "existing entries" : "empty collections", () => {
+        it.each([
+          ["0x", "201", "201", "301", "351"],
+          ["+0", "201", "201", "301", "351"],
+          ["+2", "201", "201", "301", "351"],
+          ["-1", "201", "201", "301", "351"],
+          [" 0", "201", "201", "301", "351"],
+          ["", "401", "201", "401", "351"],
+          ["x", "401", "401", "401", "401"],
+          ["5", "201", "201", "301", "351"],
+        ])("retains index diagnostics for '%s'", (token, get12, set12, get04, set04) => {
+          const api = create();
+          api.lmsInitialize("");
+          if (populated) expect(api.lmsSetValue("cmi.objectives.0.id", "first")).toBe("true");
+          const path = "cmi.objectives." + token + ".id";
+          expect(api.lmsGetValue(path)).toBe("");
+          expect(api.lmsGetLastError()).toBe(modern ? get04 : get12);
+          expect(api.lmsSetValue(path, "second")).toBe("false");
+          expect(api.lmsGetLastError()).toBe(modern ? set04 : set12);
+          expect(api.lmsGetValue("cmi.objectives._count")).toBe(populated ? "1" : "0");
+          if (populated) expect(api.lmsGetValue("cmi.objectives.0.id")).toBe("first");
+        });
+
+        it("treats 00 as entry zero", () => {
+          const api = create();
+          api.lmsInitialize("");
+          if (populated) expect(api.lmsSetValue("cmi.objectives.0.id", "first")).toBe("true");
+          expect(api.lmsGetValue("cmi.objectives.00.id")).toBe(populated ? "first" : "");
+          expect(api.lmsGetLastError()).toBe(populated ? "0" : modern ? "301" : "201");
+          if (!populated) expect(api.lmsSetValue("cmi.objectives.00.id", "first")).toBe("true");
+          expect(api.lmsSetValue("cmi.objectives.00.score.raw", "42")).toBe("true");
+          expect(api.lmsGetValue("cmi.objectives.0.score.raw")).toBe("42");
+          expect(api.lmsGetValue("cmi.objectives.00.score.raw")).toBe("42");
+          expect(api.lmsGetValue("cmi.objectives._count")).toBe("1");
+        });
+
+        it.each([
+          ["objectives", "id"],
+          ["correct_responses", "pattern"],
+        ])("protects nested %s entries", (collection, field) => {
+          const api = create();
+          api.lmsInitialize("");
+          const prefix = "cmi.interactions.0." + collection;
+          if (populated) {
+            expect(api.lmsSetValue("cmi.interactions.0.id", "question")).toBe("true");
+            expect(api.lmsSetValue("cmi.interactions.0.type", "choice")).toBe("true");
+            expect(api.lmsSetValue(prefix + ".0." + field, "a")).toBe("true");
+          }
+          // SCORM 1.2 interaction entries are write-only.
+          const before = JSON.stringify(api.cmi.interactions);
+          const path = prefix + ".0x." + field;
+          expect(api.lmsSetValue(path, "b")).toBe("false");
+          expect(api.lmsGetLastError()).toBe(modern ? "351" : "201");
+          expect(api.lmsGetValue(path)).toBe("");
+          expect(api.lmsGetLastError()).toBe(modern ? "301" : "404");
+          expect(api.lmsGetValue("cmi.interactions._count")).toBe(populated ? "1" : "0");
+          expect(JSON.stringify(api.cmi.interactions)).toBe(before);
+        });
+      });
+    }
+
+    it("ignores malformed flattened indexes and keeps valid siblings", () => {
       const api = create();
+      api.loadFromFlattenedJSON({
+        "cmi.objectives.00.id": "first",
+        "cmi.objectives.0x.id": "bad",
+        "cmi.objectives.+0.id": "bad",
+        "cmi.objectives..id": "bad",
+        "cmi.objectives.1.id": "second",
+        "cmi.interactions.00.id": "question",
+        "cmi.interactions.00.type": "choice",
+        "cmi.interactions.00.objectives.00.id": "first",
+        "cmi.interactions.0.objectives.0x.id": "bad",
+        "cmi.interactions.0.correct_responses.00.pattern": "a",
+        "cmi.interactions.0.correct_responses.+0.pattern": "b",
+        "cmi.interactions.1x.id": "bad",
+      });
       api.lmsInitialize("");
-      const path = "cmi.objectives." + token + ".id";
-      expect(api.lmsGetValue(path)).toBe("");
-      expect(api.lmsGetLastError()).toBe(modern ? get04 : get12);
-      expect(api.lmsSetValue(path, "obj")).toBe(set12 === "0" && !modern ? "true" : "false");
-      expect(api.lmsGetLastError()).toBe(modern ? set04 : set12);
+      expect(api.lmsGetValue("cmi.objectives._count")).toBe("2");
+      expect(api.lmsGetValue("cmi.objectives.0.id")).toBe("first");
+      expect(api.lmsGetValue("cmi.objectives.1.id")).toBe("second");
+      expect(api.lmsGetValue("cmi.interactions._count")).toBe("1");
+      expect(JSON.parse(JSON.stringify(api.cmi.interactions))).toMatchObject({
+        0: {
+          id: "question",
+          objectives: { 0: { id: "first" } },
+          correct_responses: { 0: { pattern: "a" } },
+        },
+      });
     });
 
     it.each(["loadFromJSON", "loadFromFlattenedJSON"])(

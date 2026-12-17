@@ -238,9 +238,11 @@ window.API_1484_11.SetValue("cmi.objectives.0.score.scaled", "0.9");
 window.API_1484_11.SetValue("cmi.objectives.0.completion_status", "completed");
 ```
 
-Collection indexes may be zero-padded (`cmi.objectives.01.id` is index 1).
+Collection indexes start at 0 and must contain only digits. Use consecutive indexes for objectives, interactions and nested entries.
+Indexes may be zero-padded (`cmi.objectives.01.id` is index 1).
 scorm-again reads them as numbers and uses the plain form (`cmi.objectives.1.id`) in event listeners and log messages.
-Negative or non-numeric indexes (`-1`, `0a`) still fail with error 351.
+For objectives, indexes such as `0x`, `+0`, `-1` or ` 0` give error 351 on writes and 301 on reads.
+An empty index (`cmi.objectives..id`) gives error 351 on writes and 401 on reads. An unknown name such as `x` gives 401 on both.
 
 **See Also:**
 - [SCORM 2004 Data Model Guide](/docs/scorm-standards/scorm2004-guide)
