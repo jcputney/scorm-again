@@ -347,6 +347,29 @@ for (const modern of [false, true]) {
       });
     });
 
+    it.each([
+      ["cmi.objectives..0.id", "cmi.objectives.0.id"],
+      ["cmi.interactions..0.id", "cmi.interactions.0.id"],
+      ["cmi.interactions.0.objectives..0.id", "cmi.interactions.0.objectives.0.id"],
+    ])("does not load the flattened key %s into %s", (malformed, element) => {
+      const collection = element.replace(/\.0\.id$/, "._count");
+      const row: Record<string, string> = element.startsWith("cmi.interactions.0.objectives")
+        ? { "cmi.interactions.0.id": "question", "cmi.interactions.0.type": "choice" }
+        : {};
+      const stored = (data: Record<string, string>) => {
+        const api = create();
+        api.loadFromFlattenedJSON({ ...row, ...data });
+        api.lmsInitialize("");
+        const id = element
+          .split(".")
+          .reduce((value, name) => value?.[name], JSON.parse(JSON.stringify({ cmi: api.cmi })));
+        return [api.lmsGetValue(collection), id];
+      };
+      expect(stored({ [malformed]: "bad" })[0]).toBe("0");
+      expect(stored({ [element]: "good", [malformed]: "bad" })).toEqual(["1", "good"]);
+      expect(stored({ [malformed]: "bad", [element]: "good" })).toEqual(["1", "good"]);
+    });
+
     it.each(["loadFromJSON", "loadFromFlattenedJSON"])(
       "%s loads later entries after a refused value",
       (method) => {

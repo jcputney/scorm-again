@@ -142,7 +142,8 @@ export class SerializationService implements ISerializationService {
         const obj: StringKeyMap = {};
         obj[item.key] = item.value;
         this.loadFromJSON(
-          unflatten(obj) as StringKeyMap,
+          // unflatten drops empty segments. Keep a key with an empty index, so it is refused.
+          /\.\.\d/.test(item.key) ? obj : (unflatten(obj) as StringKeyMap),
           CMIElement,
           setCMIValue,
           isNotInitialized,
