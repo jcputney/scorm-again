@@ -962,7 +962,7 @@ class Scorm2004API extends BaseAPI {
       if (createsStore) {
         this.apiLog(
           "SetValue",
-          `Created ${CMIElement} without a shared data map. This store is local to the activity. allowDynamicSharedDataStores will default to false in the next major version.`,
+          `Created ${CMIElement} without a shared data map. allowDynamicSharedDataStores will default to false in the next major version.`,
           LogLevelEnum.WARN,
         );
       }
