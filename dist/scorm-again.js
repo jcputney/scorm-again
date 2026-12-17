@@ -14024,7 +14024,7 @@
                           }
                       }
                   } finally{
-                      if (scorm2004 && returnValue !== global_constants.SCORM_TRUE) {
+                      if (returnValue !== global_constants.SCORM_TRUE && this.context.isInitialized()) {
                           var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                           try {
                               for(var _iterator = createdEntries.reverse()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){

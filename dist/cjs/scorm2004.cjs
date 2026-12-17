@@ -9494,7 +9494,7 @@ class CMIValueAccessService {
         }
       }
     } finally {
-      if (scorm2004 && returnValue !== global_constants.SCORM_TRUE) {
+      if (returnValue !== global_constants.SCORM_TRUE && this.context.isInitialized()) {
         for (const collection of createdEntries.reverse()) collection.childArray.pop();
       }
     }
