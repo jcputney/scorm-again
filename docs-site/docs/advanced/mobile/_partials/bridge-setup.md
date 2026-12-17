@@ -31,7 +31,7 @@ For SCORM 1.2, set `version` to `"1.2"` and use `cmi: { core: { student_id: "lea
 Offline support needs:
 
 - localStorage turned on in the WebView, and the same page origin on every launch, because the queue of unsent commits lives in localStorage
-- the same `courseId` and learner id on every launch. Unsent commits are kept per course and learner, and `Initialize` restores them.
+- the same `courseId` and learner id on every launch. Unsent commits are kept per course and learner, and `Initialize` restores them. SCORM 2004 restores writable `adl.data` stores by ID from JSON and flattened commits. With an activity tree, the SCO sees only its mapped stores. Without a tree, the host must load the same ID again before `Initialize`. The API restores stores without IDs by index only when there is no activity tree.
 - a commit endpoint that answers with a 2xx status. If the body is JSON with a `result` field, such as `{"result":"true","errorCode":0}`, that field decides whether the commit succeeded.
 - CORS and authentication on the commit endpoint that accept requests from the page origin
 - the course files stored on the device, if the course must open without a connection

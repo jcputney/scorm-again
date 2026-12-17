@@ -858,7 +858,7 @@ The runtime commit includes the new entry in `adl.data`. With an activity tree, 
 Set `allowDynamicSharedDataStores` to `false` to reject `store` writes at the count.
 `SetValue` returns `"false"` with error 351 and leaves the count unchanged.
 Both modes reject `store` writes above the count with error 351.
-This setting only controls SCO creation during a session. Host loading can still create stores. Sequencing state restore fills only the stores in the activity's `sharedDataMaps`.
+This setting only controls SCO creation during a session. Host loading and offline restore can still create stores. Sequencing state restore fills only the stores in the activity's `sharedDataMaps`.
 The default will become `false` in the next major version.
 
 ## Error Codes
