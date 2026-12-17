@@ -6,6 +6,7 @@ import { NAV } from "./cmi/scorm12/nav.js";
 import { CommitObject, CommitTrigger, ResetOptions, ResultObject, Settings } from "./types/index.js";
 import { IHttpService } from "./interfaces/index.js";
 declare class Scorm12API extends BaseAPI {
+    protected get scorm2004(): boolean;
     private static _globalLearnerPrefs;
     static clearGlobalPreferences(): void;
     constructor(settings?: Settings, httpService?: IHttpService);

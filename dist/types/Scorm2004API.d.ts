@@ -9,6 +9,7 @@ import { IHttpService } from "./interfaces/index.js";
 import { SequencingConfiguration, SequencingEventListeners, SequencingService } from "./services/index.js";
 import type { NavigationPreview } from "./types/sequencing_types.js";
 declare class Scorm2004API extends BaseAPI {
+    protected get scorm2004(): boolean;
     private _version;
     private readonly _sequencing;
     private _sequencingService;

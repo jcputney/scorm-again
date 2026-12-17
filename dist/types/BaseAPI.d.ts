@@ -4,6 +4,7 @@ import { ErrorCode } from "./constants/index.js";
 import { CommitEventContext, CommitObject, CommitTrigger, InternalSettings, LogLevel, ResetOptions, ResultObject, Settings } from "./types/index.js";
 import { IBaseAPI, ICMIDataService, IErrorHandlingService, IEventService, IHttpService, ILoggingService, IOfflineStorageService, ISerializationService, ScormEventCallback } from "./interfaces/index.js";
 export default abstract class BaseAPI implements IBaseAPI {
+    protected abstract get scorm2004(): boolean;
     private _timeout?;
     protected readonly _error_codes: ErrorCode;
     private _settings;
@@ -54,6 +55,7 @@ export default abstract class BaseAPI implements IBaseAPI {
     }): Promise<void>;
     private _flushCommitSettleWaiters;
     terminate(callbackName: string, checkTerminated: boolean): string;
+    private checkElementAccess;
     getValue(callbackName: string, checkTerminated: boolean, CMIElement: string): string;
     setValue(callbackName: string, commitCallback: string, checkTerminated: boolean, CMIElement: string, value: any): string;
     private isContainerElement;

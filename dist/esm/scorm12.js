@@ -1,3 +1,258 @@
+const global_constants = {
+  SCORM_TRUE: "true",
+  SCORM_FALSE: "false",
+  STATE_NOT_INITIALIZED: 0,
+  STATE_INITIALIZED: 1,
+  STATE_TERMINATED: 2
+};
+const scorm12_constants = {
+  // Children lists
+  cmi_children: "core,suspend_data,launch_data,comments,objectives,student_data,student_preference,interactions",
+  core_children: "student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,lesson_mode,exit,session_time",
+  score_children: "raw,min,max",
+  comments_children: "content,location,time",
+  objectives_children: "id,score,status",
+  correct_responses_children: "pattern",
+  student_data_children: "mastery_score,max_time_allowed,time_limit_action",
+  student_preference_children: "audio,language,speed,text",
+  interactions_children: "id,objectives,time,type,correct_responses,weighting,student_response,result,latency",
+  error_descriptions: {
+    "0": {
+      basicMessage: "No Error",
+      detailMessage: "No error occurred, the previous API call was successful."
+    },
+    "101": {
+      basicMessage: "General Exception",
+      detailMessage: "No specific error code exists to describe the error."
+    },
+    "201": {
+      basicMessage: "Invalid argument error",
+      detailMessage: "Indicates that an argument represents an invalid data model element or is otherwise incorrect."
+    },
+    "202": {
+      basicMessage: "Element cannot have children",
+      detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_children" for a data model element that does not support the "_children" suffix.'
+    },
+    "203": {
+      basicMessage: "Element not an array - cannot have count",
+      detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_count" for a data model element that does not support the "_count" suffix.'
+    },
+    "301": {
+      basicMessage: "Not initialized",
+      detailMessage: "Indicates that an API call was made before the call to lmsInitialize."
+    },
+    "401": {
+      basicMessage: "Not implemented error",
+      detailMessage: "The data model element indicated in a call to LMSGetValue or LMSSetValue is valid, but was not implemented by this LMS. SCORM 1.2 defines a set of data model elements as being optional for an LMS to implement."
+    },
+    "402": {
+      basicMessage: "Invalid set value, element is a keyword",
+      detailMessage: 'Indicates that LMSSetValue was called on a data model element that represents a keyword (elements that end in "_children" and "_count").'
+    },
+    "403": {
+      basicMessage: "Element is read only",
+      detailMessage: "LMSSetValue was called with a data model element that can only be read."
+    },
+    "404": {
+      basicMessage: "Element is write only",
+      detailMessage: "LMSGetValue was called on a data model element that can only be written to."
+    },
+    "405": {
+      basicMessage: "Incorrect Data Type",
+      detailMessage: "LMSSetValue was called with a value that is not consistent with the data format of the supplied data model element."
+    },
+    "407": {
+      basicMessage: "Element Value Out Of Range",
+      detailMessage: "The numeric value supplied to a LMSSetValue call is outside of the numeric range allowed for the supplied data model element."
+    },
+    "408": {
+      basicMessage: "Data Model Dependency Not Established",
+      detailMessage: "Some data model elements cannot be set until another data model element was set. This error condition indicates that the prerequisite element was not set before the dependent element."
+    }
+  }
+};
+const scorm2004_constants = {
+  // Children lists
+  cmi_children: "_version,comments_from_learner,comments_from_lms,completion_status,completion_threshold,credit,entry,exit,interactions,launch_data,learner_id,learner_name,learner_preference,location,max_time_allowed,mode,objectives,progress_measure,scaled_passing_score,score,session_time,success_status,suspend_data,time_limit_action,total_time",
+  comments_children: "comment,timestamp,location",
+  score_children: "max,raw,scaled,min",
+  objectives_children: "progress_measure,completion_status,success_status,description,score,id",
+  correct_responses_children: "pattern",
+  student_data_children: "mastery_score,max_time_allowed,time_limit_action",
+  student_preference_children: "audio_level,audio_captioning,delivery_speed,language",
+  interactions_children: "id,type,objectives,timestamp,correct_responses,weighting,learner_response,result,latency,description",
+  adl_data_children: "id,store",
+  error_descriptions: {
+    "0": {
+      basicMessage: "No Error",
+      detailMessage: "No error occurred, the previous API call was successful."
+    },
+    "101": {
+      basicMessage: "General Exception",
+      detailMessage: "No specific error code exists to describe the error."
+    },
+    "102": {
+      basicMessage: "General Initialization Failure",
+      detailMessage: "Call to Initialize failed for an unknown reason."
+    },
+    "103": {
+      basicMessage: "Already Initialized",
+      detailMessage: "Call to Initialize failed because Initialize was already called."
+    },
+    "104": {
+      basicMessage: "Content Instance Terminated",
+      detailMessage: "Call to Initialize failed because Terminate was already called."
+    },
+    "111": {
+      basicMessage: "General Termination Failure",
+      detailMessage: "Call to Terminate failed for an unknown reason."
+    },
+    "112": {
+      basicMessage: "Termination Before Initialization",
+      detailMessage: "Call to Terminate failed because it was made before the call to Initialize."
+    },
+    "113": {
+      basicMessage: "Termination After Termination",
+      detailMessage: "Call to Terminate failed because Terminate was already called."
+    },
+    "122": {
+      basicMessage: "Retrieve Data Before Initialization",
+      detailMessage: "Call to GetValue failed because it was made before the call to Initialize."
+    },
+    "123": {
+      basicMessage: "Retrieve Data After Termination",
+      detailMessage: "Call to GetValue failed because it was made after the call to Terminate."
+    },
+    "132": {
+      basicMessage: "Store Data Before Initialization",
+      detailMessage: "Call to SetValue failed because it was made before the call to Initialize."
+    },
+    "133": {
+      basicMessage: "Store Data After Termination",
+      detailMessage: "Call to SetValue failed because it was made after the call to Terminate."
+    },
+    "142": {
+      basicMessage: "Commit Before Initialization",
+      detailMessage: "Call to Commit failed because it was made before the call to Initialize."
+    },
+    "143": {
+      basicMessage: "Commit After Termination",
+      detailMessage: "Call to Commit failed because it was made after the call to Terminate."
+    },
+    "201": {
+      basicMessage: "General Argument Error",
+      detailMessage: "An invalid argument was passed to an API method (usually indicates that Initialize, Commit or Terminate did not receive the expected empty string argument."
+    },
+    "301": {
+      basicMessage: "General Get Failure",
+      detailMessage: "Indicates a failed GetValue call where no other specific error code is applicable. Use GetDiagnostic for more information."
+    },
+    "351": {
+      basicMessage: "General Set Failure",
+      detailMessage: "Indicates a failed SetValue call where no other specific error code is applicable. Use GetDiagnostic for more information."
+    },
+    "391": {
+      basicMessage: "General Commit Failure",
+      detailMessage: "Indicates a failed Commit call where no other specific error code is applicable. Use GetDiagnostic for more information."
+    },
+    "401": {
+      basicMessage: "Undefined Data Model Element",
+      detailMessage: "The data model element name passed to GetValue or SetValue is not a valid SCORM data model element."
+    },
+    "402": {
+      basicMessage: "Unimplemented Data Model Element",
+      detailMessage: "The data model element indicated in a call to GetValue or SetValue is valid, but was not implemented by this LMS. In SCORM 2004, this error would indicate an LMS that is not fully SCORM conformant."
+    },
+    "403": {
+      basicMessage: "Data Model Element Value Not Initialized",
+      detailMessage: "Attempt to read a data model element that has not been initialized by the LMS or through a SetValue call. This error condition is often reached during normal execution of a SCO."
+    },
+    "404": {
+      basicMessage: "Data Model Element Is Read Only",
+      detailMessage: "SetValue was called with a data model element that can only be read."
+    },
+    "405": {
+      basicMessage: "Data Model Element Is Write Only",
+      detailMessage: "GetValue was called on a data model element that can only be written to."
+    },
+    "406": {
+      basicMessage: "Data Model Element Type Mismatch",
+      detailMessage: "SetValue was called with a value that is not consistent with the data format of the supplied data model element."
+    },
+    "407": {
+      basicMessage: "Data Model Element Value Out Of Range",
+      detailMessage: "The numeric value supplied to a SetValue call is outside of the numeric range allowed for the supplied data model element."
+    },
+    "408": {
+      basicMessage: "Data Model Dependency Not Established",
+      detailMessage: "Some data model elements cannot be set until another data model element was set. This error condition indicates that the prerequisite element was not set before the dependent element."
+    }
+  }
+};
+
+const TARGET_ATTRIBUTE_PREFIX = "{target=";
+function splitCMIElement(element) {
+  const start = element.lastIndexOf("." + TARGET_ATTRIBUTE_PREFIX);
+  if (start !== -1 && element.endsWith("}") && !/[{}]/.test(element.slice(start + 1 + TARGET_ATTRIBUTE_PREFIX.length, -1))) {
+    return [...element.slice(0, start).split("."), element.slice(start + 1)];
+  }
+  return element.split(".");
+}
+function elementNames(constants, extra) {
+  const names = /* @__PURE__ */ new Set(["_children", "_count", "_version", ...extra]);
+  for (const [key, value] of Object.entries(constants)) {
+    if (key.endsWith("_children") && typeof value === "string") {
+      for (const name of value.split(",")) names.add(name);
+    }
+  }
+  return names;
+}
+const names12 = elementNames(scorm12_constants, ["comments_from_lms", "event"]);
+const names2004 = elementNames(scorm2004_constants, [
+  "nav",
+  "data",
+  "request",
+  "request_valid",
+  "continue",
+  "previous",
+  "choice",
+  "jump",
+  "exit",
+  "exitAll",
+  "abandon",
+  "abandonAll",
+  "suspendAll"
+]);
+function isDataModelElement(element, scorm2004) {
+  const [root, ...segments] = splitCMIElement(element);
+  if (root !== "cmi" && root !== (scorm2004 ? "adl" : "nav")) return false;
+  const names = scorm2004 ? names2004 : names12;
+  return segments.every((segment) => {
+    if (segment.startsWith(TARGET_ATTRIBUTE_PREFIX)) return scorm2004 && segment.endsWith("}");
+    return !/^[a-zA-Z_$]/.test(segment) || names.has(segment);
+  });
+}
+function isIndex(segment) {
+  return /^\d+$/.test(segment);
+}
+function collectionIndex(segment) {
+  return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
+}
+function writeTraversalIndex(token, scorm2004, length) {
+  if (scorm2004 && /^-?\d/.test(token)) {
+    const index = collectionIndex(token);
+    return index === void 0 || index > length ? null : index;
+  }
+  return parseInt(token || "0", 10);
+}
+function readTraversalIndex(token, scorm2004) {
+  if (scorm2004) {
+    const index = collectionIndex(token);
+    if (index !== void 0) return index;
+  }
+  return parseInt(token, 10);
+}
+
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
 const CORS_SAFELISTED_CONTENT_TYPES = [
@@ -295,79 +550,6 @@ class ValidationError extends BaseScormValidationError {
   }
 }
 
-const global_constants = {
-  SCORM_TRUE: "true",
-  SCORM_FALSE: "false",
-  STATE_NOT_INITIALIZED: 0,
-  STATE_INITIALIZED: 1,
-  STATE_TERMINATED: 2
-};
-const scorm12_constants = {
-  // Children lists
-  cmi_children: "core,suspend_data,launch_data,comments,objectives,student_data,student_preference,interactions",
-  core_children: "student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,lesson_mode,exit,session_time",
-  score_children: "raw,min,max",
-  objectives_children: "id,score,status",
-  correct_responses_children: "pattern",
-  student_data_children: "mastery_score,max_time_allowed,time_limit_action",
-  student_preference_children: "audio,language,speed,text",
-  interactions_children: "id,objectives,time,type,correct_responses,weighting,student_response,result,latency",
-  error_descriptions: {
-    "0": {
-      basicMessage: "No Error",
-      detailMessage: "No error occurred, the previous API call was successful."
-    },
-    "101": {
-      basicMessage: "General Exception",
-      detailMessage: "No specific error code exists to describe the error."
-    },
-    "201": {
-      basicMessage: "Invalid argument error",
-      detailMessage: "Indicates that an argument represents an invalid data model element or is otherwise incorrect."
-    },
-    "202": {
-      basicMessage: "Element cannot have children",
-      detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_children" for a data model element that does not support the "_children" suffix.'
-    },
-    "203": {
-      basicMessage: "Element not an array - cannot have count",
-      detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_count" for a data model element that does not support the "_count" suffix.'
-    },
-    "301": {
-      basicMessage: "Not initialized",
-      detailMessage: "Indicates that an API call was made before the call to lmsInitialize."
-    },
-    "401": {
-      basicMessage: "Not implemented error",
-      detailMessage: "The data model element indicated in a call to LMSGetValue or LMSSetValue is valid, but was not implemented by this LMS. SCORM 1.2 defines a set of data model elements as being optional for an LMS to implement."
-    },
-    "402": {
-      basicMessage: "Invalid set value, element is a keyword",
-      detailMessage: 'Indicates that LMSSetValue was called on a data model element that represents a keyword (elements that end in "_children" and "_count").'
-    },
-    "403": {
-      basicMessage: "Element is read only",
-      detailMessage: "LMSSetValue was called with a data model element that can only be read."
-    },
-    "404": {
-      basicMessage: "Element is write only",
-      detailMessage: "LMSGetValue was called on a data model element that can only be written to."
-    },
-    "405": {
-      basicMessage: "Incorrect Data Type",
-      detailMessage: "LMSSetValue was called with a value that is not consistent with the data format of the supplied data model element."
-    },
-    "407": {
-      basicMessage: "Element Value Out Of Range",
-      detailMessage: "The numeric value supplied to a LMSSetValue call is outside of the numeric range allowed for the supplied data model element."
-    },
-    "408": {
-      basicMessage: "Data Model Dependency Not Established",
-      detailMessage: "Some data model elements cannot be set until another data model element was set. This error condition indicates that the prerequisite element was not set before the dependent element."
-    }
-  }
-};
-
 const scorm12_errors$1 = scorm12_constants.error_descriptions;
 class Scorm12ValidationError extends ValidationError {
   /**
@@ -387,13 +569,15 @@ class Scorm12ValidationError extends ValidationError {
       super(
         CMIElement,
         101,
-        scorm12_errors$1["101"]?.basicMessage,
+        scorm12_errors$1["101"]?.basicMessage ?? "General error",
         scorm12_errors$1["101"]?.detailMessage
       );
     }
     Object.setPrototypeOf(this, Scorm12ValidationError.prototype);
   }
 }
+
+scorm2004_constants.error_descriptions;
 
 const global_errors = {
   GENERAL: 101,
@@ -1231,35 +1415,6 @@ class AsynchronousHttpService {
   updateSettings(settings) {
     this.settings = settings;
   }
-}
-
-const TARGET_ATTRIBUTE_PREFIX = "{target=";
-function splitCMIElement(element) {
-  const start = element.lastIndexOf("." + TARGET_ATTRIBUTE_PREFIX);
-  if (start !== -1 && element.endsWith("}") && !/[{}]/.test(element.slice(start + 1 + TARGET_ATTRIBUTE_PREFIX.length, -1))) {
-    return [...element.slice(0, start).split("."), element.slice(start + 1)];
-  }
-  return element.split(".");
-}
-function isIndex(segment) {
-  return /^\d+$/.test(segment);
-}
-function collectionIndex(segment) {
-  return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
-}
-function writeTraversalIndex(token, scorm2004, length) {
-  if (scorm2004 && /^-?\d/.test(token)) {
-    const index = collectionIndex(token);
-    return index === void 0 || index > length ? null : index;
-  }
-  return parseInt(token || "0", 10);
-}
-function readTraversalIndex(token, scorm2004) {
-  if (scorm2004) {
-    const index = collectionIndex(token);
-    if (index !== void 0) return index;
-  }
-  return parseInt(token, 10);
 }
 
 function getErrorCode(errorCodes, key) {
@@ -3644,6 +3799,22 @@ class BaseAPI {
     return returnValue;
   }
   /**
+   * Public Get/Set calls may name only SCORM data model elements. Host loading uses
+   * getCMIValue and setCMIValue directly, so it is not affected. A missing or empty
+   * name keeps its own error code. Any other value must be a primitive string.
+   */
+  checkElementAccess(method, element) {
+    if (element === void 0 || element === null || element === "") return true;
+    if (typeof element === "string" && isDataModelElement(element, this.scorm2004)) return true;
+    const name = typeof element === "string" ? element : typeof element;
+    this.throwSCORMError(
+      name,
+      this._error_codes.UNDEFINED_DATA_MODEL ?? 401,
+      `The data model element passed to ${method} (${name}) is not a valid SCORM data model element.`
+    );
+    return false;
+  }
+  /**
    * Get the value of the CMIElement.
    *
    * @param {string} callbackName
@@ -3659,10 +3830,12 @@ class BaseAPI {
       this._error_codes.RETRIEVE_AFTER_TERM ?? 0
     )) {
       try {
-        returnValue = this.getCMIValue(CMIElement);
-        if (returnValue !== null && typeof returnValue === "object") {
-          this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
-          returnValue = "";
+        if (this.checkElementAccess(callbackName, CMIElement)) {
+          returnValue = this.getCMIValue(CMIElement);
+          if (returnValue !== null && typeof returnValue === "object") {
+            this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
+            returnValue = "";
+          }
         }
       } catch (e) {
         returnValue = this.handleValueAccessException(CMIElement, e, returnValue);
@@ -3706,10 +3879,12 @@ class BaseAPI {
       this._error_codes.STORE_AFTER_TERM ?? 0
     )) {
       try {
-        if (this.isContainerElement(CMIElement)) {
-          this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
-        } else {
-          returnValue = this.setCMIValue(CMIElement, value);
+        if (this.checkElementAccess(callbackName, CMIElement)) {
+          if (this.isContainerElement(CMIElement)) {
+            this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
+          } else {
+            returnValue = this.setCMIValue(CMIElement, value);
+          }
         }
       } catch (e) {
         returnValue = this.handleValueAccessException(CMIElement, e, returnValue);
@@ -6244,6 +6419,9 @@ class NAV extends BaseCMI {
 }
 
 class Scorm12API extends BaseAPI {
+  get scorm2004() {
+    return false;
+  }
   /**
    * Static global storage for learner preferences
    * When globalStudentPreferences is enabled, preferences persist across SCO instances

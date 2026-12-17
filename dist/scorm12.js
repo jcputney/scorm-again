@@ -1,7 +1,370 @@
 this.Scorm12API = (function () {
   'use strict';
 
+  var global_constants = {
+      SCORM_TRUE: "true",
+      SCORM_FALSE: "false",
+      STATE_NOT_INITIALIZED: 0,
+      STATE_INITIALIZED: 1,
+      STATE_TERMINATED: 2
+  };
+  var scorm12_constants = {
+      // Children lists
+      cmi_children: "core,suspend_data,launch_data,comments,objectives,student_data,student_preference,interactions",
+      core_children: "student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,lesson_mode,exit,session_time",
+      score_children: "raw,min,max",
+      comments_children: "content,location,time",
+      objectives_children: "id,score,status",
+      correct_responses_children: "pattern",
+      student_data_children: "mastery_score,max_time_allowed,time_limit_action",
+      student_preference_children: "audio,language,speed,text",
+      interactions_children: "id,objectives,time,type,correct_responses,weighting,student_response,result,latency",
+      error_descriptions: {
+          "0": {
+              basicMessage: "No Error",
+              detailMessage: "No error occurred, the previous API call was successful."
+          },
+          "101": {
+              basicMessage: "General Exception",
+              detailMessage: "No specific error code exists to describe the error."
+          },
+          "201": {
+              basicMessage: "Invalid argument error",
+              detailMessage: "Indicates that an argument represents an invalid data model element or is otherwise incorrect."
+          },
+          "202": {
+              basicMessage: "Element cannot have children",
+              detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_children" for a data model element that does not support the "_children" suffix.'
+          },
+          "203": {
+              basicMessage: "Element not an array - cannot have count",
+              detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_count" for a data model element that does not support the "_count" suffix.'
+          },
+          "301": {
+              basicMessage: "Not initialized",
+              detailMessage: "Indicates that an API call was made before the call to lmsInitialize."
+          },
+          "401": {
+              basicMessage: "Not implemented error",
+              detailMessage: "The data model element indicated in a call to LMSGetValue or LMSSetValue is valid, but was not implemented by this LMS. SCORM 1.2 defines a set of data model elements as being optional for an LMS to implement."
+          },
+          "402": {
+              basicMessage: "Invalid set value, element is a keyword",
+              detailMessage: 'Indicates that LMSSetValue was called on a data model element that represents a keyword (elements that end in "_children" and "_count").'
+          },
+          "403": {
+              basicMessage: "Element is read only",
+              detailMessage: "LMSSetValue was called with a data model element that can only be read."
+          },
+          "404": {
+              basicMessage: "Element is write only",
+              detailMessage: "LMSGetValue was called on a data model element that can only be written to."
+          },
+          "405": {
+              basicMessage: "Incorrect Data Type",
+              detailMessage: "LMSSetValue was called with a value that is not consistent with the data format of the supplied data model element."
+          },
+          "407": {
+              basicMessage: "Element Value Out Of Range",
+              detailMessage: "The numeric value supplied to a LMSSetValue call is outside of the numeric range allowed for the supplied data model element."
+          },
+          "408": {
+              basicMessage: "Data Model Dependency Not Established",
+              detailMessage: "Some data model elements cannot be set until another data model element was set. This error condition indicates that the prerequisite element was not set before the dependent element."
+          }
+      }
+  };
+  var scorm2004_constants = {
+      // Children lists
+      cmi_children: "_version,comments_from_learner,comments_from_lms,completion_status,completion_threshold,credit,entry,exit,interactions,launch_data,learner_id,learner_name,learner_preference,location,max_time_allowed,mode,objectives,progress_measure,scaled_passing_score,score,session_time,success_status,suspend_data,time_limit_action,total_time",
+      comments_children: "comment,timestamp,location",
+      score_children: "max,raw,scaled,min",
+      objectives_children: "progress_measure,completion_status,success_status,description,score,id",
+      correct_responses_children: "pattern",
+      student_data_children: "mastery_score,max_time_allowed,time_limit_action",
+      student_preference_children: "audio_level,audio_captioning,delivery_speed,language",
+      interactions_children: "id,type,objectives,timestamp,correct_responses,weighting,learner_response,result,latency,description",
+      adl_data_children: "id,store",
+      error_descriptions: {
+          "0": {
+              basicMessage: "No Error",
+              detailMessage: "No error occurred, the previous API call was successful."
+          },
+          "101": {
+              basicMessage: "General Exception",
+              detailMessage: "No specific error code exists to describe the error."
+          },
+          "102": {
+              basicMessage: "General Initialization Failure",
+              detailMessage: "Call to Initialize failed for an unknown reason."
+          },
+          "103": {
+              basicMessage: "Already Initialized",
+              detailMessage: "Call to Initialize failed because Initialize was already called."
+          },
+          "104": {
+              basicMessage: "Content Instance Terminated",
+              detailMessage: "Call to Initialize failed because Terminate was already called."
+          },
+          "111": {
+              basicMessage: "General Termination Failure",
+              detailMessage: "Call to Terminate failed for an unknown reason."
+          },
+          "112": {
+              basicMessage: "Termination Before Initialization",
+              detailMessage: "Call to Terminate failed because it was made before the call to Initialize."
+          },
+          "113": {
+              basicMessage: "Termination After Termination",
+              detailMessage: "Call to Terminate failed because Terminate was already called."
+          },
+          "122": {
+              basicMessage: "Retrieve Data Before Initialization",
+              detailMessage: "Call to GetValue failed because it was made before the call to Initialize."
+          },
+          "123": {
+              basicMessage: "Retrieve Data After Termination",
+              detailMessage: "Call to GetValue failed because it was made after the call to Terminate."
+          },
+          "132": {
+              basicMessage: "Store Data Before Initialization",
+              detailMessage: "Call to SetValue failed because it was made before the call to Initialize."
+          },
+          "133": {
+              basicMessage: "Store Data After Termination",
+              detailMessage: "Call to SetValue failed because it was made after the call to Terminate."
+          },
+          "142": {
+              basicMessage: "Commit Before Initialization",
+              detailMessage: "Call to Commit failed because it was made before the call to Initialize."
+          },
+          "143": {
+              basicMessage: "Commit After Termination",
+              detailMessage: "Call to Commit failed because it was made after the call to Terminate."
+          },
+          "201": {
+              basicMessage: "General Argument Error",
+              detailMessage: "An invalid argument was passed to an API method (usually indicates that Initialize, Commit or Terminate did not receive the expected empty string argument."
+          },
+          "301": {
+              basicMessage: "General Get Failure",
+              detailMessage: "Indicates a failed GetValue call where no other specific error code is applicable. Use GetDiagnostic for more information."
+          },
+          "351": {
+              basicMessage: "General Set Failure",
+              detailMessage: "Indicates a failed SetValue call where no other specific error code is applicable. Use GetDiagnostic for more information."
+          },
+          "391": {
+              basicMessage: "General Commit Failure",
+              detailMessage: "Indicates a failed Commit call where no other specific error code is applicable. Use GetDiagnostic for more information."
+          },
+          "401": {
+              basicMessage: "Undefined Data Model Element",
+              detailMessage: "The data model element name passed to GetValue or SetValue is not a valid SCORM data model element."
+          },
+          "402": {
+              basicMessage: "Unimplemented Data Model Element",
+              detailMessage: "The data model element indicated in a call to GetValue or SetValue is valid, but was not implemented by this LMS. In SCORM 2004, this error would indicate an LMS that is not fully SCORM conformant."
+          },
+          "403": {
+              basicMessage: "Data Model Element Value Not Initialized",
+              detailMessage: "Attempt to read a data model element that has not been initialized by the LMS or through a SetValue call. This error condition is often reached during normal execution of a SCO."
+          },
+          "404": {
+              basicMessage: "Data Model Element Is Read Only",
+              detailMessage: "SetValue was called with a data model element that can only be read."
+          },
+          "405": {
+              basicMessage: "Data Model Element Is Write Only",
+              detailMessage: "GetValue was called on a data model element that can only be written to."
+          },
+          "406": {
+              basicMessage: "Data Model Element Type Mismatch",
+              detailMessage: "SetValue was called with a value that is not consistent with the data format of the supplied data model element."
+          },
+          "407": {
+              basicMessage: "Data Model Element Value Out Of Range",
+              detailMessage: "The numeric value supplied to a SetValue call is outside of the numeric range allowed for the supplied data model element."
+          },
+          "408": {
+              basicMessage: "Data Model Dependency Not Established",
+              detailMessage: "Some data model elements cannot be set until another data model element was set. This error condition indicates that the prerequisite element was not set before the dependent element."
+          }
+      }
+  };
+
   function _array_like_to_array$7(arr, len) {
+      if (len == null || len > arr.length) len = arr.length;
+      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+      return arr2;
+  }
+  function _array_with_holes$4(arr) {
+      if (Array.isArray(arr)) return arr;
+  }
+  function _array_without_holes$5(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$7(arr);
+  }
+  function _iterable_to_array$5(iter) {
+      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
+          return Array.from(iter);
+      }
+  }
+  function _iterable_to_array_limit$4(arr, i) {
+      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
+      if (_i == null) return;
+      var _arr = [];
+      var _n = true;
+      var _d = false;
+      var _s, _e;
+      try {
+          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
+              _arr.push(_s.value);
+              if (i && _arr.length === i) break;
+          }
+      } catch (err) {
+          _d = true;
+          _e = err;
+      } finally{
+          try {
+              if (!_n && _i["return"] != null) _i["return"]();
+          } finally{
+              if (_d) throw _e;
+          }
+      }
+      return _arr;
+  }
+  function _non_iterable_rest$4() {
+      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _non_iterable_spread$5() {
+      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _sliced_to_array$4(arr, i) {
+      return _array_with_holes$4(arr) || _iterable_to_array_limit$4(arr, i) || _unsupported_iterable_to_array$7(arr, i) || _non_iterable_rest$4();
+  }
+  function _to_array(arr) {
+      return _array_with_holes$4(arr) || _iterable_to_array$5(arr) || _unsupported_iterable_to_array$7(arr) || _non_iterable_rest$4();
+  }
+  function _to_consumable_array$5(arr) {
+      return _array_without_holes$5(arr) || _iterable_to_array$5(arr) || _unsupported_iterable_to_array$7(arr) || _non_iterable_spread$5();
+  }
+  function _unsupported_iterable_to_array$7(o, minLen) {
+      if (!o) return;
+      if (typeof o === "string") return _array_like_to_array$7(o, minLen);
+      var n = Object.prototype.toString.call(o).slice(8, -1);
+      if (n === "Object" && o.constructor) n = o.constructor.name;
+      if (n === "Map" || n === "Set") return Array.from(o);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$7(o, minLen);
+  }
+  var TARGET_ATTRIBUTE_PREFIX = "{target=";
+  function splitCMIElement(element) {
+      var start = element.lastIndexOf("." + TARGET_ATTRIBUTE_PREFIX);
+      if (start !== -1 && element.endsWith("}") && !/[{}]/.test(element.slice(start + 1 + TARGET_ATTRIBUTE_PREFIX.length, -1))) {
+          return _to_consumable_array$5(element.slice(0, start).split(".")).concat([
+              element.slice(start + 1)
+          ]);
+      }
+      return element.split(".");
+  }
+  function elementNames(constants, extra) {
+      var names = /* @__PURE__ */ new Set([
+          "_children",
+          "_count",
+          "_version"
+      ].concat(_to_consumable_array$5(extra)));
+      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+      try {
+          for(var _iterator = Object.entries(constants)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+              var _step_value = _sliced_to_array$4(_step.value, 2), key = _step_value[0], value = _step_value[1];
+              if (key.endsWith("_children") && typeof value === "string") {
+                  var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                  try {
+                      for(var _iterator1 = value.split(",")[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                          var name = _step1.value;
+                          names.add(name);
+                      }
+                  } catch (err) {
+                      _didIteratorError1 = true;
+                      _iteratorError1 = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                              _iterator1.return();
+                          }
+                      } finally{
+                          if (_didIteratorError1) {
+                              throw _iteratorError1;
+                          }
+                      }
+                  }
+              }
+          }
+      } catch (err) {
+          _didIteratorError = true;
+          _iteratorError = err;
+      } finally{
+          try {
+              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                  _iterator.return();
+              }
+          } finally{
+              if (_didIteratorError) {
+                  throw _iteratorError;
+              }
+          }
+      }
+      return names;
+  }
+  var names12 = elementNames(scorm12_constants, [
+      "comments_from_lms",
+      "event"
+  ]);
+  var names2004 = elementNames(scorm2004_constants, [
+      "nav",
+      "data",
+      "request",
+      "request_valid",
+      "continue",
+      "previous",
+      "choice",
+      "jump",
+      "exit",
+      "exitAll",
+      "abandon",
+      "abandonAll",
+      "suspendAll"
+  ]);
+  function isDataModelElement(element, scorm2004) {
+      var _splitCMIElement = _to_array(splitCMIElement(element)), root = _splitCMIElement[0], segments = _splitCMIElement.slice(1);
+      if (root !== "cmi" && root !== (scorm2004 ? "adl" : "nav")) return false;
+      var names = scorm2004 ? names2004 : names12;
+      return segments.every(function(segment) {
+          if (segment.startsWith(TARGET_ATTRIBUTE_PREFIX)) return scorm2004 && segment.endsWith("}");
+          return !/^[a-zA-Z_$]/.test(segment) || names.has(segment);
+      });
+  }
+  function isIndex(segment) {
+      return /^\d+$/.test(segment);
+  }
+  function collectionIndex(segment) {
+      return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
+  }
+  function writeTraversalIndex(token, scorm2004, length) {
+      if (scorm2004 && /^-?\d/.test(token)) {
+          var index = collectionIndex(token);
+          return index === void 0 || index > length ? null : index;
+      }
+      return parseInt(token || "0", 10);
+  }
+  function readTraversalIndex(token, scorm2004) {
+      if (scorm2004) {
+          var index = collectionIndex(token);
+          if (index !== void 0) return index;
+      }
+      return parseInt(token, 10);
+  }
+
+  function _array_like_to_array$6(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
@@ -9,10 +372,10 @@ this.Scorm12API = (function () {
   function _array_with_holes$3(arr) {
       if (Array.isArray(arr)) return arr;
   }
-  function _array_without_holes$5(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$7(arr);
+  function _array_without_holes$4(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$6(arr);
   }
-  function _iterable_to_array$5(iter) {
+  function _iterable_to_array$4(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
@@ -44,22 +407,22 @@ this.Scorm12API = (function () {
   function _non_iterable_rest$3() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _non_iterable_spread$5() {
+  function _non_iterable_spread$4() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _sliced_to_array$3(arr, i) {
-      return _array_with_holes$3(arr) || _iterable_to_array_limit$3(arr, i) || _unsupported_iterable_to_array$7(arr, i) || _non_iterable_rest$3();
+      return _array_with_holes$3(arr) || _iterable_to_array_limit$3(arr, i) || _unsupported_iterable_to_array$6(arr, i) || _non_iterable_rest$3();
   }
-  function _to_consumable_array$5(arr) {
-      return _array_without_holes$5(arr) || _iterable_to_array$5(arr) || _unsupported_iterable_to_array$7(arr) || _non_iterable_spread$5();
+  function _to_consumable_array$4(arr) {
+      return _array_without_holes$4(arr) || _iterable_to_array$4(arr) || _unsupported_iterable_to_array$6(arr) || _non_iterable_spread$4();
   }
-  function _unsupported_iterable_to_array$7(o, minLen) {
+  function _unsupported_iterable_to_array$6(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$7(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$6(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$7(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$6(o, minLen);
   }
   var SECONDS_PER_MINUTE = 60;
   var SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
@@ -250,12 +613,12 @@ this.Scorm12API = (function () {
           for(var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++){
               args[_key] = arguments[_key];
           }
-          var key = keyFn ? keyFn.apply(void 0, _to_consumable_array$5(args)) : JSON.stringify(args);
+          var key = keyFn ? keyFn.apply(void 0, _to_consumable_array$4(args)) : JSON.stringify(args);
           if ((options === null || options === void 0 ? void 0 : options.maxKeyLength) !== void 0 && key.length > options.maxKeyLength) {
-              return fn.apply(void 0, _to_consumable_array$5(args));
+              return fn.apply(void 0, _to_consumable_array$4(args));
           }
           return cache.has(key) ? cache.get(key) : function() {
-              var result = fn.apply(void 0, _to_consumable_array$5(args));
+              var result = fn.apply(void 0, _to_consumable_array$4(args));
               if ((options === null || options === void 0 ? void 0 : options.maxEntries) !== void 0 && cache.size >= options.maxEntries) {
                   cache.delete(cache.keys().next().value);
               }
@@ -609,187 +972,6 @@ this.Scorm12API = (function () {
       ]);
       return ValidationError;
   }(BaseScormValidationError);
-
-  var global_constants = {
-      SCORM_TRUE: "true",
-      SCORM_FALSE: "false",
-      STATE_NOT_INITIALIZED: 0,
-      STATE_INITIALIZED: 1,
-      STATE_TERMINATED: 2
-  };
-  var scorm12_constants = {
-      // Children lists
-      cmi_children: "core,suspend_data,launch_data,comments,objectives,student_data,student_preference,interactions",
-      core_children: "student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,lesson_mode,exit,session_time",
-      score_children: "raw,min,max",
-      objectives_children: "id,score,status",
-      correct_responses_children: "pattern",
-      student_data_children: "mastery_score,max_time_allowed,time_limit_action",
-      student_preference_children: "audio,language,speed,text",
-      interactions_children: "id,objectives,time,type,correct_responses,weighting,student_response,result,latency",
-      error_descriptions: {
-          "0": {
-              basicMessage: "No Error",
-              detailMessage: "No error occurred, the previous API call was successful."
-          },
-          "101": {
-              basicMessage: "General Exception",
-              detailMessage: "No specific error code exists to describe the error."
-          },
-          "201": {
-              basicMessage: "Invalid argument error",
-              detailMessage: "Indicates that an argument represents an invalid data model element or is otherwise incorrect."
-          },
-          "202": {
-              basicMessage: "Element cannot have children",
-              detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_children" for a data model element that does not support the "_children" suffix.'
-          },
-          "203": {
-              basicMessage: "Element not an array - cannot have count",
-              detailMessage: 'Indicates that LMSGetValue was called with a data model element name that ends in "_count" for a data model element that does not support the "_count" suffix.'
-          },
-          "301": {
-              basicMessage: "Not initialized",
-              detailMessage: "Indicates that an API call was made before the call to lmsInitialize."
-          },
-          "401": {
-              basicMessage: "Not implemented error",
-              detailMessage: "The data model element indicated in a call to LMSGetValue or LMSSetValue is valid, but was not implemented by this LMS. SCORM 1.2 defines a set of data model elements as being optional for an LMS to implement."
-          },
-          "402": {
-              basicMessage: "Invalid set value, element is a keyword",
-              detailMessage: 'Indicates that LMSSetValue was called on a data model element that represents a keyword (elements that end in "_children" and "_count").'
-          },
-          "403": {
-              basicMessage: "Element is read only",
-              detailMessage: "LMSSetValue was called with a data model element that can only be read."
-          },
-          "404": {
-              basicMessage: "Element is write only",
-              detailMessage: "LMSGetValue was called on a data model element that can only be written to."
-          },
-          "405": {
-              basicMessage: "Incorrect Data Type",
-              detailMessage: "LMSSetValue was called with a value that is not consistent with the data format of the supplied data model element."
-          },
-          "407": {
-              basicMessage: "Element Value Out Of Range",
-              detailMessage: "The numeric value supplied to a LMSSetValue call is outside of the numeric range allowed for the supplied data model element."
-          },
-          "408": {
-              basicMessage: "Data Model Dependency Not Established",
-              detailMessage: "Some data model elements cannot be set until another data model element was set. This error condition indicates that the prerequisite element was not set before the dependent element."
-          }
-      }
-  };
-  var scorm2004_constants = {
-      error_descriptions: {
-          "0": {
-              basicMessage: "No Error",
-              detailMessage: "No error occurred, the previous API call was successful."
-          },
-          "101": {
-              basicMessage: "General Exception",
-              detailMessage: "No specific error code exists to describe the error."
-          },
-          "102": {
-              basicMessage: "General Initialization Failure",
-              detailMessage: "Call to Initialize failed for an unknown reason."
-          },
-          "103": {
-              basicMessage: "Already Initialized",
-              detailMessage: "Call to Initialize failed because Initialize was already called."
-          },
-          "104": {
-              basicMessage: "Content Instance Terminated",
-              detailMessage: "Call to Initialize failed because Terminate was already called."
-          },
-          "111": {
-              basicMessage: "General Termination Failure",
-              detailMessage: "Call to Terminate failed for an unknown reason."
-          },
-          "112": {
-              basicMessage: "Termination Before Initialization",
-              detailMessage: "Call to Terminate failed because it was made before the call to Initialize."
-          },
-          "113": {
-              basicMessage: "Termination After Termination",
-              detailMessage: "Call to Terminate failed because Terminate was already called."
-          },
-          "122": {
-              basicMessage: "Retrieve Data Before Initialization",
-              detailMessage: "Call to GetValue failed because it was made before the call to Initialize."
-          },
-          "123": {
-              basicMessage: "Retrieve Data After Termination",
-              detailMessage: "Call to GetValue failed because it was made after the call to Terminate."
-          },
-          "132": {
-              basicMessage: "Store Data Before Initialization",
-              detailMessage: "Call to SetValue failed because it was made before the call to Initialize."
-          },
-          "133": {
-              basicMessage: "Store Data After Termination",
-              detailMessage: "Call to SetValue failed because it was made after the call to Terminate."
-          },
-          "142": {
-              basicMessage: "Commit Before Initialization",
-              detailMessage: "Call to Commit failed because it was made before the call to Initialize."
-          },
-          "143": {
-              basicMessage: "Commit After Termination",
-              detailMessage: "Call to Commit failed because it was made after the call to Terminate."
-          },
-          "201": {
-              basicMessage: "General Argument Error",
-              detailMessage: "An invalid argument was passed to an API method (usually indicates that Initialize, Commit or Terminate did not receive the expected empty string argument."
-          },
-          "301": {
-              basicMessage: "General Get Failure",
-              detailMessage: "Indicates a failed GetValue call where no other specific error code is applicable. Use GetDiagnostic for more information."
-          },
-          "351": {
-              basicMessage: "General Set Failure",
-              detailMessage: "Indicates a failed SetValue call where no other specific error code is applicable. Use GetDiagnostic for more information."
-          },
-          "391": {
-              basicMessage: "General Commit Failure",
-              detailMessage: "Indicates a failed Commit call where no other specific error code is applicable. Use GetDiagnostic for more information."
-          },
-          "401": {
-              basicMessage: "Undefined Data Model Element",
-              detailMessage: "The data model element name passed to GetValue or SetValue is not a valid SCORM data model element."
-          },
-          "402": {
-              basicMessage: "Unimplemented Data Model Element",
-              detailMessage: "The data model element indicated in a call to GetValue or SetValue is valid, but was not implemented by this LMS. In SCORM 2004, this error would indicate an LMS that is not fully SCORM conformant."
-          },
-          "403": {
-              basicMessage: "Data Model Element Value Not Initialized",
-              detailMessage: "Attempt to read a data model element that has not been initialized by the LMS or through a SetValue call. This error condition is often reached during normal execution of a SCO."
-          },
-          "404": {
-              basicMessage: "Data Model Element Is Read Only",
-              detailMessage: "SetValue was called with a data model element that can only be read."
-          },
-          "405": {
-              basicMessage: "Data Model Element Is Write Only",
-              detailMessage: "GetValue was called on a data model element that can only be written to."
-          },
-          "406": {
-              basicMessage: "Data Model Element Type Mismatch",
-              detailMessage: "SetValue was called with a value that is not consistent with the data format of the supplied data model element."
-          },
-          "407": {
-              basicMessage: "Data Model Element Value Out Of Range",
-              detailMessage: "The numeric value supplied to a SetValue call is outside of the numeric range allowed for the supplied data model element."
-          },
-          "408": {
-              basicMessage: "Data Model Dependency Not Established",
-              detailMessage: "Some data model elements cannot be set until another data model element was set. This error condition indicates that the prerequisite element was not set before the dependent element."
-          }
-      }
-  };
 
   function _assert_this_initialized$g(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
@@ -4475,13 +4657,13 @@ this.Scorm12API = (function () {
       return RollupRules;
   }(BaseCMI);
 
-  function _array_like_to_array$6(arr, len) {
+  function _array_like_to_array$5(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_without_holes$4(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$6(arr);
+  function _array_without_holes$3(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$5(arr);
   }
   function _assert_this_initialized$a(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
@@ -4565,12 +4747,12 @@ this.Scorm12API = (function () {
           return !!result;
       })();
   }
-  function _iterable_to_array$4(iter) {
+  function _iterable_to_array$3(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
   }
-  function _non_iterable_spread$4() {
+  function _non_iterable_spread$3() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$6(target) {
@@ -4606,20 +4788,20 @@ this.Scorm12API = (function () {
       }
       return object;
   }
-  function _to_consumable_array$4(arr) {
-      return _array_without_holes$4(arr) || _iterable_to_array$4(arr) || _unsupported_iterable_to_array$6(arr) || _non_iterable_spread$4();
+  function _to_consumable_array$3(arr) {
+      return _array_without_holes$3(arr) || _iterable_to_array$3(arr) || _unsupported_iterable_to_array$5(arr) || _non_iterable_spread$3();
   }
   function _type_of$j(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$6(o, minLen) {
+  function _unsupported_iterable_to_array$5(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$6(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$5(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$6(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$5(o, minLen);
   }
   var __defProp$j = Object.defineProperty;
   var __defNormalProp$j = function __defNormalProp(obj, key, value) {
@@ -4672,7 +4854,7 @@ this.Scorm12API = (function () {
           this._description = (_options_description = options.description) !== null && _options_description !== void 0 ? _options_description : null;
           this._satisfiedByMeasure = (_options_satisfiedByMeasure = options.satisfiedByMeasure) !== null && _options_satisfiedByMeasure !== void 0 ? _options_satisfiedByMeasure : false;
           this._minNormalizedMeasure = (_options_minNormalizedMeasure = options.minNormalizedMeasure) !== null && _options_minNormalizedMeasure !== void 0 ? _options_minNormalizedMeasure : null;
-          this._mapInfo = options.mapInfo ? _to_consumable_array$4(options.mapInfo) : [];
+          this._mapInfo = options.mapInfo ? _to_consumable_array$3(options.mapInfo) : [];
           this._isPrimary = (_options_isPrimary = options.isPrimary) !== null && _options_isPrimary !== void 0 ? _options_isPrimary : false;
       }
       _create_class$m(ActivityObjective, [
@@ -4712,7 +4894,7 @@ this.Scorm12API = (function () {
                   return this._mapInfo;
               },
               set: function set(mapInfo) {
-                  this._mapInfo = _to_consumable_array$4(mapInfo);
+                  this._mapInfo = _to_consumable_array$3(mapInfo);
               }
           },
           {
@@ -5545,7 +5727,7 @@ this.Scorm12API = (function () {
                       (_this__children = this._children).splice.apply(_this__children, [
                           0,
                           this._children.length
-                      ].concat(_to_consumable_array$4(reordered)));
+                      ].concat(_to_consumable_array$3(reordered)));
                   }
               }
           },
@@ -6584,7 +6766,7 @@ this.Scorm12API = (function () {
      * Replace objectives collection
      * @param {ActivityObjective[]} objectives
      */ function set(objectives) {
-                  this._objectives = _to_consumable_array$4(objectives);
+                  this._objectives = _to_consumable_array$3(objectives);
                   this.syncPrimaryObjectiveCollection();
               }
           },
@@ -6623,7 +6805,7 @@ this.Scorm12API = (function () {
                   }
                   this._objectives = [
                       this._primaryObjective
-                  ].concat(_to_consumable_array$4(this._objectives));
+                  ].concat(_to_consumable_array$3(this._objectives));
               }
           },
           {
@@ -7336,7 +7518,7 @@ this.Scorm12API = (function () {
                       minProgressMeasure: this._minProgressMeasure,
                       progressWeight: this._progressWeight,
                       attemptCompletionAmountStatus: this._attemptCompletionAmountStatus,
-                      hideLmsUi: _to_consumable_array$4(this._hideLmsUi),
+                      hideLmsUi: _to_consumable_array$3(this._hideLmsUi),
                       auxiliaryResources: this._auxiliaryResources.map(function(resource) {
                           return _object_spread$6({}, resource);
                       }),
@@ -7414,7 +7596,7 @@ this.Scorm12API = (function () {
           {
               key: "addAuxiliaryResource",
               value: function addAuxiliaryResource(resource) {
-                  this.auxiliaryResources = _to_consumable_array$4(this._auxiliaryResources).concat([
+                  this.auxiliaryResources = _to_consumable_array$3(this._auxiliaryResources).concat([
                       resource
                   ]);
               }
@@ -7444,7 +7626,7 @@ this.Scorm12API = (function () {
      * Getter for hideLmsUi directives
      * @return {HideLmsUiItem[]}
      */ function get() {
-                  return _to_consumable_array$4(this._hideLmsUi);
+                  return _to_consumable_array$3(this._hideLmsUi);
               },
               set: /**
      * Setter for hideLmsUi directives
@@ -7497,13 +7679,13 @@ this.Scorm12API = (function () {
       return Activity;
   }(BaseCMI);
 
-  function _array_like_to_array$5(arr, len) {
+  function _array_like_to_array$4(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_without_holes$3(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$5(arr);
+  function _array_without_holes$2(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$4(arr);
   }
   function _class_call_check$l(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
@@ -7521,24 +7703,24 @@ this.Scorm12API = (function () {
       if (staticProps) _defineProperties$l(Constructor, staticProps);
       return Constructor;
   }
-  function _iterable_to_array$3(iter) {
+  function _iterable_to_array$2(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
   }
-  function _non_iterable_spread$3() {
+  function _non_iterable_spread$2() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _to_consumable_array$3(arr) {
-      return _array_without_holes$3(arr) || _iterable_to_array$3(arr) || _unsupported_iterable_to_array$5(arr) || _non_iterable_spread$3();
+  function _to_consumable_array$2(arr) {
+      return _array_without_holes$2(arr) || _iterable_to_array$2(arr) || _unsupported_iterable_to_array$4(arr) || _non_iterable_spread$2();
   }
-  function _unsupported_iterable_to_array$5(o, minLen) {
+  function _unsupported_iterable_to_array$4(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$5(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$4(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$5(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$4(o, minLen);
   }
   var SelectionRandomization = /*#__PURE__*/ function() {
       function SelectionRandomization() {
@@ -7554,7 +7736,7 @@ this.Scorm12API = (function () {
      * @return {Activity[]} - The selected child activities
      */ function selectChildrenProcess(activity) {
                   var controls = activity.sequencingControls;
-                  var children = _to_consumable_array$3(activity.children);
+                  var children = _to_consumable_array$2(activity.children);
                   if (controls.selectionTiming === SelectionTiming.NEVER) {
                       return children;
                   }
@@ -7623,7 +7805,7 @@ this.Scorm12API = (function () {
      */ function randomizeChildrenProcess(activity) {
                   var _activity_children;
                   var controls = activity.sequencingControls;
-                  var children = _to_consumable_array$3(activity.children);
+                  var children = _to_consumable_array$2(activity.children);
                   if (controls.randomizationTiming === RandomizationTiming.NEVER) {
                       return children;
                   }
@@ -7633,7 +7815,7 @@ this.Scorm12API = (function () {
                   if (!controls.randomizeChildren) {
                       return children;
                   }
-                  var randomizedChildren = _to_consumable_array$3(children);
+                  var randomizedChildren = _to_consumable_array$2(children);
                   for(var i = randomizedChildren.length - 1; i > 0; i--){
                       var j = Math.floor(Math.random() * (i + 1));
                       var tempI = randomizedChildren[i];
@@ -7647,7 +7829,7 @@ this.Scorm12API = (function () {
                       controls.reorderChildren = true;
                   }
                   activity.children.length = 0;
-                  (_activity_children = activity.children).push.apply(_activity_children, _to_consumable_array$3(randomizedChildren));
+                  (_activity_children = activity.children).push.apply(_activity_children, _to_consumable_array$2(randomizedChildren));
                   return randomizedChildren;
               }
           },
@@ -7671,10 +7853,10 @@ this.Scorm12API = (function () {
                           var processedIds = new Set(processedChildren2.map(function(child) {
                               return child.id;
                           }));
-                          if (processedChildren2.length !== activity.children.length || processedIds.size !== childIds.size || _to_consumable_array$3(childIds).some(function(id) {
+                          if (processedChildren2.length !== activity.children.length || processedIds.size !== childIds.size || _to_consumable_array$2(childIds).some(function(id) {
                               return !processedIds.has(id);
                           })) {
-                              activity.setProcessedChildren(_to_consumable_array$3(activity.children));
+                              activity.setProcessedChildren(_to_consumable_array$2(activity.children));
                           }
                       }
                       return activity.getAvailableChildren();
@@ -7706,7 +7888,7 @@ this.Scorm12API = (function () {
                   var processedChildren;
                   if (controls.selectionTiming === SelectionTiming.NEVER) {
                       if (isNewAttempt || shouldApplyRandomization) {
-                          processedChildren = _to_consumable_array$3(activity.children);
+                          processedChildren = _to_consumable_array$2(activity.children);
                       } else {
                           processedChildren = activity.getAvailableChildren();
                       }
@@ -8346,64 +8528,6 @@ this.Scorm12API = (function () {
       ]);
       return AsynchronousHttpService;
   }();
-
-  function _array_like_to_array$4(arr, len) {
-      if (len == null || len > arr.length) len = arr.length;
-      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
-      return arr2;
-  }
-  function _array_without_holes$2(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$4(arr);
-  }
-  function _iterable_to_array$2(iter) {
-      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
-          return Array.from(iter);
-      }
-  }
-  function _non_iterable_spread$2() {
-      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  function _to_consumable_array$2(arr) {
-      return _array_without_holes$2(arr) || _iterable_to_array$2(arr) || _unsupported_iterable_to_array$4(arr) || _non_iterable_spread$2();
-  }
-  function _unsupported_iterable_to_array$4(o, minLen) {
-      if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$4(o, minLen);
-      var n = Object.prototype.toString.call(o).slice(8, -1);
-      if (n === "Object" && o.constructor) n = o.constructor.name;
-      if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$4(o, minLen);
-  }
-  var TARGET_ATTRIBUTE_PREFIX = "{target=";
-  function splitCMIElement(element) {
-      var start = element.lastIndexOf("." + TARGET_ATTRIBUTE_PREFIX);
-      if (start !== -1 && element.endsWith("}") && !/[{}]/.test(element.slice(start + 1 + TARGET_ATTRIBUTE_PREFIX.length, -1))) {
-          return _to_consumable_array$2(element.slice(0, start).split(".")).concat([
-              element.slice(start + 1)
-          ]);
-      }
-      return element.split(".");
-  }
-  function isIndex(segment) {
-      return /^\d+$/.test(segment);
-  }
-  function collectionIndex(segment) {
-      return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
-  }
-  function writeTraversalIndex(token, scorm2004, length) {
-      if (scorm2004 && /^-?\d/.test(token)) {
-          var index = collectionIndex(token);
-          return index === void 0 || index > length ? null : index;
-      }
-      return parseInt(token || "0", 10);
-  }
-  function readTraversalIndex(token, scorm2004) {
-      if (scorm2004) {
-          var index = collectionIndex(token);
-          if (index !== void 0) return index;
-      }
-      return parseInt(token, 10);
-  }
 
   function _class_call_check$j(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
@@ -12995,6 +13119,21 @@ this.Scorm12API = (function () {
           },
           {
               /**
+     * Public Get/Set calls may name only SCORM data model elements. Host loading uses
+     * getCMIValue and setCMIValue directly, so it is not affected. A missing or empty
+     * name keeps its own error code. Any other value must be a primitive string.
+     */ key: "checkElementAccess",
+              value: function checkElementAccess(method, element) {
+                  var _this__error_codes_UNDEFINED_DATA_MODEL;
+                  if (element === void 0 || element === null || element === "") return true;
+                  if (typeof element === "string" && isDataModelElement(element, this.scorm2004)) return true;
+                  var name = typeof element === "string" ? element : typeof element === "undefined" ? "undefined" : _type_of$9(element);
+                  this.throwSCORMError(name, (_this__error_codes_UNDEFINED_DATA_MODEL = this._error_codes.UNDEFINED_DATA_MODEL) !== null && _this__error_codes_UNDEFINED_DATA_MODEL !== void 0 ? _this__error_codes_UNDEFINED_DATA_MODEL : 401, "The data model element passed to ".concat(method, " (").concat(name, ") is not a valid SCORM data model element."));
+                  return false;
+              }
+          },
+          {
+              /**
      * Get the value of the CMIElement.
      *
      * @param {string} callbackName
@@ -13007,11 +13146,13 @@ this.Scorm12API = (function () {
                   var returnValue = "";
                   if (this.checkState(checkTerminated, (_this__error_codes_RETRIEVE_BEFORE_INIT = this._error_codes.RETRIEVE_BEFORE_INIT) !== null && _this__error_codes_RETRIEVE_BEFORE_INIT !== void 0 ? _this__error_codes_RETRIEVE_BEFORE_INIT : 0, (_this__error_codes_RETRIEVE_AFTER_TERM = this._error_codes.RETRIEVE_AFTER_TERM) !== null && _this__error_codes_RETRIEVE_AFTER_TERM !== void 0 ? _this__error_codes_RETRIEVE_AFTER_TERM : 0)) {
                       try {
-                          returnValue = this.getCMIValue(CMIElement);
-                          if (returnValue !== null && (typeof returnValue === "undefined" ? "undefined" : _type_of$9(returnValue)) === "object") {
-                              var _this__error_codes_UNDEFINED_DATA_MODEL;
-                              this.throwSCORMError(CMIElement, (_this__error_codes_UNDEFINED_DATA_MODEL = this._error_codes.UNDEFINED_DATA_MODEL) !== null && _this__error_codes_UNDEFINED_DATA_MODEL !== void 0 ? _this__error_codes_UNDEFINED_DATA_MODEL : 401);
-                              returnValue = "";
+                          if (this.checkElementAccess(callbackName, CMIElement)) {
+                              returnValue = this.getCMIValue(CMIElement);
+                              if (returnValue !== null && (typeof returnValue === "undefined" ? "undefined" : _type_of$9(returnValue)) === "object") {
+                                  var _this__error_codes_UNDEFINED_DATA_MODEL;
+                                  this.throwSCORMError(CMIElement, (_this__error_codes_UNDEFINED_DATA_MODEL = this._error_codes.UNDEFINED_DATA_MODEL) !== null && _this__error_codes_UNDEFINED_DATA_MODEL !== void 0 ? _this__error_codes_UNDEFINED_DATA_MODEL : 401);
+                                  returnValue = "";
+                              }
                           }
                       } catch (e) {
                           returnValue = this.handleValueAccessException(CMIElement, e, returnValue);
@@ -13054,11 +13195,13 @@ this.Scorm12API = (function () {
                   var returnValue = global_constants.SCORM_FALSE;
                   if (this.checkState(checkTerminated, (_this__error_codes_STORE_BEFORE_INIT = this._error_codes.STORE_BEFORE_INIT) !== null && _this__error_codes_STORE_BEFORE_INIT !== void 0 ? _this__error_codes_STORE_BEFORE_INIT : 0, (_this__error_codes_STORE_AFTER_TERM = this._error_codes.STORE_AFTER_TERM) !== null && _this__error_codes_STORE_AFTER_TERM !== void 0 ? _this__error_codes_STORE_AFTER_TERM : 0)) {
                       try {
-                          if (this.isContainerElement(CMIElement)) {
-                              var _this__error_codes_UNDEFINED_DATA_MODEL;
-                              this.throwSCORMError(CMIElement, (_this__error_codes_UNDEFINED_DATA_MODEL = this._error_codes.UNDEFINED_DATA_MODEL) !== null && _this__error_codes_UNDEFINED_DATA_MODEL !== void 0 ? _this__error_codes_UNDEFINED_DATA_MODEL : 401);
-                          } else {
-                              returnValue = this.setCMIValue(CMIElement, value);
+                          if (this.checkElementAccess(callbackName, CMIElement)) {
+                              if (this.isContainerElement(CMIElement)) {
+                                  var _this__error_codes_UNDEFINED_DATA_MODEL;
+                                  this.throwSCORMError(CMIElement, (_this__error_codes_UNDEFINED_DATA_MODEL = this._error_codes.UNDEFINED_DATA_MODEL) !== null && _this__error_codes_UNDEFINED_DATA_MODEL !== void 0 ? _this__error_codes_UNDEFINED_DATA_MODEL : 401);
+                              } else {
+                                  returnValue = this.setCMIValue(CMIElement, value);
+                              }
                           }
                       } catch (e) {
                           returnValue = this.handleValueAccessException(CMIElement, e, returnValue);
@@ -16526,6 +16669,12 @@ this.Scorm12API = (function () {
           return _this;
       }
       _create_class(_Scorm12API, [
+          {
+              key: "scorm2004",
+              get: function get() {
+                  return false;
+              }
+          },
           {
               /**
      * Called when the API needs to be reset
