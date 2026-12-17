@@ -942,6 +942,16 @@ class Scorm2004API extends BaseAPI {
   lmsSetValue(element: string, value: any): string {
     // Use plain collection indexes for writes, listeners, and logs (#1836).
     const { canonical: CMIElement, segments } = parseCMIPath(element);
+    const createsStore =
+      segments[0] === "adl" &&
+      /^adl\.data\.\d+\.store$/.test(CMIElement) &&
+      Number(segments[2]) === this.adl.data._count &&
+      this.isInitialized();
+    if (createsStore && this.settings.allowDynamicSharedDataStores === false) {
+      this.throwSCORMError(CMIElement, scorm2004_errors.GENERAL_SET_FAILURE);
+      this.processListeners("SetValue", CMIElement, value === undefined ? value : String(value));
+      return global_constants.SCORM_FALSE;
+    }
     const oldValue = this._peekCMIValue(segments);
 
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);
@@ -950,6 +960,13 @@ class Scorm2004API extends BaseAPI {
       // @spec SCORM 2004 4th Ed. RTE 3.1.4.4 / 4.2.17 - remember writes
       // made by the SCO during this attempt, excluding LMS launch seeding.
       this._runtimeSetCMIElements.add(CMIElement);
+      if (createsStore) {
+        this.apiLog(
+          "SetValue",
+          `Created ${CMIElement} without a shared data map. allowDynamicSharedDataStores will default to false in the next major version.`,
+          LogLevelEnum.WARN,
+        );
+      }
     }
 
     if (result === global_constants.SCORM_TRUE && this._sequencingService) {

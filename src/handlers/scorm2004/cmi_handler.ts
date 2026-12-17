@@ -84,11 +84,7 @@ export class Scorm2004CMIHandler {
     }
 
     if (stringMatches(CMIElement, "adl\\.data\\.\\d+")) {
-      // Note: SCORM 2004 4th Edition adl.data extension
-      // Per strict spec, adl.data elements should be LMS-created and
-      // SCOs should only access indices < _count. However, we intentionally
-      // allow dynamic creation for backward compatibility with content that
-      // creates adl.data elements on-the-fly.
+      // The SCO creation policy applies at the public SetValue boundary.
       return new ADLDataObject(true);
     }
 
