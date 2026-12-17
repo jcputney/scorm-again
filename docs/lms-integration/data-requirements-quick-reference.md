@@ -614,7 +614,8 @@ api.SetValue("cmi.objectives.0.id", "obj_1");
 
 ### Sequential Indexing
 
-Objectives must be created sequentially (0, 1, 2...). You cannot skip indices.
+Create objectives in order, starting at 0. Both editions require digits only in collection indexes.
+Leading zeros are allowed. For example, `00` selects entry 0. The API rejects `+0`, `-1`, `0x` and indexes with spaces.
 
 ```javascript
 // CORRECT

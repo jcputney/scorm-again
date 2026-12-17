@@ -490,7 +490,7 @@ export class CMIValueAccessService {
     if (index === null) {
       this.context.throwSCORMError(
         CMIElement,
-        getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"),
+        getErrorCode(this.context.errorCodes, scorm2004 ? "GENERAL_SET_FAILURE" : "ARGUMENT_ERROR"),
       );
       return { refObject, idx, foundFirstIndex, error: true };
     }
@@ -632,7 +632,7 @@ export class CMIValueAccessService {
     foundFirstIndex: boolean;
     error: boolean;
   } {
-    const index = readTraversalIndex(structure[idx + 1] ?? "", scorm2004);
+    const index = readTraversalIndex(structure[idx + 1] ?? "");
 
     if (!isNaN(index)) {
       const item = refObject.childArray[index];

@@ -62,30 +62,28 @@ export function collectionIndex(segment: string | undefined): number | undefined
   return segment !== undefined && isIndex(segment) ? Number(segment) : undefined;
 }
 
-/**
- * Keep traversal's historical handling of malformed input separate from identity.
- * SCORM 2004 writes reject negative and digit-prefixed malformed indexes before
- * dependency checks. Reads and other editions retain their legacy coercion.
- */
+/** An index for a write, null when it is refused, or NaN when the token is a name. */
 export function writeTraversalIndex(
   token: string,
   scorm2004: boolean,
   length: number,
 ): number | null {
-  if (scorm2004 && /^-?\d/.test(token)) {
-    const index = collectionIndex(token);
-    return index === undefined || index > length ? null : index;
-  }
-  // Legacy spellings such as "+2" reach the later sequential-index diagnostic.
-  return parseInt(token || "0", 10);
+  const index = collectionIndex(token);
+  if (index !== undefined) return scorm2004 && index > length ? null : index;
+  if (token === "") return null;
+
+  // Preserve the sequential-index message for "+2" and " 2" beyond the end.
+  const prefix = parseInt(token, 10);
+  if (prefix > length && !/^\d/.test(token)) return prefix;
+  return Number.isNaN(prefix) ? NaN : null;
 }
 
-export function readTraversalIndex(token: string, scorm2004: boolean): number {
-  if (scorm2004) {
-    const index = collectionIndex(token);
-    if (index !== undefined) return index;
-  }
-  return parseInt(token, 10);
+/** An index for a read, Infinity when it is malformed, or NaN when the token is a name or empty. */
+export function readTraversalIndex(token: string): number {
+  const index = collectionIndex(token);
+  if (index !== undefined) return index;
+  // Numeric prefixes take the out-of-range path. Names and empty tokens fall through.
+  return Number.isNaN(parseInt(token, 10)) ? NaN : Infinity;
 }
 
 /** Numeric spellings for storage and events, with a separate no-default table key. */
