@@ -257,6 +257,7 @@ class Scorm2004API extends BaseAPI {
    */
   reset(settings?: Settings, options?: ResetOptions) {
     this.commonReset(settings, options);
+    this._dataSerializer.clearLoadedResult();
     this._runtimeSetCMIElements.clear();
 
     this.cmi?.reset(options?.clearLaunchData === true);
@@ -678,6 +679,7 @@ class Scorm2004API extends BaseAPI {
     }
 
     this.restoreOfflineData();
+    if (this.isNotInitialized()) this._dataSerializer.captureLoadedResult(this.cmi);
     this.cmi.initialize();
     const result = this.initialize(
       "Initialize",

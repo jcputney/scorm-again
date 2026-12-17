@@ -424,7 +424,7 @@ The LMS must provide the following data before the SCO calls `LMSInitialize()`:
 | Lesson Status | `cmi.core.lesson_status` | Previous ScoAttemptState | No | Empty if new attempt |
 | Lesson Location | `cmi.core.lesson_location` | Previous ScoAttemptState | No | Bookmark, max 255 chars |
 | Lesson Mode | `cmi.core.lesson_mode` | LMS Decision | **Yes** | "normal", "browse", "review" |
-| Credit | `cmi.core.credit` | LMS Decision | **Yes** | "credit" or "no-credit" |
+| Credit | `cmi.core.credit` | LMS Decision | **Yes** | Defaults to blank. Load "no-credit" to preserve a prior "passed", "failed", "completed" or "browsed" status and its score. |
 | Entry | `cmi.core.entry` | LMS Decision | **Yes** | "ab-initio" or "resume" |
 | Total Time | `cmi.core.total_time` | Previous ScoAttemptState | No | Format: HHHH:MM:SS.SS |
 | Score Raw | `cmi.core.score.raw` | Previous ScoAttemptState | No | Must be 0-100 range |
@@ -789,7 +789,7 @@ class Scorm12MultiScoManager {
 | Suspend Data | `cmi.suspend_data` | Previous state | No | SPM 64000 characters |
 | Total Time | `cmi.total_time` | Previous state | No | ISO 8601 Duration (PTnHnMnS) |
 | Mode | `cmi.mode` | LMS Decision | **Yes** | "normal", "browse", "review" |
-| Credit | `cmi.credit` | LMS Decision | **Yes** | "credit", "no-credit" |
+| Credit | `cmi.credit` | LMS Decision | **Yes** | Load "no-credit" to preserve a prior completion, success or score. |
 | Entry | `cmi.entry` | LMS Decision | **Yes** | "ab-initio", "resume", "" |
 | Launch Data | `cmi.launch_data` | CourseItem | No | Read-only, from manifest |
 | Max Time Allowed | `cmi.max_time_allowed` | CourseItem | No | Read-only, ISO 8601 |
@@ -2348,12 +2348,12 @@ The API automatically calculates `session_time` from Initialize to Terminate. Yo
 
 ### Credit vs No-Credit Mode
 
-| Mode | `cmi.credit` | Effect |
-|------|--------------|--------|
-| Credit | `"credit"` | Score and status count toward completion |
-| No-Credit | `"no-credit"` | Tracking only, doesn't affect completion |
+Load the credit value and the earlier result before initialization. Browse and review mode alone do not protect results. The API also counts results restored from offline storage.
 
-Set `cmi.credit` at launch based on whether this attempt should count.
+- **SCORM 1.2** hosts must load `cmi.core.credit` as `no-credit` because it defaults to blank. If the loaded lesson status is `passed`, `failed`, `completed` or `browsed`, commits keep that status and the loaded raw, minimum and maximum scores. A successful `LMSFinish` restores them in `api.cmi`.
+- **SCORM 2004** hosts load `cmi.credit` as `no-credit`. Commits keep a loaded `completed` status independently of the grade. A loaded `passed`, `failed` or any score field preserves success and all four score fields. The model and sequencing still use the SCO's values. In sequenced courses, the common fields still report the root activity's result. Until the root activity has a score, the common score is the protected score.
+
+The SCO reads its own changes during the session. The API protects the runtime data and, outside sequenced courses, the common fields before sending or queuing commits. Without an earlier result, the API saves the SCO's result. Other data such as `suspend_data` still updates.
 
 ### Entry Mode Logic
 
