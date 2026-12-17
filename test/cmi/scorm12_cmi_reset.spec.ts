@@ -46,8 +46,7 @@ describe("SCORM 1.2 CMI Reset Tests", () => {
 
       cmi.reset();
 
-      // These values are preserved after reset
-      expect(cmi.core.lesson_status).toBe("completed");
+      expect(cmi.core.lesson_status).toBe("not attempted");
       // Score values are now reset (SCORE-01 fix)
       expect(cmi.core.score.raw).toBe("");
       // entry is reset

@@ -51,6 +51,91 @@ const apis = [
   },
 ];
 
+describe("SCORM 1.2 SCO state after reset", () => {
+  const fields = ["cmi.core.lesson_status", "cmi.core.lesson_location", "cmi.suspend_data"];
+  const read = (api: Scorm12API) => fields.map((field) => api.lmsGetValue(field));
+
+  const finishFirstSco = (api: Scorm12API) => {
+    expect(api.lmsInitialize()).toBe("true");
+    expect(api.lmsSetValue("cmi.core.lesson_status", "passed")).toBe("true");
+    expect(api.lmsSetValue("cmi.core.lesson_location", "page 9")).toBe("true");
+    expect(api.lmsSetValue("cmi.suspend_data", "sco-1 state")).toBe("true");
+    expect(api.lmsFinish()).toBe("true");
+  };
+
+  it.each([
+    undefined,
+    { clearLaunchData: true },
+    { preserveListeners: true, resetTotalTime: true },
+  ])("clears status, location and suspend data with options %j", (options) => {
+    const api = new Scorm12API({ logLevel: 5 });
+    finishFirstSco(api);
+
+    api.reset(undefined, options);
+    expect(api.lmsInitialize()).toBe("true");
+    expect(read(api)).toEqual(["not attempted", "", ""]);
+  });
+
+  it.each([
+    ["empty values", ["", "", ""], ["not attempted", "", ""]],
+    [
+      "saved values",
+      ["incomplete", "page 2", "sco-2 state"],
+      ["incomplete", "page 2", "sco-2 state"],
+    ],
+  ])("starts the next SCO from %s that the host loads", (_, loaded, expected) => {
+    const api = new Scorm12API({ logLevel: 5 });
+    finishFirstSco(api);
+
+    api.reset();
+    api.loadFromJSON({
+      cmi: {
+        core: { lesson_status: loaded[0], lesson_location: loaded[1] },
+        suspend_data: loaded[2],
+      },
+    });
+    expect(api.lmsInitialize()).toBe("true");
+    expect(read(api)).toEqual(expected);
+  });
+
+  it("keeps total time, learner data and preferences", () => {
+    const api = new Scorm12API({ logLevel: 5 });
+    api.loadFromJSON({
+      cmi: {
+        core: { student_id: "learner-1", student_name: "Learner, One", total_time: "00:00:12" },
+        student_preference: { language: "fr" },
+      },
+    });
+    finishFirstSco(api);
+
+    api.reset();
+    expect(api.lmsInitialize()).toBe("true");
+    expect(api.lmsGetValue("cmi.core.student_id")).toBe("learner-1");
+    expect(api.lmsGetValue("cmi.core.student_name")).toBe("Learner, One");
+    expect(api.lmsGetValue("cmi.core.total_time")).toBe("00:00:12");
+    expect(api.lmsGetValue("cmi.student_preference.language")).toBe("fr");
+  });
+
+  it.each(["json", "flattened", "params"] as const)(
+    "does not commit the first SCO's values for the second SCO in %s format",
+    (dataCommitFormat) => {
+      const api = new Scorm12API({ logLevel: 5, lmsCommitUrl: "/commit", dataCommitFormat });
+      const request = vi
+        .spyOn(api, "processHttpRequest")
+        .mockReturnValue({ result: "true", errorCode: 0 });
+      finishFirstSco(api);
+      expect(JSON.stringify(request.mock.lastCall?.[1])).toContain("passed");
+      request.mockClear();
+
+      api.reset();
+      expect(api.lmsInitialize()).toBe("true");
+      expect(api.lmsFinish()).toBe("true");
+      expect(request).toHaveBeenCalled();
+      expect(JSON.stringify(request.mock.calls)).not.toMatch(/passed|page 9|sco-1 state/);
+    },
+  );
+});
+
 describe.each(apis)("$version reset options", (config) => {
   it.each([undefined, {}, { preserveListeners: false, resetTotalTime: false }])(
     "keeps the existing defaults with options %j",
