@@ -86,7 +86,14 @@ Per SCORM 1.2 RTE Section 3.4.3.2:
 - Commits all data to persistent storage
 - Sets error 101 if not initialized
 - Sets error 101 if already terminated
-- Processes navigation events (continue/previous) if `nav.event` is set
+
+After a successful `LMSFinish`, scorm-again checks the SCORM 1.2 extension `nav.event`:
+
+- `continue` and `_continue` fire `SequenceNext`.
+- `previous` and `_previous` fire `SequencePrevious`.
+- An empty value fires `SequenceNext` only if `autoProgress` is enabled.
+- `_none_` suppresses navigation without a warning.
+- Any other accepted value, such as `exit` or `choice`, fires neither event and logs a warning.
 
 **Example:**
 
@@ -436,8 +443,8 @@ Attaches an event listener to a specific SCORM event.
 - `LMSGetLastError` - Called when error code is requested
 - `LMSGetErrorString` - Called when error string is requested
 - `LMSGetDiagnostic` - Called when diagnostic is requested
-- `SequenceNext` - Called for "next" navigation
-- `SequencePrevious` - Called for "previous" navigation
+- `SequenceNext` - Fires after a successful `LMSFinish` for `continue` or `_continue`, or when `nav.event` is empty and `autoProgress` is enabled.
+- `SequencePrevious` - Fires after a successful `LMSFinish` only for `previous` or `_previous`.
 
 **Example:**
 
