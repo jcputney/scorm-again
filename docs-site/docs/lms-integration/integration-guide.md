@@ -873,7 +873,7 @@ api.loadFromJSON({
     interactions: previousState?.interactions || {},
 
     // Comments from LMS - array of {comment, location, timestamp}
-    // Each comment has: comment (string), location (string, max 250 chars),
+    // Each comment has: comment (string), location (string, no length limit),
     // timestamp (ISO 8601 format). These are read-only after initialization.
     comments_from_lms: lmsComments || {},
 
