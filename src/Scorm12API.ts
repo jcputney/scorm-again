@@ -141,7 +141,6 @@ class Scorm12API extends BaseAPI {
    * - Returns "true" on success, "false" on failure
    * - Sets error 101 if already initialized
    * - Sets error 101 if already terminated
-   * - Initializes cmi.core.lesson_status to "not attempted" if not already set
    *
    * @param {string} parameter - Must be an empty string per SCORM 1.2 specification
    * @return {string} "true" or "false"
@@ -155,11 +154,6 @@ class Scorm12API extends BaseAPI {
 
     this.restoreOfflineData();
     this.cmi.initialize();
-    if (this.cmi.core.lesson_status) {
-      this.statusSetByModule = true;
-    } else {
-      this.cmi.core.lesson_status = "not attempted";
-    }
     return this.initialize(
       "LMSInitialize",
       "LMS was already initialized!",
@@ -244,10 +238,11 @@ class Scorm12API extends BaseAPI {
    * @return {string} "true" or "false"
    */
   lmsSetValue(CMIElement: string, value: any): string {
-    if (CMIElement === "cmi.core.lesson_status") {
+    const result = this.setValue("LMSSetValue", "LMSCommit", false, CMIElement, value);
+    if (CMIElement === "cmi.core.lesson_status" && result === global_constants.SCORM_TRUE) {
       this.statusSetByModule = true;
     }
-    return this.setValue("LMSSetValue", "LMSCommit", false, CMIElement, value);
+    return result;
   }
 
   /**
@@ -553,62 +548,32 @@ class Scorm12API extends BaseAPI {
    */
   storeData(terminateCommit: boolean, trigger?: CommitTrigger): ResultObject {
     if (terminateCommit) {
-      const originalStatus = this.cmi.core.lesson_status;
-
-      // Check browse mode FIRST (before Stage 1)
-      if (this.cmi.core.lesson_mode === "browse") {
+      const core = this.cmi.core;
+      if (core.lesson_mode === "browse") {
         const startingStatus =
           ((this.startingData?.cmi as StringKeyMap)?.core as StringKeyMap)?.lesson_status || "";
-        if (startingStatus === "" && originalStatus === "not attempted") {
-          this.cmi.core.lesson_status = "browsed";
-          // Skip Stage 1 and Stage 2 for browse mode
-          return this.processCommitData(terminateCommit, trigger);
+        if (startingStatus === "" && core.lesson_status === "not attempted") {
+          core.lesson_status = "browsed";
         }
+        return this.processCommitData(terminateCommit, trigger);
       }
 
-      // Stage 1: Apply mastery when status is unset/not-attempted
+      const unreported = !this.statusSetByModule && core.lesson_status === "not attempted";
+      if (unreported && core.credit !== "no-credit") {
+        core.lesson_status = this.settings.autoCompleteLessonStatus ? "completed" : "incomplete";
+      }
+
       if (
-        !this.cmi.core.lesson_status ||
-        (!this.statusSetByModule && this.cmi.core.lesson_status === "not attempted")
-      ) {
-        this.cmi.core.lesson_status = this.settings.autoCompleteLessonStatus
-          ? "completed"
-          : "incomplete";
-      }
-
-      if (this.cmi.core.lesson_mode === "normal") {
-        if (this.cmi.core.credit === "credit") {
-          if (
-            this.settings.mastery_override &&
-            this.cmi.student_data.mastery_score !== "" &&
-            this.cmi.core.score.raw !== ""
-          ) {
-            const rawScore = parseFloat(this.cmi.core.score.raw);
-            const masteryScore = parseFloat(this.cmi.student_data.mastery_score);
-            if (!isNaN(rawScore) && !isNaN(masteryScore)) {
-              this.cmi.core.lesson_status = rawScore >= masteryScore ? "passed" : "failed";
-            }
-          }
-        }
-      }
-
-      // Stage 2: Override SCO-set status if score_overrides_status is enabled
-      if (
-        this.settings.score_overrides_status &&
-        this.statusSetByModule &&
-        this.cmi.core.lesson_mode === "normal" &&
-        this.cmi.core.credit === "credit" &&
+        core.lesson_mode === "normal" &&
+        core.credit === "credit" &&
+        (unreported || this.settings.mastery_override || this.settings.score_overrides_status) &&
         this.cmi.student_data.mastery_score !== "" &&
-        this.cmi.core.score.raw !== ""
+        core.score.raw !== ""
       ) {
-        const rawScore = parseFloat(this.cmi.core.score.raw);
+        const rawScore = parseFloat(core.score.raw);
         const masteryScore = parseFloat(this.cmi.student_data.mastery_score);
         if (!isNaN(rawScore) && !isNaN(masteryScore)) {
-          if (rawScore >= masteryScore) {
-            this.cmi.core.lesson_status = "passed";
-          } else {
-            this.cmi.core.lesson_status = "failed";
-          }
+          core.lesson_status = rawScore >= masteryScore ? "passed" : "failed";
         }
       }
     }

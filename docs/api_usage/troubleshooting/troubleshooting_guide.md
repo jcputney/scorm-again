@@ -562,10 +562,16 @@ related to API initialization, data persistence, LMS communication, and more.
    };
    window.API = new Scorm12API(settings);
 
-   // Set the mastery score and raw score
-   window.API.LMSSetValue("cmi.student_data.mastery_score", "70");
-   window.API.LMSSetValue("cmi.core.score.raw", "85");
-   // The API will automatically set lesson_status to 'passed' or 'failed'
+   // The LMS loads the credit mode and the mastery score before the SCO starts
+   window.API.loadFromJSON({
+      cmi: {
+         core: { credit: "credit" },
+         student_data: { mastery_score: "70" },
+      },
+   });
+
+   // The SCO sets cmi.core.score.raw. LMSFinish then sets lesson_status
+   // to 'passed' or 'failed'.
    ```
 
 ### Interaction Tracking Problems

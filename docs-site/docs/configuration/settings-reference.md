@@ -76,9 +76,9 @@ window.API_1484_11 = new Scorm2004API(settings);
 
 | Setting | Default | Type | Description |
 |---------|---------|------|-------------|
-| `mastery_override` | `true` | boolean | In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. |
-| `score_overrides_status` | `false` | boolean | Even with `mastery_override` off, apply the same score comparison at finish, whatever the current `cmi.core.lesson_status` is. This applies only in normal mode when `cmi.core.credit` is `credit`. |
-| `autoCompleteLessonStatus` | `false` | boolean | Controls termination behaviour for SCOs that never set `cmi.core.lesson_status`. When false (default), the API leaves the status as `incomplete`; when true, it restores the legacy behaviour of auto-upgrading to `completed`. |
+| `mastery_override` | `true` | boolean | In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. If the SCO reports no status and `lesson_status` remains `not attempted`, the API also compares the scores with `mastery_override: false`. |
+| `score_overrides_status` | `false` | boolean | When enabled, `LMSFinish` can override `cmi.core.lesson_status`, whatever its value is. This requires normal mode, `cmi.core.credit` set to `credit`, and both scores. The result is `passed` if the raw score meets or exceeds the mastery score, otherwise `failed`. |
+| `autoCompleteLessonStatus` | `false` | boolean | At `LMSFinish`, if the SCO reports no status and `lesson_status` is still `not attempted`, use `completed` when true or `incomplete` when false. This includes suspended attempts. Browse mode and `no-credit` skip this rule. A mastery result takes precedence. |
 
 ### SCORM 2004 Specific Settings
 

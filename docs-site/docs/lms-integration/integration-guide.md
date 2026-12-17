@@ -458,7 +458,9 @@ const api = new Scorm12API({
   // In normal mode, this applies only when cmi.core.credit is "credit".
   // By default, if both scores are present, the API sets lesson_status
   // to "passed" if score.raw meets or exceeds mastery_score and "failed" otherwise.
-  // Set mastery_override to false to disable this default.
+  // Set mastery_override to false to keep a status that the SCO reports.
+  // The API still compares the scores if the SCO reports no status
+  // and lesson_status remains "not attempted".
   mastery_override: true
 });
 
@@ -1648,9 +1650,9 @@ This section documents all configuration settings available when creating API in
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `mastery_override` | `boolean` | `true` | In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. |
-| `score_overrides_status` | `boolean` | `false` | Even with `mastery_override` off, apply the same score comparison at finish, whatever the current `cmi.core.lesson_status` is. This applies only in normal mode when `cmi.core.credit` is `credit`. |
-| `autoCompleteLessonStatus` | `boolean` | `false` | Auto-set lesson_status to "completed" on LMSFinish if no status was set by content. |
+| `mastery_override` | `boolean` | `true` | In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. If the SCO reports no status and `lesson_status` remains `not attempted`, the API also compares the scores with `mastery_override: false`. |
+| `score_overrides_status` | `boolean` | `false` | When enabled, `LMSFinish` can override `cmi.core.lesson_status`, whatever its value is. This requires normal mode, `cmi.core.credit` set to `credit`, and both scores. The result is `passed` if the raw score meets or exceeds the mastery score, otherwise `failed`. |
+| `autoCompleteLessonStatus` | `boolean` | `false` | At `LMSFinish`, if the SCO reports no status and `lesson_status` is still `not attempted`, use `completed` when true or `incomplete` when false. This includes suspended attempts. Browse mode and `no-credit` skip this rule. A mastery result takes precedence. |
 | `globalStudentPreferences` | `boolean` | `false` | Share student_preference values across SCOs within a session (for multi-SCO). |
 
 ### SCORM 2004 Specific Settings

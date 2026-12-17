@@ -10,6 +10,154 @@ const api = (settings?: Settings) => {
 };
 
 describe("SCORM 1.2 API Additional Tests", () => {
+  describe("lesson status at LMSFinish", () => {
+    const statusKey = "cmi.core.lesson_status";
+    const finish = (instance: Scorm12API, expected: string) => {
+      expect(instance.LMSFinish("")).toBe("true");
+      expect(instance.cmi.core.lesson_status).toBe(expected);
+    };
+
+    it.each([
+      [true, "completed"],
+      [false, "incomplete"],
+    ] as const)("autoCompleteLessonStatus=%s gives %s", (autoCompleteLessonStatus, expected) => {
+      const instance = api({ autoCompleteLessonStatus });
+      expect(instance.LMSInitialize("")).toBe("true");
+      finish(instance, expected);
+    });
+
+    it.each([
+      [true, "completed"],
+      [false, "incomplete"],
+    ] as const)(
+      "applies autoCompleteLessonStatus=%s on suspend",
+      (autoCompleteLessonStatus, expected) => {
+        const instance = api({ autoCompleteLessonStatus });
+        instance.LMSInitialize("");
+        expect(instance.LMSSetValue("cmi.core.exit", "suspend")).toBe("true");
+        finish(instance, expected);
+      },
+    );
+
+    it.each(["nested", "flattened", "startingData"])(
+      "completes not attempted from %s",
+      (source) => {
+        const instance = api({ autoCompleteLessonStatus: true });
+        const data = { cmi: { core: { lesson_status: "not attempted" } } };
+        if (source === "nested") instance.loadFromJSON(data);
+        else if (source === "flattened")
+          instance.loadFromFlattenedJSON({ [statusKey]: "not attempted" });
+        else instance.startingData = data;
+        instance.LMSInitialize("");
+        finish(instance, "completed");
+      },
+    );
+
+    const statuses = ["passed", "failed", "completed", "incomplete", "browsed"];
+    it.each(statuses)("keeps host status %s", (lesson_status) => {
+      const instance = api({ autoCompleteLessonStatus: true });
+      instance.loadFromJSON({ cmi: { core: { lesson_status } } });
+      instance.LMSInitialize("");
+      expect(instance.statusSetByModule).toBe(false);
+      finish(instance, lesson_status);
+    });
+
+    it.each(statuses)("keeps SCO status %s", (status) => {
+      const instance = api({ autoCompleteLessonStatus: true });
+      instance.LMSInitialize("");
+      expect(instance.LMSSetValue(statusKey, status)).toBe("true");
+      expect(instance.statusSetByModule).toBe(true);
+      finish(instance, status);
+    });
+
+    it("ignores a refused status write", () => {
+      const instance = api({ autoCompleteLessonStatus: true });
+      instance.LMSInitialize("");
+      expect(instance.LMSSetValue(statusKey, "not attempted")).toBe("false");
+      expect(instance.statusSetByModule).toBe(false);
+      finish(instance, "completed");
+    });
+
+    it("sends not attempted until finish", () => {
+      const instance = api({ lmsCommitUrl: "/commit", renderCommonCommitFields: true });
+      const send = vi
+        .spyOn(instance, "processHttpRequest")
+        .mockReturnValue({ result: "true", errorCode: 0 });
+      instance.LMSInitialize("");
+      expect(instance.LMSCommit("")).toBe("true");
+      expect(send.mock.calls[0][1]).toMatchObject({
+        runtimeData: { cmi: { core: { lesson_status: "not attempted" } } },
+        completionStatus: "incomplete",
+      });
+      finish(instance, "incomplete");
+      expect(send.mock.calls[1][1]).toMatchObject({
+        runtimeData: { cmi: { core: { lesson_status: "incomplete" } } },
+        completionStatus: "incomplete",
+      });
+    });
+
+    it.each([
+      ["browse", "credit", "browsed"],
+      ["review", "credit", "completed"],
+      ["normal", "no-credit", "not attempted"],
+      ["normal", "", "completed"],
+    ])("handles %s mode with credit '%s'", (lesson_mode, credit, expected) => {
+      const instance = api({ autoCompleteLessonStatus: true });
+      instance.loadFromJSON({
+        cmi: { core: { lesson_mode, credit }, student_data: { mastery_score: "80" } },
+      });
+      instance.LMSInitialize("");
+      expect(instance.LMSSetValue("cmi.core.score.raw", "85")).toBe("true");
+      finish(instance, expected);
+    });
+
+    it("keeps an explicit not attempted in browse mode", () => {
+      const instance = api({ autoCompleteLessonStatus: true });
+      instance.cmi.core.lesson_mode = "browse";
+      instance.startingData = { cmi: { core: { lesson_status: "not attempted" } } };
+      instance.LMSInitialize("");
+      finish(instance, "not attempted");
+    });
+
+    describe.each([
+      [false, false],
+      [false, true],
+      [true, false],
+      [true, true],
+    ])(
+      "mastery_override=%s, score_overrides_status=%s",
+      (mastery_override, score_overrides_status) => {
+        it.each([
+          ["85", "passed"],
+          ["75", "failed"],
+          ["80", "passed"],
+          ["", "incomplete"],
+        ])("resolves unreported status for raw score '%s' to %s", (raw, expected) => {
+          const instance = api({ mastery_override, score_overrides_status });
+          instance.loadFromJSON({
+            cmi: { core: { credit: "credit" }, student_data: { mastery_score: "80" } },
+          });
+          instance.LMSInitialize("");
+          if (raw) expect(instance.LMSSetValue("cmi.core.score.raw", raw)).toBe("true");
+          finish(instance, expected);
+        });
+      },
+    );
+
+    it.each([true, false])("starts a second SCO with reload=%s", (reload) => {
+      const instance = api({ autoCompleteLessonStatus: true });
+      instance.LMSInitialize("");
+      expect(instance.LMSSetValue(statusKey, "passed")).toBe("true");
+      finish(instance, "passed");
+      instance.reset();
+      expect(instance.statusSetByModule).toBe(false);
+      if (reload) instance.loadFromFlattenedJSON({ [statusKey]: "not attempted" });
+      expect(instance.LMSInitialize("")).toBe("true");
+      expect(instance.statusSetByModule).toBe(false);
+      finish(instance, "completed");
+    });
+  });
+
   describe("lmsInitialize()", () => {
     it("should initialize the API and return SCORM_TRUE", () => {
       const scorm12API = api();
@@ -27,13 +175,13 @@ describe("SCORM 1.2 API Additional Tests", () => {
       expect(scorm12API.cmi.core.lesson_status).toBe("not attempted");
     });
 
-    it("should set statusSetByModule to true if lesson_status is already set", () => {
+    it("does not count a loaded lesson_status as a SCO write", () => {
       const scorm12API = api();
       scorm12API.cmi.core.lesson_status = "incomplete";
 
-      scorm12API.lmsInitialize();
+      scorm12API.LMSInitialize("");
 
-      expect(scorm12API.statusSetByModule).toBe(true);
+      expect(scorm12API.statusSetByModule).toBe(false);
     });
 
     it("should return SCORM_FALSE when parameter is not an empty string", () => {

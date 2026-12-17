@@ -176,9 +176,9 @@ These changes are likely to affect most users upgrading.
 // v3.0.0: true when you pass a settings object
 ```
 
-Earlier 3.x releases used `false` when you omitted settings or passed `undefined`. The default is now `true` in both cases. In normal mode, this setting applies only when `cmi.core.credit` is `credit`. If both scores are present, the API sets `lesson_status` to `passed` when the raw score meets or exceeds the mastery score and `failed` otherwise.
+Earlier 3.x releases used `false` when you omitted settings or passed `undefined`. The default is now `true` in both cases. In normal mode, this setting applies only when `cmi.core.credit` is `credit`. If both scores are present, the API sets `lesson_status` to `passed` when the raw score meets or exceeds the mastery score and `failed` otherwise. If the SCO reports no status and `lesson_status` remains `not attempted`, the API also compares the scores with `mastery_override: false`.
 
-To preserve v2.6.5 behavior, disable the override.
+To keep a status that the SCO reports, disable the override and leave `score_overrides_status` off:
 ```javascript
 const api = new Scorm12API({ mastery_override: false });
 ```
@@ -423,7 +423,7 @@ New settings for offline operation:
 | `scoId` | `string` | `""` | SCO identifier for multi-SCO courses |
 | `httpService` | `IHttpService` | `null` | Custom HTTP service |
 | `sequencing` | `object` | `undefined` | SCORM 2004 sequencing config |
-| `autoCompleteLessonStatus` | `boolean` | `false` | SCORM 1.2: Auto-complete status on terminate |
+| `autoCompleteLessonStatus` | `boolean` | `false` | SCORM 1.2: At finish, change a status that is still `not attempted` to `completed` instead of `incomplete`. Browse mode and `no-credit` skip this rule. |
 | `globalStudentPreferences` | `boolean` | `false` | SCORM 1.2: Share learner prefs across SCOs |
 
 ---
@@ -444,7 +444,7 @@ New settings for offline operation:
 ### High Priority
 
 - [ ] Test commit behavior - commits now block by default
-- [ ] Set `mastery_override: false` if you need v2.6.5 SCORM 1.2 behavior
+- [ ] Set `mastery_override: false` to keep reported SCORM 1.2 statuses when `score_overrides_status` is off
 - [ ] Update enum references to UPPERCASE (`COMPLETED`, `PASSED`, etc.)
 - [ ] Review custom error handling for new error format
 - [ ] Test `cmi.total_time` handling - now defaults to "PT0S" for SCORM 2004
@@ -482,7 +482,7 @@ New settings for offline operation:
 | `httpService` | `null` | Inject custom HTTP service |
 | `sequencing` | `undefined` | SCORM 2004 sequencing config |
 | `xhrResponseHandler` | (built-in) | Handler for sync XHR responses |
-| `autoCompleteLessonStatus` | `false` | Auto-complete SCORM 1.2 lesson_status |
+| `autoCompleteLessonStatus` | `false` | SCORM 1.2: At finish, change a status that is still `not attempted` to `completed` instead of `incomplete`. Browse mode and `no-credit` skip this rule. |
 | `globalStudentPreferences` | `false` | Share learner prefs across SCOs |
 
 ---

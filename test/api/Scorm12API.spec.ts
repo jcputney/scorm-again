@@ -1133,7 +1133,7 @@ describe("SCORM 1.2 API Tests", () => {
         expect(scorm12API.cmi.core.lesson_status).toEqual("completed");
       });
 
-      it("should only override when statusSetByModule is true", () => {
+      it("should override a status loaded by the host", () => {
         const scorm12API = api({
           ...DefaultSettings,
           score_overrides_status: true,
@@ -1141,12 +1141,12 @@ describe("SCORM 1.2 API Tests", () => {
         });
         scorm12API.cmi.core.credit = "credit";
         scorm12API.cmi.student_data.mastery_score = "60.0";
-        scorm12API.cmi.core.score.raw = "75.0";
-        // statusSetByModule is false since we didn't call lmsSetValue for lesson_status
-        scorm12API.storeData(true);
-        // Should default to "incomplete" (autoCompleteLessonStatus is false)
-        // Stage 2 doesn't apply because statusSetByModule is false
-        expect(scorm12API.cmi.core.lesson_status).toEqual("incomplete");
+        scorm12API.loadFromFlattenedJSON({ "cmi.core.lesson_status": "completed" });
+        expect(scorm12API.LMSInitialize("")).toBe("true");
+        expect(scorm12API.statusSetByModule).toBe(false);
+        expect(scorm12API.LMSSetValue("cmi.core.score.raw", "75.0")).toBe("true");
+        expect(scorm12API.LMSFinish("")).toBe("true");
+        expect(scorm12API.cmi.core.lesson_status).toEqual("passed");
       });
     });
 
