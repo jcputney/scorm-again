@@ -173,10 +173,12 @@ These changes are likely to affect most users upgrading.
 **SCORM 1.2 `mastery_override` setting (IMPORTANT):**
 ```javascript
 // v2.6.5: false (LMS does NOT override lesson_status based on score)
-// v3.0.0: true  (LMS WILL override lesson_status based on mastery score - per SCORM 1.2 spec)
+// v3.0.0: true when you pass a settings object
 ```
 
-This means if a learner's score meets or exceeds the mastery score, `lesson_status` will automatically be set to `passed` (or `failed` if below). To preserve v2.6.5 behavior:
+Earlier 3.x releases used `false` when you omitted settings or passed `undefined`. The default is now `true` in both cases. In normal mode, this setting applies only when `cmi.core.credit` is `credit`. If both scores are present, the API sets `lesson_status` to `passed` when the raw score meets or exceeds the mastery score and `failed` otherwise.
+
+To preserve v2.6.5 behavior, disable the override.
 ```javascript
 const api = new Scorm12API({ mastery_override: false });
 ```

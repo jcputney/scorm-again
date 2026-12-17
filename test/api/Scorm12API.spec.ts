@@ -1723,6 +1723,59 @@ describe("SCORM 1.2 API Tests", () => {
   });
 
   describe("Constructor Tests", () => {
+    describe("mastery_override", () => {
+      function checkStatus(api: Scorm12API, enabled: boolean) {
+        expect.soft(api.settings.mastery_override).toBe(enabled);
+        api.loadFromJSON({
+          cmi: { core: { credit: "credit" }, student_data: { mastery_score: "80" } },
+        });
+        expect(api.LMSInitialize("")).toBe("true");
+        expect(api.LMSSetValue("cmi.core.lesson_status", "completed")).toBe("true");
+        expect(api.LMSSetValue("cmi.core.score.raw", "75")).toBe("true");
+        expect(api.LMSFinish("")).toBe("true");
+        expect(api.cmi.core.lesson_status).toBe(enabled ? "failed" : "completed");
+      }
+
+      describe.each([
+        ["no argument", () => new Scorm12API(), true],
+        ["undefined", () => new Scorm12API(undefined), true],
+        ["empty settings", () => new Scorm12API({}), true],
+        ["unrelated setting", () => new Scorm12API({ autocommit: false }), true],
+        ["explicit undefined", () => new Scorm12API({ mastery_override: undefined }), true],
+        ["explicit true", () => new Scorm12API({ mastery_override: true }), true],
+        ["explicit false", () => new Scorm12API({ mastery_override: false }), false],
+      ] as const)("%s", (_, create, enabled) => {
+        it("applies the constructor setting at finish", () => {
+          checkStatus(create(), enabled);
+        });
+
+        it("preserves the setting after reset", () => {
+          const api = create();
+          api.reset({});
+          checkStatus(api, enabled);
+        });
+      });
+
+      it("keeps the default when replacing unrelated settings", () => {
+        const api = new Scorm12API();
+        api.settings = { autocommit: false };
+        checkStatus(api, true);
+      });
+    });
+
+    it("isolates settings between instances constructed without arguments", () => {
+      const first = new Scorm12API();
+      const original = first.settings.autocommit;
+      try {
+        first.settings.autocommit = !original;
+        const second = new Scorm12API();
+        expect(second.settings.autocommit).toBe(original);
+        expect(second.settings.mastery_override).toBe(true);
+      } finally {
+        first.settings.autocommit = original;
+      }
+    });
+
     it("should not mutate caller's settings object", () => {
       const userSettings = { autocommit: true };
       const scorm12API = new Scorm12API(userSettings);

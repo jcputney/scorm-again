@@ -455,10 +455,10 @@ const api = new Scorm12API({
   autocommit: true,
   autocommitSeconds: 60,
 
-  // mastery_override: When true (default), if mastery_score is set and the learner's
-  // score meets or exceeds it, the API will automatically set lesson_status to "passed".
-  // If the score is below mastery_score, it will be set to "failed".
-  // Set to false if you want the SCO to control pass/fail status entirely.
+  // In normal mode, this applies only when cmi.core.credit is "credit".
+  // By default, if both scores are present, the API sets lesson_status
+  // to "passed" if score.raw meets or exceeds mastery_score and "failed" otherwise.
+  // Set mastery_override to false to disable this default.
   mastery_override: true
 });
 
@@ -1648,7 +1648,8 @@ This section documents all configuration settings available when creating API in
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `mastery_override` | `boolean` | `false` | When mastery_score is set, auto-set lesson_status to "passed"/"failed" based on score. |
+| `mastery_override` | `boolean` | `true` | In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. |
+| `score_overrides_status` | `boolean` | `false` | Even with `mastery_override` off, apply the same score comparison at finish, whatever the current `cmi.core.lesson_status` is. This applies only in normal mode when `cmi.core.credit` is `credit`. |
 | `autoCompleteLessonStatus` | `boolean` | `false` | Auto-set lesson_status to "completed" on LMSFinish if no status was set by content. |
 | `globalStudentPreferences` | `boolean` | `false` | Share student_preference values across SCOs within a session (for multi-SCO). |
 
@@ -1656,7 +1657,6 @@ This section documents all configuration settings available when creating API in
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `score_overrides_status` | `boolean` | `false` | Allow score to override success_status even when status is already set. |
 | `completion_status_on_failed` | `string` | `"completed"` | Set completion_status to this value (`"completed"` or `"incomplete"`) when success_status is "failed". |
 | `autoProgress` | `boolean` | `false` | Auto-progress through activities on completion (requires sequencing). |
 

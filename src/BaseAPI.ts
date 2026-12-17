@@ -60,7 +60,7 @@ export default abstract class BaseAPI implements IBaseAPI {
 
   private _timeout?: ScheduledCommit | undefined;
   protected readonly _error_codes: ErrorCode;
-  private _settings: InternalSettings = DefaultSettings;
+  private _settings: InternalSettings = { ...DefaultSettings };
   private readonly _httpService: IHttpService;
   private _eventService: IEventService;
   private _serializationService: ISerializationService;

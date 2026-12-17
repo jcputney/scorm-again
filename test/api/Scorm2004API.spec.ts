@@ -69,6 +69,19 @@ describe("SCORM 2004 API Tests", () => {
   });
 
   describe("Constructor", () => {
+    it("isolates settings between instances constructed without arguments", () => {
+      const first = new Scorm2004API();
+      const original = first.settings.autocommit;
+      try {
+        first.settings.autocommit = !original;
+        const second = new Scorm2004API();
+        expect(second.settings.autocommit).toBe(original);
+        expect(second.settings.mastery_override).toBe(false);
+      } finally {
+        first.settings.autocommit = original;
+      }
+    });
+
     it("should not mutate caller's settings object", () => {
       const userSettings = { autocommit: true };
       const api = new Scorm2004API(userSettings);
