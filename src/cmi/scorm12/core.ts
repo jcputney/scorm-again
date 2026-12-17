@@ -57,6 +57,9 @@ export class CMICore extends BaseCMI {
   reset(): void {
     this._initialized = false;
 
+    this._lesson_location = "";
+    this._lesson_status = "not attempted";
+    this._suspend_data = "";
     this._exit = "";
     this._entry = "";
 

@@ -425,7 +425,9 @@ api.reset(undefined, { preserveListeners: true, resetTotalTime: true });
 
 Without options, `reset()` clears `on()` listeners and retains total time, as in previous releases. Load the incoming SCO's own saved total time before `LMSInitialize()` if it has prior runtime data. When preserving listeners, do not register them again after every reset.
 
-**Warning:** This clears all current CMI data and resets to uninitialized state.
+**Warning:** `reset()` puts the API back in the uninitialized state and clears the data of the previous SCO: `lesson_status`, `lesson_location`, `suspend_data`, score, objectives, interactions, comments and `launch_data`. If you start the same SCO again after `reset()`, load its saved data first. Without it, the learner starts from the beginning.
+
+`reset()` keeps learner data, preferences, `credit`, `lesson_mode`, `comments_from_lms` and the `student_data` values. Set `clearLaunchData: true` to clear the `student_data` values too.
 
 ## Event Methods
 
