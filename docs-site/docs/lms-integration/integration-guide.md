@@ -1648,7 +1648,7 @@ This section documents all configuration settings available when creating API in
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `mastery_override` | `boolean` | `true` | In normal mode, when `cmi.core.credit` is `credit`, the API can override the SCO's `cmi.core.lesson_status` at finish. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. |
+| `mastery_override` | `boolean` | `true` | In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. |
 | `score_overrides_status` | `boolean` | `false` | Even with `mastery_override` off, apply the same score comparison at finish, whatever the current `cmi.core.lesson_status` is. This applies only in normal mode when `cmi.core.credit` is `credit`. |
 | `autoCompleteLessonStatus` | `boolean` | `false` | Auto-set lesson_status to "completed" on LMSFinish if no status was set by content. |
 | `globalStudentPreferences` | `boolean` | `false` | Share student_preference values across SCOs within a session (for multi-SCO). |
