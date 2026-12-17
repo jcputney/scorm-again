@@ -12,6 +12,7 @@ import { NAV } from "./cmi/scorm12/nav";
 import {
   CompletionStatus,
   global_constants,
+  LogLevelEnum,
   scorm12_constants,
   scorm12_errors,
   scorm12_regex,
@@ -194,14 +195,17 @@ class Scorm12API extends BaseAPI {
     const result = this.terminate("LMSFinish", true);
 
     if (result === global_constants.SCORM_TRUE) {
-      if (this.nav.event !== "") {
-        if (this.nav.event === "continue") {
-          this.processListeners("SequenceNext");
-        } else {
-          this.processListeners("SequencePrevious");
-        }
-      } else if (this.settings.autoProgress) {
+      const event = this.nav.event;
+      if (
+        event === "continue" ||
+        event === "_continue" ||
+        (event === "" && this.settings.autoProgress)
+      ) {
         this.processListeners("SequenceNext");
+      } else if (event === "previous" || event === "_previous") {
+        this.processListeners("SequencePrevious");
+      } else if (event !== "" && event !== "_none_") {
+        this.apiLog("lmsFinish", `Ignoring unsupported nav.event "${event}"`, LogLevelEnum.WARN);
       }
     }
 

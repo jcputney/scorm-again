@@ -211,6 +211,14 @@ api.on("OfflineDataSyncFailed", function() {
 
 ## Navigation Events
 
+After a successful `LMSFinish`, scorm-again checks the SCORM 1.2 extension `nav.event`:
+
+- `continue` and `_continue` fire `SequenceNext`.
+- `previous` and `_previous` fire `SequencePrevious`.
+- An empty value fires `SequenceNext` only if `autoProgress` is enabled.
+- `_none_` suppresses navigation without a warning.
+- Any other accepted value, such as `exit` or `choice`, fires neither event and logs a warning.
+
 ### SequenceNext
 
 Fires when SCORM 2004 content requests navigation to the next activity.

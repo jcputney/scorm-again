@@ -81,6 +81,62 @@ describe("SCORM 1.2 API Additional Tests", () => {
       expect(terminateStub).toHaveBeenCalledWith("LMSFinish", true);
     });
 
+    // SCORM 1.2 NAVEvent vocabulary plus the empty value allowed by the setter.
+    it.each([
+      ["continue", "SequenceNext"],
+      ["_continue", "SequenceNext"],
+      ["previous", "SequencePrevious"],
+      ["_previous", "SequencePrevious"],
+      ["start", "warn"],
+      ["_start", "warn"],
+      ["resumeAll", "warn"],
+      ["_resumeAll", "warn"],
+      ["exit", "warn"],
+      ["_exit", "warn"],
+      ["exitAll", "warn"],
+      ["_exitAll", "warn"],
+      ["abandon", "warn"],
+      ["_abandon", "warn"],
+      ["abandonAll", "warn"],
+      ["_abandonAll", "warn"],
+      ["suspendAll", "warn"],
+      ["_suspendAll", "warn"],
+      ["retry", "warn"],
+      ["_retry", "warn"],
+      ["retryAll", "warn"],
+      ["_retryAll", "warn"],
+      ["choice", "warn"],
+      ["jump", "warn"],
+      ["_none_", "silent"],
+      ["", "SequenceNext"],
+    ])("handles nav.event %j with autoProgress (%s)", (value, expected) => {
+      const onLogMessage = vi.fn();
+      const scorm = new Scorm12API({
+        autoProgress: true,
+        logLevel: LogLevelEnum.WARN,
+        onLogMessage,
+      });
+      const next = vi.fn();
+      const previous = vi.fn();
+      scorm.on("SequenceNext", next);
+      scorm.on("SequencePrevious", previous);
+
+      expect(scorm.LMSInitialize("")).toBe("true");
+      expect(scorm.LMSSetValue("nav.event", value)).toBe("true");
+      expect(scorm.LMSFinish("")).toBe("true");
+
+      expect(next).toHaveBeenCalledTimes(expected === "SequenceNext" ? 1 : 0);
+      expect(previous).toHaveBeenCalledTimes(expected === "SequencePrevious" ? 1 : 0);
+      if (expected === "warn") {
+        expect(onLogMessage).toHaveBeenCalledWith(
+          LogLevelEnum.WARN,
+          expect.stringContaining(value),
+        );
+      } else {
+        expect(onLogMessage).not.toHaveBeenCalledWith(LogLevelEnum.WARN, expect.any(String));
+      }
+    });
+
     it("should process 'SequenceNext' listener when nav.event is 'continue'", () => {
       const scorm12API = api();
       vi.spyOn(scorm12API, "terminate").mockImplementation(() => global_constants.SCORM_TRUE);
@@ -92,7 +148,7 @@ describe("SCORM 1.2 API Additional Tests", () => {
       expect(processListenersSpy).toHaveBeenCalledWith("SequenceNext");
     });
 
-    it("should process 'SequencePrevious' listener when nav.event is not 'continue'", () => {
+    it("should process 'SequencePrevious' listener when nav.event is 'previous'", () => {
       const scorm12API = api();
       vi.spyOn(scorm12API, "terminate").mockImplementation(() => global_constants.SCORM_TRUE);
       const processListenersSpy = vi.spyOn(scorm12API, "processListeners");

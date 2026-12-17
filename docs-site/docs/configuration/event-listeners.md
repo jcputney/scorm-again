@@ -57,8 +57,8 @@ The following events are available for SCORM 1.2:
 - `LMSGetLastError` - Called when the last error is retrieved
 - `LMSGetErrorString` - Called when an error string is retrieved
 - `LMSGetDiagnostic` - Called when diagnostic information is retrieved
-- `SequenceNext` - (If using navigation) Called when moving to next activity
-- `SequencePrevious` - (If using navigation) Called when moving to previous activity
+- `SequenceNext` - Fires after a successful `LMSFinish` for `continue` or `_continue`, or when `nav.event` is empty and `autoProgress` is enabled.
+- `SequencePrevious` - Fires after a successful `LMSFinish` only for `previous` or `_previous`.
 
 ### Basic Example
 
