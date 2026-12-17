@@ -271,6 +271,24 @@ for (const modern of [false, true]) {
       expect(api.lmsGetLastError()).toBe(modern ? set04 : set12);
     });
 
+    it.each(["loadFromJSON", "loadFromFlattenedJSON"])(
+      "%s loads later entries after a refused value",
+      (method) => {
+        const api = create();
+        if (method === "loadFromJSON") {
+          api.loadFromJSON({ cmi: { objectives: [{ score: { raw: "bad" } }, { id: "second" }] } });
+        } else {
+          api.loadFromFlattenedJSON({
+            "cmi.objectives.0.score.raw": "bad",
+            "cmi.objectives.1.id": "second",
+          });
+        }
+        api.lmsInitialize("");
+        expect(api.lmsGetValue("cmi.objectives._count")).toBe("2");
+        expect(api.lmsGetValue("cmi.objectives.1.id")).toBe("second");
+      },
+    );
+
     it("keeps host loading and direct access independent of public validation", () => {
       const api = create();
       api.loadFromJSON(modern ? { learner_id: "student" } : { core: { student_id: "student" } });

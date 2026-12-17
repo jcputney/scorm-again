@@ -144,6 +144,9 @@ const status = window.API.LMSGetValue("cmi.core.lesson_status");
 
 Sets a value in the CMI data model.
 
+If `LMSSetValue` rejects a write to a new objective, interaction, or nested entry,
+`_count` stays unchanged. The commit omits the rejected entry. Existing entries keep their data.
+
 **Parameters:**
 - `element`: The CMI element path (e.g., `"cmi.core.lesson_status"`)
 - `value`: The value to set

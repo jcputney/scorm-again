@@ -169,6 +169,9 @@ console.log("Last Page:", parsedData.lastPage);
 
 ## Handling Interactions
 
+If `LMSSetValue` rejects the first write to an interaction, `cmi.interactions._count` stays unchanged.
+You can retry at the same index. The same rule applies to objectives and correct responses.
+
 ### Recording a Multiple Choice Question
 
 ```javascript
