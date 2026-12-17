@@ -306,8 +306,11 @@ describe("SCORM 2004 dynamic shared data", () => {
             expect(api.GetValue("adl.data._count")).toBe(String(count));
             if (count) expect(api.SetValue("adl.data.0.store", "mapped")).toBe("true");
             const created = allowDynamicSharedDataStores && index === count;
+            const onSetValue = vi.fn();
+            api.on(`SetValue.adl.data.${index}.store`, onSetValue);
             expect(api.SetValue(`adl.data.${index}.store`, "local")).toBe(String(created));
             expect(api.GetLastError()).toBe(created ? "0" : "351");
+            expect(onSetValue).toHaveBeenCalledExactlyOnceWith(`adl.data.${index}.store`, "local");
             expect(api.GetValue("adl.data._count")).toBe(String(count + Number(created)));
             const commit = api.renderCommitObject(false);
             expect(commit.sharedData).toEqual(count ? { [TARGET]: "mapped" } : undefined);

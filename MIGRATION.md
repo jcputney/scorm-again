@@ -326,16 +326,18 @@ api.cmi.setStartTime();  // ERROR: "Start time has already been set."
 ### 17. SCORM 2004 `adl.data` Validation Stricter
 
 ```javascript
-// A SCO cannot set adl.data.n.id. The host sets it, for example in the activity's sharedDataMaps.
+// In this example, the activity's sharedDataMaps has one store with no value yet.
 api.Initialize("");
-api.SetValue("adl.data.0.id", "data1");  // ERROR 404 (Read Only)
 
-// A store write at _count creates a store by default.
-// With allowDynamicSharedDataStores: false, it returns "false" with error 351.
-api.SetValue("adl.data.0.store", "value");
+// A SCO cannot set adl.data.n.id. The host sets it, for example in sharedDataMaps.
+api.SetValue("adl.data.0.id", "data1");  // ERROR 404 (Read Only)
 
 // Reading a configured store that was never set returns an error
 api.GetValue("adl.data.0.store");  // ERROR 403
+
+// A store write at _count creates a store by default.
+// With allowDynamicSharedDataStores: false, it returns "false" with error 351.
+api.SetValue("adl.data.1.store", "value");
 ```
 
 ### 18. Type Changes: `RefObject` → `StringKeyMap`

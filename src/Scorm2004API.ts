@@ -949,6 +949,7 @@ class Scorm2004API extends BaseAPI {
       this.isInitialized();
     if (createsStore && this.settings.allowDynamicSharedDataStores === false) {
       this.throwSCORMError(CMIElement, scorm2004_errors.GENERAL_SET_FAILURE);
+      this.processListeners("SetValue", CMIElement, value === undefined ? value : String(value));
       return global_constants.SCORM_FALSE;
     }
     const oldValue = this._peekCMIValue(segments);
