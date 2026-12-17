@@ -26,15 +26,13 @@ describe("SCORM 2004 CMIContent Tests", () => {
         expect(content.location).toBe("page2");
       });
 
-      it("should reject invalid location values", () => {
+      it("should preserve location values above the SPM", () => {
         const content = new CMIContent();
 
-        // Create a string that's too long (more than 1000 characters)
-        const tooLongLocation = "a".repeat(1001);
+        const longLocation = "a".repeat(1001);
 
-        expect(() => {
-          content.location = tooLongLocation;
-        }).toThrow();
+        content.location = longLocation;
+        expect(content.location).toBe(longLocation);
       });
     });
 
@@ -71,15 +69,13 @@ describe("SCORM 2004 CMIContent Tests", () => {
         expect(content.suspend_data).toBe("new saved state");
       });
 
-      it("should reject invalid suspend_data values", () => {
+      it("should preserve suspend_data values above the SPM", () => {
         const content = new CMIContent();
 
-        // Create a string that's too long (more than 64000 characters)
-        const tooLongSuspendData = "a".repeat(64001);
+        const longSuspendData = "a".repeat(64001);
 
-        expect(() => {
-          content.suspend_data = tooLongSuspendData;
-        }).toThrow();
+        content.suspend_data = longSuspendData;
+        expect(content.suspend_data).toBe(longSuspendData);
       });
     });
   });

@@ -38,7 +38,7 @@ export class CMIContent extends BaseCMI {
       check2004ValidFormat(
         this._cmi_element + ".location",
         location,
-        scorm2004_regex.CMIString1000,
+        scorm2004_regex.CMIString,
         true,
       )
     ) {
@@ -89,7 +89,7 @@ export class CMIContent extends BaseCMI {
       check2004ValidFormat(
         this._cmi_element + ".suspend_data",
         suspend_data,
-        scorm2004_regex.CMIString64000,
+        scorm2004_regex.CMIString,
         true,
       )
     ) {

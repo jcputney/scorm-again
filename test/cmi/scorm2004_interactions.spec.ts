@@ -82,17 +82,15 @@ describe("SCORM 2004 Interactions Tests", () => {
         }).toThrow();
       });
 
-      it("should reject too many choices", () => {
+      it("should accept more than the SPM for choices", () => {
         const interaction = new CMIInteractionsObject();
         interaction.id = "interaction-1";
         interaction.type = "choice";
 
-        // Create a string with 37 choices (more than the max of 36)
-        const tooManyChoices = Array.from({ length: 37 }, (_, i) => `choice${i + 1}`).join(",");
+        const manyChoices = Array.from({ length: 37 }, (_, i) => `choice${i + 1}`).join(",");
 
-        expect(() => {
-          interaction.learner_response = tooManyChoices;
-        }).toThrow();
+        interaction.learner_response = manyChoices;
+        expect(interaction.learner_response).toBe(manyChoices);
       });
     });
 
@@ -133,17 +131,15 @@ describe("SCORM 2004 Interactions Tests", () => {
         expect(interaction.learner_response).toBe("answer,answer");
       });
 
-      it("should reject too many fill-in responses", () => {
+      it("should accept more than the SPM for fill-in responses", () => {
         const interaction = new CMIInteractionsObject();
         interaction.id = "interaction-1";
         interaction.type = "fill-in";
 
-        // Create a string with 11 responses (more than the max of 10)
-        const tooManyResponses = Array.from({ length: 11 }, (_, i) => `answer${i + 1}`).join("[,]");
+        const manyResponses = Array.from({ length: 11 }, (_, i) => `answer${i + 1}`).join("[,]");
 
-        expect(() => {
-          interaction.learner_response = tooManyResponses;
-        }).toThrow();
+        interaction.learner_response = manyResponses;
+        expect(interaction.learner_response).toBe(manyResponses);
       });
     });
 
@@ -163,17 +159,15 @@ describe("SCORM 2004 Interactions Tests", () => {
         );
       });
 
-      it("should reject a response that's too long", () => {
+      it("should preserve a response above the SPM", () => {
         const interaction = new CMIInteractionsObject();
         interaction.id = "interaction-1";
         interaction.type = "long-fill-in";
 
-        // Create a string with 4001 characters (more than the max of 4000)
-        const tooLongResponse = "a".repeat(4001);
+        const longResponse = "a".repeat(4001);
 
-        expect(() => {
-          interaction.learner_response = tooLongResponse;
-        }).toThrow();
+        interaction.learner_response = longResponse;
+        expect(interaction.learner_response).toBe(longResponse);
       });
     });
 

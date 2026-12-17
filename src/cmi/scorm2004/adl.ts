@@ -424,7 +424,7 @@ export class ADLDataObject extends BaseCMI {
   /**
    * Setter for _store
    * Per SCORM 2004 4th Ed: store requires id to be set first (error 408)
-   * Per SCORM 2004 4th Ed SPM: store max length is 64000 characters
+   * Per SCORM 2004 4th Ed SPM: store minimum supported length is 64000 characters
    * @param {string} store
    */
   set store(store: string) {
@@ -441,14 +441,8 @@ export class ADLDataObject extends BaseCMI {
         scorm2004_errors.DEPENDENCY_NOT_ESTABLISHED as number,
       );
     }
-    // REQ-ADL-017: store SPM is 64000 characters (was incorrectly 4000)
     if (
-      check2004ValidFormat(
-        this._cmi_element + ".store",
-        store,
-        scorm2004_regex.CMIString64000,
-        true,
-      )
+      check2004ValidFormat(this._cmi_element + ".store", store, scorm2004_regex.CMIString, true)
     ) {
       this._store = store;
       this._storeIsSet = true;

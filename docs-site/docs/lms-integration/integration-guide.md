@@ -226,8 +226,8 @@ ScoAttemptState
 ├── completionStatus: string
 ├── successStatus: string
 ├── lessonStatus: string (SCORM 1.2 only, combined field)
-├── location: string | null (bookmark, max 255 chars for 1.2, 1000 for 2004)
-├── suspendData: string | null (max 4096 chars for 1.2, 64000 for 2004)
+├── location: string | null (bookmark, max 255 chars for 1.2, no cap for 2004)
+├── suspendData: string | null (max 64000 UTF-16 code units for 1.2, no cap for 2004)
 │
 │ // Score data
 ├── scoreRaw: number | null
@@ -430,7 +430,7 @@ The LMS must provide the following data before the SCO calls `LMSInitialize()`:
 | Score Raw | `cmi.core.score.raw` | Previous ScoAttemptState | No | Must be 0-100 range |
 | Score Min | `cmi.core.score.min` | Previous ScoAttemptState | No | Must be 0-100 range |
 | Score Max | `cmi.core.score.max` | Previous ScoAttemptState | No | Must be 0-100 range |
-| Suspend Data | `cmi.suspend_data` | Previous ScoAttemptState | No | Max 4096 chars |
+| Suspend Data | `cmi.suspend_data` | Previous ScoAttemptState | No | Max 64000 UTF-16 code units; most emoji use two (4096 characters in the specification) |
 | Launch Data | `cmi.launch_data` | CourseItem.dataFromLms | No | Read-only, from manifest |
 | Comments | `cmi.comments` | Previous ScoAttemptState | No | Learner feedback, max 4096 chars |
 | Comments from LMS | `cmi.comments_from_lms` | LMS | No | Read-only, max 4096 chars |
@@ -785,8 +785,8 @@ class Scorm12MultiScoManager {
 | Learner Name | `cmi.learner_name` | Learner entity | **Yes** | Any format (LangString) |
 | Completion Status | `cmi.completion_status` | Previous state | No | "completed", "incomplete", "not attempted", "unknown" |
 | Success Status | `cmi.success_status` | Previous state | No | "passed", "failed", "unknown" |
-| Location | `cmi.location` | Previous state | No | Bookmark, max 1000 chars |
-| Suspend Data | `cmi.suspend_data` | Previous state | No | Max 64000 chars |
+| Location | `cmi.location` | Previous state | No | Bookmark, SPM 1000 characters |
+| Suspend Data | `cmi.suspend_data` | Previous state | No | SPM 64000 characters |
 | Total Time | `cmi.total_time` | Previous state | No | ISO 8601 Duration (PTnHnMnS) |
 | Mode | `cmi.mode` | LMS Decision | **Yes** | "normal", "browse", "review" |
 | Credit | `cmi.credit` | LMS Decision | **Yes** | "credit", "no-credit" |
@@ -800,6 +800,8 @@ class Scorm12MultiScoManager {
 | Score (all fields) | `cmi.score.*` | Previous state | No | scaled, raw, min, max |
 | Objectives | `cmi.objectives.n.*` | Previous state | No | All objective data |
 | Comments from LMS | `cmi.comments_from_lms.n.*` | LMS | No | Read-only |
+
+The smallest permitted maximum (SPM) sets the minimum capacity an LMS must support. scorm-again accepts values above the SPM for bookmarks, suspend data, shared data, comments and their locations, and interaction responses. Response lists can also exceed the item SPM. Format rules still apply. Check that your server and database can store the full values.
 
 #### Auto-Evaluation of Status Fields
 
@@ -873,7 +875,7 @@ api.loadFromJSON({
     interactions: previousState?.interactions || {},
 
     // Comments from LMS - array of {comment, location, timestamp}
-    // Each comment has: comment (string), location (string, max 250 chars),
+    // Each comment has: comment (string), location (string, no length limit),
     // timestamp (ISO 8601 format). These are read-only after initialization.
     comments_from_lms: lmsComments || {},
 
@@ -1550,7 +1552,7 @@ All of the above, plus:
 - [ ] Parse time limits (ISO 8601 format)
 
 **Storage:**
-- [ ] Support larger suspend_data (64KB)
+- [ ] Support at least 64000 characters in suspend_data
 - [ ] Store scaled scores (-1 to 1)
 - [ ] Store progress_measure
 - [ ] Separate completion_status and success_status
@@ -2195,7 +2197,7 @@ Shared data bucket for cross-SCO communication:
 |---------|--------|-------------|
 | `adl.data._count` | RO | Number of data stores |
 | `adl.data.n.id` | RO | Data store identifier |
-| `adl.data.n.store` | RW | Data store content (max 64000 chars) |
+| `adl.data.n.store` | RW | Data store content (SPM 64000 characters) |
 
 ---
 

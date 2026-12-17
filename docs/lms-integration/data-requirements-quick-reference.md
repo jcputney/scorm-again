@@ -23,7 +23,7 @@ From previous attempt (if resuming):
 ├── cmi.core.score.raw           ← Number as string (0-100 range)
 ├── cmi.core.score.min           ← Number as string (0-100 range)
 ├── cmi.core.score.max           ← Number as string (0-100 range)
-├── cmi.suspend_data             ← State data (max 4096 chars)
+├── cmi.suspend_data             ← State data (max 64000 UTF-16 code units)
 ├── cmi.comments                 ← Learner feedback (max 4096 chars)
 ├── cmi.objectives.*             ← Previous objective data
 └── cmi.student_preference.*     ← audio (-1 to 100), language, speed (-100 to 100), text (-1 to 1)
@@ -68,7 +68,7 @@ ScoAttemptState:
 ├── learnerId: string
 ├── lessonStatus: string
 ├── location: string (max 255)
-├── suspendData: string (max 4096)
+├── suspendData: string (max 64000 UTF-16 code units)
 ├── comments: string (max 4096)
 ├── scoreRaw: number | null (0-100)
 ├── scoreMin: number | null (0-100)
@@ -98,8 +98,8 @@ Required at every launch:
 From previous attempt (if resuming):
 ├── cmi.completion_status        ← "unknown" | "not attempted" | "incomplete" | "completed"
 ├── cmi.success_status           ← "unknown" | "passed" | "failed"
-├── cmi.location                 ← Bookmark (max 1000 chars)
-├── cmi.suspend_data             ← State data (max 64000 chars)
+├── cmi.location                 ← Bookmark (SPM 1000 chars)
+├── cmi.suspend_data             ← State data (SPM 64000 chars)
 ├── cmi.total_time               ← ISO 8601 Duration (PTnHnMnS)
 ├── cmi.progress_measure         ← 0.0 to 1.0
 ├── cmi.score.scaled             ← -1.0 to 1.0
@@ -193,8 +193,8 @@ ScoAttemptState:
 ├── learnerId: string
 ├── completionStatus: string
 ├── successStatus: string
-├── location: string (max 1000)
-├── suspendData: string (max 64000)
+├── location: string (SPM 1000)
+├── suspendData: string (SPM 64000)
 ├── progressMeasure: number | null (0.0-1.0)
 ├── scoreScaled: number | null (-1.0 to 1.0)
 ├── scoreRaw: number | null
@@ -654,17 +654,17 @@ Valid values for `cmi.objectives.n.status`:
 
 ## Field Size Limits
 
-scorm-again is intentionally lenient with field sizes. These are the **actual enforced limits**:
+scorm-again is intentionally lenient with field sizes. These are the **actual enforced limits**. The library counts UTF-16 code units, like the `length` of a JavaScript string, so most emoji count as two:
 
-| Field | Spec Limit | scorm-again Limit | Notes |
+| Field | Spec size | scorm-again Limit | Notes |
 |-------|-----------|-------------------|-------|
-| `cmi.suspend_data` | 4096 (1.2) / 64000 (2004) | No limit enforced | Store as much as needed |
-| `cmi.location` | 255 (1.2) / 1000 (2004) | No limit enforced | |
-| `cmi.comments` | 4096 | No limit enforced | |
-| `cmi.objectives.n.id` | 255 (1.2) / 4000 (2004) | No limit enforced | |
-| `cmi.interactions.n.id` | 255 (1.2) / 4000 (2004) | No limit enforced | |
+| `cmi.suspend_data` | 4096 (1.2) / 64000 (2004) | 64000 (1.2) / No cap (2004) | |
+| `cmi.core.lesson_location` (1.2) / `cmi.location` (2004) | 255 (1.2) / 1000 (2004) | 255 (1.2) / No cap (2004) | |
+| `cmi.comments` (1.2) | 4096 | 4096 | |
+| `cmi.objectives.n.id` | 255 (1.2) / 4000 (2004) | 255 (1.2) / 4000 (2004) | For a 2004 URN, the 4000 characters start after `urn:<namespace>:` |
+| `cmi.interactions.n.id` | 255 (1.2) / 4000 (2004) | 255 (1.2) / 4000 (2004) | Same as for objectives |
 
-**Note:** While scorm-again doesn't enforce these limits, your LMS database schema should handle the expected sizes. SCORM 2004 `suspend_data` can legitimately be 64KB.
+**SCORM 2004:** The smallest permitted maximum (SPM) specifies the minimum capacity an LMS must support. Allow for longer bookmarks, suspend data, shared data, comments and comment locations. Interaction responses can also contain longer strings and more list items. Check fixed column sizes before upgrading.
 
 ---
 

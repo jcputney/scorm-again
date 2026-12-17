@@ -140,21 +140,14 @@ describe("ADL Classes", () => {
       expect(adlDataObject.store).toBe("data_store");
     });
 
-    it("should not set store property when invalid", () => {
+    it("should replace store contents above the SPM", () => {
       const adlDataObject = new ADLDataObject();
       // Set a valid store first
       adlDataObject.store = "data_store";
 
-      // Try to set an invalid store (too long - exceeds 64000 char SPM per SCORM 2004 4th Ed)
       const longStore = "a".repeat(64001);
-      try {
-        adlDataObject.store = longStore;
-      } catch (e) {
-        // Expected to throw an error
-      }
-
-      // Should still have the original valid store
-      expect(adlDataObject.store).toBe("data_store");
+      adlDataObject.store = longStore;
+      expect(adlDataObject.store).toBe(longStore);
     });
 
     it("should reset properties when reset is called", () => {

@@ -1328,7 +1328,7 @@ describe("SCORM 2004 API Tests", () => {
         ["x".repeat(4001)],
         "true",
       );
-      expect(scorm2004API.lmsGetLastError()).toEqual(String(406));
+      expect(scorm2004API.lmsGetLastError()).toEqual(String(0));
     });
 
     it("should properly handle the choice response type for correct value", () => {
