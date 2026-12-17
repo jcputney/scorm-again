@@ -151,6 +151,30 @@ describe("no-credit results", () => {
       }
     });
   }
+  it.each(["1.2", "2004"])("%s protects the result of a replacement API", (version) => {
+    const launch = (credit: string, status: string, raw: string) => {
+      const modern = version === "2004";
+      const api = modern ? new Scorm2004API(settings) : new Scorm12API(settings);
+      const score = { raw };
+      api.loadFromJSON({
+        cmi: modern
+          ? { credit, completion_status: "completed", success_status: status, score }
+          : { core: { credit, lesson_status: status, score } },
+      });
+      expect(api.lmsInitialize("")).toBe("true");
+      expect(api.lmsSetValue(modern ? "cmi.score.raw" : "cmi.core.score.raw", "10")).toBe("true");
+      return api;
+    };
+    const committed = (api: Scorm12API | Scorm2004API) => api.renderCommitObject(false).score?.raw;
+
+    const api = launch("no-credit", "passed", "80");
+    api.replaceWithAnotherScormAPI(launch("no-credit", "failed", "60") as any);
+    expect(committed(api)).toBe(60);
+    expect(api.renderCommitObject(false).successStatus).toBe("failed");
+    api.replaceWithAnotherScormAPI(launch("credit", "passed", "70") as any);
+    expect(committed(api)).toBe(10);
+  });
+
   it("1.2 keeps a failed finish readable until a successful retry", () => {
     const api = new Scorm12API({ ...settings, lmsCommitUrl: "/commit" });
     const request = vi

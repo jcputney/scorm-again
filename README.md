@@ -732,8 +732,9 @@ changed based on scores, as well.
 ### No-credit sessions
 
 Load `no-credit` and the earlier result before initialization. Browse or review mode alone does
-not protect a result. The API includes results restored from offline storage. It protects each
-commit before sending or queuing it. The SCO still reads its own changes during the session.
+not protect a result. The API includes results restored from offline storage, except commits in
+the `params` format, which are never restored. It protects each commit before sending or queuing
+it. The SCO still reads its own changes during the session.
 
 - **SCORM 1.2** hosts must set `cmi.core.credit` to `no-credit`. It defaults to blank.
   A loaded `passed`, `failed`, `completed` or `browsed` preserves the lesson status and the
@@ -742,7 +743,7 @@ commit before sending or queuing it. The SCO still reads its own changes during 
   status. A loaded `passed`, `failed` or any score field preserves success and the entire
   score. The model and sequencing still use the SCO's changes. Common fields in sequenced
   courses still report the root activity's result. Until the root activity has a score, the common
-  score is the protected score.
+  score is the protected score, or the SCO's score if you loaded no success status or score.
 
 A no-credit retake does not improve a stored failure, and it does not replace a SCORM 1.2 `browsed`
 result. Without an earlier result, commits report the SCO's values.

@@ -2348,10 +2348,10 @@ The API automatically calculates `session_time` from Initialize to Terminate. Yo
 
 ### Credit vs No-Credit Mode
 
-Load the credit value and the earlier result before initialization. Browse and review mode alone do not protect results. The API also counts results restored from offline storage.
+Load the credit value and the earlier result before initialization. Browse and review mode alone do not protect results. The API also counts results restored from offline storage, except commits in the `params` format, which are never restored.
 
 - **SCORM 1.2** hosts must load `cmi.core.credit` as `no-credit` because it defaults to blank. If the loaded lesson status is `passed`, `failed`, `completed` or `browsed`, commits keep that status and the loaded raw, minimum and maximum scores. A successful `LMSFinish` restores them in `api.cmi`.
-- **SCORM 2004** hosts load `cmi.credit` as `no-credit`. Commits keep a loaded `completed` status independently of the grade. A loaded `passed`, `failed` or any score field preserves success and all four score fields. The model and sequencing still use the SCO's values. In sequenced courses, the common fields still report the root activity's result. Until the root activity has a score, the common score is the protected score.
+- **SCORM 2004** hosts load `cmi.credit` as `no-credit`. Commits keep a loaded `completed` status independently of the grade. A loaded `passed`, `failed` or any score field preserves success and all four score fields. The model and sequencing still use the SCO's values. In sequenced courses, the common fields still report the root activity's result. Until the root activity has a score, the common score is the protected score, or the SCO's score if you loaded no success status or score.
 
 The SCO reads its own changes during the session. The API protects the runtime data and, outside sequenced courses, the common fields before sending or queuing commits. Without an earlier result, the API saves the SCO's result. Other data such as `suspend_data` still updates.
 

@@ -56,6 +56,12 @@ export class Scorm2004DataSerializer {
     delete this.protectedGrade;
   }
 
+  copyLoadedResult(source: Scorm2004DataSerializer): void {
+    this.clearLoadedResult();
+    if (source.protectedCompletion) this.protectedCompletion = source.protectedCompletion;
+    if (source.protectedGrade) this.protectedGrade = source.protectedGrade;
+  }
+
   captureLoadedResult(cmi: CMI): void {
     const { credit, completion_status, success_status, score } = cmi;
     if (credit !== "no-credit") return;

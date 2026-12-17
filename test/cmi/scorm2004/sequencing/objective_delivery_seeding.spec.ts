@@ -1082,10 +1082,12 @@ describe("SCORM 2004 sequencing objective delivery seeding", () => {
     expect(run("no-credit")).toEqual(run("credit"));
   });
 
+  const grade = { success_status: "passed", score: { scaled: "0.8", raw: "80" } };
   it.each([
-    ["no-credit", { scaled: 0.8, raw: 80 }],
-    ["credit", { scaled: 0.1, raw: 10 }],
-  ])("%s: reports the SCO score to commit until the course has one", (credit, expected) => {
+    ["no-credit", "a grade", grade, { scaled: 0.8, raw: 80 }],
+    ["no-credit", "only completion", {}, { scaled: 0.1, raw: 10 }],
+    ["credit", "a grade", grade, { scaled: 0.1, raw: 10 }],
+  ])("%s with %s loaded: picks the score until the course has one", (credit, _, data, expected) => {
     const api = new Scorm2004API({
       autocommit: false,
       lmsCommitUrl: "/commit",
@@ -1096,9 +1098,7 @@ describe("SCORM 2004 sequencing objective delivery seeding", () => {
     const request = vi
       .spyOn(api, "processHttpRequest")
       .mockReturnValue({ result: "true", errorCode: 0 });
-    api.loadFromJSON({
-      cmi: { credit, success_status: "passed", score: { scaled: "0.8", raw: "80" } },
-    });
+    api.loadFromJSON({ cmi: { credit, completion_status: "completed", ...data } });
     expect(api.Initialize("")).toBe("true");
     expect(api.SetValue("cmi.score.scaled", "0.1")).toBe("true");
     expect(api.SetValue("cmi.score.raw", "10")).toBe("true");

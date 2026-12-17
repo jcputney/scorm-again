@@ -94,7 +94,7 @@ Load `cmi.credit` as `no-credit` to keep a loaded `completed` status in commits.
 `failed` or any score field also protects success and the scaled, raw, minimum and maximum scores.
 The model and sequencing still use the SCO's values. Common fields still report the root activity's
 result in sequenced courses. Until the root activity has a score, the common score is the protected
-score.
+score, or the SCO's score if you loaded no success status or score.
 
 ### Data the LMS Provides at Launch
 

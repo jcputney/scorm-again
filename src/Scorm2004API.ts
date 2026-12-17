@@ -1317,6 +1317,7 @@ class Scorm2004API extends BaseAPI {
   replaceWithAnotherScormAPI(newAPI: Scorm2004API) {
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
+    this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
   }
 
   /**
