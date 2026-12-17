@@ -55,6 +55,7 @@ export type Settings = {
   selfReportSessionTime?: boolean | undefined;
   alwaysSendTotalTime?: boolean | undefined;
   accumulateSessionTimeOnTerminate?: boolean | undefined;
+  /** @deprecated This setting has no effect and will be removed in the next major version. */
   strict_errors?: boolean | undefined;
   xhrHeaders?: StringKeyMap | undefined;
   xhrWithCredentials?: boolean | undefined;
@@ -81,6 +82,7 @@ export type Settings = {
   onLogMessage?: ((messageLevel: LogLevel, logMessage: string) => void) | undefined;
   mastery_override?: boolean | undefined;
   score_overrides_status?: boolean | undefined;
+  /** @deprecated This setting has no effect and will be removed in the next major version. */
   completion_status_on_failed?: "completed" | "incomplete" | undefined;
   renderCommonCommitFields?: boolean | undefined;
   autoCompleteLessonStatus?: boolean | undefined;
@@ -142,6 +144,7 @@ export type InternalSettings = {
   autoCompleteLessonStatus: boolean;
   alwaysSendTotalTime: boolean;
   accumulateSessionTimeOnTerminate: boolean;
+  /** @deprecated This setting has no effect and will be removed in the next major version. */
   strict_errors: boolean;
   xhrHeaders: StringKeyMap;
   xhrWithCredentials: boolean;
@@ -159,6 +162,7 @@ export type InternalSettings = {
   onLogMessage?: ((messageLevel: LogLevel, logMessage: string) => void) | undefined;
   mastery_override?: boolean | undefined;
   score_overrides_status?: boolean | undefined;
+  /** @deprecated This setting has no effect and will be removed in the next major version. */
   completion_status_on_failed?: "completed" | "incomplete" | undefined;
   allowDynamicSharedDataStores?: boolean | undefined;
   scoItemIds?: string[] | undefined;

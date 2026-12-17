@@ -1661,7 +1661,6 @@ This section documents all configuration settings available when creating API in
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `completion_status_on_failed` | `string` | `"completed"` | Set completion_status to this value (`"completed"` or `"incomplete"`) when success_status is "failed". |
 | `autoProgress` | `boolean` | `false` | Auto-progress through activities on completion (requires sequencing). |
 
 ### Time Settings
@@ -1670,12 +1669,6 @@ This section documents all configuration settings available when creating API in
 |---------|------|---------|-------------|
 | `selfReportSessionTime` | `boolean` | `false` | Measure elapsed time from `Initialize()` instead of relying on SCO-reported `session_time`. |
 | `alwaysSendTotalTime` | `boolean` | `false` | Always include total_time in commits, even if unchanged. |
-
-### Error Handling
-
-| Setting | Type | Default | Description |
-|---------|------|---------|-------------|
-| `strict_errors` | `boolean` | `true` | Strictly validate all data model operations per SCORM spec. |
 
 ### Commit Metadata Settings
 
