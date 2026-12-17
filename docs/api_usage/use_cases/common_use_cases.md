@@ -1596,7 +1596,9 @@ When `autoPopulateCommitMetadata` is enabled, the following fields are populated
    SCO transitions rather than creating new instances.
 
 2. **Always call `reset()` before loading new SCO data** - This clears the previous SCO's state
-   and prepares the API for the new SCO.
+   and prepares the API for the new SCO. SCORM 1.2 restores `cmi.core.score.max` to `"100"`.
+   SCORM 2004 leaves `cmi.score.max` unset. Reload any saved maximum for the incoming SCO
+   before initialization.
 
 3. **Pre-load data before `LMSInitialize()`** - The `loadFromJSON()` method must be called before
    the SCO content calls `LMSInitialize()`.

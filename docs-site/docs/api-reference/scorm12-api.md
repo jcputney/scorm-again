@@ -396,6 +396,8 @@ console.log("Total time:", totalTime); // "01:23:45"
 
 Resets the API to its initial state, optionally applying new settings.
 
+`reset()` always restores `cmi.core.score.max` to `"100"`, even with `clearLaunchData: true`. Load any saved maximum for the incoming SCO before `LMSInitialize()`.
+
 **Parameters:**
 - `settings` (optional): New settings to merge with existing settings
 - `options` (optional): Behavior for this reset call only; not stored in API settings
