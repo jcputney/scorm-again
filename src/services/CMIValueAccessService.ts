@@ -178,7 +178,7 @@ export class CMIValueAccessService {
       }
     } finally {
       // Failed writes must not publish newly constructed collection entries.
-      if (scorm2004 && returnValue !== global_constants.SCORM_TRUE) {
+      if (returnValue !== global_constants.SCORM_TRUE) {
         for (const collection of createdEntries.reverse()) collection.childArray.pop();
       }
     }

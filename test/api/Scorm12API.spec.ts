@@ -55,6 +55,90 @@ describe("SCORM 1.2 API Tests", () => {
     vi.restoreAllMocks();
   });
 
+  describe("Refused collection writes", () => {
+    const invalidId = "x".repeat(256);
+
+    it.each([
+      ["objectives", "score.raw", "bad", "405"],
+      ["objectives", "status", "bad", "405"],
+      ["objectives", "unknown", "x", "401"],
+      ["objectives", "student_id", "x", "401"],
+      ["objectives", "id", invalidId, "405"],
+      ["interactions", "id", invalidId, "405"],
+      ["interactions", "type", "bad", "405"],
+      ["interactions", "objectives.0.id", invalidId, "405"],
+      ["interactions", "correct_responses.0.student_id", "x", "401"],
+    ])("does not count a new entry after refusing %s.0.%s", (collection, field, value, error) => {
+      const runtime = apiInitialized();
+      expect(runtime.LMSSetValue(`cmi.${collection}.0.${field}`, value)).toBe("false");
+      expect(runtime.LMSGetLastError()).toBe(error);
+      expect(runtime.LMSGetValue(`cmi.${collection}._count`)).toBe("0");
+    });
+
+    it.each([
+      ["objectives", "id", invalidId],
+      ["correct_responses", "student_id", "x"],
+    ])("drops only the new %s child of an existing interaction", (collection, field, value) => {
+      const runtime = apiInitialized();
+      expect(runtime.LMSSetValue("cmi.interactions.0.id", "q1")).toBe("true");
+      const path = `cmi.interactions.0.${collection}`;
+      expect(runtime.LMSSetValue(`${path}.0.${field}`, value)).toBe("false");
+      expect(runtime.LMSGetValue("cmi.interactions._count")).toBe("1");
+      expect(runtime.LMSGetValue(`${path}._count`)).toBe("0");
+    });
+
+    it("keeps an existing objective after refusing its status", () => {
+      const runtime = apiInitialized();
+      expect(runtime.LMSSetValue("cmi.objectives.0.id", "obj1")).toBe("true");
+      expect(runtime.LMSSetValue("cmi.objectives.0.status", "bad")).toBe("false");
+      expect(runtime.LMSGetValue("cmi.objectives._count")).toBe("1");
+      expect(runtime.LMSGetValue("cmi.objectives.0.id")).toBe("obj1");
+    });
+
+    it("accepts a valid score at the same index after a refusal", () => {
+      const runtime = apiInitialized();
+      expect(runtime.LMSSetValue("cmi.objectives.0.score.raw", "bad")).toBe("false");
+      expect(runtime.LMSSetValue("cmi.objectives.0.score.raw", "85")).toBe("true");
+      expect(runtime.LMSGetValue("cmi.objectives._count")).toBe("1");
+      expect(runtime.LMSGetValue("cmi.objectives.0.score.raw")).toBe("85");
+    });
+
+    it("omits refused entries from the commit payload", () => {
+      const runtime = apiInitialized();
+      expect(runtime.LMSSetValue("cmi.objectives.0.score.raw", "bad")).toBe("false");
+      expect(runtime.LMSSetValue("cmi.interactions.0.type", "bad")).toBe("false");
+      const { runtimeData } = runtime.renderCommitObject(false);
+      expect(runtimeData.cmi).toHaveProperty("objectives", {});
+      expect(runtimeData.cmi).toHaveProperty("interactions", {});
+    });
+
+    it.each(["loadFromJSON", "loadFromFlattenedJSON"])(
+      "%s keeps valid fields alongside a refused score",
+      (method) => {
+        const runtime = api();
+        if (method === "loadFromJSON") {
+          runtime.loadFromJSON({
+            cmi: { objectives: { 0: { score: { raw: "bad", max: "100" }, id: "obj1" } } },
+          });
+        } else {
+          runtime.loadFromFlattenedJSON(
+            {
+              "cmi.objectives.0.score.raw": "bad",
+              "cmi.objectives.0.score.max": "100",
+              "cmi.objectives.0.id": "obj1",
+            },
+            "",
+          );
+        }
+        expect(runtime.LMSInitialize("")).toBe("true");
+        expect(runtime.LMSGetValue("cmi.objectives._count")).toBe("1");
+        expect(runtime.LMSGetValue("cmi.objectives.0.id")).toBe("obj1");
+        expect(runtime.LMSGetValue("cmi.objectives.0.score.max")).toBe("100");
+        expect(runtime.LMSGetValue("cmi.objectives.0.score.raw")).toBe("");
+      },
+    );
+  });
+
   describe("loadFromJSON()", () => {
     it("should load JSON data into the CMI object", () => {
       const scorm12API = api();
