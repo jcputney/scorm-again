@@ -77,7 +77,7 @@ window.API_1484_11 = new Scorm2004API(settings);
 | Setting | Default | Type | Description |
 |---------|---------|------|-------------|
 | `mastery_override` | `true` | boolean | In normal mode, when `cmi.core.credit` is `credit`, the API can override the SCO's `cmi.core.lesson_status` at finish. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. |
-| `score_overrides_status` | `false` | boolean | Even with `mastery_override` off, apply the same score comparison if the SCO or the host set `cmi.core.lesson_status`. This applies only in normal mode when `cmi.core.credit` is `credit`. |
+| `score_overrides_status` | `false` | boolean | Even with `mastery_override` off, apply the same score comparison at finish, whatever the current `cmi.core.lesson_status` is. This applies only in normal mode when `cmi.core.credit` is `credit`. |
 | `autoCompleteLessonStatus` | `false` | boolean | Controls termination behaviour for SCOs that never set `cmi.core.lesson_status`. When false (default), the API leaves the status as `incomplete`; when true, it restores the legacy behaviour of auto-upgrading to `completed`. |
 
 ### SCORM 2004 Specific Settings
