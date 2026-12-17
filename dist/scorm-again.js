@@ -1952,11 +1952,11 @@
      * Optional centiseconds (1-2 decimal digits) per spec.
      */ CMITime: "^(?:[01]\\d|2[0123]):(?:[012345]\\d):(?:[012345]\\d)(\\.\\d{1,2})?$",
       /**
-     * CMITimespan - Time interval in HHHH:MM:SS.SS format (RTE A.3)
+     * CMITimespan - Time interval in HHHH:MM:SS.SS format (RTE p. 3-58)
      * We allow more digits for the hour to support values generated
      * by getSecondsAsHHMMSS which can produce larger hour values
      * (e.g., 17496:00:00 for very long durations).
-     * Changed from minimum 2 digits to 1+ digits with no upper limit.
+     * Accept one or more hour digits and two digits each for minutes and seconds.
      */ CMITimespan: "^([0-9]+):([0-9]{2}):([0-9]{2})(\\.\\d{1,2})?$",
       /**
      * CMIInteger - Non-negative integer (RTE A.4)
@@ -1982,7 +1982,7 @@
      * Increased from 3 to 10 digits before decimal to match SCORM 2004 behavior.
      */ CMIDecimal: "^-?(?=\\.?[0-9])([0-9]{0,10})(\\.[0-9]*)?$",
       /**
-     * CMIIdentifier - Printable ASCII characters, max 255 chars (RTE A.7)
+     * CMIIdentifier - Printable ASCII characters, max 255 chars (RTE p. 3-58)
      *
      * SPEC COMPLIANCE NOTE:
      * The SCORM 1.2 specification defines CMIIdentifier as alphanumeric only:
@@ -2012,7 +2012,7 @@
      *
      * SPEC COMPLIANCE NOTE:
      * The SCORM 1.2 specification defines CMIFeedback as CMIString255 (max 255 chars)
-     * with format varying by interaction type (see RTE 3.4.2.7.5, 3.4.2.7.7).
+     * with format varying by interaction type (see RTE pp. 3-53 to 3-55 and 3-58).
      *
      * This implementation intentionally relaxes validation for two reasons:
      *
@@ -2036,9 +2036,9 @@
       /** CMIIndex - Pattern for array index extraction */ CMIIndex: "[._](\\d+).",
       /** CMIStatus - Lesson status vocabulary (RTE 3.4.2.2.3) */ CMIStatus: "^(passed|completed|failed|incomplete|browsed)$",
       /** CMIStatus2 - Extended status vocabulary with "not attempted" (RTE 3.4.2.6.2) */ CMIStatus2: "^(passed|completed|failed|incomplete|browsed|not attempted)$",
-      /** CMIExit - Exit vocabulary (RTE 3.4.2.1.5) */ CMIExit: "^(time-out|suspend|logout|)$",
+      /** CMIExit - Exit vocabulary (RTE pp. 3-31 and 3-59) */ CMIExit: "^(time-out|suspend|logout|)$",
       /** CMIType - Interaction type vocabulary (RTE 3.4.2.7.2) */ CMIType: "^(true-false|choice|fill-in|matching|performance|sequencing|likert|numeric)$",
-      /** CMIResult - Interaction result vocabulary (RTE 3.4.2.7.6) */ CMIResult: "^(correct|wrong|unanticipated|neutral|-?(?=\\.?[0-9])[0-9]{0,10}(?:\\.[0-9]*)?)$",
+      /** CMIResult - Interaction result vocabulary (RTE pp. 3-56 and 3-59) */ CMIResult: "^(correct|wrong|unanticipated|neutral|-?(?=\\.?[0-9])[0-9]{0,10}(?:\\.[0-9]*)?)$",
       /** NAVEvent - Navigation event vocabulary (SCORM 1.2 extension) */ NAVEvent: "^(_?(previous|continue|start|resumeAll|exit|exitAll|abandon|abandonAll|suspendAll|retry|retryAll)|choice|jump|_none_)$",
       /** score_range - Valid score range 0-100 (RTE 3.4.2.2.2) */ score_range: "0#100",
       /** audio_range - Audio level range -1 to 100 (RTE 3.4.2.3.1) */ audio_range: "-1#100",
@@ -2068,10 +2068,10 @@
       /** CMILangString250cr - String with optional language tag (carriage return variant) */ CMILangString250cr: "^(({lang=([a-zA-Z]{1,8}|i|x)?(-[a-zA-Z0-9]{1,8})*})?([\\s\\S]{0,250})?)?$",
       /** CMILangString4000 - String with optional language tag, max 4000 chars (RTE C.1.3) */ CMILangString4000: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]{0,4000}$)?$",
       /**
-     * CMITime - ISO 8601 timestamp format (RTE C.1.4)
+     * CMITime - ISO 8601 timestamp format (RTE pp. RTE-4-15 to RTE-4-18)
      * Year range expanded from 1970-2038 to 1970-9999 to support future dates
      */ CMITime: "^(19[7-9][0-9]|[2-9][0-9]{3})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[1-2][0-9]|3[0-1])(?:T([0-1][0-9]|2[0-3])(?::[0-5][0-9](?::[0-5][0-9](?:\\.[0-9]{1,6})?)?(?:Z|[+-]([0-1][0-9]|2[0-3])(?::[0-5][0-9])?)?)?)?)?)?$",
-      /** CMITimespan - ISO 8601 duration format (RTE C.1.5) */ CMITimespan: "^P(?:([.,\\d]+)Y)?(?:([.,\\d]+)M)?(?:([.,\\d]+)W)?(?:([.,\\d]+)D)?(?:T?(?:([.,\\d]+)H)?(?:([.,\\d]+)M)?(?:(\\d+(?:\\.\\d{1,2})?)S)?)?$",
+      /** CMITimespan - ISO 8601 duration format (RTE pp. RTE-4-15 to RTE-4-18) */ CMITimespan: "^P(?:([.,\\d]+)Y)?(?:([.,\\d]+)M)?(?:([.,\\d]+)W)?(?:([.,\\d]+)D)?(?:T?(?:([.,\\d]+)H)?(?:([.,\\d]+)M)?(?:(\\d+(?:\\.\\d{1,2})?)S)?)?$",
       /** CMIInteger - Non-negative integer (RTE C.1.6) */ CMIInteger: "^\\d+$",
       /** CMISInteger - Signed integer (RTE C.1.7) */ CMISInteger: "^-?([0-9]+)$",
       /**
@@ -2082,13 +2082,12 @@
      * - Up to 18 digits after decimal (maintains precision for scientific use)
      */ CMIDecimal: "^-?([0-9]{1,10})(\\.[0-9]{1,18})?$",
       /**
-     * CMIIdentifier - Identifier with alphanumeric ending, max 250 chars (RTE C.1.9)
+     * CMIIdentifier - Identifier with a word character, max 250 chars (RTE pp. RTE-4-15 to RTE-4-18)
      * Must contain at least one word character (\w) and only allow: letters,
      * numbers, - ( ) + . : = @ ; $ _ ! * ' % / #
-     * URN format is validated separately if string starts with "urn:"
      */ CMIIdentifier: "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]{1,250}$",
-      /** CMIShortIdentifier - Short identifier conforming to URI syntax, max 250 chars (RTE C.1.10) */ CMIShortIdentifier: "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]{1,250}$",
-      /** CMILongIdentifier - Long identifier supporting URN format, max 4000 chars (RTE C.1.11) */ CMILongIdentifier: "^(?:(?!urn:)\\S{1,4000}|urn:[A-Za-z0-9-]{1,31}:\\S{1,4000}|.{1,4000})$",
+      /** CMIShortIdentifier - Short identifier with a word character, max 250 chars (RTE pp. RTE-4-15 to RTE-4-18) */ CMIShortIdentifier: "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]{1,250}$",
+      /** CMILongIdentifier - Long identifier without strict URN validation, max 4000 chars. For a URN, the 4000 characters start after `urn:<namespace>:` (RTE pp. RTE-4-15 to RTE-4-18) */ CMILongIdentifier: "^(?:(?!urn:)\\S{1,4000}|urn:[A-Za-z0-9-]{1,31}:\\S{1,4000}|.{1,4000})$",
       /** CMIFeedback - Unrestricted feedback text (RTE C.1.12) */ CMIFeedback: "^[\\s\\S]*$",
       /** CMIIndex - Pattern for array index extraction */ CMIIndex: "[._](\\d+).",
       /** CMIIndexStore - Pattern for stored index notation */ CMIIndexStore: ".N(\\d+).",
@@ -27250,14 +27249,14 @@
               key: "total_time",
               get: /**
      * Getter for _total_time
-     * @spec RTE 3.4.2.1.13 - cmi.core.total_time
+     * @spec RTE p. 3-58 - cmi.core.total_time
      * @return {string}
      */ function get() {
                   return this._total_time;
               },
               set: /**
      * Setter for _total_time. Can only be called before  initialization.
-     * @spec RTE 3.4.2.1.13 - cmi.core.total_time
+     * @spec RTE p. 3-58 - cmi.core.total_time
      * @param {string} total_time
      */ function set(total_time) {
                   if (this.initialized) {
@@ -27309,7 +27308,7 @@
               set: /**
      * Setter for _exit
      *
-     * @spec RTE 3.4.2.1.4 - cmi.core.exit
+     * @spec RTE pp. 3-31 and 3-59 - cmi.core.exit
      *
      * SPEC COMPLIANCE NOTE:
      * The SCORM 1.2 specification defines exit vocabulary as: "time-out", "suspend", "logout", or ""
@@ -27573,14 +27572,14 @@
               key: "id",
               get: /**
      * Getter for _id
-     * @spec RTE 3.4.2.6.1 - cmi.objectives.n.id
+     * @spec RTE p. 3-58 - cmi.objectives.n.id
      * @return {string}
      */ function get() {
                   return this._id;
               },
               set: /**
      * Setter for _id
-     * @spec RTE 3.4.2.6.1 - cmi.objectives.n.id
+     * @spec RTE p. 3-58 - cmi.objectives.n.id
      * @param {string} id
      */ function set(id) {
                   if (check12ValidFormat(this._cmi_element + ".id", id, scorm12_regex.CMIIdentifier)) {
@@ -28393,7 +28392,7 @@
               },
               set: /**
      * Setter for _result
-     * @spec RTE 3.4.2.7.6 - cmi.interactions.n.result
+     * @spec RTE pp. 3-56 and 3-59 - cmi.interactions.n.result
      * Per SCORM 1.2 spec, valid values are "correct", "wrong", "unanticipated", "neutral", or a numeric score.
      * The spec requires "wrong" not "incorrect" for failed interactions.
      * @param {string} result

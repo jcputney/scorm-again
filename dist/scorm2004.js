@@ -1902,10 +1902,10 @@ this.Scorm2004API = (function () {
       /** CMILangString250cr - String with optional language tag (carriage return variant) */ CMILangString250cr: "^(({lang=([a-zA-Z]{1,8}|i|x)?(-[a-zA-Z0-9]{1,8})*})?([\\s\\S]{0,250})?)?$",
       /** CMILangString4000 - String with optional language tag, max 4000 chars (RTE C.1.3) */ CMILangString4000: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]{0,4000}$)?$",
       /**
-     * CMITime - ISO 8601 timestamp format (RTE C.1.4)
+     * CMITime - ISO 8601 timestamp format (RTE pp. RTE-4-15 to RTE-4-18)
      * Year range expanded from 1970-2038 to 1970-9999 to support future dates
      */ CMITime: "^(19[7-9][0-9]|[2-9][0-9]{3})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[1-2][0-9]|3[0-1])(?:T([0-1][0-9]|2[0-3])(?::[0-5][0-9](?::[0-5][0-9](?:\\.[0-9]{1,6})?)?(?:Z|[+-]([0-1][0-9]|2[0-3])(?::[0-5][0-9])?)?)?)?)?)?$",
-      /** CMITimespan - ISO 8601 duration format (RTE C.1.5) */ CMITimespan: "^P(?:([.,\\d]+)Y)?(?:([.,\\d]+)M)?(?:([.,\\d]+)W)?(?:([.,\\d]+)D)?(?:T?(?:([.,\\d]+)H)?(?:([.,\\d]+)M)?(?:(\\d+(?:\\.\\d{1,2})?)S)?)?$",
+      /** CMITimespan - ISO 8601 duration format (RTE pp. RTE-4-15 to RTE-4-18) */ CMITimespan: "^P(?:([.,\\d]+)Y)?(?:([.,\\d]+)M)?(?:([.,\\d]+)W)?(?:([.,\\d]+)D)?(?:T?(?:([.,\\d]+)H)?(?:([.,\\d]+)M)?(?:(\\d+(?:\\.\\d{1,2})?)S)?)?$",
       /** CMIInteger - Non-negative integer (RTE C.1.6) */ CMIInteger: "^\\d+$",
       /** CMISInteger - Signed integer (RTE C.1.7) */ CMISInteger: "^-?([0-9]+)$",
       /**
@@ -1916,13 +1916,12 @@ this.Scorm2004API = (function () {
      * - Up to 18 digits after decimal (maintains precision for scientific use)
      */ CMIDecimal: "^-?([0-9]{1,10})(\\.[0-9]{1,18})?$",
       /**
-     * CMIIdentifier - Identifier with alphanumeric ending, max 250 chars (RTE C.1.9)
+     * CMIIdentifier - Identifier with a word character, max 250 chars (RTE pp. RTE-4-15 to RTE-4-18)
      * Must contain at least one word character (\w) and only allow: letters,
      * numbers, - ( ) + . : = @ ; $ _ ! * ' % / #
-     * URN format is validated separately if string starts with "urn:"
      */ CMIIdentifier: "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]{1,250}$",
-      /** CMIShortIdentifier - Short identifier conforming to URI syntax, max 250 chars (RTE C.1.10) */ CMIShortIdentifier: "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]{1,250}$",
-      /** CMILongIdentifier - Long identifier supporting URN format, max 4000 chars (RTE C.1.11) */ CMILongIdentifier: "^(?:(?!urn:)\\S{1,4000}|urn:[A-Za-z0-9-]{1,31}:\\S{1,4000}|.{1,4000})$",
+      /** CMIShortIdentifier - Short identifier with a word character, max 250 chars (RTE pp. RTE-4-15 to RTE-4-18) */ CMIShortIdentifier: "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]{1,250}$",
+      /** CMILongIdentifier - Long identifier without strict URN validation, max 4000 chars. For a URN, the 4000 characters start after `urn:<namespace>:` (RTE pp. RTE-4-15 to RTE-4-18) */ CMILongIdentifier: "^(?:(?!urn:)\\S{1,4000}|urn:[A-Za-z0-9-]{1,31}:\\S{1,4000}|.{1,4000})$",
       /** CMIFeedback - Unrestricted feedback text (RTE C.1.12) */ CMIFeedback: "^[\\s\\S]*$",
       /** CMIIndex - Pattern for array index extraction */ CMIIndex: "[._](\\d+).",
       /** CMIIndexStore - Pattern for stored index notation */ CMIIndexStore: ".N(\\d+).",
