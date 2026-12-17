@@ -10,11 +10,13 @@ const code = (source: string) =>
     text.startsWith("/") ? "" : '""',
   );
 const reads = (name: string, source: string) =>
-  new RegExp(`settings\\??\\.${name}\\b(?!\\s*=[^=])`).test(code(source));
+  new RegExp(`settings\\s*\\??\\.\\s*${name}\\b(?!\\s*=[^=])`).test(code(source));
 
 it("counts only reads of the exact setting name in code", () => {
   expect(reads("autocommit", "if (this.settings.autocommit) {}")).toBe(true);
   expect(reads("autocommit", "const x = settings?.autocommit ?? false;")).toBe(true);
+  expect(reads("autocommit", "if (this.settings\n  .autocommit) {}")).toBe(true);
+  expect(reads("autocommit", "this.settings\n  .autocommit = true;")).toBe(false);
   expect(reads("autocommit", "this.settings.autocommit = true;")).toBe(false);
   expect(reads("autocommit", 'log("settings.autocommit");')).toBe(false);
   expect(reads("autocommit", "log('settings.autocommit'); // settings.autocommit")).toBe(false);
