@@ -1819,6 +1819,7 @@ this.Scorm2004API = (function () {
       mastery_override: false,
       score_overrides_status: false,
       completion_status_on_failed: "completed",
+      allowDynamicSharedDataStores: true,
       scoItemIds: [],
       scoItemIdValidator: false,
       globalObjectiveIds: [],
@@ -1884,6 +1885,7 @@ this.Scorm2004API = (function () {
       /** text_range - Text display preference -1 to 1 (RTE 3.4.2.3.3) */ text_range: "-1#1"
   };
   var scorm2004_regex = {
+      /** Character strings have a minimum supported capacity, with no upper bound. */ CMIString: "^[\\s\\S]*$",
       /** CMIString200 - Character string, max 200 chars (RTE C.1.1) */ CMIString200: "^[\\u0000-\\uFFFF]{0,200}$",
       /** CMIString250 - Character string, max 250 chars (RTE C.1.1) */ CMIString250: "^[\\u0000-\\uFFFF]{0,250}$",
       /** CMIString1000 - Character string, max 1000 chars (RTE C.1.1) */ CMIString1000: "^[\\u0000-\\uFFFF]{0,1000}$",
@@ -1939,8 +1941,10 @@ this.Scorm2004API = (function () {
       /** progress_range - Progress measure range 0 to 1 (RTE 4.1.8) */ progress_range: "0#1"
   };
 
-  var PERFORMANCE_STEP_NAME = "^$|" + scorm2004_regex.CMIShortIdentifier;
-  var PERFORMANCE_CHARACTERSTRING = "(?![\\s\\S]*(?:\\[,\\]|\\[\\.\\]|\\[:\\]))[\\s\\S]{1,250}";
+  var SHORT_IDENTIFIER = "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]+$";
+  var LONG_IDENTIFIER = "^(?:(?!urn:)\\S+|urn:[A-Za-z0-9-]{1,31}:\\S+|.+)$";
+  var PERFORMANCE_STEP_NAME = "^$|" + SHORT_IDENTIFIER;
+  var PERFORMANCE_CHARACTERSTRING = "(?![\\s\\S]*(?:\\[,\\]|\\[\\.\\]|\\[:\\]))[\\s\\S]+";
   var PERFORMANCE_NUMERIC_RANGE = "(?:-?\\d+(?:\\.\\d+)?)?\\[:\\](?:-?\\d+(?:\\.\\d+)?)?";
   var CR_PERFORMANCE_STEP_ANSWER = "^(?:|" + PERFORMANCE_NUMERIC_RANGE + "|" + PERFORMANCE_CHARACTERSTRING + ")$";
   var LR_PERFORMANCE_STEP_ANSWER = "^(?:|" + PERFORMANCE_CHARACTERSTRING + ")$";
@@ -1952,8 +1956,8 @@ this.Scorm2004API = (function () {
           unique: false
       },
       choice: {
-          format: scorm2004_regex.CMILongIdentifier,
-          max: 36,
+          format: LONG_IDENTIFIER,
+          max: Infinity,
           delimiter: "[,]",
           unique: true
       },
@@ -1961,20 +1965,20 @@ this.Scorm2004API = (function () {
           // No 250-char cap: the RTE SPM is a floor, and a learner's free-text
           // answer may contain literal commas, so it is one item, not several.
           format: scorm2004_regex.CMILangString,
-          max: 10,
+          max: Infinity,
           delimiter: "[,]",
           unique: false
       },
       "long-fill-in": {
-          format: scorm2004_regex.CMILangString4000,
+          format: scorm2004_regex.CMILangString,
           max: 1,
           delimiter: "",
           unique: false
       },
       matching: {
-          format: scorm2004_regex.CMIShortIdentifier,
-          format2: scorm2004_regex.CMIShortIdentifier,
-          max: 36,
+          format: SHORT_IDENTIFIER,
+          format2: SHORT_IDENTIFIER,
+          max: Infinity,
           delimiter: "[,]",
           delimiter2: "[.]",
           unique: false
@@ -1982,19 +1986,19 @@ this.Scorm2004API = (function () {
       performance: {
           format: PERFORMANCE_STEP_NAME,
           format2: LR_PERFORMANCE_STEP_ANSWER,
-          max: 250,
+          max: Infinity,
           delimiter: "[,]",
           delimiter2: "[.]",
           unique: false
       },
       sequencing: {
-          format: scorm2004_regex.CMIShortIdentifier,
-          max: 36,
+          format: SHORT_IDENTIFIER,
+          max: Infinity,
           delimiter: "[,]",
           unique: false
       },
       likert: {
-          format: scorm2004_regex.CMIShortIdentifier,
+          format: SHORT_IDENTIFIER,
           max: 1,
           delimiter: "",
           unique: false
@@ -2006,7 +2010,7 @@ this.Scorm2004API = (function () {
           unique: false
       },
       other: {
-          format: scorm2004_regex.CMIString4000,
+          format: scorm2004_regex.CMIString,
           max: 1,
           delimiter: "",
           unique: false
@@ -2022,14 +2026,14 @@ this.Scorm2004API = (function () {
           limit: 1
       },
       choice: {
-          max: 36,
+          max: Infinity,
           delimiter: "[,]",
           unique: true,
           duplicate: false,
-          format: scorm2004_regex.CMILongIdentifier
+          format: LONG_IDENTIFIER
       },
       "fill-in": {
-          max: 10,
+          max: Infinity,
           delimiter: "[,]",
           unique: false,
           duplicate: false,
@@ -2046,16 +2050,16 @@ this.Scorm2004API = (function () {
           format: scorm2004_regex.CMILangString
       },
       matching: {
-          max: 36,
+          max: Infinity,
           delimiter: "[,]",
           delimiter2: "[.]",
           unique: false,
           duplicate: false,
-          format: scorm2004_regex.CMIShortIdentifier,
-          format2: scorm2004_regex.CMIShortIdentifier
+          format: SHORT_IDENTIFIER,
+          format2: SHORT_IDENTIFIER
       },
       performance: {
-          max: 250,
+          max: Infinity,
           delimiter: "[,]",
           delimiter2: "[.]",
           unique: false,
@@ -2066,18 +2070,18 @@ this.Scorm2004API = (function () {
           format2: CR_PERFORMANCE_STEP_ANSWER
       },
       sequencing: {
-          max: 36,
+          max: Infinity,
           delimiter: "[,]",
           unique: false,
           duplicate: false,
-          format: scorm2004_regex.CMIShortIdentifier
+          format: SHORT_IDENTIFIER
       },
       likert: {
           max: 1,
           delimiter: "",
           unique: false,
           duplicate: false,
-          format: scorm2004_regex.CMIShortIdentifier,
+          format: SHORT_IDENTIFIER,
           limit: 1
       },
       numeric: {
@@ -2093,7 +2097,7 @@ this.Scorm2004API = (function () {
           delimiter: "",
           unique: false,
           duplicate: false,
-          format: scorm2004_regex.CMIString4000,
+          format: scorm2004_regex.CMIString,
           limit: 1
       }
   };
@@ -28199,7 +28203,7 @@ this.Scorm2004API = (function () {
                   if (this.initialized && this._readOnlyAfterInit) {
                       throw new Scorm2004ValidationError(this._cmi_element + ".comment", scorm2004_errors.READ_ONLY_ELEMENT);
                   } else {
-                      if (check2004ValidFormat(this._cmi_element + ".comment", comment, scorm2004_regex.CMILangString4000, true)) {
+                      if (check2004ValidFormat(this._cmi_element + ".comment", comment, scorm2004_regex.CMILangString, true)) {
                           this._comment = comment;
                       }
                   }
@@ -28220,7 +28224,7 @@ this.Scorm2004API = (function () {
                   if (this.initialized && this._readOnlyAfterInit) {
                       throw new Scorm2004ValidationError(this._cmi_element + ".location", scorm2004_errors.READ_ONLY_ELEMENT);
                   } else {
-                      if (check2004ValidFormat(this._cmi_element + ".location", location, scorm2004_regex.CMIString250, true)) {
+                      if (check2004ValidFormat(this._cmi_element + ".location", location, scorm2004_regex.CMIString, true)) {
                           this._location = location;
                       }
                   }
@@ -29390,7 +29394,7 @@ this.Scorm2004API = (function () {
      * Setter for _location
      * @param {string} location
      */ function set(location) {
-                  if (check2004ValidFormat(this._cmi_element + ".location", location, scorm2004_regex.CMIString1000, true)) {
+                  if (check2004ValidFormat(this._cmi_element + ".location", location, scorm2004_regex.CMIString, true)) {
                       this._location = location;
                   }
               }
@@ -29426,7 +29430,7 @@ this.Scorm2004API = (function () {
      * Setter for _suspend_data
      * @param {string} suspend_data
      */ function set(suspend_data) {
-                  if (check2004ValidFormat(this._cmi_element + ".suspend_data", suspend_data, scorm2004_regex.CMIString64000, true)) {
+                  if (check2004ValidFormat(this._cmi_element + ".suspend_data", suspend_data, scorm2004_regex.CMIString, true)) {
                       this._suspend_data = suspend_data;
                   }
               }
@@ -31157,7 +31161,7 @@ this.Scorm2004API = (function () {
               set: /**
      * Setter for _store
      * Per SCORM 2004 4th Ed: store requires id to be set first (error 408)
-     * Per SCORM 2004 4th Ed SPM: store max length is 64000 characters
+     * Per SCORM 2004 4th Ed SPM: store minimum supported length is 64000 characters
      * @param {string} store
      */ function set(store) {
                   if (this.initialized && !this._writeSharedData) {
@@ -31166,7 +31170,7 @@ this.Scorm2004API = (function () {
                   if (this.initialized && !this._allowStoreWithoutId && !this._idIsSet) {
                       throw new Scorm2004ValidationError(this._cmi_element + ".store", scorm2004_errors.DEPENDENCY_NOT_ESTABLISHED);
                   }
-                  if (check2004ValidFormat(this._cmi_element + ".store", store, scorm2004_regex.CMIString64000, true)) {
+                  if (check2004ValidFormat(this._cmi_element + ".store", store, scorm2004_regex.CMIString, true)) {
                       var _this__onStoreChange, _this;
                       this._store = store;
                       this._storeIsSet = true;
@@ -36524,10 +36528,19 @@ this.Scorm2004API = (function () {
                   var _this = this;
                   var _this_settings_sequencingStatePersistence;
                   var _parseCMIPath = parseCMIPath(element), CMIElement = _parseCMIPath.canonical, segments = _parseCMIPath.segments;
+                  var createsStore = segments[0] === "adl" && /^adl\.data\.\d+\.store$/.test(CMIElement) && Number(segments[2]) === this.adl.data._count && this.isInitialized();
+                  if (createsStore && this.settings.allowDynamicSharedDataStores === false) {
+                      this.throwSCORMError(CMIElement, scorm2004_errors.GENERAL_SET_FAILURE);
+                      this.processListeners("SetValue", CMIElement, value === void 0 ? value : String(value));
+                      return global_constants.SCORM_FALSE;
+                  }
                   var oldValue = this._peekCMIValue(segments);
                   var result = this.setValue("SetValue", "Commit", true, CMIElement, value);
                   if (result === global_constants.SCORM_TRUE) {
                       this._runtimeSetCMIElements.add(CMIElement);
+                      if (createsStore) {
+                          this.apiLog("SetValue", "Created ".concat(CMIElement, " without a shared data map. allowDynamicSharedDataStores will default to false in the next major version."), LogLevelEnum.WARN);
+                      }
                   }
                   if (result === global_constants.SCORM_TRUE && this._sequencingService) {
                       try {

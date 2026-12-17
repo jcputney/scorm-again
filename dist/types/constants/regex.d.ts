@@ -27,6 +27,7 @@ export declare const scorm12_regex: {
     text_range: string;
 };
 export declare const scorm2004_regex: {
+    CMIString: string;
     CMIString200: string;
     CMIString250: string;
     CMIString1000: string;

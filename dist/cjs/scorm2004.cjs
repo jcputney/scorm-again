@@ -941,6 +941,7 @@ const DefaultSettings = {
   mastery_override: false,
   score_overrides_status: false,
   completion_status_on_failed: "completed",
+  allowDynamicSharedDataStores: true,
   scoItemIds: [],
   scoItemIdValidator: false,
   globalObjectiveIds: [],
@@ -1013,14 +1014,8 @@ const scorm12_regex = {
   text_range: "-1#1"
 };
 const scorm2004_regex = {
-  /** CMIString250 - Character string, max 250 chars (RTE C.1.1) */
-  CMIString250: "^[\\u0000-\\uFFFF]{0,250}$",
-  /** CMIString1000 - Character string, max 1000 chars (RTE C.1.1) */
-  CMIString1000: "^[\\u0000-\\uFFFF]{0,1000}$",
-  /** CMIString4000 - Character string, max 4000 chars (RTE C.1.1) */
-  CMIString4000: "^[\\u0000-\\uFFFF]{0,4000}$",
-  /** CMIString64000 - Character string, max 64000 chars (RTE C.1.1) */
-  CMIString64000: "^[\\u0000-\\uFFFF]{0,64000}$",
+  /** Character strings have a minimum supported capacity, with no upper bound. */
+  CMIString: "^[\\s\\S]*$",
   /**
    * CMILang - Language code per RFC 1766/RFC 3066 (RTE C.1.2)
    * Primary tag: 1-8 characters (ISO 639-1: 2, ISO 639-2: 3, or i/x for IANA/private)
@@ -1031,8 +1026,6 @@ const scorm2004_regex = {
   CMILangString250: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]{0,250}$)?$",
   /** CMILangString - Optional language tag, no length cap; RTE C.1.3 SPM is a floor and is deliberately not enforced */
   CMILangString: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]*$)?$",
-  /** CMILangString4000 - String with optional language tag, max 4000 chars (RTE C.1.3) */
-  CMILangString4000: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]{0,4000}$)?$",
   /**
    * CMITime - ISO 8601 timestamp format (RTE C.1.4)
    * Year range expanded from 1970-2038 to 1970-9999 to support future dates
@@ -1050,8 +1043,6 @@ const scorm2004_regex = {
    * - Up to 18 digits after decimal (maintains precision for scientific use)
    */
   CMIDecimal: "^-?([0-9]{1,10})(\\.[0-9]{1,18})?$",
-  /** CMIShortIdentifier - Short identifier conforming to URI syntax, max 250 chars (RTE C.1.10) */
-  CMIShortIdentifier: "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]{1,250}$",
   /** CMILongIdentifier - Long identifier supporting URN format, max 4000 chars (RTE C.1.11) */
   CMILongIdentifier: "^(?:(?!urn:)\\S{1,4000}|urn:[A-Za-z0-9-]{1,31}:\\S{1,4000}|.{1,4000})$",
   /** CMIFeedback - Unrestricted feedback text (RTE C.1.12) */
@@ -1084,8 +1075,10 @@ const scorm2004_regex = {
   progress_range: "0#1"
 };
 
-const PERFORMANCE_STEP_NAME = "^$|" + scorm2004_regex.CMIShortIdentifier;
-const PERFORMANCE_CHARACTERSTRING = "(?![\\s\\S]*(?:\\[,\\]|\\[\\.\\]|\\[:\\]))[\\s\\S]{1,250}";
+const SHORT_IDENTIFIER = "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]+$";
+const LONG_IDENTIFIER = "^(?:(?!urn:)\\S+|urn:[A-Za-z0-9-]{1,31}:\\S+|.+)$";
+const PERFORMANCE_STEP_NAME = "^$|" + SHORT_IDENTIFIER;
+const PERFORMANCE_CHARACTERSTRING = "(?![\\s\\S]*(?:\\[,\\]|\\[\\.\\]|\\[:\\]))[\\s\\S]+";
 const PERFORMANCE_NUMERIC_RANGE = "(?:-?\\d+(?:\\.\\d+)?)?\\[:\\](?:-?\\d+(?:\\.\\d+)?)?";
 const CR_PERFORMANCE_STEP_ANSWER = "^(?:|" + PERFORMANCE_NUMERIC_RANGE + "|" + PERFORMANCE_CHARACTERSTRING + ")$";
 const LR_PERFORMANCE_STEP_ANSWER = "^(?:|" + PERFORMANCE_CHARACTERSTRING + ")$";
@@ -1097,8 +1090,8 @@ const LearnerResponses = {
     unique: false
   },
   choice: {
-    format: scorm2004_regex.CMILongIdentifier,
-    max: 36,
+    format: LONG_IDENTIFIER,
+    max: Infinity,
     delimiter: "[,]",
     unique: true
   },
@@ -1106,20 +1099,20 @@ const LearnerResponses = {
     // No 250-char cap: the RTE SPM is a floor, and a learner's free-text
     // answer may contain literal commas, so it is one item, not several.
     format: scorm2004_regex.CMILangString,
-    max: 10,
+    max: Infinity,
     delimiter: "[,]",
     unique: false
   },
   "long-fill-in": {
-    format: scorm2004_regex.CMILangString4000,
+    format: scorm2004_regex.CMILangString,
     max: 1,
     delimiter: "",
     unique: false
   },
   matching: {
-    format: scorm2004_regex.CMIShortIdentifier,
-    format2: scorm2004_regex.CMIShortIdentifier,
-    max: 36,
+    format: SHORT_IDENTIFIER,
+    format2: SHORT_IDENTIFIER,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false
@@ -1127,19 +1120,19 @@ const LearnerResponses = {
   performance: {
     format: PERFORMANCE_STEP_NAME,
     format2: LR_PERFORMANCE_STEP_ANSWER,
-    max: 250,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false
   },
   sequencing: {
-    format: scorm2004_regex.CMIShortIdentifier,
-    max: 36,
+    format: SHORT_IDENTIFIER,
+    max: Infinity,
     delimiter: "[,]",
     unique: false
   },
   likert: {
-    format: scorm2004_regex.CMIShortIdentifier,
+    format: SHORT_IDENTIFIER,
     max: 1,
     delimiter: "",
     unique: false
@@ -1151,7 +1144,7 @@ const LearnerResponses = {
     unique: false
   },
   other: {
-    format: scorm2004_regex.CMIString4000,
+    format: scorm2004_regex.CMIString,
     max: 1,
     delimiter: "",
     unique: false
@@ -1167,14 +1160,14 @@ const CorrectResponses = {
     limit: 1
   },
   choice: {
-    max: 36,
+    max: Infinity,
     delimiter: "[,]",
     unique: true,
     duplicate: false,
-    format: scorm2004_regex.CMILongIdentifier
+    format: LONG_IDENTIFIER
   },
   "fill-in": {
-    max: 10,
+    max: Infinity,
     delimiter: "[,]",
     unique: false,
     duplicate: false,
@@ -1191,16 +1184,16 @@ const CorrectResponses = {
     format: scorm2004_regex.CMILangString
   },
   matching: {
-    max: 36,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIShortIdentifier,
-    format2: scorm2004_regex.CMIShortIdentifier
+    format: SHORT_IDENTIFIER,
+    format2: SHORT_IDENTIFIER
   },
   performance: {
-    max: 250,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false,
@@ -1211,18 +1204,18 @@ const CorrectResponses = {
     format2: CR_PERFORMANCE_STEP_ANSWER
   },
   sequencing: {
-    max: 36,
+    max: Infinity,
     delimiter: "[,]",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIShortIdentifier
+    format: SHORT_IDENTIFIER
   },
   likert: {
     max: 1,
     delimiter: "",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIShortIdentifier,
+    format: SHORT_IDENTIFIER,
     limit: 1
   },
   numeric: {
@@ -1238,7 +1231,7 @@ const CorrectResponses = {
     delimiter: "",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIString4000,
+    format: scorm2004_regex.CMIString,
     limit: 1
   }
 };
@@ -19849,7 +19842,7 @@ class CMICommentsObject extends BaseCMI {
       if (check2004ValidFormat(
         this._cmi_element + ".comment",
         comment,
-        scorm2004_regex.CMILangString4000,
+        scorm2004_regex.CMILangString,
         true
       )) {
         this._comment = comment;
@@ -19877,7 +19870,7 @@ class CMICommentsObject extends BaseCMI {
       if (check2004ValidFormat(
         this._cmi_element + ".location",
         location,
-        scorm2004_regex.CMIString250,
+        scorm2004_regex.CMIString,
         true
       )) {
         this._location = location;
@@ -20560,7 +20553,7 @@ class CMIContent extends BaseCMI {
     if (check2004ValidFormat(
       this._cmi_element + ".location",
       location,
-      scorm2004_regex.CMIString1000,
+      scorm2004_regex.CMIString,
       true
     )) {
       this._location = location;
@@ -20602,7 +20595,7 @@ class CMIContent extends BaseCMI {
     if (check2004ValidFormat(
       this._cmi_element + ".suspend_data",
       suspend_data,
-      scorm2004_regex.CMIString64000,
+      scorm2004_regex.CMIString,
       true
     )) {
       this._suspend_data = suspend_data;
@@ -21683,7 +21676,7 @@ class ADLDataObject extends BaseCMI {
   /**
    * Setter for _store
    * Per SCORM 2004 4th Ed: store requires id to be set first (error 408)
-   * Per SCORM 2004 4th Ed SPM: store max length is 64000 characters
+   * Per SCORM 2004 4th Ed SPM: store minimum supported length is 64000 characters
    * @param {string} store
    */
   set store(store) {
@@ -21699,12 +21692,7 @@ class ADLDataObject extends BaseCMI {
         scorm2004_errors.DEPENDENCY_NOT_ESTABLISHED
       );
     }
-    if (check2004ValidFormat(
-      this._cmi_element + ".store",
-      store,
-      scorm2004_regex.CMIString64000,
-      true
-    )) {
+    if (check2004ValidFormat(this._cmi_element + ".store", store, scorm2004_regex.CMIString, true)) {
       this._store = store;
       this._storeIsSet = true;
       this._onStoreChange?.(store);
@@ -25309,10 +25297,23 @@ class Scorm2004API extends BaseAPI {
    */
   lmsSetValue(element, value) {
     const { canonical: CMIElement, segments } = parseCMIPath(element);
+    const createsStore = segments[0] === "adl" && /^adl\.data\.\d+\.store$/.test(CMIElement) && Number(segments[2]) === this.adl.data._count && this.isInitialized();
+    if (createsStore && this.settings.allowDynamicSharedDataStores === false) {
+      this.throwSCORMError(CMIElement, scorm2004_errors.GENERAL_SET_FAILURE);
+      this.processListeners("SetValue", CMIElement, value === void 0 ? value : String(value));
+      return global_constants.SCORM_FALSE;
+    }
     const oldValue = this._peekCMIValue(segments);
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);
     if (result === global_constants.SCORM_TRUE) {
       this._runtimeSetCMIElements.add(CMIElement);
+      if (createsStore) {
+        this.apiLog(
+          "SetValue",
+          `Created ${CMIElement} without a shared data map. allowDynamicSharedDataStores will default to false in the next major version.`,
+          LogLevelEnum.WARN
+        );
+      }
     }
     if (result === global_constants.SCORM_TRUE && this._sequencingService) {
       try {

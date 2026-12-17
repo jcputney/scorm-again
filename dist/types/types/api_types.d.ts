@@ -53,6 +53,7 @@ export type Settings = {
     completion_status_on_failed?: "completed" | "incomplete" | undefined;
     renderCommonCommitFields?: boolean | undefined;
     autoCompleteLessonStatus?: boolean | undefined;
+    allowDynamicSharedDataStores?: boolean | undefined;
     scoItemIds?: string[] | undefined;
     scoItemIdValidator?: false | ((scoItemId: string) => boolean) | undefined;
     globalObjectiveIds?: string[] | undefined;
@@ -101,6 +102,7 @@ export type InternalSettings = {
     mastery_override?: boolean | undefined;
     score_overrides_status?: boolean | undefined;
     completion_status_on_failed?: "completed" | "incomplete" | undefined;
+    allowDynamicSharedDataStores?: boolean | undefined;
     scoItemIds?: string[] | undefined;
     scoItemIdValidator?: false | ((scoItemId: string) => boolean) | undefined;
     globalObjectiveIds?: string[] | undefined;

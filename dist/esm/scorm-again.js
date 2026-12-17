@@ -1008,6 +1008,7 @@ const DefaultSettings = {
   mastery_override: false,
   score_overrides_status: false,
   completion_status_on_failed: "completed",
+  allowDynamicSharedDataStores: true,
   scoItemIds: [],
   scoItemIdValidator: false,
   globalObjectiveIds: [],
@@ -1211,6 +1212,8 @@ const scorm12_regex = {
   text_range: "-1#1"
 };
 const scorm2004_regex = {
+  /** Character strings have a minimum supported capacity, with no upper bound. */
+  CMIString: "^[\\s\\S]*$",
   /** CMIString200 - Character string, max 200 chars (RTE C.1.1) */
   CMIString200: "^[\\u0000-\\uFFFF]{0,200}$",
   /** CMIString250 - Character string, max 250 chars (RTE C.1.1) */
@@ -1301,8 +1304,10 @@ const scorm2004_regex = {
   progress_range: "0#1"
 };
 
-const PERFORMANCE_STEP_NAME = "^$|" + scorm2004_regex.CMIShortIdentifier;
-const PERFORMANCE_CHARACTERSTRING = "(?![\\s\\S]*(?:\\[,\\]|\\[\\.\\]|\\[:\\]))[\\s\\S]{1,250}";
+const SHORT_IDENTIFIER = "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]+$";
+const LONG_IDENTIFIER = "^(?:(?!urn:)\\S+|urn:[A-Za-z0-9-]{1,31}:\\S+|.+)$";
+const PERFORMANCE_STEP_NAME = "^$|" + SHORT_IDENTIFIER;
+const PERFORMANCE_CHARACTERSTRING = "(?![\\s\\S]*(?:\\[,\\]|\\[\\.\\]|\\[:\\]))[\\s\\S]+";
 const PERFORMANCE_NUMERIC_RANGE = "(?:-?\\d+(?:\\.\\d+)?)?\\[:\\](?:-?\\d+(?:\\.\\d+)?)?";
 const CR_PERFORMANCE_STEP_ANSWER = "^(?:|" + PERFORMANCE_NUMERIC_RANGE + "|" + PERFORMANCE_CHARACTERSTRING + ")$";
 const LR_PERFORMANCE_STEP_ANSWER = "^(?:|" + PERFORMANCE_CHARACTERSTRING + ")$";
@@ -1314,8 +1319,8 @@ const LearnerResponses = {
     unique: false
   },
   choice: {
-    format: scorm2004_regex.CMILongIdentifier,
-    max: 36,
+    format: LONG_IDENTIFIER,
+    max: Infinity,
     delimiter: "[,]",
     unique: true
   },
@@ -1323,20 +1328,20 @@ const LearnerResponses = {
     // No 250-char cap: the RTE SPM is a floor, and a learner's free-text
     // answer may contain literal commas, so it is one item, not several.
     format: scorm2004_regex.CMILangString,
-    max: 10,
+    max: Infinity,
     delimiter: "[,]",
     unique: false
   },
   "long-fill-in": {
-    format: scorm2004_regex.CMILangString4000,
+    format: scorm2004_regex.CMILangString,
     max: 1,
     delimiter: "",
     unique: false
   },
   matching: {
-    format: scorm2004_regex.CMIShortIdentifier,
-    format2: scorm2004_regex.CMIShortIdentifier,
-    max: 36,
+    format: SHORT_IDENTIFIER,
+    format2: SHORT_IDENTIFIER,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false
@@ -1344,19 +1349,19 @@ const LearnerResponses = {
   performance: {
     format: PERFORMANCE_STEP_NAME,
     format2: LR_PERFORMANCE_STEP_ANSWER,
-    max: 250,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false
   },
   sequencing: {
-    format: scorm2004_regex.CMIShortIdentifier,
-    max: 36,
+    format: SHORT_IDENTIFIER,
+    max: Infinity,
     delimiter: "[,]",
     unique: false
   },
   likert: {
-    format: scorm2004_regex.CMIShortIdentifier,
+    format: SHORT_IDENTIFIER,
     max: 1,
     delimiter: "",
     unique: false
@@ -1368,7 +1373,7 @@ const LearnerResponses = {
     unique: false
   },
   other: {
-    format: scorm2004_regex.CMIString4000,
+    format: scorm2004_regex.CMIString,
     max: 1,
     delimiter: "",
     unique: false
@@ -1384,14 +1389,14 @@ const CorrectResponses = {
     limit: 1
   },
   choice: {
-    max: 36,
+    max: Infinity,
     delimiter: "[,]",
     unique: true,
     duplicate: false,
-    format: scorm2004_regex.CMILongIdentifier
+    format: LONG_IDENTIFIER
   },
   "fill-in": {
-    max: 10,
+    max: Infinity,
     delimiter: "[,]",
     unique: false,
     duplicate: false,
@@ -1408,16 +1413,16 @@ const CorrectResponses = {
     format: scorm2004_regex.CMILangString
   },
   matching: {
-    max: 36,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIShortIdentifier,
-    format2: scorm2004_regex.CMIShortIdentifier
+    format: SHORT_IDENTIFIER,
+    format2: SHORT_IDENTIFIER
   },
   performance: {
-    max: 250,
+    max: Infinity,
     delimiter: "[,]",
     delimiter2: "[.]",
     unique: false,
@@ -1428,18 +1433,18 @@ const CorrectResponses = {
     format2: CR_PERFORMANCE_STEP_ANSWER
   },
   sequencing: {
-    max: 36,
+    max: Infinity,
     delimiter: "[,]",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIShortIdentifier
+    format: SHORT_IDENTIFIER
   },
   likert: {
     max: 1,
     delimiter: "",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIShortIdentifier,
+    format: SHORT_IDENTIFIER,
     limit: 1
   },
   numeric: {
@@ -1455,7 +1460,7 @@ const CorrectResponses = {
     delimiter: "",
     unique: false,
     duplicate: false,
-    format: scorm2004_regex.CMIString4000,
+    format: scorm2004_regex.CMIString,
     limit: 1
   }
 };
@@ -20674,7 +20679,6 @@ class Scorm12API extends BaseAPI {
    * - Returns "true" on success, "false" on failure
    * - Sets error 101 if already initialized
    * - Sets error 101 if already terminated
-   * - Initializes cmi.core.lesson_status to "not attempted" if not already set
    *
    * @param {string} parameter - Must be an empty string per SCORM 1.2 specification
    * @return {string} "true" or "false"
@@ -20686,11 +20690,6 @@ class Scorm12API extends BaseAPI {
     }
     this.restoreOfflineData();
     this.cmi.initialize();
-    if (this.cmi.core.lesson_status) {
-      this.statusSetByModule = true;
-    } else {
-      this.cmi.core.lesson_status = "not attempted";
-    }
     return this.initialize(
       "LMSInitialize",
       "LMS was already initialized!",
@@ -20764,10 +20763,11 @@ class Scorm12API extends BaseAPI {
    * @return {string} "true" or "false"
    */
   lmsSetValue(CMIElement, value) {
-    if (CMIElement === "cmi.core.lesson_status") {
+    const result = this.setValue("LMSSetValue", "LMSCommit", false, CMIElement, value);
+    if (CMIElement === "cmi.core.lesson_status" && result === global_constants.SCORM_TRUE) {
       this.statusSetByModule = true;
     }
-    return this.setValue("LMSSetValue", "LMSCommit", false, CMIElement, value);
+    return result;
   }
   /**
    * LMSCommit - Requests immediate persistence of data to the LMS
@@ -21022,37 +21022,23 @@ class Scorm12API extends BaseAPI {
    */
   storeData(terminateCommit, trigger) {
     if (terminateCommit) {
-      const originalStatus = this.cmi.core.lesson_status;
-      if (this.cmi.core.lesson_mode === "browse") {
+      const core = this.cmi.core;
+      if (core.lesson_mode === "browse") {
         const startingStatus = this.startingData?.cmi?.core?.lesson_status || "";
-        if (startingStatus === "" && originalStatus === "not attempted") {
-          this.cmi.core.lesson_status = "browsed";
-          return this.processCommitData(terminateCommit, trigger);
+        if (startingStatus === "" && core.lesson_status === "not attempted") {
+          core.lesson_status = "browsed";
         }
+        return this.processCommitData(terminateCommit, trigger);
       }
-      if (!this.cmi.core.lesson_status || !this.statusSetByModule && this.cmi.core.lesson_status === "not attempted") {
-        this.cmi.core.lesson_status = this.settings.autoCompleteLessonStatus ? "completed" : "incomplete";
+      const unreported = !this.statusSetByModule && core.lesson_status === "not attempted";
+      if (unreported && core.credit !== "no-credit") {
+        core.lesson_status = this.settings.autoCompleteLessonStatus ? "completed" : "incomplete";
       }
-      if (this.cmi.core.lesson_mode === "normal") {
-        if (this.cmi.core.credit === "credit") {
-          if (this.settings.mastery_override && this.cmi.student_data.mastery_score !== "" && this.cmi.core.score.raw !== "") {
-            const rawScore = parseFloat(this.cmi.core.score.raw);
-            const masteryScore = parseFloat(this.cmi.student_data.mastery_score);
-            if (!isNaN(rawScore) && !isNaN(masteryScore)) {
-              this.cmi.core.lesson_status = rawScore >= masteryScore ? "passed" : "failed";
-            }
-          }
-        }
-      }
-      if (this.settings.score_overrides_status && this.statusSetByModule && this.cmi.core.lesson_mode === "normal" && this.cmi.core.credit === "credit" && this.cmi.student_data.mastery_score !== "" && this.cmi.core.score.raw !== "") {
-        const rawScore = parseFloat(this.cmi.core.score.raw);
+      if (core.lesson_mode === "normal" && core.credit === "credit" && (unreported || this.settings.mastery_override || this.settings.score_overrides_status) && this.cmi.student_data.mastery_score !== "" && core.score.raw !== "") {
+        const rawScore = parseFloat(core.score.raw);
         const masteryScore = parseFloat(this.cmi.student_data.mastery_score);
         if (!isNaN(rawScore) && !isNaN(masteryScore)) {
-          if (rawScore >= masteryScore) {
-            this.cmi.core.lesson_status = "passed";
-          } else {
-            this.cmi.core.lesson_status = "failed";
-          }
+          core.lesson_status = rawScore >= masteryScore ? "passed" : "failed";
         }
       }
     }
@@ -22071,7 +22057,7 @@ class CMICommentsObject extends BaseCMI {
       if (check2004ValidFormat(
         this._cmi_element + ".comment",
         comment,
-        scorm2004_regex.CMILangString4000,
+        scorm2004_regex.CMILangString,
         true
       )) {
         this._comment = comment;
@@ -22099,7 +22085,7 @@ class CMICommentsObject extends BaseCMI {
       if (check2004ValidFormat(
         this._cmi_element + ".location",
         location,
-        scorm2004_regex.CMIString250,
+        scorm2004_regex.CMIString,
         true
       )) {
         this._location = location;
@@ -22782,7 +22768,7 @@ class CMIContent extends BaseCMI {
     if (check2004ValidFormat(
       this._cmi_element + ".location",
       location,
-      scorm2004_regex.CMIString1000,
+      scorm2004_regex.CMIString,
       true
     )) {
       this._location = location;
@@ -22824,7 +22810,7 @@ class CMIContent extends BaseCMI {
     if (check2004ValidFormat(
       this._cmi_element + ".suspend_data",
       suspend_data,
-      scorm2004_regex.CMIString64000,
+      scorm2004_regex.CMIString,
       true
     )) {
       this._suspend_data = suspend_data;
@@ -23905,7 +23891,7 @@ class ADLDataObject extends BaseCMI {
   /**
    * Setter for _store
    * Per SCORM 2004 4th Ed: store requires id to be set first (error 408)
-   * Per SCORM 2004 4th Ed SPM: store max length is 64000 characters
+   * Per SCORM 2004 4th Ed SPM: store minimum supported length is 64000 characters
    * @param {string} store
    */
   set store(store) {
@@ -23921,12 +23907,7 @@ class ADLDataObject extends BaseCMI {
         scorm2004_errors.DEPENDENCY_NOT_ESTABLISHED
       );
     }
-    if (check2004ValidFormat(
-      this._cmi_element + ".store",
-      store,
-      scorm2004_regex.CMIString64000,
-      true
-    )) {
+    if (check2004ValidFormat(this._cmi_element + ".store", store, scorm2004_regex.CMIString, true)) {
       this._store = store;
       this._storeIsSet = true;
       this._onStoreChange?.(store);
@@ -27531,10 +27512,23 @@ class Scorm2004API extends BaseAPI {
    */
   lmsSetValue(element, value) {
     const { canonical: CMIElement, segments } = parseCMIPath(element);
+    const createsStore = segments[0] === "adl" && /^adl\.data\.\d+\.store$/.test(CMIElement) && Number(segments[2]) === this.adl.data._count && this.isInitialized();
+    if (createsStore && this.settings.allowDynamicSharedDataStores === false) {
+      this.throwSCORMError(CMIElement, scorm2004_errors.GENERAL_SET_FAILURE);
+      this.processListeners("SetValue", CMIElement, value === void 0 ? value : String(value));
+      return global_constants.SCORM_FALSE;
+    }
     const oldValue = this._peekCMIValue(segments);
     const result = this.setValue("SetValue", "Commit", true, CMIElement, value);
     if (result === global_constants.SCORM_TRUE) {
       this._runtimeSetCMIElements.add(CMIElement);
+      if (createsStore) {
+        this.apiLog(
+          "SetValue",
+          `Created ${CMIElement} without a shared data map. allowDynamicSharedDataStores will default to false in the next major version.`,
+          LogLevelEnum.WARN
+        );
+      }
     }
     if (result === global_constants.SCORM_TRUE && this._sequencingService) {
       try {

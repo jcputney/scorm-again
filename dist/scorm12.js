@@ -1727,6 +1727,7 @@ this.Scorm12API = (function () {
       mastery_override: false,
       score_overrides_status: false,
       completion_status_on_failed: "completed",
+      allowDynamicSharedDataStores: true,
       scoItemIds: [],
       scoItemIdValidator: false,
       globalObjectiveIds: [],
@@ -1904,6 +1905,7 @@ this.Scorm12API = (function () {
       /** text_range - Text display preference -1 to 1 (RTE 3.4.2.3.3) */ text_range: "-1#1"
   };
   var scorm2004_regex = {
+      /** Character strings have a minimum supported capacity, with no upper bound. */ CMIString: "^[\\s\\S]*$",
       /** CMIString200 - Character string, max 200 chars (RTE C.1.1) */ CMIString200: "^[\\u0000-\\uFFFF]{0,200}$",
       /** CMIString250 - Character string, max 250 chars (RTE C.1.1) */ CMIString250: "^[\\u0000-\\uFFFF]{0,250}$",
       /** CMIString1000 - Character string, max 1000 chars (RTE C.1.1) */ CMIString1000: "^[\\u0000-\\uFFFF]{0,1000}$",
@@ -16703,7 +16705,6 @@ this.Scorm12API = (function () {
      * - Returns "true" on success, "false" on failure
      * - Sets error 101 if already initialized
      * - Sets error 101 if already terminated
-     * - Initializes cmi.core.lesson_status to "not attempted" if not already set
      *
      * @param {string} parameter - Must be an empty string per SCORM 1.2 specification
      * @return {string} "true" or "false"
@@ -16716,11 +16717,6 @@ this.Scorm12API = (function () {
                   }
                   this.restoreOfflineData();
                   this.cmi.initialize();
-                  if (this.cmi.core.lesson_status) {
-                      this.statusSetByModule = true;
-                  } else {
-                      this.cmi.core.lesson_status = "not attempted";
-                  }
                   return this.initialize("LMSInitialize", "LMS was already initialized!", "LMS is already finished!");
               }
           },
@@ -16797,10 +16793,11 @@ this.Scorm12API = (function () {
      * @return {string} "true" or "false"
      */ key: "lmsSetValue",
               value: function lmsSetValue(CMIElement, value) {
-                  if (CMIElement === "cmi.core.lesson_status") {
+                  var result = this.setValue("LMSSetValue", "LMSCommit", false, CMIElement, value);
+                  if (CMIElement === "cmi.core.lesson_status" && result === global_constants.SCORM_TRUE) {
                       this.statusSetByModule = true;
                   }
-                  return this.setValue("LMSSetValue", "LMSCommit", false, CMIElement, value);
+                  return result;
               }
           },
           {
@@ -17095,38 +17092,24 @@ this.Scorm12API = (function () {
      */ key: "storeData",
               value: function storeData(terminateCommit, trigger) {
                   if (terminateCommit) {
-                      var originalStatus = this.cmi.core.lesson_status;
-                      if (this.cmi.core.lesson_mode === "browse") {
+                      var core = this.cmi.core;
+                      if (core.lesson_mode === "browse") {
                           var _this_startingData_cmi_core, _this_startingData_cmi, _this_startingData;
                           var startingStatus = ((_this_startingData = this.startingData) === null || _this_startingData === void 0 ? void 0 : (_this_startingData_cmi = _this_startingData.cmi) === null || _this_startingData_cmi === void 0 ? void 0 : (_this_startingData_cmi_core = _this_startingData_cmi.core) === null || _this_startingData_cmi_core === void 0 ? void 0 : _this_startingData_cmi_core.lesson_status) || "";
-                          if (startingStatus === "" && originalStatus === "not attempted") {
-                              this.cmi.core.lesson_status = "browsed";
-                              return this.processCommitData(terminateCommit, trigger);
+                          if (startingStatus === "" && core.lesson_status === "not attempted") {
+                              core.lesson_status = "browsed";
                           }
+                          return this.processCommitData(terminateCommit, trigger);
                       }
-                      if (!this.cmi.core.lesson_status || !this.statusSetByModule && this.cmi.core.lesson_status === "not attempted") {
-                          this.cmi.core.lesson_status = this.settings.autoCompleteLessonStatus ? "completed" : "incomplete";
+                      var unreported = !this.statusSetByModule && core.lesson_status === "not attempted";
+                      if (unreported && core.credit !== "no-credit") {
+                          core.lesson_status = this.settings.autoCompleteLessonStatus ? "completed" : "incomplete";
                       }
-                      if (this.cmi.core.lesson_mode === "normal") {
-                          if (this.cmi.core.credit === "credit") {
-                              if (this.settings.mastery_override && this.cmi.student_data.mastery_score !== "" && this.cmi.core.score.raw !== "") {
-                                  var rawScore = parseFloat(this.cmi.core.score.raw);
-                                  var masteryScore = parseFloat(this.cmi.student_data.mastery_score);
-                                  if (!isNaN(rawScore) && !isNaN(masteryScore)) {
-                                      this.cmi.core.lesson_status = rawScore >= masteryScore ? "passed" : "failed";
-                                  }
-                              }
-                          }
-                      }
-                      if (this.settings.score_overrides_status && this.statusSetByModule && this.cmi.core.lesson_mode === "normal" && this.cmi.core.credit === "credit" && this.cmi.student_data.mastery_score !== "" && this.cmi.core.score.raw !== "") {
-                          var rawScore1 = parseFloat(this.cmi.core.score.raw);
-                          var masteryScore1 = parseFloat(this.cmi.student_data.mastery_score);
-                          if (!isNaN(rawScore1) && !isNaN(masteryScore1)) {
-                              if (rawScore1 >= masteryScore1) {
-                                  this.cmi.core.lesson_status = "passed";
-                              } else {
-                                  this.cmi.core.lesson_status = "failed";
-                              }
+                      if (core.lesson_mode === "normal" && core.credit === "credit" && (unreported || this.settings.mastery_override || this.settings.score_overrides_status) && this.cmi.student_data.mastery_score !== "" && core.score.raw !== "") {
+                          var rawScore = parseFloat(core.score.raw);
+                          var masteryScore = parseFloat(this.cmi.student_data.mastery_score);
+                          if (!isNaN(rawScore) && !isNaN(masteryScore)) {
+                              core.lesson_status = rawScore >= masteryScore ? "passed" : "failed";
                           }
                       }
                   }
