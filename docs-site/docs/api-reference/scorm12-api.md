@@ -117,10 +117,11 @@ Retrieves a value from the CMI data model.
 Per SCORM 1.2 RTE Section 3.4.3.3:
 - Returns the value of the specified CMI element
 - Returns empty string if element has no value
-- Sets error 101 if not initialized
-- Sets error 301 if element is not implemented (invalid element)
-- Sets error 201 if element is write-only
-- Sets error 202 if element is not initialized
+- Sets error 301 if not initialized
+- Sets error 401 if element is not implemented (invalid element)
+- Sets error 404 if element is write-only
+- Sets error 202 if `_children` is requested from an element that has no children
+- Sets error 203 if `_count` is requested from an element that is not an array
 
 **Example:**
 
@@ -158,11 +159,10 @@ If `LMSSetValue` rejects a write to a new objective, interaction, or nested entr
 **SCORM Specification:**
 Per SCORM 1.2 RTE Section 3.4.3.4:
 - Sets the value of the specified CMI element
-- Sets error 101 if not initialized
-- Sets error 301 if element is not implemented (invalid element)
-- Sets error 351 if element exceeds maximum length
-- Sets error 201 if element is read-only
-- Sets error 405 if incorrect data type
+- Sets error 301 if not initialized
+- Sets error 401 if element is not implemented (invalid element)
+- Sets error 403 if element is read-only
+- Sets error 405 if the data type is incorrect or the value is too long
 - Triggers autocommit if enabled
 
 **Example:**

@@ -240,7 +240,7 @@ window.API_1484_11.SetValue("cmi.objectives.0.completion_status", "completed");
 
 Collection indexes start at 0 and must contain only digits. Use consecutive indexes for objectives, interactions and nested entries.
 Indexes may be zero-padded (`cmi.objectives.01.id` is index 1).
-scorm-again reads them as numbers and uses the plain form (`cmi.objectives.1.id`) in event listeners and log messages.
+scorm-again reads them as numbers. `SetValue` listeners and log messages use the plain form (`cmi.objectives.1.id`). `GetValue` listeners and log messages keep the form that the SCO sent.
 For objectives, indexes such as `0x`, `+0`, `-1` or ` 0` give error 351 on writes and 301 on reads.
 An empty index (`cmi.objectives..id`) gives error 351 on writes and 401 on reads. An unknown name such as `x` gives 401 on both.
 
