@@ -198,7 +198,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$d(arr) {
+  function _array_with_holes$e(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$d(arr) {
@@ -209,7 +209,7 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$d(arr, i) {
+  function _iterable_to_array_limit$e(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -233,17 +233,17 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$d() {
+  function _non_iterable_rest$e() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$d() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$d(arr, i) {
-      return _array_with_holes$d(arr) || _iterable_to_array_limit$d(arr, i) || _unsupported_iterable_to_array$k(arr, i) || _non_iterable_rest$d();
+  function _sliced_to_array$e(arr, i) {
+      return _array_with_holes$e(arr) || _iterable_to_array_limit$e(arr, i) || _unsupported_iterable_to_array$k(arr, i) || _non_iterable_rest$e();
   }
   function _to_array(arr) {
-      return _array_with_holes$d(arr) || _iterable_to_array$d(arr) || _unsupported_iterable_to_array$k(arr) || _non_iterable_rest$d();
+      return _array_with_holes$e(arr) || _iterable_to_array$d(arr) || _unsupported_iterable_to_array$k(arr) || _non_iterable_rest$e();
   }
   function _to_consumable_array$d(arr) {
       return _array_without_holes$d(arr) || _iterable_to_array$d(arr) || _unsupported_iterable_to_array$k(arr) || _non_iterable_spread$d();
@@ -275,7 +275,7 @@ this.Scorm2004API = (function () {
       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
       try {
           for(var _iterator = Object.entries(constants)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-              var _step_value = _sliced_to_array$d(_step.value, 2), key = _step_value[0], value = _step_value[1];
+              var _step_value = _sliced_to_array$e(_step.value, 2), key = _step_value[0], value = _step_value[1];
               if (key.endsWith("_children") && typeof value === "string") {
                   var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                   try {
@@ -407,7 +407,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$c(arr) {
+  function _array_with_holes$d(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$c(arr) {
@@ -418,7 +418,7 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$c(arr, i) {
+  function _iterable_to_array_limit$d(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -442,14 +442,14 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$c() {
+  function _non_iterable_rest$d() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$c() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$c(arr, i) {
-      return _array_with_holes$c(arr) || _iterable_to_array_limit$c(arr, i) || _unsupported_iterable_to_array$j(arr, i) || _non_iterable_rest$c();
+  function _sliced_to_array$d(arr, i) {
+      return _array_with_holes$d(arr) || _iterable_to_array_limit$d(arr, i) || _unsupported_iterable_to_array$j(arr, i) || _non_iterable_rest$d();
   }
   function _to_consumable_array$c(arr) {
       return _array_without_holes$c(arr) || _iterable_to_array$c(arr) || _unsupported_iterable_to_array$j(arr) || _non_iterable_spread$c();
@@ -498,7 +498,7 @@ this.Scorm2004API = (function () {
       var remainder = seconds;
       var designationEntries = Object.entries(designations);
       designationEntries.forEach(function(param) {
-          var _param = _sliced_to_array$c(param, 2), designationsKey = _param[0], current_seconds = _param[1];
+          var _param = _sliced_to_array$d(param, 2), designationsKey = _param[0], current_seconds = _param[1];
           var value = Math.floor(remainder / current_seconds);
           remainder = remainder % current_seconds;
           if (countDecimals(remainder) > 2) {
@@ -530,7 +530,7 @@ this.Scorm2004API = (function () {
       if (!duration || !(duration === null || duration === void 0 ? void 0 : (_duration_match = duration.match) === null || _duration_match === void 0 ? void 0 : _duration_match.call(duration, durationRegex))) {
           return 0;
       }
-      var _ref1 = _sliced_to_array$c((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
+      var _ref1 = _sliced_to_array$d((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
       var result = 0;
       result += Number(seconds) || 0;
       result += Number(minutes) * 60 || 0;
@@ -11864,7 +11864,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$b(arr) {
+  function _array_with_holes$c(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _class_call_check$U(instance, Constructor) {
@@ -11883,7 +11883,7 @@ this.Scorm2004API = (function () {
       if (protoProps) _defineProperties$U(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _iterable_to_array_limit$b(arr, i) {
+  function _iterable_to_array_limit$c(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -11907,11 +11907,11 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$b() {
+  function _non_iterable_rest$c() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$b(arr, i) {
-      return _array_with_holes$b(arr) || _iterable_to_array_limit$b(arr, i) || _unsupported_iterable_to_array$f(arr, i) || _non_iterable_rest$b();
+  function _sliced_to_array$c(arr, i) {
+      return _array_with_holes$c(arr) || _iterable_to_array_limit$c(arr, i) || _unsupported_iterable_to_array$f(arr, i) || _non_iterable_rest$c();
   }
   function _type_of$Q(obj) {
       "@swc/helpers - typeof";
@@ -12050,7 +12050,7 @@ this.Scorm2004API = (function () {
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
                           for(var _iterator = skippedState[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var _step_value = _sliced_to_array$b(_step.value, 2), activity = _step_value[0], wasSkipped = _step_value[1];
+                              var _step_value = _sliced_to_array$c(_step.value, 2), activity = _step_value[0], wasSkipped = _step_value[1];
                               activity.wasSkipped = wasSkipped;
                           }
                       } catch (err) {
@@ -14939,7 +14939,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$a(arr) {
+  function _array_with_holes$b(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _class_call_check$K(instance, Constructor) {
@@ -14975,7 +14975,7 @@ this.Scorm2004API = (function () {
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _iterable_to_array_limit$a(arr, i) {
+  function _iterable_to_array_limit$b(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -14999,7 +14999,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$a() {
+  function _non_iterable_rest$b() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$e(target) {
@@ -15017,8 +15017,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$a(arr, i) {
-      return _array_with_holes$a(arr) || _iterable_to_array_limit$a(arr, i) || _unsupported_iterable_to_array$e(arr, i) || _non_iterable_rest$a();
+  function _sliced_to_array$b(arr, i) {
+      return _array_with_holes$b(arr) || _iterable_to_array_limit$b(arr, i) || _unsupported_iterable_to_array$e(arr, i) || _non_iterable_rest$b();
   }
   function _type_of$G(obj) {
       "@swc/helpers - typeof";
@@ -15135,7 +15135,7 @@ this.Scorm2004API = (function () {
                   xhr.open("POST", url, false);
                   xhr.setRequestHeader("Content-Type", contentType);
                   Object.entries(this.settings.xhrHeaders).forEach(function(param) {
-                      var _param = _sliced_to_array$a(param, 2), key = _param[0], value = _param[1];
+                      var _param = _sliced_to_array$b(param, 2), key = _param[0], value = _param[1];
                       xhr.setRequestHeader(key, String(value));
                   });
                   if (this.settings.xhrWithCredentials) {
@@ -15175,7 +15175,7 @@ this.Scorm2004API = (function () {
                           xhr.open("POST", url, true);
                           xhr.setRequestHeader("Content-Type", contentType);
                           Object.entries(_this.settings.xhrHeaders).forEach(function(param) {
-                              var _param = _sliced_to_array$a(param, 2), key = _param[0], value = _param[1];
+                              var _param = _sliced_to_array$b(param, 2), key = _param[0], value = _param[1];
                               xhr.setRequestHeader(key, String(value));
                           });
                           if (_this.settings.xhrWithCredentials) {
@@ -15537,14 +15537,17 @@ this.Scorm2004API = (function () {
               value: function storeOffline(courseId, commitData, metadata) {
                   try {
                       var _ref;
-                      var queueItem = _object_spread$d({
+                      var queueItem = _object_spread$d(_object_spread_props$8(_object_spread$d({
                           id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
                           courseId: courseId,
-                          learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId(),
+                          learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId()
+                      }, (metadata === null || metadata === void 0 ? void 0 : metadata.writableSharedData) && {
+                          writableSharedData: metadata.writableSharedData
+                      }), {
                           timestamp: Date.now(),
                           data: commitData,
                           syncAttempts: 0
-                      }, (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== void 0 ? {
+                      }), (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== void 0 ? {
                           isTerminateCommit: metadata.isTerminateCommit
                       } : {}, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
                           sequence: metadata.sequence
@@ -15606,8 +15609,11 @@ this.Scorm2004API = (function () {
                   var queue = this.getFromStorage(this.syncQueue) || [];
                   return queue.filter(function(item) {
                       return item.courseId === courseId && item.learnerId === learnerId;
-                  }).map(function(item) {
-                      return item.data;
+                  }).map(function(param) {
+                      var data = param.data, writableSharedData = param.writableSharedData;
+                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$8(_object_spread$d({}, data), {
+                          sharedData: writableSharedData
+                      });
                   });
               }
           },
@@ -21050,7 +21056,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$9(arr) {
+  function _array_with_holes$a(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _class_call_check$v(instance, Constructor) {
@@ -21086,7 +21092,7 @@ this.Scorm2004API = (function () {
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _iterable_to_array_limit$9(arr, i) {
+  function _iterable_to_array_limit$a(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -21110,7 +21116,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$9() {
+  function _non_iterable_rest$a() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$a(target) {
@@ -21146,8 +21152,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$9(arr, i) {
-      return _array_with_holes$9(arr) || _iterable_to_array_limit$9(arr, i) || _unsupported_iterable_to_array$b(arr, i) || _non_iterable_rest$9();
+  function _sliced_to_array$a(arr, i) {
+      return _array_with_holes$a(arr) || _iterable_to_array_limit$a(arr, i) || _unsupported_iterable_to_array$b(arr, i) || _non_iterable_rest$a();
   }
   function _type_of$t(obj) {
       "@swc/helpers - typeof";
@@ -21460,7 +21466,7 @@ this.Scorm2004API = (function () {
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       for(var _iterator = Object.entries(mapData)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var _step_value = _sliced_to_array$9(_step.value, 2), id = _step_value[0], data = _step_value[1];
+                          var _step_value = _sliced_to_array$a(_step.value, 2), id = _step_value[0], data = _step_value[1];
                           this.globalObjectiveMap.set(id, _object_spread$a({}, data));
                       }
                   } catch (err) {
@@ -23131,7 +23137,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$8(arr) {
+  function _array_with_holes$9(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _define_property$9(obj, key, value) {
@@ -23145,7 +23151,7 @@ this.Scorm2004API = (function () {
       } else obj[key] = value;
       return obj;
   }
-  function _iterable_to_array_limit$8(arr, i) {
+  function _iterable_to_array_limit$9(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -23169,7 +23175,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$8() {
+  function _non_iterable_rest$9() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$9(target) {
@@ -23205,8 +23211,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$8(arr, i) {
-      return _array_with_holes$8(arr) || _iterable_to_array_limit$8(arr, i) || _unsupported_iterable_to_array$a(arr, i) || _non_iterable_rest$8();
+  function _sliced_to_array$9(arr, i) {
+      return _array_with_holes$9(arr) || _iterable_to_array_limit$9(arr, i) || _unsupported_iterable_to_array$a(arr, i) || _non_iterable_rest$9();
   }
   function _type_of$p(obj) {
       "@swc/helpers - typeof";
@@ -23252,7 +23258,7 @@ this.Scorm2004API = (function () {
               var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
               try {
                   for(var _iterator = Map.prototype.entries.call(item)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                      var _step_value = _sliced_to_array$8(_step.value, 2), key = _step_value[0], entry = _step_value[1];
+                      var _step_value = _sliced_to_array$9(_step.value, 2), key = _step_value[0], entry = _step_value[1];
                       result2.set(copy(key), copy(entry));
                   }
               } catch (err) {
@@ -23335,7 +23341,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$7(arr) {
+  function _array_with_holes$8(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$6(arr) {
@@ -23373,7 +23379,7 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$7(arr, i) {
+  function _iterable_to_array_limit$8(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -23397,7 +23403,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$7() {
+  function _non_iterable_rest$8() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$6() {
@@ -23436,8 +23442,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$7(arr, i) {
-      return _array_with_holes$7(arr) || _iterable_to_array_limit$7(arr, i) || _unsupported_iterable_to_array$9(arr, i) || _non_iterable_rest$7();
+  function _sliced_to_array$8(arr, i) {
+      return _array_with_holes$8(arr) || _iterable_to_array_limit$8(arr, i) || _unsupported_iterable_to_array$9(arr, i) || _non_iterable_rest$8();
   }
   function _to_consumable_array$6(arr) {
       return _array_without_holes$6(arr) || _iterable_to_array$6(arr) || _unsupported_iterable_to_array$9(arr) || _non_iterable_spread$6();
@@ -23725,7 +23731,7 @@ this.Scorm2004API = (function () {
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
                           for(var _iterator = this.overallSequencingProcess.getGlobalObjectiveMap()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var _step_value = _sliced_to_array$7(_step.value, 2), id = _step_value[0], value = _step_value[1];
+                              var _step_value = _sliced_to_array$8(_step.value, 2), id = _step_value[0], value = _step_value[1];
                               preview.getGlobalObjectiveMap().set(id, clonePreviewState(value));
                           }
                       } catch (err) {
@@ -24160,7 +24166,7 @@ this.Scorm2004API = (function () {
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
                           var _this1, _loop = function() {
-                              var _step_value = _sliced_to_array$7(_step.value, 2), objectiveIndex = _step_value[0], baseCmiObj = _step_value[1];
+                              var _step_value = _sliced_to_array$8(_step.value, 2), objectiveIndex = _step_value[0], baseCmiObj = _step_value[1];
                               var cmiObjective = baseCmiObj;
                               if (cmiObjective.id) {
                                   var _this_configuration_wasCMIElementSetByContent, _this_configuration, _this_configuration_wasCMIElementSetByContent1, _this_configuration1, _this_configuration_wasCMIElementSetByContent2, _this_configuration2, _cmiObjective_score, _cmiObjective_score1, _cmiObjective_score2, _cmiObjective_score3;
@@ -24625,7 +24631,8 @@ this.Scorm2004API = (function () {
                       items.forEach(function(item) {
                           var obj = {};
                           obj[item.key] = item.value;
-                          _this.loadFromJSON(unflatten(obj), CMIElement, setCMIValue, isNotInitialized, setStartingData, onInvalidValue);
+                          _this.loadFromJSON(// unflatten drops empty segments. Keep a key with an empty index, so it is refused.
+                          /\.\.\d/.test(item.key) ? obj : unflatten(obj), CMIElement, setCMIValue, isNotInitialized, setStartingData, onInvalidValue);
                       });
                   };
                   processItems(interactions);
@@ -24919,7 +24926,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$6(arr) {
+  function _array_with_holes$7(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$5(arr) {
@@ -24963,7 +24970,7 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$6(arr, i) {
+  function _iterable_to_array_limit$7(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -24987,7 +24994,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$6() {
+  function _non_iterable_rest$7() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$5() {
@@ -25026,8 +25033,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$6(arr, i) {
-      return _array_with_holes$6(arr) || _iterable_to_array_limit$6(arr, i) || _unsupported_iterable_to_array$8(arr, i) || _non_iterable_rest$6();
+  function _sliced_to_array$7(arr, i) {
+      return _array_with_holes$7(arr) || _iterable_to_array_limit$7(arr, i) || _unsupported_iterable_to_array$8(arr, i) || _non_iterable_rest$7();
   }
   function _to_consumable_array$5(arr) {
       return _array_without_holes$5(arr) || _iterable_to_array$5(arr) || _unsupported_iterable_to_array$8(arr) || _non_iterable_spread$5();
@@ -25302,12 +25309,16 @@ this.Scorm2004API = (function () {
                                       }, function() {});
                                   } else {
                                       var cmiData = Object.fromEntries(Object.entries(runtimeData).filter(function(param) {
-                                          var _param = _sliced_to_array$6(param, 1), key = _param[0];
+                                          var _param = _sliced_to_array$7(param, 1), key = _param[0];
                                           return key.startsWith("cmi.");
                                       }));
                                       this._serializationService.loadFromFlattenedJSON(cmiData, "", restoreValue, function() {
                                           return true;
                                       }, function() {});
+                                  }
+                                  if (!Array.isArray(runtimeData) && !Array.isArray(data)) {
+                                      var _this_restoreOfflineExtensions, _this1;
+                                      (_this_restoreOfflineExtensions = (_this1 = this).restoreOfflineExtensions) === null || _this_restoreOfflineExtensions === void 0 ? void 0 : _this_restoreOfflineExtensions.call(_this1, runtimeData, data.sharedData);
                                   }
                               } catch (error) {
                                   this.apiLog("Initialize", "Error restoring offline data: ".concat(error), LogLevelEnum.ERROR);
@@ -26177,7 +26188,7 @@ this.Scorm2004API = (function () {
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
                           var _loop = function() {
-                              var _step_value = _sliced_to_array$6(_step.value, 2), name = _step_value[0], collection = _step_value[1];
+                              var _step_value = _sliced_to_array$7(_step.value, 2), name = _step_value[0], collection = _step_value[1];
                               if (!_instanceof$3(collection, CMIArray)) return "continue";
                               var path = "".concat(prefix, ".").concat(name);
                               snapshot["".concat(path, "._count")] = String(collection._count);
@@ -26342,11 +26353,14 @@ this.Scorm2004API = (function () {
                       };
                       if (this.settings.enableOfflineSupport && this._offlineStorageService && !this._offlineStorageService.isDeviceOnline() && this._courseId) {
                           this.apiLog("processHttpRequest", "Device is offline, storing data locally", LogLevelEnum.INFO);
-                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, {
-                              learnerId: this.getOfflineLearnerId(),
+                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props$3(_object_spread$7({
+                              learnerId: this.getOfflineLearnerId()
+                          }, this.captureOfflineSharedData && {
+                              writableSharedData: this.captureOfflineSharedData()
+                          }), {
                               isTerminateCommit: immediate,
                               sequence: sequence
-                          });
+                          }));
                       }
                       var apiLog = function apiLog(functionName, message, level, element) {
                           return _this.apiLog(functionName, message, level, element);
@@ -26828,7 +26842,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$5(arr) {
+  function _array_with_holes$6(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$4(arr) {
@@ -26903,7 +26917,7 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$5(arr, i) {
+  function _iterable_to_array_limit$6(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -26927,7 +26941,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$5() {
+  function _non_iterable_rest$6() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$4() {
@@ -26944,8 +26958,8 @@ this.Scorm2004API = (function () {
       };
       return _set_prototype_of$f(o, p);
   }
-  function _sliced_to_array$5(arr, i) {
-      return _array_with_holes$5(arr) || _iterable_to_array_limit$5(arr, i) || _unsupported_iterable_to_array$7(arr, i) || _non_iterable_rest$5();
+  function _sliced_to_array$6(arr, i) {
+      return _array_with_holes$6(arr) || _iterable_to_array_limit$6(arr, i) || _unsupported_iterable_to_array$7(arr, i) || _non_iterable_rest$6();
   }
   function _super_prop_base$6(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
@@ -27497,7 +27511,7 @@ this.Scorm2004API = (function () {
       var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
       try {
           for(var _iterator1 = nodes.entries()[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
-              var _step_value = _sliced_to_array$5(_step1.value, 2), nodeIndex = _step_value[0], node = _step_value[1];
+              var _step_value = _sliced_to_array$6(_step1.value, 2), nodeIndex = _step_value[0], node = _step_value[1];
               switch(type){
                   case "numeric":
                       {
@@ -27528,7 +27542,7 @@ this.Scorm2004API = (function () {
                           if (parts.length !== 2) {
                               throw new Scorm2004ValidationError("cmi.interactions.n.correct_responses.n.pattern", scorm2004_errors.TYPE_MISMATCH);
                           }
-                          var _parts = _sliced_to_array$5(parts, 2), part1 = _parts[0], part2 = _parts[1];
+                          var _parts = _sliced_to_array$6(parts, 2), part1 = _parts[0], part2 = _parts[1];
                           if (part1 === "" && part2 === "") {
                               throw new Scorm2004ValidationError("cmi.interactions.n.correct_responses.n.pattern", scorm2004_errors.TYPE_MISMATCH);
                           }
@@ -30457,7 +30471,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$4(arr) {
+  function _array_with_holes$5(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _assert_this_initialized$2(self) {
@@ -30535,7 +30549,7 @@ this.Scorm2004API = (function () {
           return !!result;
       })();
   }
-  function _iterable_to_array_limit$4(arr, i) {
+  function _iterable_to_array_limit$5(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -30559,7 +30573,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$4() {
+  function _non_iterable_rest$5() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$6(target) {
@@ -30588,8 +30602,8 @@ this.Scorm2004API = (function () {
       };
       return _set_prototype_of$2(o, p);
   }
-  function _sliced_to_array$4(arr, i) {
-      return _array_with_holes$4(arr) || _iterable_to_array_limit$4(arr, i) || _unsupported_iterable_to_array$6(arr, i) || _non_iterable_rest$4();
+  function _sliced_to_array$5(arr, i) {
+      return _array_with_holes$5(arr) || _iterable_to_array_limit$5(arr, i) || _unsupported_iterable_to_array$6(arr, i) || _non_iterable_rest$5();
   }
   function _super_prop_base$2(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
@@ -30743,7 +30757,7 @@ this.Scorm2004API = (function () {
                   var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                   try {
                       for(var _iterator1 = Object.entries(snapshot)[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
-                          var _step_value = _sliced_to_array$4(_step1.value, 2), targetID1 = _step_value[0], store = _step_value[1];
+                          var _step_value = _sliced_to_array$5(_step1.value, 2), targetID1 = _step_value[0], store = _step_value[1];
                           if (typeof targetID1 === "string" && typeof store === "string") {
                               this._sharedDataStores[targetID1] = store;
                           }
@@ -32491,7 +32505,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$3(arr) {
+  function _array_with_holes$4(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$2(arr) {
@@ -32529,7 +32543,7 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$3(arr, i) {
+  function _iterable_to_array_limit$4(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -32553,7 +32567,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$3() {
+  function _non_iterable_rest$4() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$2() {
@@ -32574,8 +32588,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$3(arr, i) {
-      return _array_with_holes$3(arr) || _iterable_to_array_limit$3(arr, i) || _unsupported_iterable_to_array$4(arr, i) || _non_iterable_rest$3();
+  function _sliced_to_array$4(arr, i) {
+      return _array_with_holes$4(arr) || _iterable_to_array_limit$4(arr, i) || _unsupported_iterable_to_array$4(arr, i) || _non_iterable_rest$4();
   }
   function _to_consumable_array$2(arr) {
       return _array_without_holes$2(arr) || _iterable_to_array$2(arr) || _unsupported_iterable_to_array$4(arr) || _non_iterable_spread$2();
@@ -32886,7 +32900,7 @@ this.Scorm2004API = (function () {
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       var _this, _loop = function() {
-                          var _step_value = _sliced_to_array$3(_step.value, 2), id = _step_value[0], collection = _step_value[1];
+                          var _step_value = _sliced_to_array$4(_step.value, 2), id = _step_value[0], collection = _step_value[1];
                           var trimmedId = id.trim();
                           if (!trimmedId) {
                               return "continue";
@@ -33367,7 +33381,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$2(arr) {
+  function _array_with_holes$3(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$1(arr) {
@@ -33405,7 +33419,7 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$2(arr, i) {
+  function _iterable_to_array_limit$3(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -33429,7 +33443,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$2() {
+  function _non_iterable_rest$3() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$1() {
@@ -33468,8 +33482,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$2(arr, i) {
-      return _array_with_holes$2(arr) || _iterable_to_array_limit$2(arr, i) || _unsupported_iterable_to_array$3(arr, i) || _non_iterable_rest$2();
+  function _sliced_to_array$3(arr, i) {
+      return _array_with_holes$3(arr) || _iterable_to_array_limit$3(arr, i) || _unsupported_iterable_to_array$3(arr, i) || _non_iterable_rest$3();
   }
   function _to_consumable_array$1(arr) {
       return _array_without_holes$1(arr) || _iterable_to_array$1(arr) || _unsupported_iterable_to_array$3(arr) || _non_iterable_spread$1();
@@ -33662,7 +33676,7 @@ this.Scorm2004API = (function () {
                   var _iteratorNormalCompletion3 = true, _didIteratorError3 = false, _iteratorError3 = undefined;
                   try {
                       for(var _iterator3 = objectiveSettings[Symbol.iterator](), _step3; !(_iteratorNormalCompletion3 = (_step3 = _iterator3.next()).done); _iteratorNormalCompletion3 = true){
-                          var _step_value = _sliced_to_array$2(_step3.value, 2), objectiveId = _step_value[0], settings = _step_value[1];
+                          var _step_value = _sliced_to_array$3(_step3.value, 2), objectiveId = _step_value[0], settings = _step_value[1];
                           if (objectiveId !== primaryObjectiveId) {
                               activity.addObjective(this.createActivityObjectiveFromSettings(settings, false));
                           }
@@ -33864,7 +33878,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$1(arr) {
+  function _array_with_holes$2(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _class_call_check$3(instance, Constructor) {
@@ -33894,7 +33908,7 @@ this.Scorm2004API = (function () {
       } else obj[key] = value;
       return obj;
   }
-  function _iterable_to_array_limit$1(arr, i) {
+  function _iterable_to_array_limit$2(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -33918,7 +33932,7 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$1() {
+  function _non_iterable_rest$2() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$2(target) {
@@ -33954,8 +33968,8 @@ this.Scorm2004API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$1(arr, i) {
-      return _array_with_holes$1(arr) || _iterable_to_array_limit$1(arr, i) || _unsupported_iterable_to_array$2(arr, i) || _non_iterable_rest$1();
+  function _sliced_to_array$2(arr, i) {
+      return _array_with_holes$2(arr) || _iterable_to_array_limit$2(arr, i) || _unsupported_iterable_to_array$2(arr, i) || _non_iterable_rest$2();
   }
   function _type_of$3(obj) {
       "@swc/helpers - typeof";
@@ -34285,7 +34299,7 @@ this.Scorm2004API = (function () {
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       for(var _iterator = Object.entries(snapshot)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var _step_value = _sliced_to_array$1(_step.value, 2), objectiveId = _step_value[0], entry = _step_value[1];
+                          var _step_value = _sliced_to_array$2(_step.value, 2), objectiveId = _step_value[0], entry = _step_value[1];
                           var _entry_id, _entry_rawScore, _entry_minScore, _entry_maxScore;
                           if (!entry || (typeof entry === "undefined" ? "undefined" : _type_of$3(entry)) !== "object") {
                               continue;
@@ -34408,7 +34422,7 @@ this.Scorm2004API = (function () {
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
                           for(var _iterator = Object.entries(processSnapshot)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var _step_value = _sliced_to_array$1(_step.value, 2), id = _step_value[0], data = _step_value[1];
+                              var _step_value = _sliced_to_array$2(_step.value, 2), id = _step_value[0], data = _step_value[1];
                               snapshot[id] = _object_spread$2({}, data);
                           }
                       } catch (err) {
@@ -34473,7 +34487,7 @@ this.Scorm2004API = (function () {
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
                           for(var _iterator = Object.entries(snapshot)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var _step_value = _sliced_to_array$1(_step.value, 2), objectiveId = _step_value[0], objectiveData = _step_value[1];
+                              var _step_value = _sliced_to_array$2(_step.value, 2), objectiveId = _step_value[0], objectiveData = _step_value[1];
                               var _objectiveData_id;
                               if (!objectiveId || !objectiveData || (typeof objectiveData === "undefined" ? "undefined" : _type_of$3(objectiveData)) !== "object") {
                                   continue;
@@ -35213,7 +35227,7 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes(arr) {
+  function _array_with_holes$1(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _class_call_check$1(instance, Constructor) {
@@ -35232,7 +35246,7 @@ this.Scorm2004API = (function () {
       if (protoProps) _defineProperties$1(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _iterable_to_array_limit(arr, i) {
+  function _iterable_to_array_limit$1(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -35256,11 +35270,11 @@ this.Scorm2004API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest() {
+  function _non_iterable_rest$1() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array(arr, i) {
-      return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array$1(arr, i) || _non_iterable_rest();
+  function _sliced_to_array$1(arr, i) {
+      return _array_with_holes$1(arr) || _iterable_to_array_limit$1(arr, i) || _unsupported_iterable_to_array$1(arr, i) || _non_iterable_rest$1();
   }
   function _type_of$1(obj) {
       "@swc/helpers - typeof";
@@ -35331,7 +35345,7 @@ this.Scorm2004API = (function () {
                           return flattened;
                       case "params":
                           return Object.entries(flattened).map(function(param) {
-                              var _param = _sliced_to_array(param, 2), item = _param[0], value = _param[1];
+                              var _param = _sliced_to_array$1(param, 2), item = _param[0], value = _param[1];
                               return "".concat(item, "=").concat(value);
                           });
                       case "json":
@@ -35511,6 +35525,9 @@ this.Scorm2004API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
+  function _array_with_holes(arr) {
+      if (Array.isArray(arr)) return arr;
+  }
   function _array_without_holes(arr) {
       if (Array.isArray(arr)) return _array_like_to_array(arr);
   }
@@ -35626,6 +35643,33 @@ this.Scorm2004API = (function () {
           return Array.from(iter);
       }
   }
+  function _iterable_to_array_limit(arr, i) {
+      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
+      if (_i == null) return;
+      var _arr = [];
+      var _n = true;
+      var _d = false;
+      var _s, _e;
+      try {
+          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
+              _arr.push(_s.value);
+              if (i && _arr.length === i) break;
+          }
+      } catch (err) {
+          _d = true;
+          _e = err;
+      } finally{
+          try {
+              if (!_n && _i["return"] != null) _i["return"]();
+          } finally{
+              if (_d) throw _e;
+          }
+      }
+      return _arr;
+  }
+  function _non_iterable_rest() {
+      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
   function _non_iterable_spread() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
@@ -35672,6 +35716,9 @@ this.Scorm2004API = (function () {
           return o;
       };
       return _set_prototype_of(o, p);
+  }
+  function _sliced_to_array(arr, i) {
+      return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array(arr, i) || _non_iterable_rest();
   }
   function _super_prop_base(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
@@ -36667,6 +36714,115 @@ this.Scorm2004API = (function () {
                       _get(_get_prototype_of(Scorm2004API.prototype), "restoreOfflineData", this).call(this);
                   } finally{
                       this._restoringFromJSON = false;
+                  }
+              }
+          },
+          {
+              key: "captureOfflineSharedData",
+              value: function captureOfflineSharedData() {
+                  return this.adl.captureWritableSharedDataSnapshot();
+              }
+          },
+          {
+              key: "restoreOfflineExtensions",
+              value: function restoreOfflineExtensions(runtime, shared) {
+                  var _this_settings_sequencing, _this__sequencingService;
+                  var sequenced = !!((_this_settings_sequencing = this.settings.sequencing) === null || _this_settings_sequencing === void 0 ? void 0 : _this_settings_sequencing.activityTree);
+                  if (sequenced && ((_this__sequencingService = this._sequencingService) === null || _this__sequencingService === void 0 ? void 0 : _this__sequencingService.getSequencingState().isActive)) return;
+                  var entries = runtime.adl ? flatten({
+                      adl: runtime.adl
+                  }) : runtime;
+                  if (!Object.keys(entries).some(function(key) {
+                      return key.startsWith("adl.data.");
+                  })) return;
+                  var visible = this.adl.data.childArray;
+                  var writable = /* @__PURE__ */ new Set();
+                  if (sequenced) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = this._sequencing.activityTree.getAllActivities()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var activity = _step.value;
+                              var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                              try {
+                                  for(var _iterator1 = activity.sharedDataMaps[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                                      var map = _step1.value;
+                                      if (map.writeSharedData) writable.add(map.targetID);
+                                  }
+                              } catch (err) {
+                                  _didIteratorError1 = true;
+                                  _iteratorError1 = err;
+                              } finally{
+                                  try {
+                                      if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                                          _iterator1.return();
+                                      }
+                                  } finally{
+                                      if (_didIteratorError1) {
+                                          throw _iteratorError1;
+                                      }
+                                  }
+                              }
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
+                  var updates = /* @__PURE__ */ Object.create(null);
+                  var _iteratorNormalCompletion2 = true, _didIteratorError2 = false, _iteratorError2 = undefined;
+                  try {
+                      var _this, _loop = function() {
+                          var _step_value = _sliced_to_array(_step2.value, 2), path = _step_value[0], value = _step_value[1];
+                          var match = /^adl\.data\.(\d+)\.store$/.exec(path);
+                          if (!match || typeof value !== "string") return "continue";
+                          var index = Number(match[1]);
+                          var id = entries["adl.data.".concat(index, ".id")];
+                          if (id === "" || id === void 0) {
+                              var _visible_index;
+                              if (!sequenced && index <= visible.length && !((_visible_index = visible[index]) === null || _visible_index === void 0 ? void 0 : _visible_index.id)) {
+                                  _this.setCMIValue(path, value);
+                              }
+                              return "continue";
+                          }
+                          if (typeof id !== "string" || !shared || Array.isArray(shared) || (typeof shared === "undefined" ? "undefined" : _type_of(shared)) !== "object" || shared[id] !== value) {
+                              return "continue";
+                          }
+                          if (sequenced) {
+                              if (writable.has(id)) updates[id] = value;
+                          } else {
+                              var target = visible.find(function(store) {
+                                  return store.id === id;
+                              });
+                              if (target === null || target === void 0 ? void 0 : target.writeSharedData) target.store = value;
+                          }
+                      };
+                      for(var _iterator2 = Object.entries(entries)[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true)_this = this, _loop();
+                  } catch (err) {
+                      _didIteratorError2 = true;
+                      _iteratorError2 = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion2 && _iterator2.return != null) {
+                              _iterator2.return();
+                          }
+                      } finally{
+                          if (_didIteratorError2) {
+                              throw _iteratorError2;
+                          }
+                      }
+                  }
+                  if (Object.keys(updates).length) {
+                      this.restoreSharedDataSnapshot(_object_spread({}, this.captureSharedDataSnapshot(), updates));
                   }
               }
           },

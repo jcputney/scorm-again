@@ -10640,6 +10640,7 @@ class OfflineStorageService {
         id: `${courseId}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         courseId,
         learnerId: metadata?.learnerId ?? this.getLearnerId(),
+        ...metadata?.writableSharedData && { writableSharedData: metadata.writableSharedData },
         timestamp: Date.now(),
         data: commitData,
         syncAttempts: 0,
@@ -10693,7 +10694,9 @@ class OfflineStorageService {
   }
   getPendingOfflineData(courseId, learnerId) {
     const queue = this.getFromStorage(this.syncQueue) || [];
-    return queue.filter((item) => item.courseId === courseId && item.learnerId === learnerId).map((item) => item.data);
+    return queue.filter((item) => item.courseId === courseId && item.learnerId === learnerId).map(
+      ({ data, writableSharedData }) => writableSharedData === void 0 || Array.isArray(data) ? data : { ...data, sharedData: writableSharedData }
+    );
   }
   /**
    * Synchronize offline data with the LMS when connection is available
@@ -17036,7 +17039,8 @@ class SerializationService {
         const obj = {};
         obj[item.key] = item.value;
         this.loadFromJSON(
-          unflatten(obj),
+          // unflatten drops empty segments. Keep a key with an empty index, so it is refused.
+          /\.\.\d/.test(item.key) ? obj : unflatten(obj),
           CMIElement,
           setCMIValue,
           isNotInitialized,
@@ -17552,6 +17556,9 @@ class BaseAPI {
               () => {
               }
             );
+          }
+          if (!Array.isArray(runtimeData) && !Array.isArray(data)) {
+            this.restoreOfflineExtensions?.(runtimeData, data.sharedData);
           }
         } catch (error) {
           this.apiLog("Initialize", `Error restoring offline data: ${error}`, LogLevelEnum.ERROR);
@@ -18472,6 +18479,9 @@ class BaseAPI {
         );
         return this._offlineStorageService.storeOffline(this._courseId, finalParams, {
           learnerId: this.getOfflineLearnerId(),
+          ...this.captureOfflineSharedData && {
+            writableSharedData: this.captureOfflineSharedData()
+          },
           isTerminateCommit: immediate,
           sequence
         });
@@ -25419,6 +25429,49 @@ class Scorm2004API extends BaseAPI {
       super.restoreOfflineData();
     } finally {
       this._restoringFromJSON = false;
+    }
+  }
+  captureOfflineSharedData() {
+    return this.adl.captureWritableSharedDataSnapshot();
+  }
+  restoreOfflineExtensions(runtime, shared) {
+    const sequenced = !!this.settings.sequencing?.activityTree;
+    if (sequenced && this._sequencingService?.getSequencingState().isActive) return;
+    const entries = runtime.adl ? flatten({ adl: runtime.adl }) : runtime;
+    if (!Object.keys(entries).some((key) => key.startsWith("adl.data."))) return;
+    const visible = this.adl.data.childArray;
+    const writable = /* @__PURE__ */ new Set();
+    if (sequenced) {
+      for (const activity of this._sequencing.activityTree.getAllActivities()) {
+        for (const map of activity.sharedDataMaps) {
+          if (map.writeSharedData) writable.add(map.targetID);
+        }
+      }
+    }
+    const updates = /* @__PURE__ */ Object.create(null);
+    for (const [path, value] of Object.entries(entries)) {
+      const match = /^adl\.data\.(\d+)\.store$/.exec(path);
+      if (!match || typeof value !== "string") continue;
+      const index = Number(match[1]);
+      const id = entries[`adl.data.${index}.id`];
+      if (id === "" || id === void 0) {
+        if (!sequenced && index <= visible.length && !visible[index]?.id) {
+          this.setCMIValue(path, value);
+        }
+        continue;
+      }
+      if (typeof id !== "string" || !shared || Array.isArray(shared) || typeof shared !== "object" || shared[id] !== value) {
+        continue;
+      }
+      if (sequenced) {
+        if (writable.has(id)) updates[id] = value;
+      } else {
+        const target = visible.find((store) => store.id === id);
+        if (target?.writeSharedData) target.store = value;
+      }
+    }
+    if (Object.keys(updates).length) {
+      this.restoreSharedDataSnapshot({ ...this.captureSharedDataSnapshot(), ...updates });
     }
   }
   setCMIValue(CMIElement, value) {

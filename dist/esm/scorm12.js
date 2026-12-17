@@ -2666,6 +2666,7 @@ class OfflineStorageService {
         id: `${courseId}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         courseId,
         learnerId: metadata?.learnerId ?? this.getLearnerId(),
+        ...metadata?.writableSharedData && { writableSharedData: metadata.writableSharedData },
         timestamp: Date.now(),
         data: commitData,
         syncAttempts: 0,
@@ -2719,7 +2720,9 @@ class OfflineStorageService {
   }
   getPendingOfflineData(courseId, learnerId) {
     const queue = this.getFromStorage(this.syncQueue) || [];
-    return queue.filter((item) => item.courseId === courseId && item.learnerId === learnerId).map((item) => item.data);
+    return queue.filter((item) => item.courseId === courseId && item.learnerId === learnerId).map(
+      ({ data, writableSharedData }) => writableSharedData === void 0 || Array.isArray(data) ? data : { ...data, sharedData: writableSharedData }
+    );
   }
   /**
    * Synchronize offline data with the LMS when connection is available
@@ -3101,7 +3104,8 @@ class SerializationService {
         const obj = {};
         obj[item.key] = item.value;
         this.loadFromJSON(
-          unflatten(obj),
+          // unflatten drops empty segments. Keep a key with an empty index, so it is refused.
+          /\.\.\d/.test(item.key) ? obj : unflatten(obj),
           CMIElement,
           setCMIValue,
           isNotInitialized,
@@ -3617,6 +3621,9 @@ class BaseAPI {
               () => {
               }
             );
+          }
+          if (!Array.isArray(runtimeData) && !Array.isArray(data)) {
+            this.restoreOfflineExtensions?.(runtimeData, data.sharedData);
           }
         } catch (error) {
           this.apiLog("Initialize", `Error restoring offline data: ${error}`, LogLevelEnum.ERROR);
@@ -4537,6 +4544,9 @@ class BaseAPI {
         );
         return this._offlineStorageService.storeOffline(this._courseId, finalParams, {
           learnerId: this.getOfflineLearnerId(),
+          ...this.captureOfflineSharedData && {
+            writableSharedData: this.captureOfflineSharedData()
+          },
           isTerminateCommit: immediate,
           sequence
         });

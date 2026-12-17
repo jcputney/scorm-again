@@ -51,6 +51,7 @@ export interface ILoggingService {
 export interface IOfflineStorageService {
     storeOffline(courseId: string, commitData: CommitObject | StringKeyMap | Array<any>, metadata?: {
         learnerId?: string;
+        writableSharedData?: Record<string, string>;
         isTerminateCommit?: boolean;
         sequence?: number;
     }): ResultObject;

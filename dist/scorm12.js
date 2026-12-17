@@ -10316,14 +10316,17 @@ this.Scorm12API = (function () {
               value: function storeOffline(courseId, commitData, metadata) {
                   try {
                       var _ref;
-                      var queueItem = _object_spread$3({
+                      var queueItem = _object_spread$3(_object_spread_props$1(_object_spread$3({
                           id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
                           courseId: courseId,
-                          learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId(),
+                          learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId()
+                      }, (metadata === null || metadata === void 0 ? void 0 : metadata.writableSharedData) && {
+                          writableSharedData: metadata.writableSharedData
+                      }), {
                           timestamp: Date.now(),
                           data: commitData,
                           syncAttempts: 0
-                      }, (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== void 0 ? {
+                      }), (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== void 0 ? {
                           isTerminateCommit: metadata.isTerminateCommit
                       } : {}, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
                           sequence: metadata.sequence
@@ -10385,8 +10388,11 @@ this.Scorm12API = (function () {
                   var queue = this.getFromStorage(this.syncQueue) || [];
                   return queue.filter(function(item) {
                       return item.courseId === courseId && item.learnerId === learnerId;
-                  }).map(function(item) {
-                      return item.data;
+                  }).map(function(param) {
+                      var data = param.data, writableSharedData = param.writableSharedData;
+                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$1(_object_spread$3({}, data), {
+                          sharedData: writableSharedData
+                      });
                   });
               }
           },
@@ -12206,7 +12212,8 @@ this.Scorm12API = (function () {
                       items.forEach(function(item) {
                           var obj = {};
                           obj[item.key] = item.value;
-                          _this.loadFromJSON(unflatten(obj), CMIElement, setCMIValue, isNotInitialized, setStartingData, onInvalidValue);
+                          _this.loadFromJSON(// unflatten drops empty segments. Keep a key with an empty index, so it is refused.
+                          /\.\.\d/.test(item.key) ? obj : unflatten(obj), CMIElement, setCMIValue, isNotInitialized, setStartingData, onInvalidValue);
                       });
                   };
                   processItems(interactions);
@@ -12889,6 +12896,10 @@ this.Scorm12API = (function () {
                                       this._serializationService.loadFromFlattenedJSON(cmiData, "", restoreValue, function() {
                                           return true;
                                       }, function() {});
+                                  }
+                                  if (!Array.isArray(runtimeData) && !Array.isArray(data)) {
+                                      var _this_restoreOfflineExtensions, _this1;
+                                      (_this_restoreOfflineExtensions = (_this1 = this).restoreOfflineExtensions) === null || _this_restoreOfflineExtensions === void 0 ? void 0 : _this_restoreOfflineExtensions.call(_this1, runtimeData, data.sharedData);
                                   }
                               } catch (error) {
                                   this.apiLog("Initialize", "Error restoring offline data: ".concat(error), LogLevelEnum.ERROR);
@@ -13923,11 +13934,14 @@ this.Scorm12API = (function () {
                       };
                       if (this.settings.enableOfflineSupport && this._offlineStorageService && !this._offlineStorageService.isDeviceOnline() && this._courseId) {
                           this.apiLog("processHttpRequest", "Device is offline, storing data locally", LogLevelEnum.INFO);
-                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, {
-                              learnerId: this.getOfflineLearnerId(),
+                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props(_object_spread$1({
+                              learnerId: this.getOfflineLearnerId()
+                          }, this.captureOfflineSharedData && {
+                              writableSharedData: this.captureOfflineSharedData()
+                          }), {
                               isTerminateCommit: immediate,
                               sequence: sequence
-                          });
+                          }));
                       }
                       var apiLog = function apiLog(functionName, message, level, element) {
                           return _this.apiLog(functionName, message, level, element);

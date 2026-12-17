@@ -65,6 +65,8 @@ declare class Scorm2004API extends BaseAPI {
     lmsGetDiagnostic(CMIErrorCode: string | number): string;
     loadFromJSON(json: StringKeyMap, CMIElement?: string): void;
     protected restoreOfflineData(): void;
+    protected captureOfflineSharedData(): Record<string, string>;
+    protected restoreOfflineExtensions(runtime: StringKeyMap, shared: unknown): void;
     setCMIValue(CMIElement: string, value: any): string;
     private currentActivityAllowsGlobalObjectiveWrites;
     getChildElement(CMIElement: string, value: any, foundFirstIndex: boolean, shapeOnly?: boolean): BaseCMI | null;

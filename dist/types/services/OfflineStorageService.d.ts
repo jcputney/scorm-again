@@ -6,6 +6,7 @@ import { StringKeyMap } from "../utilities/index.js";
 type OfflinePayload = CommitObject | StringKeyMap | Array<any>;
 type OfflineCommitMetadata = {
     learnerId?: string;
+    writableSharedData?: Record<string, string>;
     isTerminateCommit?: boolean;
     sequence?: number;
 };
