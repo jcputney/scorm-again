@@ -1,3 +1,5 @@
+import { scorm12_constants, scorm2004_constants } from "../constants/api_constants";
+
 /** A navigation target is one attribute even when its identifier contains dots. */
 export const TARGET_ATTRIBUTE_PREFIX = "{target=";
 
@@ -11,6 +13,44 @@ export function splitCMIElement(element: string): string[] {
     return [...element.slice(0, start).split("."), element.slice(start + 1)];
   }
   return element.split(".");
+}
+
+function elementNames(constants: object, extra: string[]): Set<string> {
+  const names = new Set(["_children", "_count", "_version", ...extra]);
+  for (const [key, value] of Object.entries(constants)) {
+    if (key.endsWith("_children") && typeof value === "string") {
+      for (const name of value.split(",")) names.add(name);
+    }
+  }
+  return names;
+}
+
+const names12 = elementNames(scorm12_constants, ["comments_from_lms", "event"]);
+const names2004 = elementNames(scorm2004_constants, [
+  "nav",
+  "data",
+  "request",
+  "request_valid",
+  "continue",
+  "previous",
+  "choice",
+  "jump",
+  "exit",
+  "exitAll",
+  "abandon",
+  "abandonAll",
+  "suspendAll",
+]);
+
+/** Restrict public property names while leaving index diagnostics to traversal. */
+export function isDataModelElement(element: string, scorm2004: boolean): boolean {
+  const [root, ...segments] = splitCMIElement(element);
+  if (root !== "cmi" && root !== (scorm2004 ? "adl" : "nav")) return false;
+  const names = scorm2004 ? names2004 : names12;
+  return segments.every((segment) => {
+    if (segment.startsWith(TARGET_ATTRIBUTE_PREFIX)) return scorm2004 && segment.endsWith("}");
+    return !/^[a-zA-Z_$]/.test(segment) || names.has(segment);
+  });
 }
 
 /** Only a complete decimal segment contributes to a collection's identity. */

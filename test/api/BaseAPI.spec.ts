@@ -11,6 +11,10 @@ import { ValidationError } from "../../src/exceptions";
 
 // Create a concrete implementation of BaseAPI for testing
 class TestAPI extends BaseAPI {
+  protected get scorm2004(): boolean {
+    return false;
+  }
+
   constructor(error_codes: ErrorCode, settings?: Settings) {
     super(error_codes, settings);
   }

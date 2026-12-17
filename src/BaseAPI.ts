@@ -1,3 +1,4 @@
+import { isDataModelElement } from "./utilities/cmi_path";
 import { appendQueryParam, flatten, formatMessage, StringKeyMap, stringMatches } from "./utilities";
 import { BaseCMI, BaseRootCMI } from "./cmi/common/base_cmi";
 import { CMIArray } from "./cmi/common/array";
@@ -54,6 +55,9 @@ type CommitSettleWaiter = {
  * abstract, and never initialized on its own.
  */
 export default abstract class BaseAPI implements IBaseAPI {
+  /** Whether this API implements SCORM 2004 (true) or SCORM 1.2 (false). */
+  protected abstract get scorm2004(): boolean;
+
   private _timeout?: ScheduledCommit | undefined;
   protected readonly _error_codes: ErrorCode;
   private _settings: InternalSettings = DefaultSettings;
@@ -904,6 +908,22 @@ export default abstract class BaseAPI implements IBaseAPI {
   }
 
   /**
+   * Public Get/Set calls may name only SCORM data model elements. Host loading uses
+   * getCMIValue and setCMIValue directly, so it is not affected.
+   */
+  private checkElementAccess(method: string, element: string): boolean {
+    if (typeof element !== "string" || !element || isDataModelElement(element, this.scorm2004)) {
+      return true;
+    }
+    this.throwSCORMError(
+      element,
+      this._error_codes.UNDEFINED_DATA_MODEL ?? 401,
+      `The data model element passed to ${method} (${element}) is not a valid SCORM data model element.`,
+    );
+    return false;
+  }
+
+  /**
    * Get the value of the CMIElement.
    *
    * @param {string} callbackName
@@ -924,10 +944,12 @@ export default abstract class BaseAPI implements IBaseAPI {
       // Only reset the error code if there's no error and checkTerminated is true
       // This is a no-op if lastErrorCode is already "0"
       try {
-        returnValue = this.getCMIValue(CMIElement);
-        if (returnValue !== null && typeof returnValue === "object") {
-          this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
-          returnValue = "";
+        if (this.checkElementAccess(callbackName, CMIElement)) {
+          returnValue = this.getCMIValue(CMIElement);
+          if (returnValue !== null && typeof returnValue === "object") {
+            this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
+            returnValue = "";
+          }
         }
       } catch (e) {
         returnValue = this.handleValueAccessException(CMIElement, e, returnValue);
@@ -996,10 +1018,12 @@ export default abstract class BaseAPI implements IBaseAPI {
       // Only reset the error code if there's no error and checkTerminated is true
       // This is a no-op if lastErrorCode is already "0"
       try {
-        if (this.isContainerElement(CMIElement)) {
-          this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
-        } else {
-          returnValue = this.setCMIValue(CMIElement, value);
+        if (this.checkElementAccess(callbackName, CMIElement)) {
+          if (this.isContainerElement(CMIElement)) {
+            this.throwSCORMError(CMIElement, this._error_codes.UNDEFINED_DATA_MODEL ?? 401);
+          } else {
+            returnValue = this.setCMIValue(CMIElement, value);
+          }
         }
       } catch (e) {
         returnValue = this.handleValueAccessException(CMIElement, e, returnValue);
