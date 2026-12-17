@@ -27726,9 +27726,11 @@ this.Scorm2004API = (function () {
           __publicField$k(_this, "_raw", "");
           __publicField$k(_this, "_min", "");
           __publicField$k(_this, "_max");
+          __publicField$k(_this, "_defaultMax");
           _this.__children = params.score_children || scorm12_constants.score_children;
           _this.__score_range = !params.score_range ? false : scorm12_regex.score_range;
           _this._max = params.max || params.max === "" ? params.max : "100";
+          _this._defaultMax = _this._max;
           _this.__invalid_error_code = params.invalidErrorCode || scorm12_errors.INVALID_SET_VALUE;
           _this.__invalid_type_code = params.invalidTypeCode || scorm12_errors.TYPE_MISMATCH;
           _this.__invalid_range_code = params.invalidRangeCode || scorm12_errors.VALUE_OUT_OF_RANGE;
@@ -27740,16 +27742,13 @@ this.Scorm2004API = (function () {
       _create_class$l(CMIScore, [
           {
               /**
-     * Called when the API has been reset
-     *
-     * SCORE-01: Resets _raw and _min to empty strings to match subclass behavior.
-     * _max is NOT reset here as it has a non-trivial default ("100") that is
-     * handled by the constructor or reinitialization logic.
+     * Clear raw and min and restore the constructor default for max.
      */ key: "reset",
               value: function reset() {
                   this._initialized = false;
                   this._raw = "";
                   this._min = "";
+                  this._max = this._defaultMax;
               }
           },
           {

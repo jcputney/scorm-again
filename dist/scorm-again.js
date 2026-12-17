@@ -26795,9 +26795,11 @@
           __publicField$u(_this, "_raw", "");
           __publicField$u(_this, "_min", "");
           __publicField$u(_this, "_max");
+          __publicField$u(_this, "_defaultMax");
           _this.__children = params.score_children || scorm12_constants.score_children;
           _this.__score_range = !params.score_range ? false : scorm12_regex.score_range;
           _this._max = params.max || params.max === "" ? params.max : "100";
+          _this._defaultMax = _this._max;
           _this.__invalid_error_code = params.invalidErrorCode || scorm12_errors.INVALID_SET_VALUE;
           _this.__invalid_type_code = params.invalidTypeCode || scorm12_errors.TYPE_MISMATCH;
           _this.__invalid_range_code = params.invalidRangeCode || scorm12_errors.VALUE_OUT_OF_RANGE;
@@ -26809,16 +26811,13 @@
       _create_class$v(CMIScore, [
           {
               /**
-     * Called when the API has been reset
-     *
-     * SCORE-01: Resets _raw and _min to empty strings to match subclass behavior.
-     * _max is NOT reset here as it has a non-trivial default ("100") that is
-     * handled by the constructor or reinitialization logic.
+     * Clear raw and min and restore the constructor default for max.
      */ key: "reset",
               value: function reset() {
                   this._initialized = false;
                   this._raw = "";
                   this._min = "";
+                  this._max = this._defaultMax;
               }
           },
           {
@@ -27082,6 +27081,9 @@
               value: function reset() {
                   var _this_score;
                   this._initialized = false;
+                  this._lesson_location = "";
+                  this._lesson_status = "not attempted";
+                  this._suspend_data = "";
                   this._exit = "";
                   this._entry = "";
                   this._session_time = "00:00:00";
@@ -27724,7 +27726,7 @@
           __publicField$r(_this, "__children");
           __publicField$r(_this, "_mastery_score", "");
           __publicField$r(_this, "_max_time_allowed", "");
-          __publicField$r(_this, "_time_limit_action", "");
+          __publicField$r(_this, "_time_limit_action", "continue,no message");
           _this.__children = student_data_children ? student_data_children : scorm12_constants.student_data_children;
           return _this;
       }
@@ -27739,7 +27741,7 @@
                   if (clearLaunchData) {
                       this._mastery_score = "";
                       this._max_time_allowed = "";
-                      this._time_limit_action = "";
+                      this._time_limit_action = "continue,no message";
                   }
               }
           },
@@ -29331,14 +29333,13 @@
                   }
                   var result = this.terminate("LMSFinish", true);
                   if (result === global_constants.SCORM_TRUE) {
-                      if (this.nav.event !== "") {
-                          if (this.nav.event === "continue") {
-                              this.processListeners("SequenceNext");
-                          } else {
-                              this.processListeners("SequencePrevious");
-                          }
-                      } else if (this.settings.autoProgress) {
+                      var event = this.nav.event;
+                      if (event === "continue" || event === "_continue" || event === "" && this.settings.autoProgress) {
                           this.processListeners("SequenceNext");
+                      } else if (event === "previous" || event === "_previous") {
+                          this.processListeners("SequencePrevious");
+                      } else if (event !== "" && event !== "_none_") {
+                          this.apiLog("lmsFinish", 'Ignoring unsupported nav.event "'.concat(event, '"'), LogLevelEnum.WARN);
                       }
                   }
                   return result;

@@ -4738,6 +4738,7 @@ class CMIScore extends BaseCMI {
   _raw = "";
   _min = "";
   _max;
+  _defaultMax;
   /**
    * Constructor for *.score
    *
@@ -4764,6 +4765,7 @@ class CMIScore extends BaseCMI {
     this.__children = params.score_children || scorm12_constants.score_children;
     this.__score_range = !params.score_range ? false : scorm12_regex.score_range;
     this._max = params.max || params.max === "" ? params.max : "100";
+    this._defaultMax = this._max;
     this.__invalid_error_code = params.invalidErrorCode || scorm12_errors.INVALID_SET_VALUE;
     this.__invalid_type_code = params.invalidTypeCode || scorm12_errors.TYPE_MISMATCH;
     this.__invalid_range_code = params.invalidRangeCode || scorm12_errors.VALUE_OUT_OF_RANGE;
@@ -4772,16 +4774,13 @@ class CMIScore extends BaseCMI {
     this.__allow_empty_string = params.allowEmptyString ?? false;
   }
   /**
-   * Called when the API has been reset
-   *
-   * SCORE-01: Resets _raw and _min to empty strings to match subclass behavior.
-   * _max is NOT reset here as it has a non-trivial default ("100") that is
-   * handled by the constructor or reinitialization logic.
+   * Clear raw and min and restore the constructor default for max.
    */
   reset() {
     this._initialized = false;
     this._raw = "";
     this._min = "";
+    this._max = this._defaultMax;
   }
   /**
    * Getter for _children
@@ -4954,6 +4953,9 @@ class CMICore extends BaseCMI {
    */
   reset() {
     this._initialized = false;
+    this._lesson_location = "";
+    this._lesson_status = "not attempted";
+    this._suspend_data = "";
     this._exit = "";
     this._entry = "";
     this._session_time = "00:00:00";
@@ -5465,7 +5467,7 @@ class CMIStudentData extends BaseCMI {
   __children;
   _mastery_score = "";
   _max_time_allowed = "";
-  _time_limit_action = "";
+  _time_limit_action = "continue,no message";
   /**
    * Constructor for cmi.student_data
    * @param {string} student_data_children
@@ -5482,7 +5484,7 @@ class CMIStudentData extends BaseCMI {
     if (clearLaunchData) {
       this._mastery_score = "";
       this._max_time_allowed = "";
-      this._time_limit_action = "";
+      this._time_limit_action = "continue,no message";
     }
   }
   /**
@@ -6557,14 +6559,13 @@ class Scorm12API extends BaseAPI {
     }
     const result = this.terminate("LMSFinish", true);
     if (result === global_constants.SCORM_TRUE) {
-      if (this.nav.event !== "") {
-        if (this.nav.event === "continue") {
-          this.processListeners("SequenceNext");
-        } else {
-          this.processListeners("SequencePrevious");
-        }
-      } else if (this.settings.autoProgress) {
+      const event = this.nav.event;
+      if (event === "continue" || event === "_continue" || event === "" && this.settings.autoProgress) {
         this.processListeners("SequenceNext");
+      } else if (event === "previous" || event === "_previous") {
+        this.processListeners("SequencePrevious");
+      } else if (event !== "" && event !== "_none_") {
+        this.apiLog("lmsFinish", `Ignoring unsupported nav.event "${event}"`, LogLevelEnum.WARN);
       }
     }
     return result;

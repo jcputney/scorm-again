@@ -13,6 +13,7 @@ export declare class CMIScore extends BaseCMI {
     protected _raw: string;
     protected _min: string;
     protected _max: string;
+    private readonly _defaultMax;
     constructor(params: {
         CMIElement: string;
         score_children?: string;
