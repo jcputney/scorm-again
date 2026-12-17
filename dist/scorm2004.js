@@ -350,18 +350,17 @@ this.Scorm2004API = (function () {
       return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
   }
   function writeTraversalIndex(token, scorm2004, length) {
-      if (scorm2004 && /^-?\d/.test(token)) {
-          var index = collectionIndex(token);
-          return index === void 0 || index > length ? null : index;
-      }
-      return parseInt(token || "0", 10);
+      var index = collectionIndex(token);
+      if (index !== void 0) return scorm2004 && index > length ? null : index;
+      if (token === "") return null;
+      var prefix = parseInt(token, 10);
+      if (prefix > length && !/^\d/.test(token)) return prefix;
+      return Number.isNaN(prefix) ? NaN : null;
   }
-  function readTraversalIndex(token, scorm2004) {
-      if (scorm2004) {
-          var index = collectionIndex(token);
-          if (index !== void 0) return index;
-      }
-      return parseInt(token, 10);
+  function readTraversalIndex(token) {
+      var index = collectionIndex(token);
+      if (index !== void 0) return index;
+      return Number.isNaN(parseInt(token, 10)) ? NaN : Infinity;
   }
   function parseCMIPath(element) {
       var segments = typeof element === "string" ? splitCMIElement(element) : [];
@@ -14054,7 +14053,7 @@ this.Scorm2004API = (function () {
                   var _structure_;
                   var index = writeTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "", scorm2004, refObject.childArray.length);
                   if (index === null) {
-                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
+                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, scorm2004 ? "GENERAL_SET_FAILURE" : "ARGUMENT_ERROR"));
                       return {
                           refObject: refObject,
                           idx: idx,
@@ -14171,7 +14170,7 @@ this.Scorm2004API = (function () {
      */ key: "handleGetArrayAccess",
               value: function handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
                   var _structure_;
-                  var index = readTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "", scorm2004);
+                  var index = readTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "");
                   if (!isNaN(index)) {
                       var item = refObject.childArray[index];
                       if (index < refObject.childArray.length && item) {
@@ -25059,7 +25058,7 @@ this.Scorm2004API = (function () {
           _class_call_check$o(this, BaseAPI);
           __publicField$n(this, "_timeout");
           __publicField$n(this, "_error_codes");
-          __publicField$n(this, "_settings", DefaultSettings);
+          __publicField$n(this, "_settings", _object_spread$7({}, DefaultSettings));
           __publicField$n(this, "_httpService");
           __publicField$n(this, "_eventService");
           __publicField$n(this, "_serializationService");

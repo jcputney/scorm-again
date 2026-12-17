@@ -3,7 +3,7 @@ export declare function splitCMIElement(element: string): string[];
 export declare function isDataModelElement(element: string, scorm2004: boolean): boolean;
 export declare function collectionIndex(segment: string | undefined): number | undefined;
 export declare function writeTraversalIndex(token: string, scorm2004: boolean, length: number): number | null;
-export declare function readTraversalIndex(token: string, scorm2004: boolean): number;
+export declare function readTraversalIndex(token: string): number;
 export declare function parseCMIPath(element: string): {
     segments: string[];
     canonical: string;

@@ -239,18 +239,17 @@ function collectionIndex(segment) {
   return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
 }
 function writeTraversalIndex(token, scorm2004, length) {
-  if (scorm2004 && /^-?\d/.test(token)) {
-    const index = collectionIndex(token);
-    return index === void 0 || index > length ? null : index;
-  }
-  return parseInt(token || "0", 10);
+  const index = collectionIndex(token);
+  if (index !== void 0) return scorm2004 && index > length ? null : index;
+  if (token === "") return null;
+  const prefix = parseInt(token, 10);
+  if (prefix > length && !/^\d/.test(token)) return prefix;
+  return Number.isNaN(prefix) ? NaN : null;
 }
-function readTraversalIndex(token, scorm2004) {
-  if (scorm2004) {
-    const index = collectionIndex(token);
-    if (index !== void 0) return index;
-  }
-  return parseInt(token, 10);
+function readTraversalIndex(token) {
+  const index = collectionIndex(token);
+  if (index !== void 0) return index;
+  return Number.isNaN(parseInt(token, 10)) ? NaN : Infinity;
 }
 function parseCMIPath(element) {
   const segments = typeof element === "string" ? splitCMIElement(element) : [];
@@ -9921,7 +9920,7 @@ class CMIValueAccessService {
     if (index === null) {
       this.context.throwSCORMError(
         CMIElement,
-        getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE")
+        getErrorCode(this.context.errorCodes, scorm2004 ? "GENERAL_SET_FAILURE" : "ARGUMENT_ERROR")
       );
       return { refObject, idx, foundFirstIndex, error: true };
     }
@@ -10019,7 +10018,7 @@ class CMIValueAccessService {
    * Handles array access during get operations
    */
   handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
-    const index = readTraversalIndex(structure[idx + 1] ?? "", scorm2004);
+    const index = readTraversalIndex(structure[idx + 1] ?? "");
     if (!isNaN(index)) {
       const item = refObject.childArray[index];
       if (index < refObject.childArray.length && item) {
@@ -17532,7 +17531,7 @@ const validationService = new ValidationService();
 class BaseAPI {
   _timeout;
   _error_codes;
-  _settings = DefaultSettings;
+  _settings = { ...DefaultSettings };
   _httpService;
   _eventService;
   _serializationService;
@@ -20609,11 +20608,9 @@ class Scorm12API extends BaseAPI {
    * @param {IHttpService} httpService - Optional HTTP service instance
    */
   constructor(settings, httpService) {
-    const settingsCopy = settings ? { ...settings } : void 0;
-    if (settingsCopy) {
-      if (settingsCopy.mastery_override === void 0) {
-        settingsCopy.mastery_override = true;
-      }
+    const settingsCopy = { ...settings };
+    if (settingsCopy.mastery_override === void 0) {
+      settingsCopy.mastery_override = true;
     }
     super(scorm12_errors, settingsCopy, httpService);
     this.cmi = new CMI$1();

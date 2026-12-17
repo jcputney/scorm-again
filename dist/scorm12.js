@@ -350,18 +350,17 @@ this.Scorm12API = (function () {
       return segment !== void 0 && isIndex(segment) ? Number(segment) : void 0;
   }
   function writeTraversalIndex(token, scorm2004, length) {
-      if (scorm2004 && /^-?\d/.test(token)) {
-          var index = collectionIndex(token);
-          return index === void 0 || index > length ? null : index;
-      }
-      return parseInt(token || "0", 10);
+      var index = collectionIndex(token);
+      if (index !== void 0) return scorm2004 && index > length ? null : index;
+      if (token === "") return null;
+      var prefix = parseInt(token, 10);
+      if (prefix > length && !/^\d/.test(token)) return prefix;
+      return Number.isNaN(prefix) ? NaN : null;
   }
-  function readTraversalIndex(token, scorm2004) {
-      if (scorm2004) {
-          var index = collectionIndex(token);
-          if (index !== void 0) return index;
-      }
-      return parseInt(token, 10);
+  function readTraversalIndex(token) {
+      var index = collectionIndex(token);
+      if (index !== void 0) return index;
+      return Number.isNaN(parseInt(token, 10)) ? NaN : Infinity;
   }
 
   function _array_like_to_array$6(arr, len) {
@@ -8835,7 +8834,7 @@ this.Scorm12API = (function () {
                   var _structure_;
                   var index = writeTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "", scorm2004, refObject.childArray.length);
                   if (index === null) {
-                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, "GENERAL_SET_FAILURE"));
+                      this.context.throwSCORMError(CMIElement, getErrorCode(this.context.errorCodes, scorm2004 ? "GENERAL_SET_FAILURE" : "ARGUMENT_ERROR"));
                       return {
                           refObject: refObject,
                           idx: idx,
@@ -8952,7 +8951,7 @@ this.Scorm12API = (function () {
      */ key: "handleGetArrayAccess",
               value: function handleGetArrayAccess(refObject, structure, idx, CMIElement, scorm2004, foundFirstIndex, uninitializedErrorMessage) {
                   var _structure_;
-                  var index = readTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "", scorm2004);
+                  var index = readTraversalIndex((_structure_ = structure[idx + 1]) !== null && _structure_ !== void 0 ? _structure_ : "");
                   if (!isNaN(index)) {
                       var item = refObject.childArray[index];
                       if (index < refObject.childArray.length && item) {
@@ -12642,7 +12641,7 @@ this.Scorm12API = (function () {
           _class_call_check$9(this, BaseAPI);
           __publicField$9(this, "_timeout");
           __publicField$9(this, "_error_codes");
-          __publicField$9(this, "_settings", DefaultSettings);
+          __publicField$9(this, "_settings", _object_spread$1({}, DefaultSettings));
           __publicField$9(this, "_httpService");
           __publicField$9(this, "_eventService");
           __publicField$9(this, "_serializationService");
@@ -16622,11 +16621,9 @@ this.Scorm12API = (function () {
       function _Scorm12API(settings, httpService) {
           _class_call_check(this, _Scorm12API);
           var _this;
-          var settingsCopy = settings ? _object_spread({}, settings) : void 0;
-          if (settingsCopy) {
-              if (settingsCopy.mastery_override === void 0) {
-                  settingsCopy.mastery_override = true;
-              }
+          var settingsCopy = _object_spread({}, settings);
+          if (settingsCopy.mastery_override === void 0) {
+              settingsCopy.mastery_override = true;
           }
           _this = _call_super(this, _Scorm12API, [
               scorm12_errors,
