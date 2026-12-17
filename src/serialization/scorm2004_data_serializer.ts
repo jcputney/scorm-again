@@ -57,6 +57,7 @@ export class Scorm2004DataSerializer {
   }
 
   copyLoadedResult(source: Scorm2004DataSerializer): void {
+    if (source === this) return;
     this.clearLoadedResult();
     if (source.protectedCompletion) this.protectedCompletion = source.protectedCompletion;
     if (source.protectedGrade) this.protectedGrade = source.protectedGrade;

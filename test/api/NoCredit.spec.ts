@@ -175,6 +175,10 @@ describe("no-credit results", () => {
     expect(api.renderCommitObject(false).successStatus).toBe("failed");
     api.replaceWithAnotherScormAPI(launch("credit", "passed", "70", "30") as any);
     expect(committed(api)).toBe(30);
+
+    const same = launch("no-credit", "passed", "80", "10");
+    same.replaceWithAnotherScormAPI(same as any);
+    expect(committed(same)).toBe(80);
   });
 
   it("1.2 keeps a failed finish readable until a successful retry", () => {

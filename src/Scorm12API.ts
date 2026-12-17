@@ -469,6 +469,7 @@ class Scorm12API extends BaseAPI {
    * @param {Scorm12API} newAPI
    */
   replaceWithAnotherScormAPI(newAPI: Scorm12API) {
+    if (newAPI === this) return;
     // Data Model
     this.cmi = newAPI.cmi;
     delete this.protectedResult;
