@@ -16646,6 +16646,7 @@ this.Scorm12API = (function () {
               httpService
           ]);
           __publicField(_this, "statusSetByModule", false);
+          __publicField(_this, "protectedResult");
           __publicField(_this, "cmi");
           __publicField(_this, "nav");
           __publicField(_this, "LMSInitialize");
@@ -16698,6 +16699,7 @@ this.Scorm12API = (function () {
               value: function reset(settings, options) {
                   var _this_cmi, _this_nav;
                   this.commonReset(settings, options);
+                  delete this.protectedResult;
                   (_this_cmi = this.cmi) === null || _this_cmi === void 0 ? void 0 : _this_cmi.reset();
                   if ((options === null || options === void 0 ? void 0 : options.clearLaunchData) === true) {
                       this.cmi.student_data.reset(true);
@@ -16729,6 +16731,21 @@ this.Scorm12API = (function () {
                       return global_constants.SCORM_FALSE;
                   }
                   this.restoreOfflineData();
+                  if (this.isNotInitialized()) {
+                      var _this_cmi_core = this.cmi.core, credit = _this_cmi_core.credit, lesson_status = _this_cmi_core.lesson_status, score = _this_cmi_core.score;
+                      if (credit === "no-credit" && [
+                          "passed",
+                          "failed",
+                          "completed",
+                          "browsed"
+                      ].includes(lesson_status)) {
+                          this.protectedResult = {
+                              lesson_status: lesson_status,
+                              score: score.toJSON(),
+                              numericScore: score.getScoreObject()
+                          };
+                      }
+                  }
                   this.cmi.initialize();
                   return this.initialize("LMSInitialize", "LMS was already initialized!", "LMS is already finished!");
               }
@@ -17011,7 +17028,10 @@ this.Scorm12API = (function () {
      * @param {Scorm12API} newAPI
      */ key: "replaceWithAnotherScormAPI",
               value: function replaceWithAnotherScormAPI(newAPI) {
+                  if (newAPI === this) return;
                   this.cmi = newAPI.cmi;
+                  delete this.protectedResult;
+                  if (newAPI.protectedResult) this.protectedResult = newAPI.protectedResult;
               }
           },
           {
@@ -17025,8 +17045,13 @@ this.Scorm12API = (function () {
               value: function renderCommitCMI(terminateCommit) {
                   var includeTotalTime = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
                   var cmiExport = this.renderCMIToJSONObject();
+                  var core = cmiExport.cmi.core;
+                  if (this.protectedResult) {
+                      core.lesson_status = this.protectedResult.lesson_status;
+                      core.score = _object_spread({}, this.protectedResult.score);
+                  }
                   if (terminateCommit || includeTotalTime) {
-                      cmiExport.cmi.core.total_time = this.cmi.getCurrentTotalTime();
+                      core.total_time = this.cmi.getCurrentTotalTime();
                   }
                   var flattened = flatten(cmiExport);
                   switch(this.settings.dataCommitFormat){
@@ -17052,12 +17077,13 @@ this.Scorm12API = (function () {
      */ key: "renderCommitObject",
               value: function renderCommitObject(terminateCommit) {
                   var includeTotalTime = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
-                  var _this_cmi_core_score, _this_cmi_core, _this_cmi;
+                  var _ref;
+                  var _this_protectedResult, _this_cmi_core_score, _this_cmi_core, _this_cmi;
                   var cmiExport = this.renderCommitCMI(terminateCommit, includeTotalTime);
                   var calculateTotalTime = terminateCommit || includeTotalTime;
                   var totalTimeHHMMSS = calculateTotalTime ? this.cmi.getCurrentTotalTime() : "";
                   var totalTimeSeconds = getTimeAsSeconds(totalTimeHHMMSS, scorm12_regex.CMITimespan);
-                  var lessonStatus = this.cmi.core.lesson_status;
+                  var lessonStatus = (_ref = (_this_protectedResult = this.protectedResult) === null || _this_protectedResult === void 0 ? void 0 : _this_protectedResult.lesson_status) !== null && _ref !== void 0 ? _ref : this.cmi.core.lesson_status;
                   var completionStatus = CompletionStatus.UNKNOWN;
                   var successStatus = SuccessStatus.UNKNOWN;
                   if (lessonStatus) {
@@ -17068,7 +17094,7 @@ this.Scorm12API = (function () {
                           successStatus = SuccessStatus.FAILED;
                       }
                   }
-                  var scoreObject = ((_this_cmi = this.cmi) === null || _this_cmi === void 0 ? void 0 : (_this_cmi_core = _this_cmi.core) === null || _this_cmi_core === void 0 ? void 0 : (_this_cmi_core_score = _this_cmi_core.score) === null || _this_cmi_core_score === void 0 ? void 0 : _this_cmi_core_score.getScoreObject()) || {};
+                  var scoreObject = this.protectedResult ? _object_spread({}, this.protectedResult.numericScore) : ((_this_cmi = this.cmi) === null || _this_cmi === void 0 ? void 0 : (_this_cmi_core = _this_cmi.core) === null || _this_cmi_core === void 0 ? void 0 : (_this_cmi_core_score = _this_cmi_core.score) === null || _this_cmi_core_score === void 0 ? void 0 : _this_cmi_core_score.getScoreObject()) || {};
                   var commitObject = {
                       successStatus: successStatus,
                       completionStatus: completionStatus,
@@ -17133,14 +17159,15 @@ this.Scorm12API = (function () {
               key: "processCommitData",
               value: function processCommitData(terminateCommit, trigger) {
                   var commitObject = this.getCommitObject(terminateCommit);
-                  if (typeof this.settings.lmsCommitUrl === "string") {
-                      return this.processHttpRequest(this.settings.lmsCommitUrl, commitObject, terminateCommit, trigger);
-                  } else {
-                      return {
-                          result: global_constants.SCORM_TRUE,
-                          errorCode: 0
-                      };
+                  var result = typeof this.settings.lmsCommitUrl === "string" ? this.processHttpRequest(this.settings.lmsCommitUrl, commitObject, terminateCommit, trigger) : {
+                      result: global_constants.SCORM_TRUE,
+                      errorCode: 0
+                  };
+                  if (terminateCommit && this.protectedResult && !result.errorCode && String(result.result) === global_constants.SCORM_TRUE) {
+                      this.cmi.core.lesson_status = this.protectedResult.lesson_status;
+                      Object.assign(this.cmi.core.score, this.protectedResult.score);
                   }
+                  return result;
               }
           }
       ], [

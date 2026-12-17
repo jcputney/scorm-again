@@ -6485,6 +6485,7 @@ class Scorm12API extends BaseAPI {
     this.LMSGetDiagnostic = this.lmsGetDiagnostic;
   }
   statusSetByModule = false;
+  protectedResult;
   cmi;
   nav;
   LMSInitialize;
@@ -6502,6 +6503,7 @@ class Scorm12API extends BaseAPI {
    */
   reset(settings, options) {
     this.commonReset(settings, options);
+    delete this.protectedResult;
     this.cmi?.reset();
     if (options?.clearLaunchData === true) {
       this.cmi.student_data.reset(true);
@@ -6530,6 +6532,16 @@ class Scorm12API extends BaseAPI {
       return global_constants.SCORM_FALSE;
     }
     this.restoreOfflineData();
+    if (this.isNotInitialized()) {
+      const { credit, lesson_status, score } = this.cmi.core;
+      if (credit === "no-credit" && ["passed", "failed", "completed", "browsed"].includes(lesson_status)) {
+        this.protectedResult = {
+          lesson_status,
+          score: score.toJSON(),
+          numericScore: score.getScoreObject()
+        };
+      }
+    }
     this.cmi.initialize();
     return this.initialize(
       "LMSInitialize",
@@ -6781,7 +6793,10 @@ class Scorm12API extends BaseAPI {
    * @param {Scorm12API} newAPI
    */
   replaceWithAnotherScormAPI(newAPI) {
+    if (newAPI === this) return;
     this.cmi = newAPI.cmi;
+    delete this.protectedResult;
+    if (newAPI.protectedResult) this.protectedResult = newAPI.protectedResult;
   }
   /**
    * Render the cmi object to the proper format for LMS commit
@@ -6792,8 +6807,13 @@ class Scorm12API extends BaseAPI {
    */
   renderCommitCMI(terminateCommit, includeTotalTime = false) {
     const cmiExport = this.renderCMIToJSONObject();
+    const core = cmiExport.cmi.core;
+    if (this.protectedResult) {
+      core.lesson_status = this.protectedResult.lesson_status;
+      core.score = { ...this.protectedResult.score };
+    }
     if (terminateCommit || includeTotalTime) {
-      cmiExport.cmi.core.total_time = this.cmi.getCurrentTotalTime();
+      core.total_time = this.cmi.getCurrentTotalTime();
     }
     const flattened = flatten(cmiExport);
     switch (this.settings.dataCommitFormat) {
@@ -6817,7 +6837,7 @@ class Scorm12API extends BaseAPI {
     const calculateTotalTime = terminateCommit || includeTotalTime;
     const totalTimeHHMMSS = calculateTotalTime ? this.cmi.getCurrentTotalTime() : "";
     const totalTimeSeconds = getTimeAsSeconds(totalTimeHHMMSS, scorm12_regex.CMITimespan);
-    const lessonStatus = this.cmi.core.lesson_status;
+    const lessonStatus = this.protectedResult?.lesson_status ?? this.cmi.core.lesson_status;
     let completionStatus = CompletionStatus.UNKNOWN;
     let successStatus = SuccessStatus.UNKNOWN;
     if (lessonStatus) {
@@ -6828,7 +6848,7 @@ class Scorm12API extends BaseAPI {
         successStatus = SuccessStatus.FAILED;
       }
     }
-    const scoreObject = this.cmi?.core?.score?.getScoreObject() || {};
+    const scoreObject = this.protectedResult ? { ...this.protectedResult.numericScore } : this.cmi?.core?.score?.getScoreObject() || {};
     const commitObject = {
       successStatus,
       completionStatus,
@@ -6887,19 +6907,17 @@ class Scorm12API extends BaseAPI {
   }
   processCommitData(terminateCommit, trigger) {
     const commitObject = this.getCommitObject(terminateCommit);
-    if (typeof this.settings.lmsCommitUrl === "string") {
-      return this.processHttpRequest(
-        this.settings.lmsCommitUrl,
-        commitObject,
-        terminateCommit,
-        trigger
-      );
-    } else {
-      return {
-        result: global_constants.SCORM_TRUE,
-        errorCode: 0
-      };
+    const result = typeof this.settings.lmsCommitUrl === "string" ? this.processHttpRequest(
+      this.settings.lmsCommitUrl,
+      commitObject,
+      terminateCommit,
+      trigger
+    ) : { result: global_constants.SCORM_TRUE, errorCode: 0 };
+    if (terminateCommit && this.protectedResult && !result.errorCode && String(result.result) === global_constants.SCORM_TRUE) {
+      this.cmi.core.lesson_status = this.protectedResult.lesson_status;
+      Object.assign(this.cmi.core.score, this.protectedResult.score);
     }
+    return result;
   }
 }
 

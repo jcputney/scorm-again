@@ -11,6 +11,7 @@ declare class Scorm12API extends BaseAPI {
     static clearGlobalPreferences(): void;
     constructor(settings?: Settings, httpService?: IHttpService);
     statusSetByModule: boolean;
+    private protectedResult?;
     cmi: CMI;
     nav: NAV;
     LMSInitialize: (parameter?: string) => string;

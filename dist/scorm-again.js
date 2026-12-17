@@ -1278,7 +1278,7 @@
       return Scorm2004ValidationError;
   }(ValidationError);
 
-  function _define_property$l(obj, key, value) {
+  function _define_property$m(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -1289,7 +1289,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$l(target) {
+  function _object_spread$m(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -1299,7 +1299,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$l(target, key, source[key]);
+              _define_property$m(target, key, source[key]);
           });
       }
       return target;
@@ -1352,7 +1352,7 @@
       VALUE_OUT_OF_RANGE: 101,
       DEPENDENCY_NOT_ESTABLISHED: 101
   };
-  var scorm12_errors = _object_spread_props$a(_object_spread$l({}, global_errors), {
+  var scorm12_errors = _object_spread_props$a(_object_spread$m({}, global_errors), {
       TERMINATION_BEFORE_INIT: 301,
       RETRIEVE_BEFORE_INIT: 301,
       STORE_BEFORE_INIT: 301,
@@ -1373,7 +1373,7 @@
       VALUE_OUT_OF_RANGE: 405,
       DEPENDENCY_NOT_ESTABLISHED: 408
   });
-  var scorm2004_errors = _object_spread_props$a(_object_spread$l({}, global_errors), {
+  var scorm2004_errors = _object_spread_props$a(_object_spread$m({}, global_errors), {
       INITIALIZATION_FAILED: 102,
       INITIALIZED: 103,
       TERMINATED: 104,
@@ -2267,7 +2267,7 @@
       }
   };
 
-  function _define_property$k(obj, key, value) {
+  function _define_property$l(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -2278,7 +2278,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$k(target) {
+  function _object_spread$l(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -2288,7 +2288,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$k(target, key, source[key]);
+              _define_property$l(target, key, source[key]);
           });
       }
       return target;
@@ -2384,7 +2384,7 @@
   var SuspendExceptions = {
       "SB.2.15-1": "Cannot suspend root"
   };
-  _object_spread$k({}, NavigationExceptions, TerminationExceptions, FlowTreeTraversalExceptions, FlowActivityTraversalExceptions, ContinueExceptions, PreviousExceptions, ChoiceExceptions, ChoiceTraversalExceptions, RetryExceptions, ExitExceptions, SequencingRequestExceptions, JumpExceptions, StartExceptions, ResumeExceptions, SuspendExceptions);
+  _object_spread$l({}, NavigationExceptions, TerminationExceptions, FlowTreeTraversalExceptions, FlowActivityTraversalExceptions, ContinueExceptions, PreviousExceptions, ChoiceExceptions, ChoiceTraversalExceptions, RetryExceptions, ExitExceptions, SequencingRequestExceptions, JumpExceptions, StartExceptions, ResumeExceptions, SuspendExceptions);
 
   function _class_call_check$1f(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
@@ -7046,7 +7046,7 @@
       if (staticProps) _defineProperties$16(Constructor, staticProps);
       return Constructor;
   }
-  function _define_property$j(obj, key, value) {
+  function _define_property$k(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -7111,7 +7111,7 @@
   function _non_iterable_spread$a() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$j(target) {
+  function _object_spread$k(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -7121,7 +7121,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$j(target, key, source[key]);
+              _define_property$k(target, key, source[key]);
           });
       }
       return target;
@@ -8953,16 +8953,16 @@
           {
               key: "rollupConsiderations",
               get: function get() {
-                  return _object_spread$j({}, this._rollupConsiderations);
+                  return _object_spread$k({}, this._rollupConsiderations);
               },
               set: function set(config) {
-                  this._rollupConsiderations = _object_spread$j({}, config);
+                  this._rollupConsiderations = _object_spread$k({}, config);
               }
           },
           {
               key: "applyRollupConsiderations",
               value: function applyRollupConsiderations(settings) {
-                  this._rollupConsiderations = _object_spread$j({}, this._rollupConsiderations, settings);
+                  this._rollupConsiderations = _object_spread$k({}, this._rollupConsiderations, settings);
               }
           },
           {
@@ -9602,7 +9602,7 @@
                       isHiddenFromChoice: this._isHiddenFromChoice,
                       isAvailable: this._isAvailable,
                       sharedDataMaps: this.sharedDataMaps,
-                      rollupConsiderations: _object_spread$j({}, this._rollupConsiderations),
+                      rollupConsiderations: _object_spread$k({}, this._rollupConsiderations),
                       wasSkipped: this._wasSkipped,
                       attemptProgressStatus: this._attemptProgressStatus,
                       wasAutoCompleted: this._wasAutoCompleted,
@@ -9710,7 +9710,7 @@
                   this._isHiddenFromChoice = (_state_isHiddenFromChoice = state.isHiddenFromChoice) !== null && _state_isHiddenFromChoice !== void 0 ? _state_isHiddenFromChoice : this._isHiddenFromChoice;
                   this._isAvailable = (_state_isAvailable = state.isAvailable) !== null && _state_isAvailable !== void 0 ? _state_isAvailable : this._isAvailable;
                   if (state.rollupConsiderations) {
-                      this._rollupConsiderations = _object_spread$j({}, state.rollupConsiderations);
+                      this._rollupConsiderations = _object_spread$k({}, state.rollupConsiderations);
                   }
                   this._wasSkipped = (_state_wasSkipped = state.wasSkipped) !== null && _state_wasSkipped !== void 0 ? _state_wasSkipped : this._wasSkipped;
                   this._attemptProgressStatus = (_state_attemptProgressStatus = state.attemptProgressStatus) !== null && _state_attemptProgressStatus !== void 0 ? _state_attemptProgressStatus : this._attemptProgressStatus;
@@ -9868,7 +9868,7 @@
                       objectiveSatisfiedStatusKnown: this._objectiveSatisfiedStatusKnown,
                       objectiveMeasureStatus: this._objectiveMeasureStatus,
                       objectiveNormalizedMeasure: this._objectiveNormalizedMeasure,
-                      rollupConsiderations: _object_spread$j({}, this._rollupConsiderations),
+                      rollupConsiderations: _object_spread$k({}, this._rollupConsiderations),
                       wasSkipped: this._wasSkipped,
                       completedByMeasure: this._completedByMeasure,
                       minProgressMeasure: this._minProgressMeasure,
@@ -9876,7 +9876,7 @@
                       attemptCompletionAmountStatus: this._attemptCompletionAmountStatus,
                       hideLmsUi: _to_consumable_array$a(this._hideLmsUi),
                       auxiliaryResources: this._auxiliaryResources.map(function(resource) {
-                          return _object_spread$j({}, resource);
+                          return _object_spread$k({}, resource);
                       }),
                       sharedDataMaps: this.sharedDataMaps,
                       children: this._children.map(function(child) {
@@ -9891,7 +9891,7 @@
               key: "auxiliaryResources",
               get: function get() {
                   return this._auxiliaryResources.map(function(resource) {
-                      return _object_spread$j({}, resource);
+                      return _object_spread$k({}, resource);
                   });
               },
               set: function set(resources) {
@@ -9934,7 +9934,7 @@
               key: "sharedDataMaps",
               get: /** SCORM 2004 shared-data bucket mappings for this activity. */ function get() {
                   return this._sharedDataMaps.map(function(map) {
-                      return _object_spread$j({}, map);
+                      return _object_spread$k({}, map);
                   });
               },
               set: function set(maps) {
@@ -10953,7 +10953,7 @@
       if (protoProps) _defineProperties$14(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$i(obj, key, value) {
+  function _define_property$j(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -10964,7 +10964,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$i(target) {
+  function _object_spread$j(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -10974,7 +10974,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$i(target, key, source[key]);
+              _define_property$j(target, key, source[key]);
           });
       }
       return target;
@@ -11052,7 +11052,7 @@
                                           var map = _step2.value;
                                           var targetId = map.targetObjectiveID || objective.id;
                                           var entry = projectedGlobals.get(targetId);
-                                          if (entry) projectedGlobals.set(targetId, _object_spread$i({}, entry));
+                                          if (entry) projectedGlobals.set(targetId, _object_spread$j({}, entry));
                                       }
                                   } catch (err) {
                                       _didIteratorError2 = true;
@@ -13162,7 +13162,7 @@
       if (protoProps) _defineProperties$Y(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$h(obj, key, value) {
+  function _define_property$i(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -13173,7 +13173,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$h(target) {
+  function _object_spread$i(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -13183,7 +13183,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$h(target, key, source[key]);
+              _define_property$i(target, key, source[key]);
           });
       }
       return target;
@@ -13305,7 +13305,7 @@
      * @param {ActivityDeliveryCallbacks} callbacks - The new callbacks
      */ key: "updateCallbacks",
               value: function updateCallbacks(callbacks) {
-                  this.callbacks = _object_spread$h({}, this.callbacks, callbacks);
+                  this.callbacks = _object_spread$i({}, this.callbacks, callbacks);
               }
           },
           {
@@ -13368,7 +13368,7 @@
       if (protoProps) _defineProperties$X(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$g(obj, key, value) {
+  function _define_property$h(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -13385,7 +13385,7 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _object_spread$g(target) {
+  function _object_spread$h(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -13395,7 +13395,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$g(target, key, source[key]);
+              _define_property$h(target, key, source[key]);
           });
       }
       return target;
@@ -13712,7 +13712,7 @@
                       method: "POST",
                       mode: this.settings.fetchMode,
                       body: body,
-                      headers: _object_spread_props$9(_object_spread$g({}, this.settings.xhrHeaders), {
+                      headers: _object_spread_props$9(_object_spread$h({}, this.settings.xhrHeaders), {
                           "Content-Type": contentType
                       }),
                       keepalive: true
@@ -13875,7 +13875,7 @@
                                       result.errorCode = this._isSuccessResponse(response, result) ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391;
                                   }
                                   if (!this._isSuccessResponse(response, result)) {
-                                      result.errorDetails = _object_spread$g({
+                                      result.errorDetails = _object_spread$h({
                                           status: response.status,
                                           statusText: response.statusText,
                                           url: response.url
@@ -15123,7 +15123,7 @@
       if (protoProps) _defineProperties$S(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$f(obj, key, value) {
+  function _define_property$g(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -15167,7 +15167,7 @@
   function _non_iterable_rest$c() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$f(target) {
+  function _object_spread$g(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -15177,7 +15177,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$f(target, key, source[key]);
+              _define_property$g(target, key, source[key]);
           });
       }
       return target;
@@ -15325,7 +15325,7 @@
                   var _this = this;
                   return new Promise(function(resolve) {
                       var failure = function failure(error) {
-                          return resolve(_object_spread$f({
+                          return resolve(_object_spread$g({
                               result: global_constants.SCORM_FALSE,
                               errorCode: _this.error_codes.GENERAL_COMMIT_FAILURE || 391
                           }, _instanceof$9(error, Error) ? {
@@ -15437,7 +15437,7 @@
       if (protoProps) _defineProperties$R(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$e(obj, key, value) {
+  function _define_property$f(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -15454,7 +15454,7 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _object_spread$e(target) {
+  function _object_spread$f(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -15464,7 +15464,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$e(target, key, source[key]);
+              _define_property$f(target, key, source[key]);
           });
       }
       return target;
@@ -15702,7 +15702,7 @@
               value: function storeOffline(courseId, commitData, metadata) {
                   try {
                       var _ref;
-                      var queueItem = _object_spread$e(_object_spread_props$8(_object_spread$e({
+                      var queueItem = _object_spread$f(_object_spread_props$8(_object_spread$f({
                           id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
                           courseId: courseId,
                           learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId()
@@ -15776,7 +15776,7 @@
                       return item.courseId === courseId && item.learnerId === learnerId;
                   }).map(function(param) {
                       var data = param.data, writableSharedData = param.writableSharedData;
-                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$8(_object_spread$e({}, data), {
+                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$8(_object_spread$f({}, data), {
                           sharedData: writableSharedData
                       });
                   });
@@ -15871,7 +15871,7 @@
                                   ]);
                                   return [
                                       4,
-                                      this.sendDataToLMS(item.data, _object_spread$e({}, item.isTerminateCommit !== void 0 ? {
+                                      this.sendDataToLMS(item.data, _object_spread$f({}, item.isTerminateCommit !== void 0 ? {
                                           isTerminateCommit: item.isTerminateCommit
                                       } : {}, item.sequence !== void 0 ? {
                                           sequence: item.sequence
@@ -16030,7 +16030,7 @@
                                   ]);
                                   lmsCommitUrl = String(configuredCommitUrl);
                                   requestUrl = (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) && this.settings.terminateCommitParam ? appendQueryParam(lmsCommitUrl, this.settings.terminateCommitParam, "true") : lmsCommitUrl;
-                                  commitMetadata = _object_spread$e({
+                                  commitMetadata = _object_spread$f({
                                       isTerminateCommit: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== null && _ref !== void 0 ? _ref : false,
                                       trigger: "offline-replay"
                                   }, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
@@ -16093,7 +16093,7 @@
                                       method: "POST",
                                       mode: this.settings.fetchMode,
                                       body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
-                                      headers: _object_spread_props$8(_object_spread$e({}, this.settings.xhrHeaders), {
+                                      headers: _object_spread_props$8(_object_spread$f({}, this.settings.xhrHeaders), {
                                           "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
                                       })
                                   };
@@ -18316,7 +18316,7 @@
       if (protoProps) _defineProperties$H(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$d(obj, key, value) {
+  function _define_property$e(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -18327,7 +18327,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$d(target) {
+  function _object_spread$e(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -18337,7 +18337,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$d(target, key, source[key]);
+              _define_property$e(target, key, source[key]);
           });
       }
       return target;
@@ -18538,7 +18538,7 @@
                           });
                           var exitAllResult = this.handleExitAll(this.activityTree.root);
                           if (postConditionResult.sequencingRequest === SequencingRequestType.RETRY) {
-                              return _object_spread_props$7(_object_spread$d({}, exitAllResult), {
+                              return _object_spread_props$7(_object_spread$e({}, exitAllResult), {
                                   sequencingRequest: SequencingRequestType.RETRY_ALL
                               });
                           }
@@ -19309,7 +19309,7 @@
       if (protoProps) _defineProperties$G(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$c(obj, key, value) {
+  function _define_property$d(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -19328,7 +19328,7 @@
   function _non_iterable_spread$7() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$c(target) {
+  function _object_spread$d(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -19338,7 +19338,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$c(target, key, source[key]);
+              _define_property$d(target, key, source[key]);
           });
       }
       return target;
@@ -19409,7 +19409,7 @@
           };
           this.defaultHideLmsUi = (options === null || options === void 0 ? void 0 : options.defaultHideLmsUi) ? _to_consumable_array$7(options.defaultHideLmsUi) : [];
           this.defaultAuxiliaryResources = (options === null || options === void 0 ? void 0 : options.defaultAuxiliaryResources) ? options.defaultAuxiliaryResources.map(function(resource) {
-              return _object_spread$c({}, resource);
+              return _object_spread$d({}, resource);
           }) : [];
       }
       _create_class$G(_DeliveryHandler, [
@@ -19837,7 +19837,7 @@
                       for(var _iterator = this.defaultAuxiliaryResources[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var resource = _step.value;
                           if (resource.resourceId) {
-                              merged.set(resource.resourceId, _object_spread$c({}, resource));
+                              merged.set(resource.resourceId, _object_spread$d({}, resource));
                           }
                       }
                   } catch (err) {
@@ -19869,7 +19869,7 @@
                               for(var _iterator2 = node.auxiliaryResources[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true){
                                   var resource1 = _step2.value;
                                   if (resource1.resourceId) {
-                                      merged.set(resource1.resourceId, _object_spread$c({}, resource1));
+                                      merged.set(resource1.resourceId, _object_spread$d({}, resource1));
                                   }
                               }
                           } catch (err) {
@@ -21240,7 +21240,7 @@
       if (protoProps) _defineProperties$D(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$b(obj, key, value) {
+  function _define_property$c(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -21284,7 +21284,7 @@
   function _non_iterable_rest$b() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$b(target) {
+  function _object_spread$c(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -21294,7 +21294,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$b(target, key, source[key]);
+              _define_property$c(target, key, source[key]);
           });
       }
       return target;
@@ -21524,7 +21524,7 @@
      */ key: "updateObjective",
               value: function updateObjective(objectiveId, objectiveData) {
                   try {
-                      this.globalObjectiveMap.set(objectiveId, _object_spread_props$6(_object_spread$b({}, this.globalObjectiveMap.get(objectiveId), objectiveData), {
+                      this.globalObjectiveMap.set(objectiveId, _object_spread_props$6(_object_spread$c({}, this.globalObjectiveMap.get(objectiveId), objectiveData), {
                           lastUpdated: (/* @__PURE__ */ new Date()).toISOString()
                       }));
                       this.fireEvent("onGlobalObjectiveUpdated", {
@@ -21613,7 +21613,7 @@
               value: function serialize() {
                   var serialized = {};
                   this.globalObjectiveMap.forEach(function(data, id) {
-                      serialized[id] = _object_spread$b({}, data);
+                      serialized[id] = _object_spread$c({}, data);
                   });
                   return serialized;
               }
@@ -21632,7 +21632,7 @@
                   try {
                       for(var _iterator = Object.entries(mapData)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var _step_value = _sliced_to_array$b(_step.value, 2), id = _step_value[0], data = _step_value[1];
-                          this.globalObjectiveMap.set(id, _object_spread$b({}, data));
+                          this.globalObjectiveMap.set(id, _object_spread$c({}, data));
                       }
                   } catch (err) {
                       _didIteratorError = true;
@@ -23305,7 +23305,7 @@
   function _array_with_holes$a(arr) {
       if (Array.isArray(arr)) return arr;
   }
-  function _define_property$a(obj, key, value) {
+  function _define_property$b(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -23343,7 +23343,7 @@
   function _non_iterable_rest$a() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$a(target) {
+  function _object_spread$b(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -23353,7 +23353,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$a(target, key, source[key]);
+              _define_property$b(target, key, source[key]);
           });
       }
       return target;
@@ -23478,7 +23478,7 @@
                   var key1 = _step2.value;
                   var descriptor = Object.getOwnPropertyDescriptor(item, key1);
                   if (!("value" in descriptor)) throw new Error("Preview cannot copy accessors");
-                  Object.defineProperty(result, key1, _object_spread_props$5(_object_spread$a({}, descriptor), {
+                  Object.defineProperty(result, key1, _object_spread_props$5(_object_spread$b({}, descriptor), {
                       value: copy(descriptor.value)
                   }));
               }
@@ -23528,7 +23528,7 @@
       if (protoProps) _defineProperties$z(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$9(obj, key, value) {
+  function _define_property$a(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -23574,7 +23574,7 @@
   function _non_iterable_spread$6() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$9(target) {
+  function _object_spread$a(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -23584,7 +23584,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$9(target, key, source[key]);
+              _define_property$a(target, key, source[key]);
           });
       }
       return target;
@@ -23664,7 +23664,7 @@
           this.adl = adl;
           this.eventService = eventService;
           this.loggingService = loggingService;
-          this.configuration = _object_spread$9({
+          this.configuration = _object_spread$a({
               autoRollupOnCMIChange: false,
               autoProgressOnCompletion: false,
               validateNavigationRequests: true,
@@ -23871,7 +23871,7 @@
                           }
                           (_pending = pending).push.apply(_pending, _to_consumable_array$6(activity.children));
                       }
-                      var process = new SequencingProcess(tree, null, null, null, _object_spread$9({}, configuration.now ? {
+                      var process = new SequencingProcess(tree, null, null, null, _object_spread$a({}, configuration.now ? {
                           now: configuration.now
                       } : {}, configuration.getAttemptElapsedSeconds ? {
                           getAttemptElapsedSeconds: configuration.getAttemptElapsedSeconds
@@ -23882,7 +23882,7 @@
                       var ended = false;
                       var preview = new OverallSequencingProcess(tree, process, new RollupProcess(void 0, this.rollupClock(configuration)), null, function(event) {
                           if (event === "onSequencingSessionEnd") ended = true;
-                      }, _object_spread_props$4(_object_spread$9({
+                      }, _object_spread_props$4(_object_spread$a({
                           getCMIData: function getCMIData() {
                               return cmiData;
                           }
@@ -24078,7 +24078,7 @@
      * Set event listeners for sequencing events
      */ key: "setEventListeners",
               value: function setEventListeners(listeners) {
-                  this.eventListeners = _object_spread$9({}, this.eventListeners, listeners);
+                  this.eventListeners = _object_spread$a({}, this.eventListeners, listeners);
                   this.log("debug", "Sequencing event listeners updated");
               }
           },
@@ -24087,7 +24087,7 @@
      * Update sequencing configuration
      */ key: "updateConfiguration",
               value: function updateConfiguration(config) {
-                  this.configuration = _object_spread$9({}, this.configuration, config);
+                  this.configuration = _object_spread$a({}, this.configuration, config);
                   if (this.sequencingProcess) {
                       if ("now" in config) {
                           var _config_now;
@@ -24522,12 +24522,12 @@
                   try {
                       var listener = this.eventListeners["onSequencingDebug"];
                       if (listener && typeof listener === "function") {
-                          listener(event, _object_spread$9({
+                          listener(event, _object_spread$a({
                               timestamp: (/* @__PURE__ */ new Date()).toISOString()
                           }, data));
                       }
                       try {
-                          this.eventService.processListeners("Sequencing.onSequencingDebug", event, _object_spread$9({
+                          this.eventService.processListeners("Sequencing.onSequencingDebug", event, _object_spread$a({
                               timestamp: (/* @__PURE__ */ new Date()).toISOString()
                           }, data));
                       } catch (eventServiceError) {}
@@ -25113,7 +25113,7 @@
       if (protoProps) _defineProperties$w(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$8(obj, key, value) {
+  function _define_property$9(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -25165,7 +25165,7 @@
   function _non_iterable_spread$5() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$8(target) {
+  function _object_spread$9(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -25175,7 +25175,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$8(target, key, source[key]);
+              _define_property$9(target, key, source[key]);
           });
       }
       return target;
@@ -25234,7 +25234,7 @@
           _class_call_check$w(this, BaseAPI);
           __publicField$v(this, "_timeout");
           __publicField$v(this, "_error_codes");
-          __publicField$v(this, "_settings", _object_spread$8({}, DefaultSettings));
+          __publicField$v(this, "_settings", _object_spread$9({}, DefaultSettings));
           __publicField$v(this, "_httpService");
           __publicField$v(this, "_eventService");
           __publicField$v(this, "_serializationService");
@@ -25264,7 +25264,7 @@
           this.currentState = global_constants.STATE_NOT_INITIALIZED;
           this._error_codes = error_codes;
           if (settings) {
-              this.settings = _object_spread$8({}, DefaultSettings, settings);
+              this.settings = _object_spread$9({}, DefaultSettings, settings);
           }
           if ((settings === null || settings === void 0 ? void 0 : settings.asyncCommit) !== void 0 && settings.useAsynchronousCommits === void 0 && settings.throttleCommits === void 0) {
               console.warn("DEPRECATED: 'asyncCommit' setting is deprecated and will be removed in a future version. Use 'useAsynchronousCommits: true' and 'throttleCommits: true' instead.");
@@ -25415,7 +25415,7 @@
      */ key: "commonReset",
               value: function commonReset(settings, options) {
                   this.apiLog("reset", "Called", LogLevelEnum.INFO);
-                  this.settings = _object_spread$8({}, this.settings, settings);
+                  this.settings = _object_spread$9({}, this.settings, settings);
                   this.clearScheduledCommit();
                   this.currentState = global_constants.STATE_NOT_INITIALIZED;
                   this.lastErrorCode = "0";
@@ -25578,7 +25578,7 @@
      */ function set(settings) {
                   var _this__httpService;
                   var previousSettings = this._settings;
-                  this._settings = _object_spread$8({}, this._settings, settings);
+                  this._settings = _object_spread$9({}, this._settings, settings);
                   (_this__httpService = this._httpService) === null || _this__httpService === void 0 ? void 0 : _this__httpService.updateSettings(this._settings);
                   if (settings.logLevel !== void 0 && settings.logLevel !== previousSettings.logLevel) {
                       var _this__loggingService;
@@ -26490,7 +26490,7 @@
                                   "".concat(encodeURIComponent(field), "=true")
                               ]);
                           } else if (finalParams && (typeof finalParams === "undefined" ? "undefined" : _type_of$v(finalParams)) === "object") {
-                              finalParams = _object_spread_props$3(_object_spread$8({}, finalParams), _define_property$8({}, field, true));
+                              finalParams = _object_spread_props$3(_object_spread$9({}, finalParams), _define_property$9({}, field, true));
                           }
                       }
                       if (this.settings.includeCommitSequence === true) {
@@ -26499,7 +26499,7 @@
                                   "commitSequence=".concat(sequence)
                               ]);
                           } else if (finalParams && (typeof finalParams === "undefined" ? "undefined" : _type_of$v(finalParams)) === "object") {
-                              finalParams = _object_spread_props$3(_object_spread$8({}, finalParams), {
+                              finalParams = _object_spread_props$3(_object_spread$9({}, finalParams), {
                                   commitSequence: sequence
                               });
                           }
@@ -26518,7 +26518,7 @@
                       };
                       if (this.settings.enableOfflineSupport && this._offlineStorageService && !this._offlineStorageService.isDeviceOnline() && this._courseId) {
                           this.apiLog("processHttpRequest", "Device is offline, storing data locally", LogLevelEnum.INFO);
-                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props$3(_object_spread$8({
+                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props$3(_object_spread$9({
                               learnerId: this.getOfflineLearnerId()
                           }, this.captureOfflineSharedData && {
                               writableSharedData: this.captureOfflineSharedData()
@@ -29098,7 +29098,7 @@
       if (staticProps) _defineProperties$n(Constructor, staticProps);
       return Constructor;
   }
-  function _define_property$7(obj, key, value) {
+  function _define_property$8(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -29163,7 +29163,7 @@
   function _non_iterable_rest$7() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$7(target) {
+  function _object_spread$8(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -29173,7 +29173,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$7(target, key, source[key]);
+              _define_property$8(target, key, source[key]);
           });
       }
       return target;
@@ -29221,7 +29221,7 @@
       function _Scorm12API(settings, httpService) {
           _class_call_check$n(this, _Scorm12API);
           var _this;
-          var settingsCopy = _object_spread$7({}, settings);
+          var settingsCopy = _object_spread$8({}, settings);
           if (settingsCopy.mastery_override === void 0) {
               settingsCopy.mastery_override = true;
           }
@@ -29231,6 +29231,7 @@
               httpService
           ]);
           __publicField$m(_this, "statusSetByModule", false);
+          __publicField$m(_this, "protectedResult");
           __publicField$m(_this, "cmi");
           __publicField$m(_this, "nav");
           __publicField$m(_this, "LMSInitialize");
@@ -29283,6 +29284,7 @@
               value: function reset(settings, options) {
                   var _this_cmi, _this_nav;
                   this.commonReset(settings, options);
+                  delete this.protectedResult;
                   (_this_cmi = this.cmi) === null || _this_cmi === void 0 ? void 0 : _this_cmi.reset();
                   if ((options === null || options === void 0 ? void 0 : options.clearLaunchData) === true) {
                       this.cmi.student_data.reset(true);
@@ -29314,6 +29316,21 @@
                       return global_constants.SCORM_FALSE;
                   }
                   this.restoreOfflineData();
+                  if (this.isNotInitialized()) {
+                      var _this_cmi_core = this.cmi.core, credit = _this_cmi_core.credit, lesson_status = _this_cmi_core.lesson_status, score = _this_cmi_core.score;
+                      if (credit === "no-credit" && [
+                          "passed",
+                          "failed",
+                          "completed",
+                          "browsed"
+                      ].includes(lesson_status)) {
+                          this.protectedResult = {
+                              lesson_status: lesson_status,
+                              score: score.toJSON(),
+                              numericScore: score.getScoreObject()
+                          };
+                      }
+                  }
                   this.cmi.initialize();
                   return this.initialize("LMSInitialize", "LMS was already initialized!", "LMS is already finished!");
               }
@@ -29596,7 +29613,10 @@
      * @param {Scorm12API} newAPI
      */ key: "replaceWithAnotherScormAPI",
               value: function replaceWithAnotherScormAPI(newAPI) {
+                  if (newAPI === this) return;
                   this.cmi = newAPI.cmi;
+                  delete this.protectedResult;
+                  if (newAPI.protectedResult) this.protectedResult = newAPI.protectedResult;
               }
           },
           {
@@ -29610,8 +29630,13 @@
               value: function renderCommitCMI(terminateCommit) {
                   var includeTotalTime = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
                   var cmiExport = this.renderCMIToJSONObject();
+                  var core = cmiExport.cmi.core;
+                  if (this.protectedResult) {
+                      core.lesson_status = this.protectedResult.lesson_status;
+                      core.score = _object_spread$8({}, this.protectedResult.score);
+                  }
                   if (terminateCommit || includeTotalTime) {
-                      cmiExport.cmi.core.total_time = this.cmi.getCurrentTotalTime();
+                      core.total_time = this.cmi.getCurrentTotalTime();
                   }
                   var flattened = flatten(cmiExport);
                   switch(this.settings.dataCommitFormat){
@@ -29637,12 +29662,13 @@
      */ key: "renderCommitObject",
               value: function renderCommitObject(terminateCommit) {
                   var includeTotalTime = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
-                  var _this_cmi_core_score, _this_cmi_core, _this_cmi;
+                  var _ref;
+                  var _this_protectedResult, _this_cmi_core_score, _this_cmi_core, _this_cmi;
                   var cmiExport = this.renderCommitCMI(terminateCommit, includeTotalTime);
                   var calculateTotalTime = terminateCommit || includeTotalTime;
                   var totalTimeHHMMSS = calculateTotalTime ? this.cmi.getCurrentTotalTime() : "";
                   var totalTimeSeconds = getTimeAsSeconds(totalTimeHHMMSS, scorm12_regex.CMITimespan);
-                  var lessonStatus = this.cmi.core.lesson_status;
+                  var lessonStatus = (_ref = (_this_protectedResult = this.protectedResult) === null || _this_protectedResult === void 0 ? void 0 : _this_protectedResult.lesson_status) !== null && _ref !== void 0 ? _ref : this.cmi.core.lesson_status;
                   var completionStatus = CompletionStatus.UNKNOWN;
                   var successStatus = SuccessStatus.UNKNOWN;
                   if (lessonStatus) {
@@ -29653,7 +29679,7 @@
                           successStatus = SuccessStatus.FAILED;
                       }
                   }
-                  var scoreObject = ((_this_cmi = this.cmi) === null || _this_cmi === void 0 ? void 0 : (_this_cmi_core = _this_cmi.core) === null || _this_cmi_core === void 0 ? void 0 : (_this_cmi_core_score = _this_cmi_core.score) === null || _this_cmi_core_score === void 0 ? void 0 : _this_cmi_core_score.getScoreObject()) || {};
+                  var scoreObject = this.protectedResult ? _object_spread$8({}, this.protectedResult.numericScore) : ((_this_cmi = this.cmi) === null || _this_cmi === void 0 ? void 0 : (_this_cmi_core = _this_cmi.core) === null || _this_cmi_core === void 0 ? void 0 : (_this_cmi_core_score = _this_cmi_core.score) === null || _this_cmi_core_score === void 0 ? void 0 : _this_cmi_core_score.getScoreObject()) || {};
                   var commitObject = {
                       successStatus: successStatus,
                       completionStatus: completionStatus,
@@ -29718,14 +29744,15 @@
               key: "processCommitData",
               value: function processCommitData(terminateCommit, trigger) {
                   var commitObject = this.getCommitObject(terminateCommit);
-                  if (typeof this.settings.lmsCommitUrl === "string") {
-                      return this.processHttpRequest(this.settings.lmsCommitUrl, commitObject, terminateCommit, trigger);
-                  } else {
-                      return {
-                          result: global_constants.SCORM_TRUE,
-                          errorCode: 0
-                      };
+                  var result = typeof this.settings.lmsCommitUrl === "string" ? this.processHttpRequest(this.settings.lmsCommitUrl, commitObject, terminateCommit, trigger) : {
+                      result: global_constants.SCORM_TRUE,
+                      errorCode: 0
+                  };
+                  if (terminateCommit && this.protectedResult && !result.errorCode && String(result.result) === global_constants.SCORM_TRUE) {
+                      this.cmi.core.lesson_status = this.protectedResult.lesson_status;
+                      Object.assign(this.cmi.core.score, this.protectedResult.score);
                   }
+                  return result;
               }
           }
       ], [
@@ -33464,7 +33491,7 @@
       if (protoProps) _defineProperties$9(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$6(obj, key, value) {
+  function _define_property$7(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -33542,7 +33569,7 @@
   function _non_iterable_rest$5() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$6(target) {
+  function _object_spread$7(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -33552,7 +33579,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$6(target, key, source[key]);
+              _define_property$7(target, key, source[key]);
           });
       }
       return target;
@@ -33660,7 +33687,7 @@
               key: "captureSharedDataSnapshot",
               value: function captureSharedDataSnapshot() {
                   this.captureVisibleSharedData();
-                  return _object_spread$6({}, this._sharedDataStores);
+                  return _object_spread$7({}, this._sharedDataStores);
               }
           },
           {
@@ -34260,7 +34287,7 @@
      * Get all static values
      */ key: "getAll",
               value: function getAll() {
-                  return _object_spread$6({}, this._staticValues);
+                  return _object_spread$7({}, this._staticValues);
               }
           },
           {
@@ -34268,7 +34295,7 @@
      * Set static values (used during initialization)
      */ key: "setAll",
               value: function setAll(values) {
-                  this._staticValues = _object_spread$6({}, values);
+                  this._staticValues = _object_spread$7({}, values);
               }
           }
       ]);
@@ -34325,7 +34352,7 @@
      * Get all static values
      */ key: "getAll",
               value: function getAll() {
-                  return _object_spread$6({}, this._staticValues);
+                  return _object_spread$7({}, this._staticValues);
               }
           },
           {
@@ -34333,7 +34360,7 @@
      * Set static values (used during initialization)
      */ key: "setAll",
               value: function setAll(values) {
-                  this._staticValues = _object_spread$6({}, values);
+                  this._staticValues = _object_spread$7({}, values);
               }
           }
       ]);
@@ -34689,7 +34716,7 @@
       if (protoProps) _defineProperties$8(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$5(obj, key, value) {
+  function _define_property$6(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -34754,7 +34781,7 @@
   function _non_iterable_spread$3() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$5(target) {
+  function _object_spread$6(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -34764,7 +34791,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$5(target, key, source[key]);
+              _define_property$6(target, key, source[key]);
           });
       }
       return target;
@@ -34930,12 +34957,12 @@
               key: "auxiliaryResources",
               get: function get() {
                   return this._auxiliaryResources.map(function(resource) {
-                      return _object_spread$5({}, resource);
+                      return _object_spread$6({}, resource);
                   });
               },
               set: function set(resources) {
                   this._auxiliaryResources = resources.map(function(resource) {
-                      return _object_spread$5({}, resource);
+                      return _object_spread$6({}, resource);
                   });
               }
           },
@@ -35493,7 +35520,7 @@
       if (protoProps) _defineProperties$5(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$4(obj, key, value) {
+  function _define_property$5(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -35539,7 +35566,7 @@
   function _non_iterable_spread$2() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$4(target) {
+  function _object_spread$5(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -35549,7 +35576,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$4(target, key, source[key]);
+              _define_property$5(target, key, source[key]);
           });
       }
       return target;
@@ -35876,10 +35903,10 @@
                               if (!objective) {
                                   return void 0;
                               }
-                              var cloned = _object_spread$4({}, objective);
+                              var cloned = _object_spread$5({}, objective);
                               if (objective.mapInfo) {
                                   cloned.mapInfo = objective.mapInfo.map(function(mapping) {
-                                      return _object_spread$4({}, mapping);
+                                      return _object_spread$5({}, mapping);
                                   });
                               }
                               return cloned;
@@ -35896,7 +35923,7 @@
                               });
                           }
                           if (collection.sequencingControls) {
-                              sanitizedCollection.sequencingControls = _object_spread$4({}, collection.sequencingControls);
+                              sanitizedCollection.sequencingControls = _object_spread$5({}, collection.sequencingControls);
                           }
                           if (collection.sequencingRules) {
                               var ruleClone = function ruleClone(rule) {
@@ -35910,7 +35937,7 @@
                                               clonedCondition.operator = condition.operator;
                                           }
                                           if (condition.parameters) {
-                                              clonedCondition.parameters = _object_spread$4({}, condition.parameters);
+                                              clonedCondition.parameters = _object_spread$5({}, condition.parameters);
                                           }
                                           if (condition.referencedObjective !== void 0) {
                                               clonedCondition.referencedObjective = condition.referencedObjective;
@@ -35945,7 +35972,7 @@
                                                   condition: condition.condition
                                               };
                                               if (condition.parameters) {
-                                                  clonedCondition.parameters = _object_spread$4({}, condition.parameters);
+                                                  clonedCondition.parameters = _object_spread$5({}, condition.parameters);
                                               }
                                               if (condition.operator !== void 0) {
                                                   clonedCondition.operator = condition.operator;
@@ -35970,7 +35997,7 @@
                               };
                           }
                           if (collection.rollupConsiderations) {
-                              sanitizedCollection.rollupConsiderations = _object_spread$4({}, collection.rollupConsiderations);
+                              sanitizedCollection.rollupConsiderations = _object_spread$5({}, collection.rollupConsiderations);
                           }
                           if (collection.selectionRandomizationState) {
                               sanitizedCollection.selectionRandomizationState = _this.cloneSelectionRandomizationState(collection.selectionRandomizationState);
@@ -36369,7 +36396,7 @@
       if (protoProps) _defineProperties$4(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$3(obj, key, value) {
+  function _define_property$4(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -36415,7 +36442,7 @@
   function _non_iterable_spread$1() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$3(target) {
+  function _object_spread$4(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -36425,7 +36452,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$3(target, key, source[key]);
+              _define_property$4(target, key, source[key]);
           });
       }
       return target;
@@ -36516,7 +36543,7 @@
                           return;
                       }
                       var existing = objectiveSettings.get(objectiveId);
-                      objectiveSettings.set(objectiveId, _object_spread_props$2(_object_spread$3({}, existing, incoming), {
+                      objectiveSettings.set(objectiveId, _object_spread_props$2(_object_spread$4({}, existing, incoming), {
                           objectiveID: objectiveId,
                           mapInfo: _to_consumable_array$1((_ref1 = existing === null || existing === void 0 ? void 0 : existing.mapInfo) !== null && _ref1 !== void 0 ? _ref1 : []).concat(_to_consumable_array$1((_incoming_mapInfo = incoming.mapInfo) !== null && _incoming_mapInfo !== void 0 ? _incoming_mapInfo : []))
                       }));
@@ -36863,7 +36890,7 @@
       if (protoProps) _defineProperties$3(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$2(obj, key, value) {
+  function _define_property$3(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -36901,7 +36928,7 @@
   function _non_iterable_rest$2() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$2(target) {
+  function _object_spread$3(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -36911,7 +36938,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$2(target, key, source[key]);
+              _define_property$3(target, key, source[key]);
           });
       }
       return target;
@@ -37389,7 +37416,7 @@
                       try {
                           for(var _iterator = Object.entries(processSnapshot)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                               var _step_value = _sliced_to_array$2(_step.value, 2), id = _step_value[0], data = _step_value[1];
-                              snapshot[id] = _object_spread$2({}, data);
+                              snapshot[id] = _object_spread$3({}, data);
                           }
                       } catch (err) {
                           _didIteratorError = true;
@@ -37458,7 +37485,7 @@
                               if (!objectiveId || !objectiveData || (typeof objectiveData === "undefined" ? "undefined" : _type_of$3(objectiveData)) !== "object") {
                                   continue;
                               }
-                              process.updateGlobalObjective(objectiveId, _object_spread_props$1(_object_spread$2({}, objectiveData), {
+                              process.updateGlobalObjective(objectiveId, _object_spread_props$1(_object_spread$3({}, objectiveData), {
                                   id: (_objectiveData_id = objectiveData.id) !== null && _objectiveData_id !== void 0 ? _objectiveData_id : objectiveId
                               }));
                           }
@@ -37623,7 +37650,7 @@
       if (protoProps) _defineProperties$2(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$1(obj, key, value) {
+  function _define_property$2(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -37640,7 +37667,7 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _object_spread$1(target) {
+  function _object_spread$2(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -37650,7 +37677,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$1(target, key, source[key]);
+              _define_property$2(target, key, source[key]);
           });
       }
       return target;
@@ -37822,7 +37849,7 @@
                                       4
                                   ]);
                                   stateData = this.serializeSequencingState();
-                                  fullMetadata = _object_spread$1({
+                                  fullMetadata = _object_spread$2({
                                       learnerId: this.context.learnerId || "unknown",
                                       courseId: settings.courseId || "unknown",
                                       attemptNumber: 1,
@@ -37880,7 +37907,7 @@
                       return Promise.resolve(false);
                   }
                   var config = settings.sequencingStatePersistence;
-                  var fullMetadata = _object_spread$1({
+                  var fullMetadata = _object_spread$2({
                       learnerId: this.context.learnerId || "unknown",
                       courseId: settings.courseId || "unknown",
                       attemptNumber: 1,
@@ -38212,6 +38239,17 @@
       if (protoProps) _defineProperties$1(Constructor.prototype, protoProps);
       return Constructor;
   }
+  function _define_property$1(obj, key, value) {
+      if (key in obj) {
+          Object.defineProperty(obj, key, {
+              value: value,
+              enumerable: true,
+              configurable: true,
+              writable: true
+          });
+      } else obj[key] = value;
+      return obj;
+  }
   function _iterable_to_array_limit$1(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
@@ -38238,6 +38276,21 @@
   }
   function _non_iterable_rest$1() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _object_spread$1(target) {
+      for(var i = 1; i < arguments.length; i++){
+          var source = arguments[i] != null ? arguments[i] : {};
+          var ownKeys = Object.keys(source);
+          if (typeof Object.getOwnPropertySymbols === "function") {
+              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+              }));
+          }
+          ownKeys.forEach(function(key) {
+              _define_property$1(target, key, source[key]);
+          });
+      }
+      return target;
   }
   function _sliced_to_array$1(arr, i) {
       return _array_with_holes$1(arr) || _iterable_to_array_limit$1(arr, i) || _unsupported_iterable_to_array$1(arr, i) || _non_iterable_rest$1();
@@ -38269,12 +38322,46 @@
   var Scorm2004DataSerializer = /*#__PURE__*/ function() {
       function Scorm2004DataSerializer(context, globalObjectiveManager) {
           _class_call_check$1(this, Scorm2004DataSerializer);
+          __publicField$1(this, "protectedCompletion");
+          __publicField$1(this, "protectedGrade");
           __publicField$1(this, "context");
           __publicField$1(this, "globalObjectiveManager");
           this.context = context;
           this.globalObjectiveManager = globalObjectiveManager || null;
       }
       _create_class$1(Scorm2004DataSerializer, [
+          {
+              key: "clearLoadedResult",
+              value: function clearLoadedResult() {
+                  delete this.protectedCompletion;
+                  delete this.protectedGrade;
+              }
+          },
+          {
+              key: "copyLoadedResult",
+              value: function copyLoadedResult(source) {
+                  if (source === this) return;
+                  this.clearLoadedResult();
+                  if (source.protectedCompletion) this.protectedCompletion = source.protectedCompletion;
+                  if (source.protectedGrade) this.protectedGrade = source.protectedGrade;
+              }
+          },
+          {
+              key: "captureLoadedResult",
+              value: function captureLoadedResult(cmi) {
+                  var credit = cmi.credit, completion_status = cmi.completion_status, success_status = cmi.success_status, score = cmi.score;
+                  if (credit !== "no-credit") return;
+                  if (completion_status === "completed") this.protectedCompletion = completion_status;
+                  var numericScore = score.getScoreObject();
+                  if (success_status === "passed" || success_status === "failed" || Object.keys(numericScore).length) {
+                      this.protectedGrade = {
+                          success_status: success_status,
+                          score: score.toJSON(),
+                          numericScore: numericScore
+                      };
+                  }
+              }
+          },
           {
               /**
      * Set the global objective manager (for deferred initialization)
@@ -38327,6 +38414,12 @@
               /** Render the runtime CMI envelope without compact-commit metadata. */ key: "renderCMIExport",
               value: function renderCMIExport(terminateCommit, includeTotalTime) {
                   var cmiExport = this.context.renderCMIToJSONObject();
+                  var runtime = cmiExport.cmi;
+                  if (this.protectedCompletion) runtime.completion_status = this.protectedCompletion;
+                  if (this.protectedGrade) {
+                      runtime.success_status = this.protectedGrade.success_status;
+                      runtime.score = _object_spread$1({}, this.protectedGrade.score);
+                  }
                   if (this.context.adl && this.context.adl.data._count > 0) {
                       cmiExport.adl = {
                           data: JSON.parse(JSON.stringify(this.context.adl.data))
@@ -38359,7 +38452,8 @@
      */ key: "renderCommitObject",
               value: function renderCommitObject(terminateCommit) {
                   var includeTotalTime = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
-                  var _this_context_sequencingService, _this_context_cmi_score, _this_context_cmi;
+                  var _this_protectedCompletion, _ref;
+                  var _this_protectedGrade, _this_context_sequencingService, _this_context_cmi_score, _this_context_cmi;
                   var cmiExport = this.renderCommitCMI(terminateCommit, includeTotalTime);
                   if (!Array.isArray(cmiExport)) {
                       delete cmiExport.sharedData;
@@ -38367,29 +38461,17 @@
                   var calculateTotalTime = terminateCommit || includeTotalTime;
                   var totalTimeDuration = calculateTotalTime ? this.context.cmi.getCurrentTotalTime() : "";
                   var totalTimeSeconds = getDurationAsSeconds(totalTimeDuration, scorm2004_regex.CMITimespan);
-                  var completionStatus = CompletionStatus.UNKNOWN;
-                  var successStatus = SuccessStatus.UNKNOWN;
-                  if (this.context.cmi.completion_status) {
-                      if (this.context.cmi.completion_status === "completed") {
-                          completionStatus = CompletionStatus.COMPLETED;
-                      } else if (this.context.cmi.completion_status === "incomplete") {
-                          completionStatus = CompletionStatus.INCOMPLETE;
-                      }
-                  }
-                  if (this.context.cmi.success_status) {
-                      if (this.context.cmi.success_status === "passed") {
-                          successStatus = SuccessStatus.PASSED;
-                      } else if (this.context.cmi.success_status === "failed") {
-                          successStatus = SuccessStatus.FAILED;
-                      }
-                  }
+                  var completion = (_this_protectedCompletion = this.protectedCompletion) !== null && _this_protectedCompletion !== void 0 ? _this_protectedCompletion : this.context.cmi.completion_status;
+                  var success = (_ref = (_this_protectedGrade = this.protectedGrade) === null || _this_protectedGrade === void 0 ? void 0 : _this_protectedGrade.success_status) !== null && _ref !== void 0 ? _ref : this.context.cmi.success_status;
+                  var completionStatus = completion === "completed" || completion === "incomplete" ? completion : CompletionStatus.UNKNOWN;
+                  var successStatus = success === "passed" || success === "failed" ? success : SuccessStatus.UNKNOWN;
                   var sequencingRoot = (_this_context_sequencingService = this.context.sequencingService) === null || _this_context_sequencingService === void 0 ? void 0 : _this_context_sequencingService.getSequencingState().rootActivity;
                   if (sequencingRoot) {
                       var _sequencingRoot_completionStatus, _sequencingRoot_successStatus;
                       completionStatus = (_sequencingRoot_completionStatus = sequencingRoot.completionStatus) !== null && _sequencingRoot_completionStatus !== void 0 ? _sequencingRoot_completionStatus : CompletionStatus.UNKNOWN;
                       successStatus = (_sequencingRoot_successStatus = sequencingRoot.successStatus) !== null && _sequencingRoot_successStatus !== void 0 ? _sequencingRoot_successStatus : SuccessStatus.UNKNOWN;
                   }
-                  var scoreObject = ((_this_context_cmi = this.context.cmi) === null || _this_context_cmi === void 0 ? void 0 : (_this_context_cmi_score = _this_context_cmi.score) === null || _this_context_cmi_score === void 0 ? void 0 : _this_context_cmi_score.getScoreObject()) || {};
+                  var scoreObject = this.protectedGrade ? _object_spread$1({}, this.protectedGrade.numericScore) : ((_this_context_cmi = this.context.cmi) === null || _this_context_cmi === void 0 ? void 0 : (_this_context_cmi_score = _this_context_cmi.score) === null || _this_context_cmi_score === void 0 ? void 0 : _this_context_cmi_score.getScoreObject()) || {};
                   if (sequencingRoot) {
                       var primaryObjective = sequencingRoot.primaryObjective;
                       var hasCourseScore = sequencingRoot.objectiveMeasureStatus || (primaryObjective === null || primaryObjective === void 0 ? void 0 : primaryObjective.rawScoreKnown) === true || (primaryObjective === null || primaryObjective === void 0 ? void 0 : primaryObjective.minScoreKnown) === true || (primaryObjective === null || primaryObjective === void 0 ? void 0 : primaryObjective.maxScoreKnown) === true;
@@ -38906,8 +38988,11 @@
               }
           };
           _this._responseValidator = new Scorm2004ResponseValidator(validationContext);
+          var api = _this;
           var cmiHandlerContext = {
-              cmi: _this.cmi,
+              get cmi () {
+                  return api.cmi;
+              },
               isInitialized: function isInitialized() {
                   return _this.isInitialized();
               },
@@ -38924,7 +39009,9 @@
                   return _this.settings;
               },
               hostDeclaredGlobalObjectiveIds: _to_consumable_array((_ref = settingsCopy === null || settingsCopy === void 0 ? void 0 : settingsCopy.globalObjectiveIds) !== null && _ref !== void 0 ? _ref : []),
-              cmi: _this.cmi,
+              get cmi () {
+                  return api.cmi;
+              },
               sequencing: _this._sequencing,
               sequencingService: _this._sequencingService,
               commonSetCMIValue: _this._commonSetCMIValue.bind(_this)
@@ -38934,8 +39021,12 @@
               getSettings: function getSettings() {
                   return _this.settings;
               },
-              cmi: _this.cmi,
-              adl: _this.adl,
+              get cmi () {
+                  return api.cmi;
+              },
+              get adl () {
+                  return api.adl;
+              },
               sequencingService: _this._sequencingService,
               renderCMIToJSONObject: _this.renderCMIToJSONObject.bind(_this)
           };
@@ -38973,6 +39064,7 @@
               value: function reset(settings, options) {
                   var _this_cmi, _this_adl, _this__sequencing;
                   this.commonReset(settings, options);
+                  this._dataSerializer.clearLoadedResult();
                   this._runtimeSetCMIElements.clear();
                   (_this_cmi = this.cmi) === null || _this_cmi === void 0 ? void 0 : _this_cmi.reset((options === null || options === void 0 ? void 0 : options.clearLaunchData) === true);
                   if ((options === null || options === void 0 ? void 0 : options.resetTotalTime) === true) {
@@ -39343,6 +39435,7 @@
                       return global_constants.SCORM_FALSE;
                   }
                   this.restoreOfflineData();
+                  if (this.isNotInitialized()) this._dataSerializer.captureLoadedResult(this.cmi);
                   this.cmi.initialize();
                   var result = this.initialize("Initialize", "LMS was already initialized!", "LMS is already finished!");
                   if (result === global_constants.SCORM_TRUE) {
@@ -39973,6 +40066,7 @@
               value: function replaceWithAnotherScormAPI(newAPI) {
                   this.cmi = newAPI.cmi;
                   this.adl = newAPI.adl;
+                  this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
               }
           },
           {

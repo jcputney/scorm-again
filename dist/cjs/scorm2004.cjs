@@ -24448,11 +24448,32 @@ class SequencingStatePersistence {
 }
 
 class Scorm2004DataSerializer {
+  protectedCompletion;
+  protectedGrade;
   context;
   globalObjectiveManager;
   constructor(context, globalObjectiveManager) {
     this.context = context;
     this.globalObjectiveManager = globalObjectiveManager || null;
+  }
+  clearLoadedResult() {
+    delete this.protectedCompletion;
+    delete this.protectedGrade;
+  }
+  copyLoadedResult(source) {
+    if (source === this) return;
+    this.clearLoadedResult();
+    if (source.protectedCompletion) this.protectedCompletion = source.protectedCompletion;
+    if (source.protectedGrade) this.protectedGrade = source.protectedGrade;
+  }
+  captureLoadedResult(cmi) {
+    const { credit, completion_status, success_status, score } = cmi;
+    if (credit !== "no-credit") return;
+    if (completion_status === "completed") this.protectedCompletion = completion_status;
+    const numericScore = score.getScoreObject();
+    if (success_status === "passed" || success_status === "failed" || Object.keys(numericScore).length) {
+      this.protectedGrade = { success_status, score: score.toJSON(), numericScore };
+    }
   }
   /**
    * Set the global objective manager (for deferred initialization)
@@ -24495,6 +24516,12 @@ class Scorm2004DataSerializer {
   /** Render the runtime CMI envelope without compact-commit metadata. */
   renderCMIExport(terminateCommit, includeTotalTime) {
     const cmiExport = this.context.renderCMIToJSONObject();
+    const runtime = cmiExport.cmi;
+    if (this.protectedCompletion) runtime.completion_status = this.protectedCompletion;
+    if (this.protectedGrade) {
+      runtime.success_status = this.protectedGrade.success_status;
+      runtime.score = { ...this.protectedGrade.score };
+    }
     if (this.context.adl && this.context.adl.data._count > 0) {
       cmiExport.adl = {
         data: JSON.parse(JSON.stringify(this.context.adl.data))
@@ -24528,28 +24555,16 @@ class Scorm2004DataSerializer {
     const calculateTotalTime = terminateCommit || includeTotalTime;
     const totalTimeDuration = calculateTotalTime ? this.context.cmi.getCurrentTotalTime() : "";
     const totalTimeSeconds = getDurationAsSeconds(totalTimeDuration, scorm2004_regex.CMITimespan);
-    let completionStatus = CompletionStatus.UNKNOWN;
-    let successStatus = SuccessStatus.UNKNOWN;
-    if (this.context.cmi.completion_status) {
-      if (this.context.cmi.completion_status === "completed") {
-        completionStatus = CompletionStatus.COMPLETED;
-      } else if (this.context.cmi.completion_status === "incomplete") {
-        completionStatus = CompletionStatus.INCOMPLETE;
-      }
-    }
-    if (this.context.cmi.success_status) {
-      if (this.context.cmi.success_status === "passed") {
-        successStatus = SuccessStatus.PASSED;
-      } else if (this.context.cmi.success_status === "failed") {
-        successStatus = SuccessStatus.FAILED;
-      }
-    }
+    const completion = this.protectedCompletion ?? this.context.cmi.completion_status;
+    const success = this.protectedGrade?.success_status ?? this.context.cmi.success_status;
+    let completionStatus = completion === "completed" || completion === "incomplete" ? completion : CompletionStatus.UNKNOWN;
+    let successStatus = success === "passed" || success === "failed" ? success : SuccessStatus.UNKNOWN;
     const sequencingRoot = this.context.sequencingService?.getSequencingState().rootActivity;
     if (sequencingRoot) {
       completionStatus = sequencingRoot.completionStatus ?? CompletionStatus.UNKNOWN;
       successStatus = sequencingRoot.successStatus ?? SuccessStatus.UNKNOWN;
     }
-    let scoreObject = this.context.cmi?.score?.getScoreObject() || {};
+    let scoreObject = this.protectedGrade ? { ...this.protectedGrade.numericScore } : this.context.cmi?.score?.getScoreObject() || {};
     if (sequencingRoot) {
       const primaryObjective = sequencingRoot.primaryObjective;
       const hasCourseScore = sequencingRoot.objectiveMeasureStatus || primaryObjective?.rawScoreKnown === true || primaryObjective?.minScoreKnown === true || primaryObjective?.maxScoreKnown === true;
@@ -24716,8 +24731,11 @@ class Scorm2004API extends BaseAPI {
       )
     };
     this._responseValidator = new Scorm2004ResponseValidator(validationContext);
+    const api = this;
     const cmiHandlerContext = {
-      cmi: this.cmi,
+      get cmi() {
+        return api.cmi;
+      },
       isInitialized: () => this.isInitialized(),
       throwSCORMError: (element, errorCode, message) => this.throwSCORMError(element, errorCode, message),
       getLastErrorCode: () => this.lastErrorCode
@@ -24726,7 +24744,9 @@ class Scorm2004API extends BaseAPI {
     const globalObjectiveContext = {
       getSettings: () => this.settings,
       hostDeclaredGlobalObjectiveIds: [...settingsCopy?.globalObjectiveIds ?? []],
-      cmi: this.cmi,
+      get cmi() {
+        return api.cmi;
+      },
       sequencing: this._sequencing,
       sequencingService: this._sequencingService,
       commonSetCMIValue: this._commonSetCMIValue.bind(this)
@@ -24734,8 +24754,12 @@ class Scorm2004API extends BaseAPI {
     this._globalObjectiveManager = new GlobalObjectiveManager(globalObjectiveContext);
     const dataSerializerContext = {
       getSettings: () => this.settings,
-      cmi: this.cmi,
-      adl: this.adl,
+      get cmi() {
+        return api.cmi;
+      },
+      get adl() {
+        return api.adl;
+      },
       sequencingService: this._sequencingService,
       renderCMIToJSONObject: this.renderCMIToJSONObject.bind(this)
     };
@@ -24776,6 +24800,7 @@ class Scorm2004API extends BaseAPI {
    */
   reset(settings, options) {
     this.commonReset(settings, options);
+    this._dataSerializer.clearLoadedResult();
     this._runtimeSetCMIElements.clear();
     this.cmi?.reset(options?.clearLaunchData === true);
     if (options?.resetTotalTime === true) {
@@ -25117,6 +25142,7 @@ class Scorm2004API extends BaseAPI {
       return global_constants.SCORM_FALSE;
     }
     this.restoreOfflineData();
+    if (this.isNotInitialized()) this._dataSerializer.captureLoadedResult(this.cmi);
     this.cmi.initialize();
     const result = this.initialize(
       "Initialize",
@@ -25643,6 +25669,7 @@ class Scorm2004API extends BaseAPI {
   replaceWithAnotherScormAPI(newAPI) {
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
+    this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
   }
   /**
    * Render the cmi object to the proper format for LMS commit

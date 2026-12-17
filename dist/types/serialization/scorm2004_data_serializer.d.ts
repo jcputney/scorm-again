@@ -13,9 +13,14 @@ export interface DataSerializerContext {
     renderCMIToJSONObject: RenderCMIToJSONFn;
 }
 export declare class Scorm2004DataSerializer {
+    private protectedCompletion?;
+    private protectedGrade?;
     private context;
     private globalObjectiveManager;
     constructor(context: DataSerializerContext, globalObjectiveManager?: GlobalObjectiveManager | null);
+    clearLoadedResult(): void;
+    copyLoadedResult(source: Scorm2004DataSerializer): void;
+    captureLoadedResult(cmi: CMI): void;
     setGlobalObjectiveManager(manager: GlobalObjectiveManager): void;
     updateSequencingService(service: SequencingService | null): void;
     renderCommitCMI(terminateCommit: boolean, includeTotalTime?: boolean): StringKeyMap | Array<any>;
