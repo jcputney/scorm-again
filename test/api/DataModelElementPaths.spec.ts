@@ -112,6 +112,34 @@ for (const modern of [false, true]) {
       }
     });
 
+    it.each([
+      ["a String object", new String("settings.logLevel")],
+      ["a String object that names an element", new String("cmi.launch_data")],
+      ["an array", ["settings", "logLevel"]],
+      ["an object", {}],
+      ["a number", 7],
+    ])("refuses %s as the element name", (_label, value) => {
+      const api = create();
+      api.lmsInitialize("");
+      const element = value as unknown as string;
+      expect(api.lmsGetValue(element)).toBe("");
+      expect(api.lmsGetLastError()).toBe("401");
+      expect(api.lmsSetValue(element, "1")).toBe("false");
+      expect(api.lmsGetLastError()).toBe("401");
+      expect(api.settings.logLevel).toBe(5);
+    });
+
+    it.each([undefined, null, ""])("keeps the existing error code for %s", (value) => {
+      const api = create();
+      api.lmsInitialize("");
+      const element = value as unknown as string;
+      expect(api.lmsGetValue(element)).toBe("");
+      expect(api.lmsGetLastError()).toBe(modern ? "301" : "0");
+      expect(api.lmsSetValue(element, "1")).toBe("false");
+      const emptyCode = modern ? "351" : "0";
+      expect(api.lmsGetLastError()).toBe(value === "" ? emptyCode : "101");
+    });
+
     it("does not schedule autocommit on refusal", () => {
       const api = create();
       api.lmsInitialize("");

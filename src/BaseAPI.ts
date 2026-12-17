@@ -909,16 +909,17 @@ export default abstract class BaseAPI implements IBaseAPI {
 
   /**
    * Public Get/Set calls may name only SCORM data model elements. Host loading uses
-   * getCMIValue and setCMIValue directly, so it is not affected.
+   * getCMIValue and setCMIValue directly, so it is not affected. A missing or empty
+   * name keeps its own error code. Any other value must be a primitive string.
    */
-  private checkElementAccess(method: string, element: string): boolean {
-    if (typeof element !== "string" || !element || isDataModelElement(element, this.scorm2004)) {
-      return true;
-    }
+  private checkElementAccess(method: string, element: unknown): boolean {
+    if (!element) return true;
+    if (typeof element === "string" && isDataModelElement(element, this.scorm2004)) return true;
+    const name = typeof element === "string" ? element : typeof element;
     this.throwSCORMError(
-      element,
+      name,
       this._error_codes.UNDEFINED_DATA_MODEL ?? 401,
-      `The data model element passed to ${method} (${element}) is not a valid SCORM data model element.`,
+      `The data model element passed to ${method} (${name}) is not a valid SCORM data model element.`,
     );
     return false;
   }
