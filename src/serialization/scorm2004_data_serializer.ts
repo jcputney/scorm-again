@@ -34,6 +34,12 @@ export interface DataSerializerContext {
  * - Determining entry values based on previous exit state
  */
 export class Scorm2004DataSerializer {
+  private protectedCompletion?: string;
+  private protectedGrade?: {
+    success_status: string;
+    score: ReturnType<CMI["score"]["toJSON"]>;
+    numericScore: ScoreObject;
+  };
   private context: DataSerializerContext;
   private globalObjectiveManager: GlobalObjectiveManager | null;
 
@@ -43,6 +49,32 @@ export class Scorm2004DataSerializer {
   ) {
     this.context = context;
     this.globalObjectiveManager = globalObjectiveManager || null;
+  }
+
+  clearLoadedResult(): void {
+    delete this.protectedCompletion;
+    delete this.protectedGrade;
+  }
+
+  copyLoadedResult(source: Scorm2004DataSerializer): void {
+    if (source === this) return;
+    this.clearLoadedResult();
+    if (source.protectedCompletion) this.protectedCompletion = source.protectedCompletion;
+    if (source.protectedGrade) this.protectedGrade = source.protectedGrade;
+  }
+
+  captureLoadedResult(cmi: CMI): void {
+    const { credit, completion_status, success_status, score } = cmi;
+    if (credit !== "no-credit") return;
+    if (completion_status === "completed") this.protectedCompletion = completion_status;
+    const numericScore = score.getScoreObject();
+    if (
+      success_status === "passed" ||
+      success_status === "failed" ||
+      Object.keys(numericScore).length
+    ) {
+      this.protectedGrade = { success_status, score: score.toJSON(), numericScore };
+    }
   }
 
   /**
@@ -95,6 +127,12 @@ export class Scorm2004DataSerializer {
   /** Render the runtime CMI envelope without compact-commit metadata. */
   private renderCMIExport(terminateCommit: boolean, includeTotalTime: boolean): StringKeyMap {
     const cmiExport: StringKeyMap = this.context.renderCMIToJSONObject();
+    const runtime = cmiExport.cmi as StringKeyMap;
+    if (this.protectedCompletion) runtime.completion_status = this.protectedCompletion;
+    if (this.protectedGrade) {
+      runtime.success_status = this.protectedGrade.success_status;
+      runtime.score = { ...this.protectedGrade.score };
+    }
     // The structured commit's runtimeData includes the active CMI model and the currently mapped
     // SCORM 2004 ADL data buckets. Navigation state belongs to sequencing persistence, not the
     // per-SCO runtime envelope.
@@ -142,22 +180,14 @@ export class Scorm2004DataSerializer {
     const totalTimeDuration = calculateTotalTime ? this.context.cmi.getCurrentTotalTime() : "";
     const totalTimeSeconds = getDurationAsSeconds(totalTimeDuration, scorm2004_regex.CMITimespan);
 
-    let completionStatus = CompletionStatus.UNKNOWN;
-    let successStatus = SuccessStatus.UNKNOWN;
-    if (this.context.cmi.completion_status) {
-      if (this.context.cmi.completion_status === "completed") {
-        completionStatus = CompletionStatus.COMPLETED;
-      } else if (this.context.cmi.completion_status === "incomplete") {
-        completionStatus = CompletionStatus.INCOMPLETE;
-      }
-    }
-    if (this.context.cmi.success_status) {
-      if (this.context.cmi.success_status === "passed") {
-        successStatus = SuccessStatus.PASSED;
-      } else if (this.context.cmi.success_status === "failed") {
-        successStatus = SuccessStatus.FAILED;
-      }
-    }
+    const completion = this.protectedCompletion ?? this.context.cmi.completion_status;
+    const success = this.protectedGrade?.success_status ?? this.context.cmi.success_status;
+    let completionStatus =
+      completion === "completed" || completion === "incomplete"
+        ? completion
+        : CompletionStatus.UNKNOWN;
+    let successStatus =
+      success === "passed" || success === "failed" ? success : SuccessStatus.UNKNOWN;
 
     // Structured top-level fields represent the LMS course result. The CMI export remains the
     // active SCO's runtime data. In a sequenced course the course result is the root activity's
@@ -173,7 +203,9 @@ export class Scorm2004DataSerializer {
       successStatus = sequencingRoot.successStatus ?? SuccessStatus.UNKNOWN;
     }
 
-    let scoreObject: ScoreObject = this.context.cmi?.score?.getScoreObject() || {};
+    let scoreObject: ScoreObject = this.protectedGrade
+      ? { ...this.protectedGrade.numericScore }
+      : this.context.cmi?.score?.getScoreObject() || {};
     if (sequencingRoot) {
       const primaryObjective = sequencingRoot.primaryObjective;
       const hasCourseScore =

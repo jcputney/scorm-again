@@ -1044,6 +1044,70 @@ describe("SCORM 2004 sequencing objective delivery seeding", () => {
     });
   });
 
+  it("keeps no-credit SCO results separate from activity and global tracking", () => {
+    function run(credit: string) {
+      const api = new Scorm2004API({
+        autocommit: false,
+        lmsCommitUrl: "/commit",
+        logLevel: LogLevelEnum.NONE,
+        renderCommonCommitFields: true,
+        sequencing: { activityTree: TERMINATION_COMMIT_OBJECTIVE_TREE as any },
+      });
+      const request = vi
+        .spyOn(api, "processHttpRequest")
+        .mockReturnValue({ result: "true", errorCode: 0 });
+      api.loadFromJSON({ cmi: { credit, success_status: "passed", score: { scaled: "0.8" } } });
+      expect(api.Initialize("")).toBe("true");
+      expect(api.SetValue("cmi.success_status", "failed")).toBe("true");
+      expect(api.SetValue("cmi.score.scaled", "0.1")).toBe("true");
+      expect(api.SetValue("cmi.objectives.0.success_status", "passed")).toBe("true");
+      api.SetValue("cmi.exit", "normal");
+      api.SetValue("adl.nav.request", "_continue");
+      expect(api.Terminate("")).toBe("true");
+      const commit = request.mock.calls[0][1] as any;
+      expect(commit.runtimeData.cmi.score.scaled).toBe(credit === "credit" ? "0.1" : "0.8");
+      const state = api.getSequencingState();
+      expect(state.currentActivity?.id).toBe("activity_2");
+      const activity = state.rootActivity?.children[0];
+      expect(activity?.successStatus).toBe("failed");
+      expect(commit.globalObjectives["global-objective"].satisfiedStatus).toBe(true);
+      return {
+        success: activity?.successStatus,
+        measure: activity?.objectiveNormalizedMeasure,
+        completion: activity?.completionStatus,
+        root: [commit.successStatus, commit.completionStatus, commit.score],
+        global: commit.globalObjectives,
+      };
+    }
+    expect(run("no-credit")).toEqual(run("credit"));
+  });
+
+  const grade = { success_status: "passed", score: { scaled: "0.8", raw: "80" } };
+  it.each([
+    ["no-credit", "a grade", grade, { scaled: 0.8, raw: 80 }],
+    ["no-credit", "only completion", {}, { scaled: 0.1, raw: 10 }],
+    ["credit", "a grade", grade, { scaled: 0.1, raw: 10 }],
+  ])("%s with %s loaded: picks the score until the course has one", (credit, _, data, expected) => {
+    const api = new Scorm2004API({
+      autocommit: false,
+      lmsCommitUrl: "/commit",
+      logLevel: LogLevelEnum.NONE,
+      renderCommonCommitFields: true,
+      sequencing: { activityTree: TERMINATION_COMMIT_OBJECTIVE_TREE as any },
+    });
+    const request = vi
+      .spyOn(api, "processHttpRequest")
+      .mockReturnValue({ result: "true", errorCode: 0 });
+    api.loadFromJSON({ cmi: { credit, completion_status: "completed", ...data } });
+    expect(api.Initialize("")).toBe("true");
+    expect(api.SetValue("cmi.score.scaled", "0.1")).toBe("true");
+    expect(api.SetValue("cmi.score.raw", "10")).toBe("true");
+    expect(api.Commit("")).toBe("true");
+
+    expect(api.getSequencingState().rootActivity?.objectiveMeasureStatus).toBe(false);
+    expect((request.mock.calls[0]![1] as any).score).toEqual(expected);
+  });
+
   it("includes termination objective-map writes in the content-driven Terminate commit", () => {
     const api = new Scorm2004API({
       autocommit: false,

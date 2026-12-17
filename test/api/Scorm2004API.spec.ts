@@ -1295,6 +1295,35 @@ describe("SCORM 2004 API Tests", () => {
       expect(firstAPI.cmi.learner_id).toEqual("student_2");
       expect(firstAPI.adl.nav.request).toEqual("exit");
     });
+
+    it("should report the new learner's data after the replacement", (): void => {
+      const launch = (passed: boolean) => {
+        const launched = api({ logLevel: LogLevelEnum.NONE });
+        launched.Initialize("");
+        launched.SetValue("cmi.completion_status", passed ? "completed" : "incomplete");
+        launched.SetValue("cmi.success_status", passed ? "passed" : "failed");
+        launched.SetValue("cmi.score.raw", passed ? "90" : "20");
+        launched.SetValue("cmi.session_time", passed ? "PT90S" : "PT20S");
+        launched.SetValue("cmi.objectives.0.id", passed ? "new" : "old");
+        launched.SetValue("adl.data.0.store", passed ? "new" : "old");
+        return launched;
+      };
+      const firstAPI = launch(false);
+      firstAPI.replaceWithAnotherScormAPI(launch(true));
+
+      expect(firstAPI.GetValue("cmi.completion_status")).toBe("completed");
+      expect(firstAPI.GetValue("cmi.success_status")).toBe("passed");
+      expect(firstAPI.renderCommitObject(true)).toMatchObject({
+        completionStatus: "completed",
+        successStatus: "passed",
+        totalTimeSeconds: 90,
+        score: { raw: 90 },
+        runtimeData: {
+          cmi: { objectives: { 0: { id: "new" } } },
+          adl: { data: { 0: { store: "new" } } },
+        },
+      });
+    });
   });
 
   describe("checkCorrectResponseValue()", () => {

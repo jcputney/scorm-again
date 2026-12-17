@@ -187,9 +187,14 @@ class Scorm2004API extends BaseAPI {
     };
     this._responseValidator = new Scorm2004ResponseValidator(validationContext);
 
+    // replaceWithAnotherScormAPI() swaps the models, so each context reads the current ones
+    const api = this;
+
     // Create CMI handler context - use arrow functions to ensure spies work correctly
     const cmiHandlerContext: CMIHandlerContext = {
-      cmi: this.cmi,
+      get cmi() {
+        return api.cmi;
+      },
       isInitialized: () => this.isInitialized(),
       throwSCORMError: (element: string, errorCode: number, message?: string) =>
         this.throwSCORMError(element, errorCode, message),
@@ -201,7 +206,9 @@ class Scorm2004API extends BaseAPI {
     const globalObjectiveContext: GlobalObjectiveContext = {
       getSettings: () => this.settings,
       hostDeclaredGlobalObjectiveIds: [...(settingsCopy?.globalObjectiveIds ?? [])],
-      cmi: this.cmi,
+      get cmi() {
+        return api.cmi;
+      },
       sequencing: this._sequencing,
       sequencingService: this._sequencingService,
       commonSetCMIValue: this._commonSetCMIValue.bind(this),
@@ -211,8 +218,12 @@ class Scorm2004API extends BaseAPI {
     // Initialize data serializer - use getter to always get current settings
     const dataSerializerContext: DataSerializerContext = {
       getSettings: () => this.settings,
-      cmi: this.cmi,
-      adl: this.adl,
+      get cmi() {
+        return api.cmi;
+      },
+      get adl() {
+        return api.adl;
+      },
       sequencingService: this._sequencingService,
       renderCMIToJSONObject: this.renderCMIToJSONObject.bind(this),
     };
@@ -262,6 +273,7 @@ class Scorm2004API extends BaseAPI {
    */
   reset(settings?: Settings, options?: ResetOptions) {
     this.commonReset(settings, options);
+    this._dataSerializer.clearLoadedResult();
     this._runtimeSetCMIElements.clear();
 
     this.cmi?.reset(options?.clearLaunchData === true);
@@ -683,6 +695,7 @@ class Scorm2004API extends BaseAPI {
     }
 
     this.restoreOfflineData();
+    if (this.isNotInitialized()) this._dataSerializer.captureLoadedResult(this.cmi);
     this.cmi.initialize();
     const result = this.initialize(
       "Initialize",
@@ -1373,6 +1386,7 @@ class Scorm2004API extends BaseAPI {
   replaceWithAnotherScormAPI(newAPI: Scorm2004API) {
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
+    this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
   }
 
   /**

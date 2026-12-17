@@ -1,3 +1,4 @@
+import { flatten } from "../../src/utilities";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Scorm12API from "../../src/Scorm12API";
 import Scorm2004API from "../../src/Scorm2004API";
@@ -372,8 +373,111 @@ describe("Offline commit, restore and replay", () => {
   });
 
   for (const version of ["1.2", "2004"]) {
+    it(`${version}: protects autocommit and termination beacon payloads`, () => {
+      online = true;
+      const legacy = version === "1.2";
+      const raw = legacy ? "cmi.core.score.raw" : "cmi.score.raw";
+      const beacon = vi.fn(() => true);
+      const handler = vi.fn((payload) => payload);
+      const api = create(version, {
+        autocommit: true,
+        autocommitSeconds: 1,
+        requestHandler: handler,
+        renderCommonCommitFields: true,
+      });
+      api.loadFromFlattenedJSON({
+        [legacy ? "cmi.core.credit" : "cmi.credit"]: "no-credit",
+        [legacy ? "cmi.core.lesson_status" : "cmi.success_status"]: "passed",
+        [raw]: "80",
+      });
+      vi.useFakeTimers();
+      try {
+        expect(api.lmsInitialize()).toBe("true");
+        expect(api.lmsSetValue(raw, "10")).toBe("true");
+        vi.advanceTimersByTime(1000);
+        expect(requests).toHaveLength(1);
+        vi.stubGlobal("navigator", { onLine: true, sendBeacon: beacon });
+        expect(api.lmsFinish("")).toBe("true");
+        expect(beacon).toHaveBeenCalledOnce();
+        expect(handler).toHaveBeenCalledTimes(2);
+        for (const [payload] of handler.mock.calls) expect(payload.score.raw).toBe(80);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
     for (const dataCommitFormat of formats) {
       for (const renderCommonCommitFields of [true, false]) {
+        const prefix = version === "1.2" ? "cmi.core." : "cmi.";
+        const status = prefix + (version === "1.2" ? "lesson_status" : "success_status");
+        const raw = prefix + "score.raw";
+        const identity = {
+          [prefix + (version === "1.2" ? "student_id" : "learner_id")]: "student",
+          [prefix + "credit"]: "no-credit",
+        };
+        const loaded = { ...identity, [status]: "passed", [raw]: "80" };
+        const checkBody = (body: string) => {
+          const payload =
+            dataCommitFormat === "params" && !renderCommonCommitFields
+              ? body.split("&")
+              : JSON.parse(body);
+          if (renderCommonCommitFields)
+            expect(payload).toMatchObject({
+              successStatus: "passed",
+              completionStatus: version === "1.2" ? "completed" : "unknown",
+              score: { raw: 80 },
+            });
+          const runtime = payload.runtimeData ?? payload;
+          const flat =
+            dataCommitFormat === "params"
+              ? Object.fromEntries(runtime.map((pair: string) => pair.split("=")))
+              : dataCommitFormat === "json"
+                ? flatten(runtime)
+                : runtime;
+          expect(flat).toMatchObject({
+            [status]: "passed",
+            [raw]: "80",
+            "cmi.suspend_data": "saved",
+          });
+        };
+        for (const offline of [false, true]) {
+          it(`${version}: no-credit ${dataCommitFormat}, common ${renderCommonCommitFields}, ${offline ? "offline replay" : "commit and finish"}`, async () => {
+            online = !offline;
+            const api = create(version, { dataCommitFormat, renderCommonCommitFields });
+            api.loadFromFlattenedJSON(loaded);
+            expect(api.lmsInitialize()).toBe("true");
+            expect(api.lmsSetValue(status, "failed")).toBe("true");
+            expect(api.lmsSetValue(raw, "10")).toBe("true");
+            api.lmsSetValue("cmi.suspend_data", "saved");
+            expect(api.lmsCommit()).toBe("true");
+            if (offline) {
+              expect(requests).toHaveLength(0);
+              const queued = JSON.parse(localStorage.getItem(queueKey)!)[0].data;
+              checkBody(Array.isArray(queued) ? queued.join("&") : JSON.stringify(queued));
+              online = true;
+              const service = (api as any)._offlineStorageService as OfflineStorageService;
+              (service as any).isOnline = true;
+              await service.syncOfflineData();
+            } else {
+              expect(api.lmsFinish("")).toBe("true");
+            }
+            expect(requests).toHaveLength(offline ? 1 : 2);
+            for (const request of requests) checkBody(request.body);
+          });
+        }
+        if (dataCommitFormat !== "params") {
+          it(`${version}: protects restored ${dataCommitFormat}, common ${renderCommonCommitFields}`, () => {
+            const first = create(version, { dataCommitFormat, renderCommonCommitFields });
+            first.loadFromFlattenedJSON(loaded);
+            first.lmsInitialize();
+            first.lmsCommit();
+            const restored = create(version, { dataCommitFormat, renderCommonCommitFields });
+            restored.loadFromFlattenedJSON(identity);
+            restored.lmsInitialize();
+            expect(restored.lmsGetValue(raw)).toBe("80");
+            restored.lmsSetValue(raw, "10");
+            expect(restored.renderCommitObject(false).score?.raw).toBe(80);
+          });
+        }
         it(`${version}: stores and replays ${dataCommitFormat}, common fields ${renderCommonCommitFields}`, async () => {
           const extra = {
             dataCommitFormat,

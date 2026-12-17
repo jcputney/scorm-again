@@ -102,6 +102,12 @@ class Scorm12API extends BaseAPI {
 
   public statusSetByModule = false;
 
+  private protectedResult?: {
+    lesson_status: string;
+    score: ReturnType<CMI["core"]["score"]["toJSON"]>;
+    numericScore: ScoreObject;
+  };
+
   cmi: CMI;
   nav: NAV;
 
@@ -121,6 +127,7 @@ class Scorm12API extends BaseAPI {
    */
   reset(settings?: Settings, options?: ResetOptions) {
     this.commonReset(settings, options);
+    delete this.protectedResult;
 
     this.cmi?.reset();
     if (options?.clearLaunchData === true) {
@@ -153,6 +160,19 @@ class Scorm12API extends BaseAPI {
     }
 
     this.restoreOfflineData();
+    if (this.isNotInitialized()) {
+      const { credit, lesson_status, score } = this.cmi.core;
+      if (
+        credit === "no-credit" &&
+        ["passed", "failed", "completed", "browsed"].includes(lesson_status)
+      ) {
+        this.protectedResult = {
+          lesson_status,
+          score: score.toJSON(),
+          numericScore: score.getScoreObject(),
+        };
+      }
+    }
     this.cmi.initialize();
     return this.initialize(
       "LMSInitialize",
@@ -449,8 +469,11 @@ class Scorm12API extends BaseAPI {
    * @param {Scorm12API} newAPI
    */
   replaceWithAnotherScormAPI(newAPI: Scorm12API) {
+    if (newAPI === this) return;
     // Data Model
     this.cmi = newAPI.cmi;
+    delete this.protectedResult;
+    if (newAPI.protectedResult) this.protectedResult = newAPI.protectedResult;
   }
 
   /**
@@ -466,9 +489,13 @@ class Scorm12API extends BaseAPI {
   ): StringKeyMap | Array<string> {
     const cmiExport: StringKeyMap = this.renderCMIToJSONObject();
 
+    const core = (cmiExport.cmi as StringKeyMap).core as StringKeyMap;
+    if (this.protectedResult) {
+      core.lesson_status = this.protectedResult.lesson_status;
+      core.score = { ...this.protectedResult.score };
+    }
     if (terminateCommit || includeTotalTime) {
-      ((cmiExport.cmi as StringKeyMap).core as StringKeyMap).total_time =
-        this.cmi.getCurrentTotalTime();
+      core.total_time = this.cmi.getCurrentTotalTime();
     }
 
     const flattened: StringKeyMap = flatten(cmiExport);
@@ -494,7 +521,7 @@ class Scorm12API extends BaseAPI {
     const calculateTotalTime = terminateCommit || includeTotalTime;
     const totalTimeHHMMSS = calculateTotalTime ? this.cmi.getCurrentTotalTime() : "";
     const totalTimeSeconds = getTimeAsSeconds(totalTimeHHMMSS, scorm12_regex.CMITimespan);
-    const lessonStatus = this.cmi.core.lesson_status;
+    const lessonStatus = this.protectedResult?.lesson_status ?? this.cmi.core.lesson_status;
     let completionStatus = CompletionStatus.UNKNOWN;
     let successStatus = SuccessStatus.UNKNOWN;
     if (lessonStatus) {
@@ -509,7 +536,9 @@ class Scorm12API extends BaseAPI {
       }
     }
 
-    const scoreObject: ScoreObject = this.cmi?.core?.score?.getScoreObject() || {};
+    const scoreObject: ScoreObject = this.protectedResult
+      ? { ...this.protectedResult.numericScore }
+      : this.cmi?.core?.score?.getScoreObject() || {};
     const commitObject: CommitObject = {
       successStatus: successStatus,
       completionStatus: completionStatus,
@@ -583,19 +612,27 @@ class Scorm12API extends BaseAPI {
 
   private processCommitData(terminateCommit: boolean, trigger?: CommitTrigger): ResultObject {
     const commitObject = this.getCommitObject(terminateCommit);
-    if (typeof this.settings.lmsCommitUrl === "string") {
-      return this.processHttpRequest(
-        this.settings.lmsCommitUrl,
-        commitObject,
-        terminateCommit,
-        trigger,
-      );
-    } else {
-      return {
-        result: global_constants.SCORM_TRUE,
-        errorCode: 0,
-      };
+    const result: ResultObject =
+      typeof this.settings.lmsCommitUrl === "string"
+        ? this.processHttpRequest(
+            this.settings.lmsCommitUrl,
+            commitObject,
+            terminateCommit,
+            trigger,
+          )
+        : { result: global_constants.SCORM_TRUE, errorCode: 0 };
+
+    // A failed finish leaves the SCO running with its own values.
+    if (
+      terminateCommit &&
+      this.protectedResult &&
+      !result.errorCode &&
+      String(result.result) === global_constants.SCORM_TRUE
+    ) {
+      this.cmi.core.lesson_status = this.protectedResult.lesson_status;
+      Object.assign(this.cmi.core.score, this.protectedResult.score);
     }
+    return result;
   }
 }
 

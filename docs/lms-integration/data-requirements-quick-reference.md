@@ -6,6 +6,11 @@ A condensed reference for what data your LMS must store and provide for each SCO
 
 ## SCORM 1.2
 
+Hosts must load `cmi.core.credit` as `no-credit` to protect an earlier result. It defaults to blank.
+A loaded `passed`, `failed`, `completed` or `browsed` preserves the lesson status and the whole score
+on every commit and in the model after a successful finish. If the host omits the score, raw and
+minimum stay blank and maximum defaults to `100`.
+
 ### Data the LMS Provides at Launch
 
 ```
@@ -84,6 +89,12 @@ ScoAttemptState:
 ---
 
 ## SCORM 2004
+
+Load `cmi.credit` as `no-credit` to keep a loaded `completed` status in commits. A loaded `passed`,
+`failed` or any score field also protects success and the scaled, raw, minimum and maximum scores.
+The model and sequencing still use the SCO's values. Common fields still report the root activity's
+result in sequenced courses. Until the root activity has a score, the common score is the protected
+score, or the SCO's score if you loaded no success status or score.
 
 ### Data the LMS Provides at Launch
 
