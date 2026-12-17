@@ -367,7 +367,8 @@ new Scorm12API({
   autocommitSeconds: 60,
 
   // Behavior
-  mastery_override: true,              // Auto pass/fail from mastery_score
+  mastery_override: true,              // Compare scores in normal mode for credit
+  score_overrides_status: false,       // Apply the comparison to SCO-set status even with mastery_override off
   autoCompleteLessonStatus: true,      // Auto-complete on LMSFinish
 
   // Multi-SCO
@@ -394,7 +395,6 @@ new Scorm2004API({
   autocommitSeconds: 60,
 
   // Behavior
-  score_overrides_status: false,       // Allow score to override status
   autoProgress: false,                 // Auto-progress on completion
   selfReportSessionTime: true,         // Measure time in the API instead of trusting SCO data
 
@@ -496,8 +496,8 @@ On `Terminate()`/`LMSFinish()`:
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `mastery_override` | `boolean` | `false` | Override status based on mastery score |
-| `score_overrides_status` | `boolean` | `false` | Score determines pass/fail automatically |
+| `mastery_override` | `boolean` | `true` | SCORM 1.2 only. In normal mode, when `cmi.core.credit` is `credit`, the API can override the SCO's `cmi.core.lesson_status` at finish. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. |
+| `score_overrides_status` | `boolean` | `false` | SCORM 1.2 only. Even with `mastery_override` off, apply the same score comparison if the SCO set `cmi.core.lesson_status`. This applies only in normal mode when `cmi.core.credit` is `credit`. |
 | `completion_status_on_failed` | `string` | `"completed"` | Completion status when failed: `"completed"` or `"incomplete"` |
 | `autoCompleteLessonStatus` | `boolean` | `false` | Auto-complete lesson_status on finish |
 | `selfReportSessionTime` | `boolean` | `false` | Measure elapsed time from `Initialize()` and use it instead of relying on SCO-reported `session_time` |
