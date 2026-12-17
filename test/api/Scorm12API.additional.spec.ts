@@ -10,6 +10,37 @@ const api = (settings?: Settings) => {
 };
 
 describe("SCORM 1.2 API Additional Tests", () => {
+  it("returns launch_data longer than 4096 characters", () => {
+    const instance = api();
+    const launch_data = "x".repeat(64001);
+    instance.loadFromJSON({ cmi: { launch_data } });
+    expect(instance.LMSInitialize("")).toBe("true");
+    expect(instance.LMSGetValue("cmi.launch_data")).toBe(launch_data);
+  });
+
+  it("preserves spaces, punctuation and newlines in objective IDs", () => {
+    const instance = api();
+    const id = "Unit 1.\nQuestion!";
+    expect(instance.LMSInitialize("")).toBe("true");
+    expect(instance.LMSSetValue("cmi.objectives.0.id", id)).toBe("true");
+    expect(instance.LMSGetValue("cmi.objectives.0.id")).toBe(id);
+  });
+
+  it("defaults core and objective score.max to 100", () => {
+    const instance = api();
+    expect(instance.LMSInitialize("")).toBe("true");
+    expect(instance.LMSGetValue("cmi.core.score.max")).toBe("100");
+    expect(instance.LMSSetValue("cmi.objectives.0.id", "goal")).toBe("true");
+    expect(instance.LMSGetValue("cmi.objectives.0.score.max")).toBe("100");
+  });
+
+  it("accepts a zero-padded objective index", () => {
+    const instance = api();
+    expect(instance.LMSInitialize("")).toBe("true");
+    expect(instance.LMSSetValue("cmi.objectives.000.id", "goal")).toBe("true");
+    expect(instance.LMSGetValue("cmi.objectives.0.id")).toBe("goal");
+  });
+
   describe("lesson status at LMSFinish", () => {
     const statusKey = "cmi.core.lesson_status";
     const finish = (instance: Scorm12API, expected: string) => {

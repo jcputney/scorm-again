@@ -8,6 +8,8 @@ description: Comprehensive guide for implementing and using the SCORM 1.2 API wi
 
 This document provides comprehensive examples for using the SCORM 1.2 API in scorm-again.
 
+See [SCORM compatibility](./compatibility#scorm-1-2) for values that scorm-again accepts beyond the standard formats.
+
 ## Table of Contents
 
 1. [Basic Setup](#basic-setup)
