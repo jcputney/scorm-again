@@ -913,7 +913,7 @@ export default abstract class BaseAPI implements IBaseAPI {
    * name keeps its own error code. Any other value must be a primitive string.
    */
   private checkElementAccess(method: string, element: unknown): boolean {
-    if (!element) return true;
+    if (element === undefined || element === null || element === "") return true;
     if (typeof element === "string" && isDataModelElement(element, this.scorm2004)) return true;
     const name = typeof element === "string" ? element : typeof element;
     this.throwSCORMError(

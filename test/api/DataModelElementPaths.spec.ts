@@ -118,6 +118,9 @@ for (const modern of [false, true]) {
       ["an array", ["settings", "logLevel"]],
       ["an object", {}],
       ["a number", 7],
+      ["zero", 0],
+      ["false", false],
+      ["NaN", NaN],
     ])("refuses %s as the element name", (_label, value) => {
       const api = create();
       api.lmsInitialize("");
