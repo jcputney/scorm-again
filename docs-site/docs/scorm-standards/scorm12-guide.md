@@ -131,9 +131,6 @@ window.API.LMSSetValue("cmi.core.score.min", "0");
 // Set max score
 window.API.LMSSetValue("cmi.core.score.max", "100");
 
-// Set mastery score (if using mastery_override)
-window.API.LMSSetValue("cmi.student_data.mastery_score", "70");
-
 // Commit the changes
 window.API.LMSCommit("");
 ```
@@ -348,18 +345,22 @@ const settings = {
 
 window.API = new Scorm12API(settings);
 
-// Set mastery score
-window.API.LMSSetValue("cmi.student_data.mastery_score", "70");
+// The LMS loads the credit mode and the mastery score before the SCO starts.
+// A SCO cannot set them.
+window.API.loadFromJSON({
+   cmi: {
+      core: { credit: "credit" },
+      student_data: { mastery_score: "70" },
+   },
+});
 
-// Set raw score
+// The SCO reports its score
+window.API.LMSInitialize("");
 window.API.LMSSetValue("cmi.core.score.raw", "85");
 
-// The API will automatically set lesson_status to 'passed'
-// since the raw score (85) is greater than the mastery score (70)
-
-// If you set a raw score below the mastery score:
-window.API.LMSSetValue("cmi.core.score.raw", "65");
-// The API will automatically set lesson_status to 'failed'
+// LMSFinish sets lesson_status to 'passed', because 85 is at least 70.
+// With a raw score of 65, it sets 'failed'.
+window.API.LMSFinish("");
 ```
 
 ### Pre-loading Data

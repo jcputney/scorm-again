@@ -53,7 +53,7 @@ Per SCORM 1.2 RTE Section 3.4.3.1:
 - Returns "true" on success, "false" on failure
 - Sets error 101 if already initialized
 - Sets error 101 if already terminated
-- Initializes `cmi.core.lesson_status` to "not attempted" if not already set
+- `cmi.core.lesson_status` is "not attempted" unless the host loads another value
 
 **Example:**
 

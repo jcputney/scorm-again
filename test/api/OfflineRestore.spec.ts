@@ -74,6 +74,27 @@ describe("Offline commit, restore and replay", () => {
     localStorage.clear();
   });
 
+  it("1.2: score_overrides_status applies to an offline lesson status", () => {
+    const core = { student_id: "offline-id", credit: "credit" };
+    const first = create("1.2") as Scorm12API;
+    first.loadFromJSON({ cmi: { core } });
+    expect(first.LMSInitialize("")).toBe("true");
+    expect(first.LMSSetValue("cmi.core.lesson_status", "completed")).toBe("true");
+    expect(first.LMSCommit("")).toBe("true");
+
+    const restored = create("1.2", {
+      mastery_override: false,
+      score_overrides_status: true,
+    }) as Scorm12API;
+    restored.loadFromJSON({ cmi: { core, student_data: { mastery_score: "80" } } });
+    expect(restored.LMSInitialize("")).toBe("true");
+    expect(restored.LMSGetValue("cmi.core.lesson_status")).toBe("completed");
+    expect(restored.statusSetByModule).toBe(false);
+    expect(restored.LMSSetValue("cmi.core.score.raw", "75")).toBe("true");
+    expect(restored.LMSFinish("")).toBe("true");
+    expect(restored.cmi.core.lesson_status).toBe("failed");
+  });
+
   for (const version of ["1.2", "2004"]) {
     for (const dataCommitFormat of formats) {
       for (const renderCommonCommitFields of [true, false]) {
