@@ -552,7 +552,7 @@ cmi: {
   student_data: {
     mastery_score: string;
     max_time_allowed: string;
-    time_limit_action: string;
+    time_limit_action: string; // Defaults to "continue,no message"
   };
   student_preference: {
     audio: string;

@@ -264,7 +264,7 @@ class MultiScoPlayer {
         student_data: {
           mastery_score: sco.masteryScore?.toString() || '',
           max_time_allowed: sco.maxTimeAllowed || '',
-          time_limit_action: sco.timeLimitAction || '',
+          time_limit_action: sco.timeLimitAction || 'continue,no message',
         },
       },
     });

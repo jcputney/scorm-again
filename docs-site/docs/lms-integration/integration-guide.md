@@ -436,7 +436,7 @@ The LMS must provide the following data before the SCO calls `LMSInitialize()`:
 | Comments from LMS | `cmi.comments_from_lms` | LMS | No | Read-only, max 4096 chars |
 | Mastery Score | `cmi.student_data.mastery_score` | CourseItem.masteryScore | No | Read-only, 0-100, from manifest |
 | Max Time Allowed | `cmi.student_data.max_time_allowed` | CourseItem.maxTimeAllowed | No | Read-only, format: HHHH:MM:SS |
-| Time Limit Action | `cmi.student_data.time_limit_action` | CourseItem.timeLimitAction | No | Read-only, from manifest |
+| Time Limit Action | `cmi.student_data.time_limit_action` | CourseItem.timeLimitAction | No | Read-only, from manifest. Defaults to `continue,no message` when omitted or empty. |
 | Objectives | `cmi.objectives.n.*` | Previous ScoAttemptState | No | Previous objective states |
 | Student Preferences | `cmi.student_preference.*` | Previous ScoAttemptState | No | audio, language, speed, text |
 
@@ -491,7 +491,7 @@ api.loadFromJSON({
     student_data: {
       mastery_score: sco.masteryScore?.toString() || "",
       max_time_allowed: sco.maxTimeAllowed || "",
-      time_limit_action: sco.timeLimitAction || ""
+      time_limit_action: sco.timeLimitAction || "continue,no message"
     },
 
     // Restore objectives if resuming
@@ -665,7 +665,7 @@ class Scorm12MultiScoManager {
         student_data: {
           mastery_score: sco.masteryScore?.toString() || "",
           max_time_allowed: sco.maxTimeAllowed || "",
-          time_limit_action: sco.timeLimitAction || ""
+          time_limit_action: sco.timeLimitAction || "continue,no message"
         }
       }
     });
