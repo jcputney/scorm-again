@@ -607,6 +607,8 @@ console.log("Total time:", totalTime); // "PT1H23M45S"
 
 Resets the API to its initial state, optionally applying new settings.
 
+`reset()` clears `cmi.score.max`. Load any saved maximum for the incoming SCO before `Initialize()`. If the value remains unset, `GetValue("cmi.score.max")` returns `""` and `GetLastError()` returns `"403"`.
+
 **Parameters:**
 - `settings` (optional): New settings to merge with existing settings
 - `options` (optional): Behavior for this reset call only; not stored in API settings

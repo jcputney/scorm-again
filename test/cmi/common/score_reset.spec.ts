@@ -21,7 +21,7 @@ describe("CMIScore Reset Tests", () => {
       expect((score as any)._initialized).toBe(false);
     });
 
-    it("should reset raw and min to empty strings but preserve max default", () => {
+    it("should clear raw and min and restore the default max", () => {
       // SCORE-01: Base CMIScore.reset() should reset _raw and _min to match subclass behavior
       // Create a score object and set values
       const score = new CMIScore({
@@ -32,7 +32,7 @@ describe("CMIScore Reset Tests", () => {
       // Set some values
       score.raw = "90";
       score.min = "0";
-      score.max = "100";
+      score.max = "50";
 
       // Reset the score
       score.reset();
@@ -40,8 +40,18 @@ describe("CMIScore Reset Tests", () => {
       // raw and min should be reset to empty strings
       expect(score.raw).toBe("");
       expect(score.min).toBe("");
-      // max should preserve its value (has non-trivial default, handled by constructor/reinitialization)
       expect(score.max).toBe("100");
+    });
+
+    it("restores a custom constructor maximum", () => {
+      const score = new CMIScore({
+        CMIElement: "cmi.core.score",
+        errorClass: Scorm12ValidationError,
+        max: "80",
+      });
+      score.max = "50";
+      score.reset();
+      expect(score.max).toBe("80");
     });
 
     it("should be able to set values after reset", () => {

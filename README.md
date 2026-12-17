@@ -823,7 +823,7 @@ When using sequencing, the API will emit navigation events that the LMS should h
 
    With `renderCommonCommitFields: true`, SCORM 2004 commit objects include a `globalObjectives` snapshot. Restore it with `restoreGlobalObjectiveSnapshot()` before initial delivery. If the LMS explicitly awaits `loadSequencingState()`, configure `sequencingStatePersistence.autoLoadOnInitialize` as `false` to prevent a second asynchronous load during `Initialize()`.
 
-4. **API Reset**: When navigating between SCOs, the API should be reset to provide a clean state for each SCO. The LMS must preserve and reload global objectives and other shared state.
+4. **API Reset**: When navigating between SCOs, the API should be reset to provide a clean state for each SCO. The LMS must preserve and reload global objectives and other shared state. Reset clears the SCO's score. Reload any saved score maximum for the incoming SCO before initialization.
 
 See the [Sequencing Configuration documentation](https://jcputney.github.io/scorm-again/docs/advanced/sequencing#runtime-data-storage-considerations) for detailed implementation guidance.
 

@@ -28,6 +28,7 @@ export class CMIScore extends BaseCMI {
   protected _raw = "";
   protected _min = "";
   protected _max: string;
+  private readonly _defaultMax: string;
 
   /**
    * Constructor for *.score
@@ -71,6 +72,7 @@ export class CMIScore extends BaseCMI {
     this.__score_range = !params.score_range ? false : scorm12_regex.score_range;
     // See SPEC COMPLIANCE NOTE above for why default is "100" instead of ""
     this._max = params.max || params.max === "" ? params.max : "100";
+    this._defaultMax = this._max;
     this.__invalid_error_code =
       params.invalidErrorCode || (scorm12_errors.INVALID_SET_VALUE as number);
     this.__invalid_type_code = params.invalidTypeCode || (scorm12_errors.TYPE_MISMATCH as number);
@@ -82,16 +84,13 @@ export class CMIScore extends BaseCMI {
   }
 
   /**
-   * Called when the API has been reset
-   *
-   * SCORE-01: Resets _raw and _min to empty strings to match subclass behavior.
-   * _max is NOT reset here as it has a non-trivial default ("100") that is
-   * handled by the constructor or reinitialization logic.
+   * Clear raw and min and restore the constructor default for max.
    */
   reset(): void {
     this._initialized = false;
     this._raw = "";
     this._min = "";
+    this._max = this._defaultMax;
   }
 
   /**

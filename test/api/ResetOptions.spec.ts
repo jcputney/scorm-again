@@ -209,3 +209,32 @@ describe("SCORM 2004 clearing launch data with sequencing", () => {
     expect(api.GetValue("cmi.launch_data")).toBe("");
   });
 });
+
+describe("score maximum after reset", () => {
+  it.each([undefined, { clearLaunchData: true }])(
+    "restores the SCORM 1.2 maximum with options %j",
+    (options) => {
+      const api = new Scorm12API({ logLevel: 5 });
+      expect(api.LMSInitialize("")).toBe("true");
+      expect(api.LMSSetValue("cmi.core.score.max", "50")).toBe("true");
+      expect(api.LMSFinish("")).toBe("true");
+
+      api.reset(undefined, options);
+      expect(api.LMSInitialize("")).toBe("true");
+      expect(api.LMSGetValue("cmi.core.score.max")).toBe("100");
+      expect(api.LMSGetLastError()).toBe("0");
+    },
+  );
+
+  it("leaves the SCORM 2004 maximum uninitialized", () => {
+    const api = new Scorm2004API({ logLevel: 5 });
+    expect(api.Initialize("")).toBe("true");
+    expect(api.SetValue("cmi.score.max", "50")).toBe("true");
+    expect(api.Terminate("")).toBe("true");
+
+    api.reset();
+    expect(api.Initialize("")).toBe("true");
+    expect(api.GetValue("cmi.score.max")).toBe("");
+    expect(api.GetLastError()).toBe("403");
+  });
+});
