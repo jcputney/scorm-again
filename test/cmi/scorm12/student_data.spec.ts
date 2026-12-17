@@ -60,12 +60,12 @@ describe("CMIStudentData Edge Cases", () => {
   describe("time_limit_action setter", () => {
     it("should handle undefined value", () => {
       studentData.time_limit_action = undefined as unknown as string;
-      expect(studentData.time_limit_action).toBe("");
+      expect(studentData.time_limit_action).toBe("continue,no message");
     });
 
     it("should handle null value", () => {
       studentData.time_limit_action = null as unknown as string;
-      expect(studentData.time_limit_action).toBe("");
+      expect(studentData.time_limit_action).toBe("continue,no message");
     });
 
     it("should accept valid time limit actions", () => {
@@ -179,7 +179,7 @@ describe("CMIStudentData Edge Cases", () => {
       expect(json).toEqual({
         mastery_score: "",
         max_time_allowed: "",
-        time_limit_action: "",
+        time_limit_action: "continue,no message",
       });
     });
 
@@ -204,7 +204,7 @@ describe("CMIStudentData Edge Cases", () => {
       expect(json).toEqual({
         mastery_score: "75",
         max_time_allowed: "",
-        time_limit_action: "",
+        time_limit_action: "continue,no message",
       });
     });
   });

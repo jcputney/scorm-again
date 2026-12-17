@@ -335,6 +335,60 @@ describe("SCORM 1.2 API Tests", () => {
     });
   });
 
+  describe("cmi.student_data.time_limit_action", () => {
+    const field = "cmi.student_data.time_limit_action";
+
+    it("defaults to continue,no message in a fresh session", () => {
+      const session = api();
+      expect(session.LMSInitialize("")).toBe("true");
+      expect(session.LMSGetValue(field)).toBe("continue,no message");
+    });
+
+    it("uses the nested launch value", () => {
+      const value = "exit,message";
+      const session = api();
+      session.loadFromJSON({ cmi: { student_data: { time_limit_action: value } } });
+      expect(session.LMSInitialize("")).toBe("true");
+      expect(session.LMSGetValue(field)).toBe(value);
+      expect(session.LMSGetLastError()).toBe("0");
+    });
+
+    it.each(["nested", "flattened"])("ignores an empty %s launch value", (format) => {
+      const session = api();
+      if (format === "nested") {
+        session.loadFromJSON({ cmi: { student_data: { time_limit_action: "" } } });
+      } else {
+        session.loadFromFlattenedJSON({ [field]: "" });
+      }
+      expect(session.LMSInitialize("")).toBe("true");
+      expect(session.LMSGetValue(field)).toBe("continue,no message");
+    });
+
+    it("keeps a flattened launch value across reset unless clearLaunchData is set", () => {
+      const session = api();
+      session.loadFromFlattenedJSON({ [field]: "exit,no message" });
+      expect(session.LMSInitialize("")).toBe("true");
+      expect(session.LMSGetValue(field)).toBe("exit,no message");
+
+      session.reset();
+      expect(session.LMSInitialize("")).toBe("true");
+      expect(session.LMSGetValue(field)).toBe("exit,no message");
+
+      session.reset(undefined, { clearLaunchData: true });
+      expect(session.LMSInitialize("")).toBe("true");
+      expect(session.LMSGetValue(field)).toBe("continue,no message");
+    });
+
+    it("includes the default in the commit payload", () => {
+      const session = api();
+      expect(session.LMSInitialize("")).toBe("true");
+      expect(session.renderCommitObject(false).runtimeData).toHaveProperty(
+        field,
+        "continue,no message",
+      );
+    });
+  });
+
   describe("LMSGetValue()", () => {
     describe("Invalid Properties - Should Always Fail", () => {
       h.checkLMSGetValue({

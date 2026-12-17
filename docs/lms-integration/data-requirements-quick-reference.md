@@ -33,7 +33,7 @@ From manifest (read-only, set once):
 ├── cmi.comments_from_lms        ← Read-only LMS comments (max 4096 chars)
 ├── cmi.student_data.mastery_score     ← Score threshold for "passed" (0-100)
 ├── cmi.student_data.max_time_allowed  ← Time limit (HHHH:MM:SS.SS)
-└── cmi.student_data.time_limit_action ← "exit,message" | "exit,no message" | "continue,message" | "continue,no message"
+└── cmi.student_data.time_limit_action ← "exit,message" | "exit,no message" | "continue,message" | "continue,no message" (default)
 ```
 
 **Important Notes:**

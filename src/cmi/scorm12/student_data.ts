@@ -48,7 +48,7 @@ export class CMIStudentData extends BaseCMI {
   private readonly __children;
   private _mastery_score = "";
   private _max_time_allowed = "";
-  private _time_limit_action = "";
+  private _time_limit_action = "continue,no message";
 
   /**
    * Constructor for cmi.student_data
@@ -69,7 +69,7 @@ export class CMIStudentData extends BaseCMI {
     if (clearLaunchData) {
       this._mastery_score = "";
       this._max_time_allowed = "";
-      this._time_limit_action = "";
+      this._time_limit_action = "continue,no message";
     }
   }
 
