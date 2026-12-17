@@ -177,8 +177,9 @@ export class CMIValueAccessService {
         }
       }
     } finally {
-      // Failed writes must not publish newly constructed collection entries.
-      if (returnValue !== global_constants.SCORM_TRUE) {
+      // A refused write in a session must not leave a new, empty collection entry.
+      // Host loading keeps the entry, because later entries need its index.
+      if (returnValue !== global_constants.SCORM_TRUE && this.context.isInitialized()) {
         for (const collection of createdEntries.reverse()) collection.childArray.pop();
       }
     }
