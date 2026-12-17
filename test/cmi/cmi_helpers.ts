@@ -9,7 +9,7 @@ export type CheckFieldConstraintSize = {
   fieldName: string;
   limit: number;
   expectedValue?: string;
-  expectedError: number | undefined;
+  expectedError: number | undefined | null;
 };
 
 export type CheckReadOnly = {
@@ -77,6 +77,14 @@ export const checkFieldConstraintSize = ({
     it(`Should be able to write upto ${limit} characters to ${fieldName}`, () => {
       expect(() => eval(`${fieldName} = 'x'.repeat(${limit})`)).not.toThrow();
     });
+
+    if (expectedError === null) {
+      it(`Should preserve more than ${limit} characters in ${fieldName}`, () => {
+        eval(`${fieldName} = 'x'.repeat(${limit + 1})`);
+        expect(eval(fieldName)).toBe("x".repeat(limit + 1));
+      });
+      return;
+    }
 
     it(`Should fail to write more than ${limit} characters to ${fieldName}`, async () => {
       const error = await getError(async () => eval(`${fieldName} = 'x'.repeat(${limit + 1})`));

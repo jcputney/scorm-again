@@ -93,17 +93,15 @@ describe("SCORM 2004 Additional Interactions Tests", () => {
         expect(interaction.learner_response).toBe("item1,item2,item3");
       });
 
-      it("should reject too many sequencing responses", () => {
+      it("should accept more than the SPM for sequencing responses", () => {
         const interaction = new CMIInteractionsObject();
         interaction.id = "interaction-1";
         interaction.type = "sequencing";
 
-        // Create a string with 37 items (more than the max of 36)
-        const tooManyItems = Array.from({ length: 37 }, (_, i) => `item${i + 1}`).join(",");
+        const manyItems = Array.from({ length: 37 }, (_, i) => `item${i + 1}`).join(",");
 
-        expect(() => {
-          interaction.learner_response = tooManyItems;
-        }).toThrow();
+        interaction.learner_response = manyItems;
+        expect(interaction.learner_response).toBe(manyItems);
       });
     });
 
@@ -190,17 +188,15 @@ describe("SCORM 2004 Additional Interactions Tests", () => {
         expect(interaction.learner_response).toBe("Any string up to 4000 characters");
       });
 
-      it("should reject a response that's too long", () => {
+      it("should preserve a response above the SPM", () => {
         const interaction = new CMIInteractionsObject();
         interaction.id = "interaction-1";
         interaction.type = "other";
 
-        // SPM is a minimum supported size, not a maximum.
-        const tooLongResponse = "a".repeat(4001);
+        const longResponse = "a".repeat(4001);
 
-        expect(() => {
-          interaction.learner_response = tooLongResponse;
-        }).toThrow();
+        interaction.learner_response = longResponse;
+        expect(interaction.learner_response).toBe(longResponse);
       });
     });
   });
@@ -388,15 +384,13 @@ describe("SCORM 2004 Additional Interactions Tests", () => {
         expect(correctResponse.pattern).toBe("choice1,choice2,choice3");
       });
 
-      it("should reject too many choices", () => {
+      it("should accept more than the SPM for choices", () => {
         const correctResponse = new CMIInteractionsCorrectResponsesObject("choice");
 
-        // Create a string with 37 choices (more than the max of 36)
-        const tooManyChoices = Array.from({ length: 37 }, (_, i) => `choice${i + 1}`).join(",");
+        const manyChoices = Array.from({ length: 37 }, (_, i) => `choice${i + 1}`).join(",");
 
-        expect(() => {
-          correctResponse.pattern = tooManyChoices;
-        }).toThrow();
+        correctResponse.pattern = manyChoices;
+        expect(correctResponse.pattern).toBe(manyChoices);
       });
 
       it("should reject duplicate choice patterns", () => {
@@ -527,12 +521,11 @@ describe("SCORM 2004 Additional Interactions Tests", () => {
         }).toThrow();
       });
 
-      it("should reject too many matching patterns", () => {
+      it("should accept more than the SPM for matching patterns", () => {
         const cr = new CMIInteractionsCorrectResponsesObject("matching");
-        const tooMany = Array.from({ length: 37 }, (_, i) => `src${i}.tgt${i}`).join(",");
-        expect(() => {
-          cr.pattern = tooMany;
-        }).toThrow();
+        const many = Array.from({ length: 37 }, (_, i) => `src${i}.tgt${i}`).join(",");
+        cr.pattern = many;
+        expect(cr.pattern).toBe(many);
       });
 
       it("should accept duplicate matching nodes", () => {
@@ -571,13 +564,11 @@ describe("SCORM 2004 Additional Interactions Tests", () => {
         expect(correctResponse.pattern).toBe("item1,item2,item3");
       });
 
-      // Sequencing too many
-      it("should reject too many sequencing patterns", () => {
+      it("should accept more than the SPM for sequencing patterns", () => {
         const cr = new CMIInteractionsCorrectResponsesObject("sequencing");
-        const tooMany = Array.from({ length: 37 }, (_, i) => `item${i + 1}`).join(",");
-        expect(() => {
-          cr.pattern = tooMany;
-        }).toThrow();
+        const many = Array.from({ length: 37 }, (_, i) => `item${i + 1}`).join(",");
+        cr.pattern = many;
+        expect(cr.pattern).toBe(many);
       });
     });
 

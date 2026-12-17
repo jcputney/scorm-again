@@ -94,7 +94,7 @@ export class CMICommentsObject extends BaseCMI {
         check2004ValidFormat(
           this._cmi_element + ".comment",
           comment,
-          scorm2004_regex.CMILangString4000,
+          scorm2004_regex.CMILangString,
           true,
         )
       ) {
@@ -126,7 +126,7 @@ export class CMICommentsObject extends BaseCMI {
         check2004ValidFormat(
           this._cmi_element + ".location",
           location,
-          scorm2004_regex.CMIString250,
+          scorm2004_regex.CMIString,
           true,
         )
       ) {

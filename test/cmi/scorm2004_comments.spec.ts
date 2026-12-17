@@ -156,15 +156,13 @@ describe("SCORM 2004 Comments Tests", () => {
           expect(commentObj.comment).toBe("Another comment");
         });
 
-        it("should reject invalid comment values", () => {
+        it("should preserve comment values above the SPM", () => {
           const commentObj = new CMICommentsObject();
 
-          // Create a string that's too long (more than 4000 characters)
-          const tooLongComment = "a".repeat(4001);
+          const longComment = "a".repeat(4001);
 
-          expect(() => {
-            commentObj.comment = tooLongComment;
-          }).toThrow();
+          commentObj.comment = longComment;
+          expect(commentObj.comment).toBe(longComment);
         });
 
         it("should reject modifications after initialization when readOnlyAfterInit is true", () => {
@@ -190,15 +188,13 @@ describe("SCORM 2004 Comments Tests", () => {
           expect(commentObj.location).toBe("Another Location");
         });
 
-        it("should reject invalid location values", () => {
+        it("should preserve location values above the SPM", () => {
           const commentObj = new CMICommentsObject();
 
-          // Create a string that's too long (more than 250 characters)
-          const tooLongLocation = "a".repeat(251);
+          const longLocation = "a".repeat(251);
 
-          expect(() => {
-            commentObj.location = tooLongLocation;
-          }).toThrow();
+          commentObj.location = longLocation;
+          expect(commentObj.location).toBe(longLocation);
         });
 
         it("should reject modifications after initialization when readOnlyAfterInit is true", () => {

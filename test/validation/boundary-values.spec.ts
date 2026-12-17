@@ -473,11 +473,11 @@ describe("Boundary Value Tests", () => {
         expect(api.lmsGetLastError()).toBe("0");
       });
 
-      it("Should reject suspend_data at 64001 characters", () => {
+      it("Should accept suspend_data at 64001 characters", () => {
         const data = "x".repeat(64001);
         const result = api.lmsSetValue("cmi.suspend_data", data);
-        expect(result).toBe("false");
-        expect(api.lmsGetLastError()).toBe("406");
+        expect(result).toBe("true");
+        expect(api.lmsGetLastError()).toBe("0");
       });
 
       it("Should accept empty suspend_data", () => {
@@ -504,11 +504,11 @@ describe("Boundary Value Tests", () => {
         expect(api.lmsGetLastError()).toBe("0");
       });
 
-      it("Should reject comment at 4001 characters", () => {
+      it("Should accept comment at 4001 characters", () => {
         const comment = "x".repeat(4001);
         const result = api.lmsSetValue("cmi.comments_from_learner.0.comment", comment);
-        expect(result).toBe("false");
-        expect(api.lmsGetLastError()).toBe("406");
+        expect(result).toBe("true");
+        expect(api.lmsGetLastError()).toBe("0");
       });
 
       it("Should accept comment with language prefix at boundary", () => {
@@ -775,7 +775,7 @@ describe("Boundary Value Tests", () => {
   });
 
   describe("Cross-version boundary consistency", () => {
-    it("Both versions should reject excessively long strings", () => {
+    it("Only SCORM 1.2 should reject long suspend data", () => {
       const api12 = new Scorm12API({ logLevel: LogLevelEnum.NONE });
       api12.lmsInitialize();
       // SCORM 1.2 uses 64000 limit (not spec's 4096) for legacy compatibility
@@ -786,7 +786,7 @@ describe("Boundary Value Tests", () => {
       const result2004 = api2004.lmsSetValue("cmi.suspend_data", "x".repeat(100000));
 
       expect(result12).toBe("false");
-      expect(result2004).toBe("false");
+      expect(result2004).toBe("true");
     });
 
     it("Both versions should handle empty strings correctly", () => {

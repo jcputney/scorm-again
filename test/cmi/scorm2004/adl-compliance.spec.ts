@@ -24,11 +24,10 @@ describe("ADL Data Compliance Tests", () => {
         expect(adlDataObject.store).toBe(maxStore);
       });
 
-      it("should throw error when setting 64001 characters", () => {
-        const tooLongStore = "a".repeat(64001);
-        expect(() => {
-          adlDataObject.store = tooLongStore;
-        }).toThrow();
+      it("should accept 64001 characters", () => {
+        const longStore = "a".repeat(64001);
+        adlDataObject.store = longStore;
+        expect(adlDataObject.store).toBe(longStore);
       });
     });
 

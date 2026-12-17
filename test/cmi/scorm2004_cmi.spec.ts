@@ -170,7 +170,7 @@ describe("SCORM 2004 CMI Tests", () => {
         cmi: cmi(),
         fieldName: "cmi.location",
         limit: 1000,
-        expectedError: type_mismatch,
+        expectedError: null,
       });
       h.checkReadAndWrite({
         cmi: cmi(),
@@ -226,7 +226,7 @@ describe("SCORM 2004 CMI Tests", () => {
         cmi: cmi(),
         fieldName: "cmi.suspend_data",
         limit: 64000,
-        expectedError: type_mismatch,
+        expectedError: null,
       });
       h.checkReadAndWrite({
         cmi: cmi(),
@@ -467,7 +467,7 @@ describe("SCORM 2004 CMI Tests", () => {
         cmi: cmiInitialized(),
         fieldName: "cmi.location",
         limit: 1000,
-        expectedError: type_mismatch,
+        expectedError: null,
       });
       h.checkReadOnly({
         cmi: cmiInitialized(),
@@ -523,7 +523,7 @@ describe("SCORM 2004 CMI Tests", () => {
         cmi: cmiInitialized(),
         fieldName: "cmi.suspend_data",
         limit: 64000,
-        expectedError: type_mismatch,
+        expectedError: null,
       });
       h.checkReadOnly({
         cmi: cmiInitialized(),
@@ -710,14 +710,14 @@ describe("SCORM 2004 CMI Tests", () => {
       h.checkValidValues({
         cmi: comments(),
         fieldName: "cmi.comment",
-        validValues: scorm2004Values.validComment,
-        invalidValues: scorm2004Values.invalidComment,
+        validValues: [...scorm2004Values.validComment, "{lang=eng-98-9fhgj}" + "x".repeat(4001)],
+        invalidValues: ["{lang=i-}"],
       });
 
       h.checkFieldConstraintSize({
         cmi: comments(),
         fieldName: "cmi.location",
-        expectedError: type_mismatch,
+        expectedError: null,
         limit: 250,
       });
 
@@ -746,14 +746,14 @@ describe("SCORM 2004 CMI Tests", () => {
       h.checkValidValues({
         cmi: lmsComments(),
         fieldName: "cmi.comment",
-        validValues: scorm2004Values.validComment,
-        invalidValues: scorm2004Values.invalidComment,
+        validValues: [...scorm2004Values.validComment, "{lang=eng-98-9fhgj}" + "x".repeat(4001)],
+        invalidValues: ["{lang=i-}"],
       });
 
       h.checkFieldConstraintSize({
         cmi: lmsComments(),
         fieldName: "cmi.location",
-        expectedError: type_mismatch,
+        expectedError: null,
         limit: 250,
       });
 

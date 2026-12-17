@@ -163,6 +163,8 @@ export const scorm12_regex = {
  * Per SCORM 2004 4th Edition RTE Appendix C: Data Type Standards
  */
 export const scorm2004_regex = {
+  /** Character strings have a minimum supported capacity, with no upper bound. */
+  CMIString: "^[\\s\\S]*$",
   /** CMIString200 - Character string, max 200 chars (RTE C.1.1) */
   CMIString200: "^[\\u0000-\\uFFFF]{0,200}$",
   /** CMIString250 - Character string, max 250 chars (RTE C.1.1) */
