@@ -23,7 +23,7 @@ From previous attempt (if resuming):
 ├── cmi.core.score.raw           ← Number as string (0-100 range)
 ├── cmi.core.score.min           ← Number as string (0-100 range)
 ├── cmi.core.score.max           ← Number as string (0-100 range)
-├── cmi.suspend_data             ← State data (max 64000 chars)
+├── cmi.suspend_data             ← State data (max 64000 UTF-16 code units)
 ├── cmi.comments                 ← Learner feedback (max 4096 chars)
 ├── cmi.objectives.*             ← Previous objective data
 └── cmi.student_preference.*     ← audio (-1 to 100), language, speed (-100 to 100), text (-1 to 1)
@@ -68,7 +68,7 @@ ScoAttemptState:
 ├── learnerId: string
 ├── lessonStatus: string
 ├── location: string (max 255)
-├── suspendData: string (max 64000)
+├── suspendData: string (max 64000 UTF-16 code units)
 ├── comments: string (max 4096)
 ├── scoreRaw: number | null (0-100)
 ├── scoreMin: number | null (0-100)
@@ -653,7 +653,7 @@ Valid values for `cmi.objectives.n.status`:
 
 ## Field Size Limits
 
-scorm-again is intentionally lenient with field sizes. These are the **actual enforced limits**:
+scorm-again is intentionally lenient with field sizes. These are the **actual enforced limits**. The library counts UTF-16 code units, like the `length` of a JavaScript string, so most emoji count as two:
 
 | Field | Spec size | scorm-again Limit | Notes |
 |-------|-----------|-------------------|-------|

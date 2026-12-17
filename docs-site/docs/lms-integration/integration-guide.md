@@ -227,7 +227,7 @@ ScoAttemptState
 ├── successStatus: string
 ├── lessonStatus: string (SCORM 1.2 only, combined field)
 ├── location: string | null (bookmark, max 255 chars for 1.2, no cap for 2004)
-├── suspendData: string | null (max 64000 chars for 1.2, no cap for 2004)
+├── suspendData: string | null (max 64000 UTF-16 code units for 1.2, no cap for 2004)
 │
 │ // Score data
 ├── scoreRaw: number | null
@@ -430,7 +430,7 @@ The LMS must provide the following data before the SCO calls `LMSInitialize()`:
 | Score Raw | `cmi.core.score.raw` | Previous ScoAttemptState | No | Must be 0-100 range |
 | Score Min | `cmi.core.score.min` | Previous ScoAttemptState | No | Must be 0-100 range |
 | Score Max | `cmi.core.score.max` | Previous ScoAttemptState | No | Must be 0-100 range |
-| Suspend Data | `cmi.suspend_data` | Previous ScoAttemptState | No | Max 64000 chars (4096 in the specification) |
+| Suspend Data | `cmi.suspend_data` | Previous ScoAttemptState | No | Max 64000 UTF-16 code units; most emoji use two (4096 characters in the specification) |
 | Launch Data | `cmi.launch_data` | CourseItem.dataFromLms | No | Read-only, from manifest |
 | Comments | `cmi.comments` | Previous ScoAttemptState | No | Learner feedback, max 4096 chars |
 | Comments from LMS | `cmi.comments_from_lms` | LMS | No | Read-only, max 4096 chars |
