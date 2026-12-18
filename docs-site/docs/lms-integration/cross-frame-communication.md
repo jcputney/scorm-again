@@ -229,6 +229,17 @@ correct response counts, and both comment counts in SCORM 2004. After a write,
 the count changes when the LMS snapshot arrives. A read in the same call stack
 can still return the previous count.
 
+The snapshot leaves out `_version`, the `_children` lists and, for SCORM 1.2,
+`cmi.core.total_time`. If your content reads them in the same call stack as
+`Initialize`, add them to the values you send:
+
+```javascript
+const initialValues = {
+  ...api.getFlattenedCMI(),
+  "cmi.core.total_time": api.cmi.core.total_time,
+};
+```
+
 ### Message Protocol
 
 Messages use a simple request/response protocol:
