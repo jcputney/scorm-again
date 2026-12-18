@@ -900,15 +900,6 @@ class Scorm2004API extends BaseAPI {
       return "";
     }
 
-    if (CMIElement === "adl.nav.request") {
-      this.throwSCORMError(
-        CMIElement,
-        scorm2004_errors.WRITE_ONLY_ELEMENT,
-        "adl.nav.request is write-only",
-      );
-      return "";
-    }
-
     const validity = requestValidityTarget(CMIElement);
     if (validity) {
       const { request, target } = validity;

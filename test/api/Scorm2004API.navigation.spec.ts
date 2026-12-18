@@ -40,14 +40,25 @@ describe("SCORM 2004 API Navigation Request Processing Tests", () => {
       expect(apiInstance.adl.nav.request).toBeDefined();
     });
 
-    it("should return error 405 when reading adl.nav.request (write-only)", () => {
+    it("should read the initial and last accepted adl.nav.request", () => {
       const apiInstance = apiInitialized();
+      const request = "adl.nav.request";
+      const targeted = "{target=sco2}choice";
 
-      // adl.nav.request is write-only per SCORM 2004 spec
-      const result = apiInstance.lmsGetValue("adl.nav.request");
+      expect(apiInstance.lmsGetValue(request)).toBe("_none_");
+      expect(apiInstance.lmsGetLastError()).toBe("0");
 
-      expect(result).toBe("");
-      expect(apiInstance.lmsGetLastError()).toBe("405"); // WRITE_ONLY_ELEMENT
+      expect(apiInstance.lmsSetValue(request, "continue")).toBe("true");
+      expect(apiInstance.lmsGetValue(request)).toBe("continue");
+      expect(apiInstance.lmsGetLastError()).toBe("0");
+
+      expect(apiInstance.lmsSetValue(request, targeted)).toBe("true");
+      expect(apiInstance.lmsGetValue(request)).toBe(targeted);
+      expect(apiInstance.lmsGetLastError()).toBe("0");
+
+      expect(apiInstance.lmsSetValue(request, "invalid_request")).toBe("false");
+      expect(apiInstance.lmsGetValue(request)).toBe(targeted);
+      expect(apiInstance.lmsGetLastError()).toBe("0");
     });
 
     it("should handle lmsGetValue for adl.nav.request_valid", () => {
@@ -186,7 +197,7 @@ describe("SCORM 2004 API Navigation Request Processing Tests", () => {
       // Set a navigation request
       apiInstance.lmsSetValue("adl.nav.request", "continue");
 
-      // Store initial request value directly (since adl.nav.request is write-only)
+      // Check the request before Terminate resets it.
       const initialRequest = apiInstance.adl.nav.request;
       expect(initialRequest).toBe("continue");
 
