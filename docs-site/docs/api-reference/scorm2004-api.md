@@ -502,12 +502,7 @@ With an activity tree, scorm-again handles the request itself, and these events 
 
 `onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
-Your LMS can also fire the `Sequence...` events, with or without an activity tree, by returning `navRequest` in its answer to a commit:
-
-- A request string, such as `"continue"` or `"choice.lesson_2"`, fires the matching event while `adl.nav.request` holds a new request. That is any value except `_none_` and the value that you loaded before the session. The format for a target differs from the one in `adl.nav.request`, and the target can contain only letters, digits, `.`, `_` and `-`.
-- An object such as `{ "name": "SequenceNext" }` fires the named event while `adl.nav.request` holds no new request. Its listeners get no target, so use a request string for `choice` and `jump`.
-
-This needs synchronous commits, which are the default, and your own `xhrResponseHandler` that returns `navRequest` with the result. The default handler drops it. It doesn't work for a commit sent with `sendBeacon`, because the API can't read the answer. The final commit uses `sendBeacon` if the browser has it.
+An LMS can also trigger `Sequence...` events with `navRequest` in its answer to a commit. This has known problems, so don't rely on it yet. See [issue #1907](https://github.com/jcputney/scorm-again/issues/1907).
 
 **Example:**
 
