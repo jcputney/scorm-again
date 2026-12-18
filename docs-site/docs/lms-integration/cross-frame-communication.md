@@ -231,11 +231,14 @@ can still return the previous count.
 
 The snapshot leaves out `_version`, the `_children` lists and, for SCORM 1.2,
 `cmi.core.total_time`. If your content reads them in the same call stack as
-`Initialize`, add them to the values you send:
+`Initialize`, add them to the values you send. For example, in SCORM 1.2:
 
 ```javascript
 const initialValues = {
   ...api.getFlattenedCMI(),
+  "cmi._version": api.cmi._version,
+  "cmi.core._children": api.cmi.core._children,
+  "cmi.core.score._children": api.cmi.core.score._children,
   "cmi.core.total_time": api.cmi.core.total_time,
 };
 ```

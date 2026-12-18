@@ -429,6 +429,9 @@ for shutdown and recovery ordering.
 Set navigation requests using `SetValue("adl.nav.request", request)`:
 
 **Available Requests:**
+
+The events in this list fire only without an activity tree. See [Sequencing Events](#sequencing-events).
+
 - `"continue"` - Move to the next activity (fires `SequenceNext` event)
 - `"previous"` - Move to the previous activity (fires `SequencePrevious` event)
 - `"{target=activity_id}choice"` - Navigate to a specific activity (fires `SequenceChoice` event)
@@ -492,11 +495,12 @@ Without an activity tree, `Terminate` fires the event that matches the content's
 - `SequenceAbandon` - Abandon current activity
 - `SequenceAbandonAll` - Abandon all activities
 
-With an activity tree, scorm-again handles the request itself and fires this event instead:
+With an activity tree, scorm-again handles the request itself, and these events don't fire for it:
 
-- `ActivityDelivery` - Activity ready for delivery (activity ID and activity passed as parameters)
+- If the request leads to another activity, `ActivityDelivery` fires. Its listeners get the activity ID and the activity.
+- If the request ends the session, as `exitAll` does, `ActivityDelivery` doesn't fire. Use the `onSequencingSessionEnd` callback.
 
-For other sequencing steps, such as the end of the session or an error, use the [`sequencing.eventListeners` callbacks](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
+`onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
 **Example:**
 

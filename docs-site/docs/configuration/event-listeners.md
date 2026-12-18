@@ -165,11 +165,12 @@ The following events are available for SCORM 2004:
 
 **Sequencing, with an activity tree:**
 
-scorm-again handles the navigation request itself, and fires this event instead of the ones above:
+scorm-again handles the request itself, and the events above don't fire for it:
 
-- `ActivityDelivery` - An activity is ready for delivery
+- If the request leads to another activity, `ActivityDelivery` fires. Its listeners get the activity ID and the activity.
+- If the request ends the session, as `exitAll` does, `ActivityDelivery` doesn't fire. Use the `onSequencingSessionEnd` callback.
 
-For other sequencing steps, such as the end of the session or an error, use the [`sequencing.eventListeners` callbacks](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
+`onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
 ### Basic Example
 
@@ -235,7 +236,7 @@ window.API_1484_11.on("SetValue.cmi.interactions.*", function(CMIElement, value)
 
 ### Navigation Event Listeners
 
-Listen for `ActivityDelivery` if you configure an activity tree, and for the other events if you don't:
+Listen for `ActivityDelivery` if you configure an activity tree, and for the `Sequence...` events if you don't:
 
 ```javascript
 // Listen for next activity request
