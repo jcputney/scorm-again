@@ -502,13 +502,12 @@ With an activity tree, scorm-again handles the request itself, and these events 
 
 `onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
-Your LMS can also fire the `Sequence...` events, with or without an activity tree, through its answer to a commit. This needs all of the following:
+Your LMS can also fire the `Sequence...` events, with or without an activity tree, by returning `navRequest` in its answer to a commit:
 
-- The content has set `adl.nav.request`.
-- The answer contains `navRequest`, for example `{ "result": true, "navRequest": "continue" }`.
-- Your own `xhrResponseHandler` returns `navRequest` with the result. The default handler drops it.
+- A request such as `"continue"` fires the matching event if the content has set `adl.nav.request`.
+- An object such as `{ "name": "SequenceNext" }` fires the named event if the content hasn't set `adl.nav.request`.
 
-The final commit normally uses `sendBeacon`, which can't read an answer, so this works only for commits before `Terminate`.
+This needs synchronous commits, which are the default, and your own `xhrResponseHandler` that returns `navRequest` with the result. The default handler drops it. It doesn't work for a commit sent with `sendBeacon`, because the API can't read the answer. The final commit uses `sendBeacon` if the browser has it.
 
 **Example:**
 
