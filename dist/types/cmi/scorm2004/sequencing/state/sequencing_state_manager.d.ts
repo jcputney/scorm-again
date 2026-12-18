@@ -87,6 +87,7 @@ export declare class SequencingStateManager {
     private contentDeliveredGetter;
     private contentDeliveredSetter;
     constructor(activityTree: ActivityTree, globalObjectiveService: GlobalObjectiveService, rollupProcess: RollupProcess, adlNav?: ADLNav | null, eventCallback?: ((eventType: string, data?: any) => void) | null);
+    setAdlNav(adlNav: ADLNav | null): void;
     setGetEffectiveHideLmsUiCallback(callback: (activity: Activity | null) => HideLmsUiItem[]): void;
     setGetEffectiveAuxiliaryResourcesCallback(callback: (activity: Activity | null) => AuxiliaryResource[]): void;
     setContentDeliveredAccessors(getter: () => boolean, setter: (value: boolean) => void): void;

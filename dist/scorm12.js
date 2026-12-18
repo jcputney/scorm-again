@@ -11025,6 +11025,15 @@ this.Scorm12API = (function () {
       }
       _create_class$d(_DeliveryHandler, [
           {
+              /**
+     * Set the navigation model for the current activity tree.
+     * @param {ADLNav | null} adlNav Replacement navigation model
+     */ key: "setAdlNav",
+              value: function setAdlNav(adlNav) {
+                  this.adlNav = adlNav;
+              }
+          },
+          {
               /** @spec SCORM 2004 SN 4th Ed. DB.2 / UP.4 - commit departed attempts through the coordinator. */ key: "setEndAttemptCallback",
               value: function setEndAttemptCallback(callback) {
                   this.endAttemptCallback = callback;

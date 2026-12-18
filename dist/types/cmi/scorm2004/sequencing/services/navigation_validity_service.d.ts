@@ -35,6 +35,7 @@ export declare class NavigationValidityService {
     private getEffectiveHideLmsUiCallback;
     private getEffectiveAuxiliaryResourcesCallback;
     constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess, adlNav?: ADLNav | null, eventCallback?: ((eventType: string, data?: any) => void) | null);
+    setAdlNav(adlNav: ADLNav | null): void;
     setGetEffectiveHideLmsUiCallback(callback: (activity: Activity | null) => HideLmsUiItem[]): void;
     setGetEffectiveAuxiliaryResourcesCallback(callback: (activity: Activity | null) => AuxiliaryResource[]): void;
     getNavigationLookAhead(): NavigationLookAhead;

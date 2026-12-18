@@ -19248,6 +19248,15 @@ this.Scorm2004API = (function () {
       }
       _create_class$y(_DeliveryHandler, [
           {
+              /**
+     * Set the navigation model for the current activity tree.
+     * @param {ADLNav | null} adlNav Replacement navigation model
+     */ key: "setAdlNav",
+              value: function setAdlNav(adlNav) {
+                  this.adlNav = adlNav;
+              }
+          },
+          {
               /** @spec SCORM 2004 SN 4th Ed. DB.2 / UP.4 - commit departed attempts through the coordinator. */ key: "setEndAttemptCallback",
               value: function setEndAttemptCallback(callback) {
                   this.endAttemptCallback = callback;
@@ -20320,6 +20329,15 @@ this.Scorm2004API = (function () {
           this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
       }
       _create_class$w(NavigationValidityService, [
+          {
+              /**
+     * Set the navigation model for the current activity tree.
+     * @param {ADLNav | null} adlNav Replacement navigation model
+     */ key: "setAdlNav",
+              value: function setAdlNav(adlNav) {
+                  this.adlNav = adlNav;
+              }
+          },
           {
               /**
      * Set callback to get effective hideLmsUi
@@ -21568,6 +21586,15 @@ this.Scorm2004API = (function () {
       _create_class$u(SequencingStateManager, [
           {
               /**
+     * Set the navigation model for the current activity tree.
+     * @param {ADLNav | null} adlNav Replacement navigation model
+     */ key: "setAdlNav",
+              value: function setAdlNav(adlNav) {
+                  this.adlNav = adlNav;
+              }
+          },
+          {
+              /**
      * Set callback to get effective hideLmsUi
      */ key: "setGetEffectiveHideLmsUiCallback",
               value: function setGetEffectiveHideLmsUiCallback(callback) {
@@ -22124,6 +22151,19 @@ this.Scorm2004API = (function () {
           this.setupCallbacks();
       }
       _create_class$t(OverallSequencingProcess, [
+          {
+              /**
+     * Set the navigation model for the current activity tree.
+     * @param {ADLNav | null} adlNav Replacement navigation model
+     */ key: "setAdlNav",
+              value: function setAdlNav(adlNav) {
+                  this.adlNav = adlNav;
+                  this.deliveryHandler.setAdlNav(adlNav);
+                  this.navigationValidityService.setAdlNav(adlNav);
+                  this.stateManager.setAdlNav(adlNav);
+                  this.updateNavigationValidity();
+              }
+          },
           {
               /**
      * Set up callbacks between components
@@ -23531,6 +23571,19 @@ this.Scorm2004API = (function () {
           this.createSequencingProcesses();
       }
       _create_class$r(SequencingService, [
+          {
+              /**
+     * Use the replacement data models with the existing activity tree.
+     * @param {CMI} cmi Replacement CMI model
+     * @param {ADL} adl Replacement ADL model
+     */ key: "setDataModels",
+              value: function setDataModels(cmi, adl) {
+                  var _this_overallSequencingProcess;
+                  this.cmi = cmi;
+                  this.adl = adl;
+                  (_this_overallSequencingProcess = this.overallSequencingProcess) === null || _this_overallSequencingProcess === void 0 ? void 0 : _this_overallSequencingProcess.setAdlNav(adl.nav);
+              }
+          },
           {
               /**
      * The clock time-based rollup conditions (timeLimitExceeded,
@@ -37066,13 +37119,22 @@ this.Scorm2004API = (function () {
           },
           {
               /**
-     * Replace the whole API with another
+     * Replace the CMI and ADL models for the same learner and attempt.
+     * This API keeps its activity tree and tracking data. For another learner, create a new API.
+     * @spec SCORM 2004 4th Ed. SN 4.2.1 - tracking data is maintained per learner.
      * @param {Scorm2004API} newAPI
      */ key: "replaceWithAnotherScormAPI",
               value: function replaceWithAnotherScormAPI(newAPI) {
+                  var _this__sequencingService;
+                  if (newAPI === this) {
+                      return;
+                  }
                   this.cmi = newAPI.cmi;
                   this.adl = newAPI.adl;
+                  this._runtimeSetCMIElements = newAPI._runtimeSetCMIElements;
                   this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
+                  this.adl.sequencing = this._sequencing;
+                  (_this__sequencingService = this._sequencingService) === null || _this__sequencingService === void 0 ? void 0 : _this__sequencingService.setDataModels(this.cmi, this.adl);
               }
           },
           {
@@ -37266,7 +37328,9 @@ this.Scorm2004API = (function () {
                           return _this.settings;
                       },
                       apiLog: this.apiLog.bind(this),
-                      adl: this.adl,
+                      get adl () {
+                          return api.adl;
+                      },
                       sequencing: this._sequencing,
                       sequencingService: this._sequencingService,
                       get learnerId () {

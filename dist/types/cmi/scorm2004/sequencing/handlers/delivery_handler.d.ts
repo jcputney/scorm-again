@@ -42,6 +42,7 @@ export declare class DeliveryHandler {
     private updateNavigationValidityCallback;
     private clearSuspendedActivityCallback;
     constructor(activityTree: ActivityTree, rollupProcess: RollupProcess, globalObjectiveMap: Map<string, any>, adlNav?: ADLNav | null, eventCallback?: ((eventType: string, data?: any) => void) | null, options?: DeliveryHandlerOptions);
+    setAdlNav(adlNav: ADLNav | null): void;
     setEndAttemptCallback(callback: (activity: Activity) => void): void;
     private terminateDescendentAttemptsProcess;
     setCheckActivityCallback(callback: (activity: Activity, target: Activity) => boolean): void;

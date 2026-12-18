@@ -41,6 +41,7 @@ export declare class SequencingService {
     private lastCMIValues;
     private lastSequencingResult;
     constructor(sequencing: Sequencing, cmi: CMI, adl: ADL, eventService: IEventService, loggingService: ILoggingService, configuration?: SequencingConfiguration);
+    setDataModels(cmi: CMI, adl: ADL): void;
     private rollupClock;
     private createSequencingProcesses;
     initialize(): string;

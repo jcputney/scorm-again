@@ -13213,6 +13213,13 @@ class DeliveryHandler {
     this.defaultHideLmsUi = options?.defaultHideLmsUi ? [...options.defaultHideLmsUi] : [];
     this.defaultAuxiliaryResources = options?.defaultAuxiliaryResources ? options.defaultAuxiliaryResources.map((resource) => ({ ...resource })) : [];
   }
+  /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  setAdlNav(adlNav) {
+    this.adlNav = adlNav;
+  }
   /** @spec SCORM 2004 SN 4th Ed. DB.2 / UP.4 - commit departed attempts through the coordinator. */
   setEndAttemptCallback(callback) {
     this.endAttemptCallback = callback;
@@ -13940,6 +13947,13 @@ class NavigationValidityService {
     this.adlNav = adlNav;
     this.eventCallback = eventCallback;
     this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
+  }
+  /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  setAdlNav(adlNav) {
+    this.adlNav = adlNav;
   }
   /**
    * Set callback to get effective hideLmsUi
@@ -14762,6 +14776,13 @@ class SequencingStateManager {
     this.eventCallback = eventCallback;
   }
   /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  setAdlNav(adlNav) {
+    this.adlNav = adlNav;
+  }
+  /**
    * Set callback to get effective hideLmsUi
    */
   setGetEffectiveHideLmsUiCallback(callback) {
@@ -15215,6 +15236,17 @@ class OverallSequencingProcess {
       (activity) => this.deliveryValidator.checkLimitConditions(activity, false)
     );
     this.setupCallbacks();
+  }
+  /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  setAdlNav(adlNav) {
+    this.adlNav = adlNav;
+    this.deliveryHandler.setAdlNav(adlNav);
+    this.navigationValidityService.setAdlNav(adlNav);
+    this.stateManager.setAdlNav(adlNav);
+    this.updateNavigationValidity();
   }
   /**
    * Set up callbacks between components
@@ -16109,6 +16141,16 @@ class SequencingService {
     }
     this.setupCMIChangeWatchers();
     this.createSequencingProcesses();
+  }
+  /**
+   * Use the replacement data models with the existing activity tree.
+   * @param {CMI} cmi Replacement CMI model
+   * @param {ADL} adl Replacement ADL model
+   */
+  setDataModels(cmi, adl) {
+    this.cmi = cmi;
+    this.adl = adl;
+    this.overallSequencingProcess?.setAdlNav(adl.nav);
   }
   /**
    * The clock time-based rollup conditions (timeLimitExceeded,
@@ -25663,13 +25705,21 @@ class Scorm2004API extends BaseAPI {
     return detail ? detailMessage : basicMessage;
   }
   /**
-   * Replace the whole API with another
+   * Replace the CMI and ADL models for the same learner and attempt.
+   * This API keeps its activity tree and tracking data. For another learner, create a new API.
+   * @spec SCORM 2004 4th Ed. SN 4.2.1 - tracking data is maintained per learner.
    * @param {Scorm2004API} newAPI
    */
   replaceWithAnotherScormAPI(newAPI) {
+    if (newAPI === this) {
+      return;
+    }
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
+    this._runtimeSetCMIElements = newAPI._runtimeSetCMIElements;
     this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
+    this.adl.sequencing = this._sequencing;
+    this._sequencingService?.setDataModels(this.cmi, this.adl);
   }
   /**
    * Render the cmi object to the proper format for LMS commit
@@ -25863,7 +25913,9 @@ class Scorm2004API extends BaseAPI {
     return {
       getSettings: () => this.settings,
       apiLog: this.apiLog.bind(this),
-      adl: this.adl,
+      get adl() {
+        return api.adl;
+      },
       sequencing: this._sequencing,
       sequencingService: this._sequencingService,
       get learnerId() {
