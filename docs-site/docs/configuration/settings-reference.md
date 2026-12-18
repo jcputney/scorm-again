@@ -31,7 +31,7 @@ window.API_1484_11 = new Scorm2004API(settings);
 | Setting | Default | Type | Description |
 |---------|---------|------|-------------|
 | `autocommit` | `false` | boolean | Determines whether the API schedules an autocommit to the LMS after setting a value. |
-| `autocommitSeconds` | `10` | number | Number of seconds to wait before autocommitting. Timer is restarted if another value is set. |
+| `autocommitSeconds` | `10` | number | Number of seconds from the first change to the autocommit. Later changes don't restart the timer. |
 | `sendFullCommit` | `true` | boolean | Determines whether the API sends the full CMI object as part of the commit, or if it only sends the fields that actually contain values. |
 | `renderCommonCommitFields` | `false` | boolean | Emits a structured commit object with summary fields and `runtimeData`. SCORM 2004 structured commits also include the sequencing `globalObjectives` snapshot. |
 | `selfReportSessionTime` | `false` | boolean | Measures elapsed time from `Initialize()` and uses it instead of relying on SCO-reported `session_time`. |
@@ -54,7 +54,7 @@ window.API_1484_11 = new Scorm2004API(settings);
 | `terminateCommitParam` | `undefined` | string | When set, the terminate-time commit's URL gets `?<name>=true` appended (or `&<name>=true` if `lmsCommitUrl` already has a query string), letting the server distinguish the final commit from heartbeat commits. Applies to normal terminate commits, sendBeacon terminate commits, and offline replays of a terminate commit. |
 | `terminateCommitPayloadField` | `undefined` | string | When set, the terminate-time commit's payload gets `<name>: true` added (object formats) or `<name>=true` appended (`params` format). Independent of `terminateCommitParam`; either or both may be used. |
 | `terminationCommitContentType` | `'text/plain;charset=UTF-8'` | string | Content type for Beacon termination commits. Use asynchronous fetch with `asyncModeBeaconBehavior: 'never'` for cross-origin JSON or custom authorization headers. |
-| `includeCommitSequence` | `false` | boolean | When enabled, every commit payload includes a `commitSequence` field with a monotonically increasing number assigned when the commit is captured. Offline-replayed commits keep their original sequence, so servers can reject stale, out-of-order commits. |
+| `includeCommitSequence` | `false` | boolean | When enabled, every commit payload includes a `commitSequence` field with a number that increases with each commit. Commits that are stored offline keep their number, so your server can spot commits that arrive out of order. Each new API object starts again at 1, so don't use the number alone to compare commits from different sessions. |
 
 ### Data Format Settings
 
@@ -70,6 +70,7 @@ window.API_1484_11 = new Scorm2004API(settings);
 | Setting | Default | Type | Description |
 |---------|---------|------|-------------|
 | `logLevel` | `4` | number \| string | By default, the APIs only log error messages. Options: `1` or `'DEBUG'`, `2` or `'INFO'`, `3` or `'WARN'`, `4` or `'ERROR'`, `5` or `'NONE'`. |
+| `uninitializedGetLogLevel` | `3` | number \| string | (SCORM 2004) Log level for error 403, which `GetValue` returns for an element that has no value yet. SCOs often cause it on purpose, for example by reading `cmi.suspend_data` to detect a resumed session. The default is WARN, so the default `logLevel` of ERROR hides it. Set it to `4` or `'ERROR'` to log these as errors. It does not change the error that the SCO gets. |
 | `onLogMessage` | function | function | A function to be called whenever a message is logged. Defaults to `console.{error,warn,info,debug,log}`. |
 
 ### SCORM 1.2 Specific Settings
@@ -84,12 +85,12 @@ window.API_1484_11 = new Scorm2004API(settings);
 
 | Setting | Default | Type | Description |
 |---------|---------|------|-------------|
-| `autoProgress` | `false` | boolean | In case Sequencing is being used, you can tell the API to automatically throw the `SequenceNext` event. |
+| `autoProgress` | `false` | boolean | Fire `SequenceNext` after a successful `Terminate` if the content made no navigation request. It has no effect when you configure an activity tree. In SCORM 1.2, it fires after a successful `LMSFinish` if `nav.event` is empty. |
 | `allowDynamicSharedDataStores` | `true` | boolean | SCORM 2004 only. By default, `SetValue` can append an `adl.data.n.store` entry at `_count` and logs a warning when it does. With an activity tree, other activities cannot read the entry. Without one, it stays in `adl.data` after `reset()` and the next SCO can read it. Set this to `false` to reject creation with error 351. Configured stores remain writable according to their maps. The default will become `false` in the next major version. |
 | `scoItemIds` | `[]` | string[] | A list of valid SCO IDs to be used for choice/jump sequence validation. If a `sequencing` configuration is provided with an activity tree, this list will be automatically populated with all activity IDs from the tree. |
 | `scoItemIdValidator` | `false` | false \| function | A function to be called during choice/jump sequence checks to determine if a SCO ID is valid. Could be used to call an API to check validity. |
 | `globalObjectiveIds` | `[]` | string[] | Host-defined objective IDs exposed directly as global CMI rows. Manifest `<imsss:mapInfo>` targets are discovered from the activity tree and should not be duplicated here. |
-| `sequencing` | `null` | SequencingSettings \| null | Configuration for SCORM 2004 sequencing, including activity tree, sequencing rules, sequencing controls, and rollup rules. **This data must be extracted by the LMS from the package's imsmanifest.xml file.** See the [Sequencing Configuration documentation](../advanced/sequencing.md) for details on the required format and LMS integration requirements. |
+| `sequencing` | `undefined` | SequencingSettings | Configuration for SCORM 2004 sequencing, including activity tree, sequencing rules, sequencing controls, and rollup rules. **This data must be extracted by the LMS from the package's imsmanifest.xml file.** See the [Sequencing Configuration documentation](../advanced/sequencing.md) for details on the required format and LMS integration requirements. |
 | `sequencingStatePersistence` | `undefined` | SequencingStatePersistenceConfig | Callbacks and options for activity tracking state. Set `autoLoadOnInitialize: false` when the LMS explicitly awaits a preload before initial delivery. |
 
 ### Offline Support Settings
@@ -162,7 +163,6 @@ const api = new Scorm12API({
 ```javascript
 const api = new Scorm2004API({
   lmsCommitUrl: 'https://your-lms.com/api/scorm/commit',
-  autoProgress: true,
   selfReportSessionTime: true,
   renderCommonCommitFields: true,
   sequencing: {

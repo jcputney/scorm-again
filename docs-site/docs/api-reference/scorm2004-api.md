@@ -481,7 +481,7 @@ A `choice` or `jump` target ID must not be empty and must not contain whitespace
 
 ### Sequencing Events
 
-When navigation requests are processed, corresponding events are fired:
+Without an activity tree, `Terminate` fires the event that matches the content's navigation request:
 
 - `SequenceNext` - Move to next activity
 - `SequencePrevious` - Move to previous activity
@@ -491,11 +491,12 @@ When navigation requests are processed, corresponding events are fired:
 - `SequenceExitAll` - Exit all activities
 - `SequenceAbandon` - Abandon current activity
 - `SequenceAbandonAll` - Abandon all activities
-- `SequenceRetry` - Retry current activity
-- `SequenceRetryAll` - Retry from root activity
-- `ActivityDelivery` - Activity ready for delivery (activity passed as parameter)
-- `SequencingComplete` - Sequencing process completed (result passed as parameter)
-- `SequencingError` - Sequencing error occurred (error passed as parameter)
+
+With an activity tree, scorm-again handles the request itself and fires this event instead:
+
+- `ActivityDelivery` - Activity ready for delivery (activity ID and activity passed as parameters)
+
+For other sequencing steps, such as the end of the session or an error, use the [`sequencing.eventListeners` callbacks](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
 **Example:**
 
@@ -587,7 +588,7 @@ api.loadFromFlattenedJSON({
 
 ---
 
-### `getCurrentTotalTime(): string`
+### `cmi.getCurrentTotalTime(): string`
 
 Calculates and returns the current total time in ISO 8601 duration format.
 
@@ -597,7 +598,7 @@ Calculates and returns the current total time in ISO 8601 duration format.
 **Example:**
 
 ```javascript
-const totalTime = api.getCurrentTotalTime();
+const totalTime = api.cmi.getCurrentTotalTime();
 console.log("Total time:", totalTime); // "PT1H23M45S"
 ```
 

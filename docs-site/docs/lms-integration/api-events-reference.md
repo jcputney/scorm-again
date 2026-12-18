@@ -221,7 +221,7 @@ After a successful `LMSFinish`, scorm-again checks the SCORM 1.2 extension `nav.
 
 ### SequenceNext
 
-Fires when SCORM 2004 content requests navigation to the next activity.
+In SCORM 2004, fires at `Terminate` if the content requested the next activity and there is no activity tree.
 
 ```javascript
 api.on("SequenceNext", function() {
@@ -232,7 +232,7 @@ api.on("SequenceNext", function() {
 
 ### SequencePrevious
 
-Fires when SCORM 2004 content requests navigation to the previous activity.
+In SCORM 2004, fires at `Terminate` if the content requested the previous activity and there is no activity tree.
 
 ```javascript
 api.on("SequencePrevious", function() {

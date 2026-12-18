@@ -82,12 +82,12 @@ Here are the most important settings to get started:
 
 ### autocommit
 
-When `true`, the API automatically saves data to the LMS after a configurable delay (default 60 seconds). This reduces the risk of data loss if the learner closes the browser window.
+When `true`, the API automatically saves data to the LMS after a configurable delay (10 seconds by default). This reduces the risk of data loss if the learner closes the browser window.
 
 ```javascript
 const settings = {
   autocommit: true,
-  autocommitSeconds: 60  // Save after 60 seconds of inactivity
+  autocommitSeconds: 60  // Save 60 seconds after the first change
 };
 ```
 
