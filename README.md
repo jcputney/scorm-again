@@ -382,8 +382,20 @@ import { Scorm12API } from "scorm-again/scorm12";
 
 const api = new Scorm12API({ lmsCommitUrl: "https://lms.example.com/scorm/commit" });
 
+// Load the learner's saved data from your LMS
+api.loadFromFlattenedJSON({
+  "cmi.core.lesson_location": "page-4",
+  "cmi.core.total_time": "00:10:00",
+});
+
 // Accept messages only from the content's origin
 new CrossFrameLMS(api, "https://content.example.com");
+
+// Send these values to the content's page when you launch it
+const initialValues = {
+  ...api.getFlattenedCMI(),
+  "cmi.core.total_time": api.cmi.core.total_time,
+};
 ```
 
 In the content's frame:
@@ -391,12 +403,15 @@ In the content's frame:
 ```javascript
 import { CrossFrameAPI } from "scorm-again/cross-frame-api";
 
-// Saved values that the host page reads with api.getFlattenedCMI() and sends at launch
-const savedValues = { "cmi.core.lesson_location": "page-4" };
+// The values that the host page sent
+const initialValues = {
+  "cmi.core.lesson_location": "page-4",
+  "cmi.core.total_time": "00:10:00",
+};
 
 // Send messages only to the host's origin
 window.API = new CrossFrameAPI("https://lms.example.com", window.parent, {
-  initialValues: savedValues,
+  initialValues,
   scormVersion: "1.2",
 });
 ```
@@ -405,7 +420,7 @@ For SCORM 2004, use `Scorm2004API` in the host page. In the content's frame, set
 
 Always set both origins. The default is `"*"`, which accepts any origin.
 
-`CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. Without `initialValues`, that cache is empty at launch, so content that resumes from saved data may not find it. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains the cache, the sandbox attributes you need, and the limits.
+`CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. Without `initialValues`, that cache is empty at launch, so content that resumes from saved data may not find it. `getFlattenedCMI()` leaves out `_version`, the `_children` lists and, for SCORM 1.2, the total time. Add the ones that your content reads straight after launch. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains the cache, the sandbox attributes you need, and the limits.
 
 ## Offline support
 
