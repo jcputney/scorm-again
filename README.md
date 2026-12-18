@@ -235,7 +235,7 @@ Pass settings to the constructor. The tables list the settings most hosts need. 
 
 | Setting | Default | Values | Description |
 |---|---|---|---|
-| `autoProgress` | `false` | boolean | Fire `SequenceNext` automatically. In SCORM 1.2 this requires a successful `LMSFinish` and an empty `nav.event`. |
+| `autoProgress` | `false` | boolean | Fire `SequenceNext` after a successful `LMSFinish` or `Terminate` if the content made no navigation request. It has no effect when you configure an activity tree. |
 | `sequencing` | `undefined` | SequencingSettings | (SCORM 2004) The activity tree, sequencing rules, controls and rollup rules. **The LMS must read this data from the package's `imsmanifest.xml`.** See [Sequencing](https://jcputney.github.io/scorm-again/docs/advanced/sequencing). |
 | `sequencingStatePersistence` | `undefined` | SequencingStatePersistenceConfig | (SCORM 2004) Persistence callbacks and options for activity tracking state. Set `autoLoadOnInitialize: false` when the LMS explicitly awaits `loadSequencingState()` before initial delivery. |
 | `scoItemIds` | `[]` | string[] | Valid SCO IDs for choice and jump requests. With an activity tree in `sequencing`, the API fills this list from the tree. |
@@ -336,7 +336,7 @@ After a successful `LMSFinish`, scorm-again checks `nav.event`, an extension to 
 
 If the content sets `adl.nav.request` and you haven't configured an activity tree, `Terminate` fires the matching event: `SequenceNext`, `SequencePrevious`, `SequenceChoice`, `SequenceJump`, `SequenceExit`, `SequenceExitAll`, `SequenceAbandon` or `SequenceAbandonAll`. The listeners for `SequenceChoice` and `SequenceJump` get the target ID.
 
-With an activity tree, scorm-again handles the request itself. Use the callbacks in [`sequencing.eventListeners`](#sequencing) instead.
+With an activity tree, scorm-again handles the request itself and fires `ActivityDelivery` when an activity is ready to launch. Its listeners get the activity ID and the activity. You can also use the callbacks in [`sequencing.eventListeners`](#sequencing).
 
 See [event listeners](https://jcputney.github.io/scorm-again/docs/configuration/event-listeners) for more examples, and the [API events reference](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference) for commit events and sequencing callbacks.
 
