@@ -426,7 +426,8 @@ export class SequencingStatePersistence {
       }
 
       if (state.adlNavState) {
-        this.context.adl.nav.request = state.adlNavState.request || "_none_";
+        // @spec SCORM 2004 4th Ed. SN 5.6.6 - requests never persist across sessions.
+        // Ignore the saved request so a new one written during auto-load survives.
         const requestValid = this.context.adl.nav.request_valid;
         const wasInitialized = requestValid.initialized;
         const savedValidity = state.adlNavState.request_valid || {};

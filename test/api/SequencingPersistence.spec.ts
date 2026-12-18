@@ -75,6 +75,75 @@ describe("SCORM 2004 sequencing persistence", () => {
     expect(restored.adl.nav.request_valid.previous).toBe("true");
   });
 
+  describe("navigation requests across sessions", () => {
+    const makeApi = (loadState: () => Promise<string | null>, autoLoadOnInitialize?: boolean) => {
+      const saveState = vi.fn().mockResolvedValue(true);
+      const delivered: string[] = [];
+      const api = new Scorm2004API({
+        logLevel: 5,
+        sequencing: {
+          activityTree: {
+            id: "root",
+            sequencingControls: { flow: true },
+            children: [{ id: "sco1" }, { id: "sco2" }],
+          },
+          eventListeners: {
+            onActivityDelivery: (activity) => delivered.push(activity.id),
+          },
+        },
+        sequencingStatePersistence: {
+          persistence: { saveState, loadState },
+          autoLoadOnInitialize,
+          compress: false,
+        },
+      });
+      return { api, saveState, delivered };
+    };
+
+    const commitWithoutTerminating = async (request: string): Promise<string> => {
+      const { api, saveState } = makeApi(async () => null, false);
+      expect(api.Initialize("")).toBe("true");
+      expect(api.SetValue("adl.nav.request", request)).toBe("true");
+      expect(api.Commit("")).toBe("true");
+      await vi.waitFor(() => expect(saveState).toHaveBeenCalledOnce());
+      const [saved] = saveState.mock.calls[0];
+      expect(JSON.parse(saved).adlNavState.request).toBe(request);
+      return saved;
+    };
+
+    it.each(["continue", "exitAll", "suspendAll"])(
+      "does not replay a committed %s on silent Terminate",
+      async (request) => {
+        const saved = await commitWithoutTerminating(request);
+        const { api, delivered } = makeApi(async () => saved, false);
+        await expect(api.loadSequencingState(metadata)).resolves.toBe(true);
+        expect(api.Initialize("")).toBe("true");
+        expect(api.Terminate("")).toBe("true");
+
+        const state = JSON.parse(api.serializeSequencingState());
+        expect(state.currentActivityId).toBe("sco1");
+        expect(delivered).not.toContain("sco2");
+        expect(state.sequencing.suspendedActivity).toBeNull();
+      },
+    );
+
+    it("preserves a new continue while Initialize is loading a saved exitAll", async () => {
+      const saved = await commitWithoutTerminating("exitAll");
+      let resolveLoad!: (state: string) => void;
+      const pending = new Promise<string>((resolve) => {
+        resolveLoad = resolve;
+      });
+      const { api, delivered } = makeApi(() => pending);
+      const load = vi.spyOn(api, "loadSequencingState");
+      expect(api.Initialize("")).toBe("true");
+      expect(api.SetValue("adl.nav.request", "continue")).toBe("true");
+      resolveLoad(saved);
+      await expect(load.mock.results[0].value).resolves.toBe(true);
+      expect(api.Terminate("")).toBe("true");
+      expect(delivered.at(-1)).toBe("sco2");
+    });
+  });
+
   it("defaults to auto-saving sequencing state on Commit", async () => {
     const saveState = vi.fn().mockResolvedValue(true);
     const api = new Scorm2004API({
