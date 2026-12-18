@@ -128,7 +128,7 @@ class Scorm2004API extends BaseAPI {
   private readonly _sequencing: Sequencing;
   private _sequencingService: SequencingService | null = null;
   private _restoringFromJSON = false;
-  private readonly _runtimeSetCMIElements = new Set<string>();
+  private _runtimeSetCMIElements = new Set<string>();
   private _extractedScoItemIds: string[] = [];
   private _sequencingCollections: Record<string, SequencingCollectionSettings> = {};
 
@@ -1392,9 +1392,8 @@ class Scorm2004API extends BaseAPI {
 
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
-    // The record of what the SCO set belongs to the model it was set in.
-    this._runtimeSetCMIElements.clear();
-    newAPI._runtimeSetCMIElements.forEach((element) => this._runtimeSetCMIElements.add(element));
+    // The record of what the SCO set belongs to the shared model, so both APIs use one record.
+    this._runtimeSetCMIElements = newAPI._runtimeSetCMIElements;
     // Copy the result first: setDataModels can notify listeners that render a commit.
     this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
     this.adl.sequencing = this._sequencing;

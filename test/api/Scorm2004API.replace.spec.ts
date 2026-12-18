@@ -79,6 +79,19 @@ describe("replaceWithAnotherScormAPI with an activity tree", () => {
     expect(api.getSequencingState().rootActivity?.children[0]?.successStatus).toBe("unknown");
   });
 
+  it("records writes made through either API after the replacement", () => {
+    const api = launch(["sco"]);
+    const replacement = launch(["sco"]);
+    api.replaceWithAnotherScormAPI(replacement);
+
+    // Both APIs now share one cmi, so a write through either one counts.
+    expect(replacement.SetValue("cmi.completion_status", "completed")).toBe("true");
+    expect(replacement.SetValue("cmi.success_status", "unknown")).toBe("true");
+    expect(api.Terminate("")).toBe("true");
+
+    expect(api.getSequencingState().rootActivity?.children[0]?.successStatus).toBe("unknown");
+  });
+
   it("shows listeners the replacement's no-credit result during the replacement", () => {
     const seen: unknown[] = [];
     const build = (listen: boolean) =>
