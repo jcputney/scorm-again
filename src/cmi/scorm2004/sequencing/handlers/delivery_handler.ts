@@ -106,6 +106,14 @@ export class DeliveryHandler {
       : [];
   }
 
+  /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  public setAdlNav(adlNav: ADLNav | null): void {
+    this.adlNav = adlNav;
+  }
+
   /** @spec SCORM 2004 SN 4th Ed. DB.2 / UP.4 - commit departed attempts through the coordinator. */
   public setEndAttemptCallback(callback: (activity: Activity) => void): void {
     this.endAttemptCallback = callback;

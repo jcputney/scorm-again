@@ -651,6 +651,14 @@ For a complete reset including sequencing state, you need to create a new API in
 
 **Warning:** This clears SCO-specific CMI data and resets to uninitialized state.
 
+---
+
+### `replaceWithAnotherScormAPI(newAPI: Scorm2004API): void`
+
+Makes this API use the `cmi` and `adl` objects of `newAPI`. It also takes over any earlier result that `newAPI` protects in a no-credit session.
+
+Use it only for the same learner and attempt. With an activity tree, this API keeps its own tree and sequencing state, and rollup, navigation validity and saved sequencing state use the new `cmi` and `adl`. SCORM 2004 keeps tracking data for each learner (SN 4.2.1), so for another learner, create a new API instead.
+
 ## Event Methods
 
 These methods allow you to attach listeners to API events.

@@ -97,6 +97,14 @@ export class NavigationValidityService {
   }
 
   /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  public setAdlNav(adlNav: ADLNav | null): void {
+    this.adlNav = adlNav;
+  }
+
+  /**
    * Set callback to get effective hideLmsUi
    */
   public setGetEffectiveHideLmsUiCallback(

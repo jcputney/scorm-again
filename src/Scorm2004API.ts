@@ -128,7 +128,7 @@ class Scorm2004API extends BaseAPI {
   private readonly _sequencing: Sequencing;
   private _sequencingService: SequencingService | null = null;
   private _restoringFromJSON = false;
-  private readonly _runtimeSetCMIElements = new Set<string>();
+  private _runtimeSetCMIElements = new Set<string>();
   private _extractedScoItemIds: string[] = [];
   private _sequencingCollections: Record<string, SequencingCollectionSettings> = {};
 
@@ -1380,13 +1380,24 @@ class Scorm2004API extends BaseAPI {
   }
 
   /**
-   * Replace the whole API with another
+   * Replace the CMI and ADL models for the same learner and attempt.
+   * This API keeps its activity tree and tracking data. For another learner, create a new API.
+   * @spec SCORM 2004 4th Ed. SN 4.2.1 - tracking data is maintained per learner.
    * @param {Scorm2004API} newAPI
    */
   replaceWithAnotherScormAPI(newAPI: Scorm2004API) {
+    if (newAPI === this) {
+      return;
+    }
+
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
+    // The record of what the SCO set belongs to the shared model, so both APIs use one record.
+    this._runtimeSetCMIElements = newAPI._runtimeSetCMIElements;
+    // Copy the result first: setDataModels can notify listeners that render a commit.
     this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
+    this.adl.sequencing = this._sequencing;
+    this._sequencingService?.setDataModels(this.cmi, this.adl);
   }
 
   /**
@@ -1627,7 +1638,9 @@ class Scorm2004API extends BaseAPI {
     return {
       getSettings: () => this.settings,
       apiLog: this.apiLog.bind(this),
-      adl: this.adl,
+      get adl(): ADL {
+        return api.adl;
+      },
       sequencing: this._sequencing,
       sequencingService: this._sequencingService,
       get learnerId(): string {
