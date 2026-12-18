@@ -1169,6 +1169,13 @@ describe("SCORM 2004 API Tests", () => {
       expect(diagnosticInfo).toEqual("");
     });
 
+    it.each(["toString", "constructor", "hasOwnProperty", "__proto__"])(
+      "should return an empty string for %s, which is not an error code",
+      (code): void => {
+        expect(api().lmsGetDiagnostic(code)).toEqual("");
+      },
+    );
+
     it("should use the last error for an empty code and the requested error for an explicit code", (): void => {
       const scorm2004API = api();
       scorm2004API.lmsInitialize();
@@ -1212,6 +1219,13 @@ describe("SCORM 2004 API Tests", () => {
       const errorString = scorm2004API.lmsGetErrorString(unknownErrorCode);
       expect(errorString).toEqual("");
     });
+
+    it.each(["toString", "constructor", "hasOwnProperty", "__proto__"])(
+      "should return an empty string for %s, which is not an error code",
+      (code): void => {
+        expect(api().lmsGetErrorString(code)).toEqual("");
+      },
+    );
 
     it("should describe an error code produced by a public API failure", (): void => {
       const scorm2004API = api();
