@@ -610,7 +610,7 @@ const totalTime = api.cmi.getCurrentTotalTime();
 console.log("Total time:", totalTime); // "PT1H23M45S"
 ```
 
-**Note:** This adds the current `session_time` to the initial `total_time`. With `selfReportSessionTime: true`, it adds the time since `Initialize` instead.
+**Note:** During a session, this adds the current `session_time` to the stored `total_time`. With `selfReportSessionTime: true`, it adds the time since `Initialize` instead.
 
 ---
 

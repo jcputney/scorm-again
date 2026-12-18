@@ -238,7 +238,7 @@ window.API_1484_11.on("SetValue.cmi.interactions.*", function(CMIElement, value)
 
 ### Navigation Event Listeners
 
-Listen for `ActivityDelivery` if you configure an activity tree, and for the `Sequence...` events if you don't:
+Listen for `ActivityDelivery` if you configure an activity tree and leave the sequencing service running. Otherwise, listen for the `Sequence...` events:
 
 ```javascript
 // Listen for next activity request
