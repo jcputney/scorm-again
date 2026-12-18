@@ -172,6 +172,8 @@ scorm-again handles the request itself, and the events above don't fire for it:
 
 `onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
+Your LMS can also fire the `Sequence...` events through its answer to a commit. See [Sequencing Events](../api-reference/scorm2004-api.md#sequencing-events).
+
 ### Basic Example
 
 ```javascript
