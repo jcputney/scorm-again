@@ -500,6 +500,8 @@ With an activity tree, scorm-again handles the request itself, and these events 
 - If the request leads to another activity, `ActivityDelivery` fires. Its listeners get the activity ID and the activity.
 - If the request ends the session, as `exitAll` does, `ActivityDelivery` doesn't fire. Use the `onSequencingSessionEnd` callback.
 
+This applies while the sequencing service is running. If you stop it with `getSequencingService().terminate()`, `Terminate` fires the `Sequence...` events even though there is a tree.
+
 `onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
 An LMS can also trigger `Sequence...` events with `navRequest` in its answer to a commit. This has known problems, so don't rely on it yet. See [issue #1907](https://github.com/jcputney/scorm-again/issues/1907).
@@ -608,7 +610,7 @@ const totalTime = api.cmi.getCurrentTotalTime();
 console.log("Total time:", totalTime); // "PT1H23M45S"
 ```
 
-**Note:** This combines the initial `total_time` with the current `session_time`.
+**Note:** This adds the current `session_time` to the initial `total_time`. With `selfReportSessionTime: true`, it adds the time since `Initialize` instead.
 
 ---
 

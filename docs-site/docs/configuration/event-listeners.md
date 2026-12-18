@@ -170,6 +170,8 @@ scorm-again handles the request itself, and the events above don't fire for it:
 - If the request leads to another activity, `ActivityDelivery` fires. Its listeners get the activity ID and the activity.
 - If the request ends the session, as `exitAll` does, `ActivityDelivery` doesn't fire. Use the `onSequencingSessionEnd` callback.
 
+This applies while the sequencing service is running. If you stop it with `getSequencingService().terminate()`, `Terminate` fires the `Sequence...` events even though there is a tree.
+
 `onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
 ### Basic Example

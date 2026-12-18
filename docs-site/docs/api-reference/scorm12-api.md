@@ -388,7 +388,7 @@ const totalTime = api.cmi.getCurrentTotalTime();
 console.log("Total time:", totalTime); // "01:23:45"
 ```
 
-**Note:** This combines the initial `total_time` with the current `session_time`.
+**Note:** This adds the current `session_time` to the initial `total_time`. With `selfReportSessionTime: true`, it adds the time since `LMSInitialize` instead.
 
 ---
 
