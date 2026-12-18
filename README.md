@@ -1,8 +1,6 @@
 # scorm-again
 
-A modern, fully-tested JavaScript runtime for SCORM 1.2 and SCORM 2004.
-
----
+A modern, fully tested JavaScript runtime for SCORM 1.2 and SCORM 2004.
 
 [![Github Actions](https://img.shields.io/github/actions/workflow/status/jcputney/scorm-again/main.yml?style=for-the-badge "Build Status")](https://github.com/jcputney/scorm-again/actions)
 [![Codecov](https://img.shields.io/codecov/c/github/jcputney/scorm-again?style=for-the-badge "Code Coverage")](https://codecov.io/gh/jcputney/scorm-again)
@@ -13,721 +11,416 @@ A modern, fully-tested JavaScript runtime for SCORM 1.2 and SCORM 2004.
 ![GitHub License](https://img.shields.io/github/license/jcputney/scorm-again?style=for-the-badge)
 [![donate](https://img.shields.io/badge/paypal-donate-success?style=for-the-badge)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=NF5MPZJAV26LE)
 
-> **Upgrading from v2.x?** See the [Migration Guide](MIGRATION.md) for breaking changes and migration steps.
+SCORM content looks for a JavaScript API in the page that launches it. scorm-again is that API. Add it to your LMS or course player, and it validates what the content reports, keeps the learner's data, and sends that data to a URL you choose.
 
-## Overview
+It works with any LMS. If you don't set a URL, it sends nothing, so you can also run content without a server.
 
-This project provides a stable, tested platform for running SCORM 1.2 and SCORM 2004 modules. It is designed to be LMS-agnostic and can run without a backing LMS, logging all function calls and data instead of committing if an LMS endpoint is not configured.
+**[Install](#install)** · **[Quick start](#quick-start)** · **[Settings](#available-settings)** · **[Full documentation](https://jcputney.github.io/scorm-again/docs/getting-started/introduction)** · **[Upgrading](#upgrading)**
 
-### Key Features in v3.0.0
+## What it does
 
-- **SCORM-compliant synchronous commits** - Commits now block and return actual LMS success/failure
-- **SCORM 2004 Sequencing** - Complete implementation of sequencing and navigation
-- **Cross-Frame Communication** - Run SCORM content in sandboxed iframes
-- **Offline Support** - Store and sync data when offline
-- **Improved Validation** - Stricter spec compliance with better error messages
+- Implements the SCORM 1.2 and SCORM 2004 run-time APIs and data models, with the error codes from the specifications.
+- Commits synchronously by default, so the content learns whether the LMS really saved its data.
+- Runs SCORM 2004 sequencing and navigation: activity trees, sequencing rules, rollup and global objectives.
+- Works across frames, so content can run in a sandboxed or cross-origin iframe.
+- Stores commits while the learner is offline and sends them later.
+- Reports every API call through event listeners, which you can use to build a player UI.
+- Includes TypeScript types.
 
-### Breaking Changes Summary
+It supports SCORM only. AICC, xAPI and cmi5 are not supported, although xAPI and cmi5 may come later.
 
-The most significant breaking changes in v3.0.0:
+It is not an LMS, and it does not upload, check or unpack SCORM packages. To read a package's manifest in Java, see [elearning-module-parser](https://github.com/jcputney/elearning-module-parser), which I also maintain.
 
-1. **AICC support removed** - AICC uses HACP, not a JavaScript API
-2. **Commits are synchronous by default** - Better SCORM compliance
-3. **`asyncCommit` renamed** - Now `useAsynchronousCommits` + `throttleCommits`
-
-See [MIGRATION.md](MIGRATION.md) for the complete list and migration steps.
-
-## What is this not and what doesn't it do?
-
-1. This is not an LMS
-1. This does not handle the uploading and verification of SCORM modules (if you need a way to
-   verify and parse modules, I have written a library in Java that can be used to
-   extract the manifest and other
-   metadata: [jcputney/elearning-module-parser](https://github.com/jcputney/elearning-module-parser))
-
-## Cross-Frame Communication
-
-> **Note:** The Cross-Frame Communication feature is available in scorm-again v3.0.0+
-> It's implemented with a cache-first shim (no SharedArrayBuffer) and a Proxy-based façade.
-
-### Purpose of CrossFrameLMS and CrossFrameAPI
-
-The Cross-Frame Communication feature lets SCORM content run inside sandboxed or cross-origin
-iframes while still talking to the real SCORM API in the parent frame. It's ideal when:
-
-- Loading SCORM content in a sandboxed iframe for extra security
-- Your app has a multi-frame architecture (e.g. host frame + content frame)
-- You need to avoid cross-origin restrictions between content and the LMS
-- You want to isolate SCORM runtime calls from your main application logic
-
-There are two core pieces:
-
-1. **CrossFrameLMS**
-   - Lives in the **parent** frame where the real SCORM API is initialized
-   - Listens for `postMessage` calls from child frames
-   - Invokes the actual SCORM methods (Initialize, GetValue, SetValue, Commit, Terminate, etc.)
-   - Posts back `{ messageId, result, error }`
-
-2. **CrossFrameAPI**
-   - Lives in the **child** (content) frame and replaces the global `API` / `API_1484_11`
-   - Uses a JavaScript `Proxy` so you don't need to predefine every SCORM method
-   - **Synchronously** returns cached values or defaults for `GetValue`, `Initialize`, `Commit`,
-     `SetValue`, `Finish`, etc.
-   - **Asynchronously** sends a `postMessage` to refresh the cache and update `GetLastError` behind
-     the scenes
-   - Caches the current state of the CMI object in the child frame, so that most calls are
-     synchronous and accurate
-   - Handles the `LMSInitialize` and `LMSFinish` calls to the LMS in the parent frame
-  - Does not block the main thread. It needs `Proxy`, so it does not work in IE11
-
-Both constructors accept an optional **origin** parameter.
-`CrossFrameLMS(api, origin)` validates incoming messages against the child's
-origin (default `"*"`), while `CrossFrameAPI(origin, targetWindow)` uses the
-origin when posting messages to the parent (also default `"*"`).
-
-### How to Use Cross-Frame Communication
-
-#### In the Parent Frame (LMS host)
-
-```javascript
-import CrossFrameLMS from 'scorm-again/cross-frame-lms';
-import {Scorm12API} from 'scorm-again/scorm12';
-
-const api = new Scorm12API({
-   autocommit: true,
-   logLevel: 1
-});
-
-// Create the server-side facade
-// Allow messages from the child frame's origin
-new CrossFrameLMS(api, 'https://child.example.com');
-```
-
-#### In the Child Frame (SCORM content)
-
-```javascript
-import CrossFrameAPI from 'scorm-again/cross-frame-api';
-
-// Replace the global API with the cross-frame client
-// Send messages to the parent LMS frame
-window.API = window.API_1484_11 = new CrossFrameAPI('https://parent.example.com');
-
-window.API.LMSInitialize();
-window.API.LMSSetValue('cmi.core.lesson_status', 'completed');
-window.API.LMSCommit();
-```
-
-### Notes
-
-- Beyond its own members, `CrossFrameAPI` exposes only SCORM method names. Other properties are
-  `undefined`. Set `scormVersion` to `"1.2"` or `"2004"` in the constructor options to expose
-  only that version's methods.
-- No SharedArrayBuffer or Atomics; everything is async under the hood, but sync from the SCORM
-  module's perspective.
-- Works in modern browsers. `CrossFrameAPI` needs `Proxy`, which IE11 lacks and which cannot be
-  polyfilled, so cross-frame mode does not work in IE11.
-- For guaranteed Finish/Terminate delivery on unload, consider using `navigator.sendBeacon`.
-
-## Offline Support
-
-scorm-again provides robust offline capabilities that allow SCORM content to function without an
-active internet connection. This is particularly valuable for mobile applications, remote areas with
-limited connectivity, or scenarios with unreliable network conditions.
-
-> **Note:** The Offline Support feature is currently being developed for scorm-again
-> v3.0.0.
->
-> I may consider splitting it out as a plugin to keep browser package size down.
-
-### Key Features
-
-- Run SCORM modules locally without network connectivity
-- Automatically store SCORM data locally when offline
-- Synchronize data back to the LMS when connectivity is restored
-- Works seamlessly across multiple platforms and devices
-
-### How to Enable Offline Support
-
-```javascript
-// Example configuration with offline support
-const settings = {
-   // Standard settings
-   lmsCommitUrl: "https://your-lms.com/api/scorm/commit",
-   autocommit: true,
-
-   // Offline support settings
-   enableOfflineSupport: true,  // Enable offline support
-   courseId: "COURSE-12345",    // Unique identifier for the course
-   syncOnInitialize: true,      // Attempt to sync data when initializing API
-   syncOnTerminate: true,       // Attempt to sync data when terminating API
-   maxSyncAttempts: 5           // Maximum number of attempts to sync an item
-};
-
-// Create the API with offline support
-const api = new Scorm12API(settings);
-```
-
-### Mobile Framework Integration
-
-scorm-again provides detailed implementation examples for various mobile frameworks:
-
-- React Native
-- Flutter
-- iOS (Native)
-- Android (Native)
-- Xamarin/MAUI
-- Kotlin Multiplatform
-
-For detailed implementation guides and examples, see
-our [offline support documentation](https://jcputney.github.io/scorm-again/docs/advanced/offline-support).
-
-## Documentation
-
-### LMS Integration Documentation
-
-- **[Player Wrapper Integration Guide](https://jcputney.github.io/scorm-again/docs/lms-integration/player-wrapper-guide)** - Build custom SCORM player UIs
-  - Event-driven UI updates
-  - SCORM 1.2, 2004 simple, and sequenced player implementations
-  - React, Vue, and Angular integration examples
-  - Event to UI mapping reference
-  - Troubleshooting guide
-- **[LMS Integration Guide](https://jcputney.github.io/scorm-again/docs/lms-integration/integration-guide)** - Core LMS integration concepts
-- [API Events Reference](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference) - Complete event system documentation
-- [SCORM 1.2 Multi-SCO Guide](https://jcputney.github.io/scorm-again/docs/lms-integration/multi-sco-support) - Multi-SCO utilities
-- [Cross-Frame Communication](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) - Sandboxed iframe integration
-
-### API Usage Documentation
-
-- **API Examples**
-   - [SCORM 1.2 API Examples](docs/api_usage/examples/scorm12_examples.md)
-   - [SCORM 2004 API Examples](docs/api_usage/examples/scorm2004_examples.md)
-- [Common Use Cases](docs/api_usage/use_cases/common_use_cases.md)
-- [Troubleshooting Guide](docs/api_usage/troubleshooting/troubleshooting_guide.md)
-
-### Developer Documentation
-
-- [Development Workflow](https://jcputney.github.io/scorm-again/docs/developer/development-workflow)
-- [Contribution Guidelines](https://jcputney.github.io/scorm-again/docs/developer/contributing)
-- [Testing Strategy](https://jcputney.github.io/scorm-again/docs/developer/testing)
-- [Method Standards](docs/method_standards.md)
-
-### Bundle Size Optimization
-
-To reduce the bundle size for production deployments:
-
-1. **Use Production Builds**:
-   ```bash
-   npm run build:prod
-   # or
-   npm run build:all:prod
-   ```
-   This disables source maps unless NODE_ENV is set to 'production'.
-
-2. **Use Minified Versions**:
-   Always use the `.min.js` versions in production for smaller file sizes.
-
-3. **Import Specific APIs**:
-   Import only the specific API you need rather than the entire library:
-   ```javascript
-   // Instead of
-   import {Scorm2004API} from 'scorm-again';
-
-   // Use
-   import {Scorm2004API} from 'scorm-again/scorm2004/min';
-   ```
-
-4. **Modern Browsers**:
-   If you don't need IE11 support, consider using the ESM versions for modern browsers:
-   ```javascript
-   import {Scorm2004API} from 'scorm-again/scorm2004/min';
-   ```
-
-### Style Guide
-
-- [TypeScript Style Guide](typescript_guidelines.md)
-
-### Setup
-
-To begin with, you include either the `scorm-again.js` or `scorm-again.min.js` file on your
-launching page:
-
-```html
-
-<script type="text/javascript" src="/dist/scorm-again.js"></script>
-```
-
-Or, if you would like to only pull in one API, you include either the `scorm12.js` or
-`scorm2004.js` files or their minified versions on your launching page:
-
-```html
-
-<script type="text/javascript" src="/dist/scorm2004.js"></script>
-```
-
-#### NPM/Yarn with ES Modules (ESM)
-
-**Installing the package:**
+## Install
 
 ```sh
 npm install scorm-again
-# or
-yarn add scorm-again
 ```
 
-#### CommonJS (Node.js or bundlers with CommonJS support)
+Import only what you need. This helps most with SCORM 1.2, whose build is far smaller than the full library:
 
-**Importing the legacy build:**
+| Import | Contains |
+|---|---|
+| `scorm-again/scorm12` | `Scorm12API` |
+| `scorm-again/scorm2004` | `Scorm2004API` |
+| `scorm-again` | Both APIs and the cross-frame classes |
+| `scorm-again/cross-frame-lms` | `CrossFrameLMS`, for the page that hosts the content |
+| `scorm-again/cross-frame-api` | `CrossFrameAPI`, for the content's frame |
+
+Add `/min` to any of these paths for the minified build, for example `scorm-again/scorm12/min`. `require()` works with the same paths.
+
+Without a bundler, load a script from a CDN. It adds `Scorm12API` or `Scorm2004API` to the page:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/scorm-again@3/dist/scorm12.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/scorm-again@3/dist/scorm2004.min.js"></script>
+```
+
+`@3` follows the latest 3.x release. In production, use an exact version and add an `integrity` hash.
+
+## Quick start
+
+Create the API before the content loads, and attach it to `window` under the name that the content looks for.
+
+SCORM 1.2 content looks for `window.API`:
 
 ```javascript
-// Full library
-const {Scorm12API, Scorm2004API} = require('scorm-again');
+import { Scorm12API } from "scorm-again/scorm12";
 
-// Individual APIs
-const {Scorm12API} = require('scorm-again/scorm12');
-const {Scorm2004API} = require('scorm-again/scorm2004');
-```
-
-#### TypeScript Usage
-
-TypeScript types are included with the package:
-
-```typescript
-import {Scorm12API, Scorm2004API} from 'scorm-again';
-import {Settings} from 'scorm-again'; // Import types
-
-// Create an instance with typed settings
-const settings: Settings = {
-   autocommit: true,
-   logLevel: 'DEBUG'
-};
-
-const api = new Scorm2004API(settings);
-```
-
-#### Usage Examples
-
-**Creating an API instance:**
-
-```javascript
-// Browser (after including the script)
-const settings = {
-   autocommit: true,
-   lmsCommitUrl: 'https://your-lms.com/commit'
-};
-
-// SCORM 1.2
-window.API = new Scorm12API(settings);
-
-// SCORM 2004
-window.API_1484_11 = new Scorm2004API(settings);
-```
-
-**Module usage with ES imports:**
-
-```javascript
-import {Scorm2004API} from 'scorm-again/scorm2004';
-
-const settings = {
-   autocommit: true,
-   lmsCommitUrl: 'https://your-lms.com/commit'
-};
-
-// Create and attach to window for SCORM content to discover
-window.API_1484_11 = new Scorm2004API(settings);
-
-// Listen for events
-window.API_1484_11.on('Initialize', () => {
-   console.log('SCORM API initialized');
+window.API = new Scorm12API({
+  lmsCommitUrl: "https://lms.example.com/scorm/commit",
+  autocommit: true,
 });
 ```
 
-### A Note About API Discovery
-
-Before creating a ticket about your module not being able to communicate with the LMS, please make
-sure you've looked
-over my examples in the `gh-pages` branch, as well as reading
-the [SCORM API Discovery Algorithms](https://scorm.com/scorm-explained/technical-scorm/run-time/api-discovery-algorithms/)
-page. I get that some of this stuff can be hard to implement at first, but I can't give an example
-for every possible
-way this library can be loaded into your application. The main thing to remember is that it should
-always be attached to
-the `window` object, because that's where modules are supposed to look.
-
-### Available Settings
-
-The APIs include several settings to customize the functionality of each API:
-
-| Setting                    |             Default              |                                                      Values                                                       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-|----------------------------|:--------------------------------:|:-----------------------------------------------------------------------------------------------------------------:|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `autocommit`               |              false               |                                                    true/false                                                     | Determines whether the API schedules an autocommit to the LMS after setting a value.                                                                                                                                                                                                                                                                                                                                                                    |
-| `autocommitSeconds`        |                60                |                                                        int                                                        | Number of seconds to wait before autocommiting. Timer is restarted if another value is set.                                                                                                                                                                                                                                                                                                                                                             |
-| `throttleCommits`          |              false               |                                                    true/false                                                     | When enabled, throttles commit requests by delaying them 500ms, allowing rapid changes to be batched into a single commit. Only works when `useAsynchronousCommits=true`. Cannot be used with synchronous commits.                                                                                                                                                                                                                                      |
-| `useAsynchronousCommits`   |              false               |                                                    true/false                                                     | Use async HTTP requests (legacy behavior). **Not SCORM compliant.** May cause data loss. Only use for specific legacy use cases.                                                                                                                                                                                                                                                                                                                        |
-| `sendFullCommit`           |               true               |                                                    true/false                                                     | Determines whether the API sends the full CMI object as part of the commit, or of it only sends the fields that actually contains values.                                                                                                                                                                                                                                                                                                               |
-| `lmsCommitUrl`             |              false               |                                                        url                                                        | The URL endpoint of the LMS where data should be sent upon commit. If no value is provided, modules will run as usual, but all method calls will be logged to the console.                                                                                                                                                                                                                                                                              |
-| `dataCommitFormat`         |              `json`              |                                           `json`, `flattened`, `params`                                           | `json` will send a JSON object to the lmsCommitUrl in the format of <br>`{'cmi': {'core': {...}}`<br><br> `flattened` will send the data in the format <br>`{'cmi.core.exit': 'suspend', 'cmi.core.mode': 'normal'...}`<br><br> `params` will send the data as <br>`?cmi.core.exit=suspend&cmi.core.mode=normal...`                                                                                                                                     |
-| `commitRequestDataType`    | 'application/json;charset=UTF-8' |                                                      string                                                       | This setting is provided in case your LMS expects a different content type or character set.                                                                                                                                                                                                                                                                                                                                                            |
-| `terminationCommitContentType` | 'text/plain;charset=UTF-8' |                                                      string                                                       | Content-Type used for sendBeacon commits. A non-CORS-safelisted value on a cross-origin commit URL may be silently dropped because Beacon cannot preflight; use fetch via `useAsynchronousCommits` with `asyncModeBeaconBehavior: "never"` for cross-origin JSON or custom auth headers.                                                                                                                                                                   |
-| `renderCommonCommitFields` |              false               |                                                    true/false                                                     | Determines whether the API renders a structured commit object with `successStatus`, `completionStatus`, `totalTimeSeconds`, `score`, and `runtimeData`. SCORM 2004 structured commits also include the sequencing `globalObjectives` snapshot.                                                                                                                                                                                                           |
-| `autoCompleteLessonStatus` |              false               |                                                    true/false                                                     | (SCORM 1.2) At `LMSFinish`, if the SCO reports no status and `lesson_status` is still `not attempted`, use `completed` when true or `incomplete` when false. This includes suspended attempts. Browse mode and `no-credit` skip this rule. A mastery result takes precedence. |
-| `terminateCommitParam`     |            undefined             |                                                      string                                                       | When set, the terminate-time commit's URL gets `?<name>=true` appended (or `&<name>=true` if `lmsCommitUrl` already has a query string), letting the server distinguish the final commit from heartbeat commits. Applies to normal terminate commits, sendBeacon terminate commits, and offline replays of a terminate commit.                                                                                                                          |
-| `terminateCommitPayloadField` |          undefined             |                                                      string                                                       | When set, the terminate-time commit's payload gets `<name>: true` added (object formats) or `<name>=true` appended (`params` format). Independent of `terminateCommitParam`; either or both may be used.                                                                                                                                                                                                                                                |
-| `includeCommitSequence`    |              false               |                                                    true/false                                                     | When enabled, every commit payload includes a `commitSequence` field with a monotonically increasing number assigned when the commit is captured. Offline-replayed commits keep their original sequence, so servers can reject stale, out-of-order commits.                                                                                                                                                                                             |
-| `autoProgress`             |              false               |                                                    true/false                                                     | Fire `SequenceNext` automatically. In SCORM 1.2 this requires a successful `LMSFinish` and an empty `nav.event`.                                                                                                                                                                                                                                                                                                                                         |
-| `logLevel`                 |                4                 | number \| string \| LogLevelEnum<br><br>`1` => DEBUG<br>`2` => INFO<br>`3` => WARN<br>`4` => ERROR<br>`5` => NONE | By default, the APIs only log error messages.                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `uninitializedGetLogLevel` |                3                 |                                         number \| string \| LogLevelEnum                                          | (SCORM 2004) Log level for the spec-conforming 'GetValue on an uninitialized element' 403 — e.g. reading `cmi.suspend_data`/`cmi.location` before they are set, which SCOs do to detect a resumed session. Defaults to WARN, so it is hidden under the default `logLevel` of ERROR. Set to `4`/`ERROR` to restore logging these as errors. Does not change the error returned to the SCO. |
-| `mastery_override`         |              true                |                                                    true/false                                                     | (SCORM 1.2) In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. If the SCO reports no status and `lesson_status` remains `not attempted`, the API also compares the scores with `mastery_override: false`. |
-| `score_overrides_status`         |              false               |                                                    true/false                                                     | (SCORM 1.2) When enabled, `LMSFinish` can override `cmi.core.lesson_status`, whatever its value is. This requires normal mode, `cmi.core.credit` set to `credit`, and both scores. The result is `passed` if the raw score meets or exceeds the mastery score, otherwise `failed`. |
-| `selfReportSessionTime`    |              false               |                                                    true/false                                                     | Should the API override the default `session_time` reported by the module? Useful when modules don't properly report time.                                                                                                                                                                                                                                                                                                                              |
-| `alwaysSendTotalTime`      |              false               |                                                    true/false                                                     | Should the API always send `total_time` when committing to the LMS                                                                                                                                                                                                                                                                                                                                                                                      |
-| `accumulateSessionTimeOnTerminate` |              false               |                                                    true/false                                                     | After a successful SCORM 2004 Terminate, fold the completed session into `cmi.total_time` on the API instance so a later read or commit reports the cumulative total. Always on for sequenced courses; off by default elsewhere. |
-| `fetchMode`                |              'cors'              |                                   'cors', 'no-cors', 'same-origin', 'navigate'                                    | The fetch mode to use when sending requests to the LMS.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `asyncModeBeaconBehavior`  |             'never'              |                                         'always', 'on-terminate', 'never'                                         | Controls when to use the Beacon API instead of fetch for HTTP requests. 'always' uses Beacon for all requests, 'on-terminate' uses Beacon only for final commit during page unload, 'never' always uses fetch.                                                                                                                                                                                                                                          |
-| `xhrWithCredentials`       |              false               |                                                    true/false                                                     | Sets the withCredentials flag on the request to the LMS                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `xhrHeaders`               |                {}                |                                                      Object                                                       | This allows setting of additional headers on the request to the LMS where the key should be the header name and the value is the value of the header you want to send                                                                                                                                                                                                                                                                                   |
-| `httpService`              |               null               |                                                    IHttpService                                                    | Advanced: Inject custom HTTP service implementation. Overrides `useAsynchronousCommits`.                                                                                                                                                                                                                                                                                                                                                                |
-| `xhrResponseHandler`       |             function             |                                         function(xhr) => ResultObject                                          | Custom response handler for synchronous XMLHttpRequest responses. Called when `useAsynchronousCommits=false`.                                                                                                                                                                                                                                                                                                                                           |
-| `responseHandler`          |             function             |                                   async function(response) => Promise<ResultObject>                                    | Custom response handler for async fetch Response objects. Called when `useAsynchronousCommits=true`. The APIs expect the result from the LMS to be in the following format (errorCode is optional): `{ "result": true, "errorCode": 0 }`                                                                                                                                                                                                                                                   |
-| `requestHandler`           |             function             |                                                                                                                   | A function to transform the commit object before sending it to `lmsCommitUrl`. Receives an optional second `CommitMetadata` argument (`{ isTerminateCommit, trigger, sequence }`); existing one-argument handlers keep working unchanged. By default it's the identity function (no transformation).                                                                                                                                                                                                                                                                                                               |
-| `onLogMessage`             |             function             |                                                                                                                   | A function to be called whenever a message is logged. Defaults to console.{error,warn,info,debug,log}                                                                                                                                                                                                                                                                                                                                                   |
-| `allowDynamicSharedDataStores` | `true` | boolean | SCORM 2004 only. By default, `SetValue` can append an `adl.data.n.store` entry at `_count` and logs a warning when it does. With an activity tree, other activities cannot read the entry. Without one, it stays in `adl.data` after `reset()` and the next SCO can read it. Set this to `false` to reject creation with error 351. Configured stores remain writable according to their maps. The default will become `false` in the next major version. |
-| `scoItemIds`               |                []                |                                                     string[]                                                      | A list of valid SCO IDs to be used for choice/jump sequence validation. If a `sequencing` configuration is provided with an activity tree, this list will be automatically populated with all activity IDs from the tree.                                                                                                                                                                                                                               |
-| `scoItemIdValidator`       |              false               |                                                 false / function                                                  | A function to be called during choice/jump sequence checks to determine if a SCO ID is valid. Could be used to call an API to check validity.                                                                                                                                                                                                                                                                                                           |
-| `globalObjectiveIds`       |                []                |                                                     string[]                                                      | (SCORM 2004) Host-defined objective IDs exposed directly as global CMI rows. Manifest `<imsss:mapInfo>` targets are discovered from the sequencing activity tree and should not be duplicated here.                                                                                                                                                                                                                                                         |
-| `sequencing`               |               null               |                                                SequencingSettings                                                 | (SCORM 2004) Configuration for SCORM 2004 sequencing, including activity tree, sequencing rules, sequencing controls, and rollup rules. **This data must be extracted by the LMS from the package's imsmanifest.xml file.** See the [Sequencing Configuration documentation](https://jcputney.github.io/scorm-again/docs/advanced/sequencing) for details on the required format and LMS integration requirements.                                                                   |
-| `sequencingStatePersistence` |           undefined             |                                      SequencingStatePersistenceConfig                                             | (SCORM 2004) Persistence callbacks and options for activity tracking state. Set `autoLoadOnInitialize: false` when the LMS explicitly awaits `loadSequencingState()` before initial delivery.                                                                                                                                                                                                                                                                |
-
-## Settings Function Examples
-
-### responseHandler
-
-The responseHandler function is used to transform the response from the LMS to the correct format.
-The APIs expect the
-result from the LMS to be in the following format (errorCode is optional):
-`{ "result": true, "errorCode": 0 }`
+SCORM 2004 content looks for `window.API_1484_11`:
 
 ```javascript
-var settings = {
-   responseHandler: async function (response: Response): Promise<ResultObject> {
-      const responseObj = await response.json();
-      return {
-         result: responseObj.success,
-         errorCode: responseObj.error
-      };
-   }
-};
-```
+import { Scorm2004API } from "scorm-again/scorm2004";
 
-### requestHandler
-
-The requestHandler function is used to transform the commit object before sending it to
-`lmsCommitUrl`. By default, it's
-the identity function (no transformation).
-
-```javascript
-var settings = {
-   requestHandler: function (commitObject: CommitObject): CommitObject {
-      commitObject.cmi.core.lesson_status = 'completed';
-      return commitObject;
-   }
-};
-```
-
-The handler also receives an optional second argument describing the commit, so a single
-handler can react to terminate-time commits or offline replays:
-
-```javascript
-var settings = {
-   requestHandler: function (commitObject, metadata) {
-      // metadata = { isTerminateCommit, trigger, sequence }
-      // trigger is "manual" | "autocommit" | "terminate" | "offline-replay"
-      if (metadata && metadata.isTerminateCommit) {
-         commitObject.final = true;
-      }
-      return commitObject;
-   }
-};
-```
-
-## Commit Lifecycle Observability
-
-Every commit sent through the API is tracked while it is in flight. This is aimed at LMS
-player pages that need a reliable teardown sequence — for example, draining pending
-autocommits before calling Terminate, then waiting for the final commit to resolve before
-navigating away or logging the learner out.
-
-```javascript
-// Number of commits currently in flight. Always 0 with the default synchronous
-// HTTP service, which blocks until the LMS responds.
-api.pendingCommitCount;
-
-// Resolves once all in-flight commits have settled. If timeoutMs elapses first,
-// the promise resolves anyway (best-effort drain) — check pendingCommitCount
-// afterward to detect that case.
-await api.whenCommitsSettled({ timeoutMs: 4000 });
-```
-
-`CommitSuccess` and `CommitError` listeners receive a context object describing the commit.
-These events are fired by the asynchronous HTTP service (`useAsynchronousCommits: true`);
-the default synchronous service returns results directly to the SCO instead.
-
-```javascript
-api.on("CommitSuccess", function (context) {
-   // context = { url, trigger, isTerminateCommit, sequence }
-});
-
-api.on("CommitError", function (errorCode, context) {
-   // errorCode stays the first argument for backward compatibility
+window.API_1484_11 = new Scorm2004API({
+  lmsCommitUrl: "https://lms.example.com/scorm/commit",
+  autocommit: true,
 });
 ```
 
-A typical teardown for a player using asynchronous commits:
+Then load the content in an iframe on that page, or in a window that the page opens. The content finds the API by searching its parent and opener windows.
 
-```javascript
-// Force the terminate commit through fetch so its result is observable
-api.settings.asyncModeBeaconBehavior = "never";
-await api.whenCommitsSettled({ timeoutMs: 1000 }); // drain heartbeat commits
-api.Terminate("");                                 // fires the final commit
-await api.whenCommitsSettled({ timeoutMs: 4000 }); // wait for it to resolve
+If the content can't find the API, check first that it is on `window` under the right name, and that both pages have the same origin. If the origins differ, use [cross-frame communication](#cross-frame-communication). The [quick start guide](https://jcputney.github.io/scorm-again/docs/getting-started/quick-start#api-discovery-pattern) says more about API discovery.
+
+### What the LMS receives and returns
+
+At each commit, scorm-again sends the data to `lmsCommitUrl` in a POST request. Your LMS answers with JSON, and the content gets that result:
+
+```json
+{ "result": true, "errorCode": 0 }
 ```
 
-### onLogMessage
+`errorCode` is optional. If your LMS uses another format, translate it with [`xhrResponseHandler`](#change-requests-and-responses).
 
-The onLogMessage function is used to log messages. By default, it logs messages to the console.
-
-```javascript
-var settings = {
-   onLogMessage: function (messageLevel: LogLevel, logMessage: string): void {
-      console.log(`[${messageLevel}] ${logMessage}`);
-   }
-};
-```
+The final commit, at `LMSFinish` or `Terminate`, uses `navigator.sendBeacon` so that it survives the page closing. It is sent as `text/plain` by default, and scorm-again can't read the answer to it.
 
 ## Initial Values
 
-If you want to initially load data from your backend API, you must do it before launching your
-SCORM player. After
-the player has initialized, you will not be able to change any read-only values.
+Load the learner's saved data before the content starts. After the content initializes the API, read-only values can't be changed.
 
-You can initialize your variables on the CMI object individually:
+Set single values on the CMI object:
 
 ```javascript
 window.API_1484_11.cmi.learner_id = "123";
 ```
 
-You can also initialize the CMI object in bulk by supplying a JSON object. Note that it can be a
-partial CMI JSON
-object:
+Or load many at once, from an object or from flattened keys. You can leave out any values you don't have:
 
 ```javascript
 window.API_1484_11.loadFromJSON(json);
+window.API_1484_11.loadFromFlattenedJSON(flattenedJson);
 ```
 
 <details>
-  <summary>Example JSON input</summary>
+  <summary>Example object</summary>
 
 ```javascript
-var json = {
-   learner_id: "123",
-   learner_name: "Bob The Builder",
-   suspend_data:
-       "viewed=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31|lastviewedslide=31|7#1##,3,3,3,7,3,3,7,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,11#0#b5e89fbb-7cfb-46f0-a7cb-758165d3fe7e=236~262~2542812732762722742772682802752822882852892872832862962931000~3579~32590001001010101010101010101001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001010010010010010010010010011010010010010010010010010010010010112101021000171000~236a71d398e-4023-4967-88fe-1af18721422d06passed6failed000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000105wrong110000000000000000000000000000000000~3185000000000000000000000000000000000000000000000000000000000000000000000000000000000~283~2191w11~21113101w41689~256~2100723031840~21007230314509062302670~2110723031061120000000000000000000~240~234531618~21601011000100000002814169400,#-1",
-   interactions: {
-      0: {
-         id: "Question14_1",
-         type: "choice",
-         timestamp: "2018-08-26T11:05:21",
-         weighting: "1",
-         learner_response: "HTH",
-         result: "wrong",
-         latency: "PT2M30S",
-         objectives: {
-            0: {
-               id: "Question14_1",
-            },
-         },
-         correct_responses: {
-            0: {
-               pattern: "CPR",
-            },
-         },
+const json = {
+  learner_id: "123",
+  learner_name: "Bob The Builder",
+  suspend_data: "viewed=1,2,3|lastviewedslide=3",
+  interactions: {
+    0: {
+      id: "Question14_1",
+      type: "choice",
+      timestamp: "2018-08-26T11:05:21",
+      weighting: "1",
+      learner_response: "HTH",
+      result: "incorrect",
+      latency: "PT2M30S",
+      objectives: {
+        0: { id: "Question14_1" },
       },
-   },
+      correct_responses: {
+        0: { pattern: "CPR" },
+      },
+    },
+  },
 };
 ```
 
 </details>
-
-Another option for initializing the CMI object in bulk is by supplying a "flattened" JSON object.
-You can supply a partial CMI object. In both editions, collection indexes must contain only digits.
-`loadFromFlattenedJSON` accepts leading zeros and skips keys with malformed indexes.
-For example, `cmi.objectives.00.id` sets entry 0, while `cmi.objectives.0x.id` leaves it unchanged.
-
-```javascript
-window.API_1484_11.loadFromFlattenedJSON(json);
-```
 
 <details>
-  <summary>Example flattened JSON input</summary>
+  <summary>Example with flattened keys</summary>
 
 ```javascript
-var json = {
-   "cmi.learner_id": "123",
-   "cmi.learner_name": "Bob The Builder",
-   "cmi.suspend_data": "viewed=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31|lastviewedslide=31|7#1##,3,3,3,7,3,3,7,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,11#0#b5e89fbb-7cfb-46f0-a7cb-758165d3fe7e=236~262~2542812732762722742772682802752822882852892872832862962931000~3579~32590001001010101010101010101001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001001010010010010010010010010011010010010010010010010010010010010112101021000171000~236a71d398e-4023-4967-88fe-1af18721422d06passed6failed000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000105wrong110000000000000000000000000000000000~3185000000000000000000000000000000000000000000000000000000000000000000000000000000000~283~2191w11~21113101w41689~256~2100723031840~21007230314509062302670~2110723031061120000000000000000000~240~234531618~21601011000100000002814169400,#-1",
-   "cmi.interactions.0.id": "Question14_1",
-   "cmi.interactions.0.type": "choice",
-   "cmi.interactions.0.timestamp": "2018-08-26T11:05:21",
-   "cmi.interactions.0.weighting": "1",
-   "cmi.interactions.0.learner_response": "HTH",
-   "cmi.interactions.0.result": "wrong",
-   "cmi.interactions.0.latency": "PT2M30S",
-   "cmi.interactions.0.objectives.0.id": "Question14_1",
-   "cmi.interactions.0.objectives.0.correct_responses.0.pattern": "CPR"
+const flattenedJson = {
+  "cmi.learner_id": "123",
+  "cmi.learner_name": "Bob The Builder",
+  "cmi.suspend_data": "viewed=1,2,3|lastviewedslide=3",
+  "cmi.interactions.0.id": "Question14_1",
+  "cmi.interactions.0.type": "choice",
+  "cmi.interactions.0.timestamp": "2018-08-26T11:05:21",
+  "cmi.interactions.0.weighting": "1",
+  "cmi.interactions.0.learner_response": "HTH",
+  "cmi.interactions.0.result": "incorrect",
+  "cmi.interactions.0.latency": "PT2M30S",
+  "cmi.interactions.0.objectives.0.id": "Question14_1",
+  "cmi.interactions.0.correct_responses.0.pattern": "CPR",
 };
 ```
 
 </details>
+
+Collection indexes must contain only digits. `loadFromFlattenedJSON` accepts leading zeros and skips keys with other indexes: `cmi.objectives.00.id` sets entry 0, while `cmi.objectives.0x.id` is ignored.
 
 ### Accessing CMI Data
 
-The CMI data stored by the API can be accessed directly through the `API.cmi` object or
-`API_1484_11.cmi` object. For
-example, to get the Student Name in SCORM 1.2, you would do the following:
+You can read the current data from the same object:
 
 ```javascript
-var studentName = window.API.cmi.core.student_name;
+const studentName = window.API.cmi.core.student_name;
+```
+
+`cmi.getCurrentTotalTime()` returns the total time including the current session, in the format of the edition you use:
+
+```javascript
+const totalTime = window.API.cmi.getCurrentTotalTime(); // SCORM 1.2: "00:01:30"
+```
+
+## Available Settings
+
+Pass settings to the constructor. The tables list the settings most hosts need. Offline settings are in [Offline Support](#offline-support), and the [settings reference](https://jcputney.github.io/scorm-again/docs/configuration/settings-reference) has examples.
+
+### Commits
+
+| Setting | Default | Values | Description |
+|---|---|---|---|
+| `lmsCommitUrl` | `false` | url | The LMS URL that receives commits. Without it, content runs as usual and no data is sent. |
+| `autocommit` | `false` | boolean | Schedule a commit to the LMS after a value is set. |
+| `autocommitSeconds` | `10` | int | Number of seconds to wait before an autocommit. The timer restarts if another value is set. |
+| `dataCommitFormat` | `json` | `json`, `flattened`, `params` | `json` sends a nested object, such as `{"cmi": {"core": {...}}}`.<br>`flattened` sends one key for each element, such as `{"cmi.core.exit": "suspend"}`.<br>`params` sends a query string, such as `cmi.core.exit=suspend&cmi.core.mode=normal`. |
+| `sendFullCommit` | `true` | boolean | Send the full CMI object in each commit. With `false`, only the fields that contain values are sent. |
+| `renderCommonCommitFields` | `false` | boolean | Determines whether the API renders a structured commit object with `successStatus`, `completionStatus`, `totalTimeSeconds`, `score`, and `runtimeData`. SCORM 2004 structured commits also include the sequencing `globalObjectives` snapshot. |
+| `includeCommitSequence` | `false` | boolean | When enabled, every commit payload includes a `commitSequence` field with a monotonically increasing number assigned when the commit is captured. Offline-replayed commits keep their original sequence, so servers can reject stale, out-of-order commits. |
+| `terminateCommitParam` | `undefined` | string | When set, the terminate-time commit's URL gets `?<name>=true` appended (or `&<name>=true` if `lmsCommitUrl` already has a query string), letting the server distinguish the final commit from heartbeat commits. Applies to normal terminate commits, sendBeacon terminate commits, and offline replays of a terminate commit. |
+| `terminateCommitPayloadField` | `undefined` | string | When set, the terminate-time commit's payload gets `<name>: true` added (object formats) or `<name>=true` appended (`params` format). Independent of `terminateCommitParam`; either or both may be used. |
+| `requestHandler` | function | `(commitObject, metadata?) => object` | Changes the commit object before it is sent. `metadata` is `{ isTerminateCommit, trigger, sequence }`. By default the object is sent as it is. |
+| `xhrResponseHandler` | function | `(xhr) => ResultObject` | Turns the LMS response into a result object. Used by the default synchronous commits. |
+
+### Requests
+
+| Setting | Default | Values | Description |
+|---|---|---|---|
+| `xhrHeaders` | `{}` | Object | Extra headers for requests to the LMS, as names and values. |
+| `xhrWithCredentials` | `false` | boolean | Set `withCredentials` on requests to the LMS. |
+| `commitRequestDataType` | `application/json;charset=UTF-8` | string | The content type of commits, in case your LMS expects a different type or character set. |
+| `terminationCommitContentType` | `text/plain;charset=UTF-8` | string | The content type of commits sent with `navigator.sendBeacon`. On a cross-origin commit URL, the browser may silently drop any type other than a CORS-safelisted one, because Beacon cannot preflight. For cross-origin JSON or custom headers, use `useAsynchronousCommits` with `asyncModeBeaconBehavior: "never"`. |
+| `useAsynchronousCommits` | `false` | boolean | Send commits with asynchronous requests (legacy behavior). **Not SCORM compliant**, and data can be lost. Use it only when you must. |
+| `throttleCommits` | `false` | boolean | Delay commits by 500 ms, so that rapid changes go out in one commit. Works only with `useAsynchronousCommits: true`. |
+| `asyncModeBeaconBehavior` | `never` | `always`, `on-terminate`, `never` | With `useAsynchronousCommits: true`, when to use `sendBeacon` instead of fetch: for all commits, only for the final one, or never. |
+| `fetchMode` | `cors` | `cors`, `no-cors`, `same-origin`, `navigate` | The fetch mode of asynchronous commits. |
+| `responseHandler` | function | `async (response) => ResultObject` | Turns the LMS response into a result object when `useAsynchronousCommits` is `true`. Gets a fetch `Response`. |
+| `httpService` | `null` | IHttpService | Advanced: your own HTTP service. Overrides `useAsynchronousCommits`. |
+
+### Status and time
+
+| Setting | Default | Values | Description |
+|---|---|---|---|
+| `mastery_override` | `true` | boolean | (SCORM 1.2) In normal mode, when `cmi.core.credit` is `credit`, the API can override `cmi.core.lesson_status` at finish, whether the SCO or the host set it. If both scores are present, it sets `passed` when `cmi.core.score.raw` meets or exceeds `cmi.student_data.mastery_score` and `failed` otherwise. If the SCO reports no status and `lesson_status` remains `not attempted`, the API also compares the scores with `mastery_override: false`. |
+| `score_overrides_status` | `false` | boolean | (SCORM 1.2) When enabled, `LMSFinish` can override `cmi.core.lesson_status`, whatever its value is. This requires normal mode, `cmi.core.credit` set to `credit`, and both scores. The result is `passed` if the raw score meets or exceeds the mastery score, otherwise `failed`. |
+| `autoCompleteLessonStatus` | `false` | boolean | (SCORM 1.2) At `LMSFinish`, if the SCO reports no status and `lesson_status` is still `not attempted`, use `completed` when true or `incomplete` when false. This includes suspended attempts. Browse mode and `no-credit` skip this rule. A mastery result takes precedence. |
+| `selfReportSessionTime` | `false` | boolean | Measure the session time in the API instead of using the `session_time` that the content reports. Useful when content does not report time properly. |
+| `alwaysSendTotalTime` | `false` | boolean | Send `total_time` in every commit. |
+| `accumulateSessionTimeOnTerminate` | `false` | boolean | After a successful SCORM 2004 Terminate, fold the completed session into `cmi.total_time` on the API instance so a later read or commit reports the cumulative total. Always on for sequenced courses; off by default elsewhere. |
+
+### Navigation and sequencing
+
+| Setting | Default | Values | Description |
+|---|---|---|---|
+| `autoProgress` | `false` | boolean | Fire `SequenceNext` automatically. In SCORM 1.2 this requires a successful `LMSFinish` and an empty `nav.event`. |
+| `sequencing` | `null` | SequencingSettings | (SCORM 2004) The activity tree, sequencing rules, controls and rollup rules. **The LMS must read this data from the package's `imsmanifest.xml`.** See [Sequencing](https://jcputney.github.io/scorm-again/docs/advanced/sequencing). |
+| `sequencingStatePersistence` | `undefined` | SequencingStatePersistenceConfig | (SCORM 2004) Persistence callbacks and options for activity tracking state. Set `autoLoadOnInitialize: false` when the LMS explicitly awaits `loadSequencingState()` before initial delivery. |
+| `scoItemIds` | `[]` | string[] | Valid SCO IDs for choice and jump requests. With an activity tree in `sequencing`, the API fills this list from the tree. |
+| `scoItemIdValidator` | `false` | `false` or function | A function that decides whether a SCO ID is valid in choice and jump requests, for example by asking your server. |
+| `globalObjectiveIds` | `[]` | string[] | (SCORM 2004) Host-defined objective IDs exposed directly as global CMI rows. Manifest `<imsss:mapInfo>` targets are discovered from the sequencing activity tree and should not be duplicated here. |
+| `allowDynamicSharedDataStores` | `true` | boolean | (SCORM 2004) By default, `SetValue` can append an `adl.data.n.store` entry at `_count` and logs a warning when it does. With an activity tree, other activities cannot read the entry. Without one, it stays in `adl.data` after `reset()` and the next SCO can read it. Set this to `false` to reject creation with error 351. Configured stores remain writable according to their maps. The default will become `false` in the next major version. |
+
+### Logging
+
+| Setting | Default | Values | Description |
+|---|---|---|---|
+| `logLevel` | `4` | `1` or `DEBUG`<br>`2` or `INFO`<br>`3` or `WARN`<br>`4` or `ERROR`<br>`5` or `NONE` | The least serious level that is logged. By default, only errors are logged. |
+| `uninitializedGetLogLevel` | `3` | same as `logLevel` | (SCORM 2004) Log level for error 403, which `GetValue` returns for an element that has no value yet. SCOs often cause it on purpose, for example by reading `cmi.suspend_data` to detect a resumed session. Defaults to WARN, so it is hidden under the default `logLevel` of ERROR. Set it to `4` or `ERROR` to log these as errors. Does not change the error returned to the SCO. |
+| `onLogMessage` | function | `(level, message) => void` | Called for every logged message. By default, messages go to the console. |
+
+### Change requests and responses
+
+`requestHandler` changes each commit before it is sent. Its optional second argument describes the commit:
+
+```javascript
+const settings = {
+  requestHandler: function (commitObject, metadata) {
+    // trigger is "manual", "autocommit", "terminate" or "offline-replay"
+    if (metadata && metadata.isTerminateCommit) {
+      commitObject.final = true;
+    }
+    return commitObject;
+  },
+};
+```
+
+`xhrResponseHandler` turns the LMS's answer into the result that the content gets:
+
+```javascript
+const settings = {
+  xhrResponseHandler: function (xhr) {
+    const answer = JSON.parse(xhr.responseText);
+    return { result: answer.success, errorCode: answer.success ? 0 : 101 };
+  },
+};
+```
+
+With `useAsynchronousCommits: true`, use `responseHandler` instead. It gets a fetch `Response` and returns a promise. [Data formats](https://jcputney.github.io/scorm-again/docs/configuration/data-formats) has more examples.
+
+### Wait for commits to finish
+
+This matters only with `useAsynchronousCommits: true`. The API then fires `CommitSuccess` and `CommitError`, and a player can wait for open commits before it closes the content:
+
+```javascript
+await api.whenCommitsSettled({ timeoutMs: 4000 });
+console.log(api.pendingCommitCount); // more than 0 if the time ran out
+```
+
+See [draining commits before teardown](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference#draining-commits-before-teardown).
+
+## Event listeners
+
+Both APIs let you listen for calls that the content makes. You can listen for a method, for one element, or for a group of elements with a wildcard:
+
+```javascript
+window.API.on("LMSInitialize", function () {
+  // the content started
+});
+
+window.API.on("LMSSetValue.cmi.core.lesson_status", function (CMIElement, value) {
+  // the status changed
+});
+
+window.API.on("LMSSetValue.cmi.*", function (CMIElement, value) {
+  // any cmi element changed
+});
+```
+
+Remove one listener with `off`, or all listeners for an event with `clear`:
+
+```javascript
+window.API.off("LMSInitialize", callback);
+window.API.clear("LMSInitialize");
 ```
 
 ### SCORM 1.2 Listeners
 
-For convenience, hooks are available for all the SCORM 1.2 API Signature functions:
-`LMSInitialize`,
-`LMSFinish`,
-`LMSGetValue`,
-`LMSSetValue`,
-`LMSCommit`,
-`LMSGetLastError`,
-`LMSGetErrorString`,
-`LMSGetDiagnostic`,
-`SequenceNext`,
-`SequencePrevious`
+`LMSInitialize`, `LMSFinish`, `LMSGetValue`, `LMSSetValue`, `LMSCommit`, `LMSGetLastError`, `LMSGetErrorString`, `LMSGetDiagnostic`, `SequenceNext` and `SequencePrevious`.
 
-After a successful `LMSFinish`, scorm-again checks the SCORM 1.2 extension `nav.event`:
+After a successful `LMSFinish`, scorm-again checks `nav.event`, an extension to SCORM 1.2:
 
-- `continue` and `_continue` fire `SequenceNext`.
-- `previous` and `_previous` fire `SequencePrevious`.
-- An empty value fires `SequenceNext` only if `autoProgress` is enabled.
-- `_none_` suppresses navigation without a warning.
-- Any other accepted value, such as `exit` or `choice`, fires neither event and logs a warning.
-
-You can add your hook into these by adding a listener to the `window.API` object:
-
-```javascript
-window.API.on("LMSInitialize", function () {
-   // callback function body
-});
-```
-
-You can also listen for events on specific SCORM CMI elements:
-
-```javascript
-window.API.on("LMSSetValue.cmi.core.student_id", function (CMIElement, value) {
-   // callback function body
-});
-```
-
-Finally, you can listen for events using a wildcard:
-
-```javascript
-window.API.on("LMSSetValue.cmi.*", function (CMIElement, value) {
-   // callback function body
-});
-```
-
-You also have to ability to remove specific callback listeners:
-
-```javascript
-window.API.off("LMSInitialize", callback);
-```
-
-Or, you can clear all callbacks for a particular event:
-
-```javascript
-window.API.clear("LMSInitialize");
-```
+| `nav.event` | What happens |
+|---|---|
+| `continue` or `_continue` | `SequenceNext` fires |
+| `previous` or `_previous` | `SequencePrevious` fires |
+| empty | `SequenceNext` fires only with `autoProgress: true` |
+| `_none_` | nothing |
+| any other accepted value, such as `exit` | nothing, and a warning is logged |
 
 ### SCORM 2004 Listeners
 
-For convenience, hooks are available for all the SCORM API Signature functions:
-`Initialize`,
-`Terminate`,
-`GetValue`,
-`SetValue`,
-`Commit`,
-`GetLastError`,
-`GetErrorString`,
-`GetDiagnostic`,
-`SequenceNext`,
-`SequencePrevious`,
-`SequenceChoice`,
-`SequenceExit`,
-`SequenceExitAll`,
-`SequenceAbandon`,
-`SequenceAbandonAll`
+`Initialize`, `Terminate`, `GetValue`, `SetValue`, `Commit`, `GetLastError`, `GetErrorString` and `GetDiagnostic`.
 
-You can add your hook into these by adding a listener to the `window.API_1484_11` object:
+If the content sets `adl.nav.request` and you haven't configured an activity tree, `Terminate` fires the matching event: `SequenceNext`, `SequencePrevious`, `SequenceChoice`, `SequenceJump`, `SequenceExit`, `SequenceExitAll`, `SequenceAbandon` or `SequenceAbandonAll`. The listeners for `SequenceChoice` and `SequenceJump` get the target ID.
+
+With an activity tree, scorm-again handles the request itself. Use the callbacks in [`sequencing.eventListeners`](#sequencing) instead.
+
+The [API events reference](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference) has more about events and callbacks.
+
+## Sequencing
+
+For a SCORM 2004 course with several activities, pass the activity tree and its rules in `sequencing`. Your LMS reads them from the package's `imsmanifest.xml`:
 
 ```javascript
-window.API_1484_11.on("Initialize", function () {
-   // callback function body
+import { Scorm2004API } from "scorm-again/scorm2004";
+
+const api = new Scorm2004API({
+  sequencing: {
+    activityTree: {
+      id: "root",
+      title: "Course",
+      children: [
+        { id: "lesson1", title: "Lesson 1" },
+        { id: "lesson2", title: "Lesson 2" },
+      ],
+    },
+    eventListeners: {
+      onActivityDelivery: (activity) => {
+        // launch the SCO for activity.id
+      },
+    },
+  },
 });
 ```
 
-You can also listen for events on specific SCORM CMI elements:
+scorm-again decides which activity comes next. Your LMS launches it, and must save and reload the global objectives, the sequencing state and each SCO's data. The [sequencing guide](https://jcputney.github.io/scorm-again/docs/advanced/sequencing) covers the rules, the data to store and what to do between SCOs.
+
+For SCORM 1.2 courses with several SCOs, see [multi-SCO support](https://jcputney.github.io/scorm-again/docs/lms-integration/multi-sco-support).
+
+## Cross-Frame Communication
+
+Use this when the content runs in a sandboxed iframe or on another origin, where it can't reach the API directly. `CrossFrameLMS` runs in the page that hosts the content, next to the real API. `CrossFrameAPI` runs in the content's frame and takes the place of the API there.
+
+In the host page:
 
 ```javascript
-window.API_1484_11.on("SetValue.cmi.learner_id ", function (CMIElement, value) {
-   // callback function body
+import { CrossFrameLMS } from "scorm-again/cross-frame-lms";
+import { Scorm12API } from "scorm-again/scorm12";
+
+const api = new Scorm12API({ lmsCommitUrl: "https://lms.example.com/scorm/commit" });
+
+// Accept messages only from the content's origin
+new CrossFrameLMS(api, "https://content.example.com");
+```
+
+In the content's frame:
+
+```javascript
+import { CrossFrameAPI } from "scorm-again/cross-frame-api";
+
+// Send messages only to the host's origin
+window.API = window.API_1484_11 = new CrossFrameAPI("https://lms.example.com");
+```
+
+Always set both origins. The default is `"*"`, which accepts any origin.
+
+`CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains how to fill that cache before launch, which sandbox attributes you need, and the limits.
+
+## Offline Support
+
+With offline support on, the API stores commits in the browser while there is no connection, and sends them when the connection is back:
+
+```javascript
+import { Scorm12API } from "scorm-again/scorm12";
+
+const api = new Scorm12API({
+  lmsCommitUrl: "https://lms.example.com/scorm/commit",
+  enableOfflineSupport: true, // default: false
+  courseId: "COURSE-12345", // required: identifies the course
+  syncOnInitialize: true, // default: true
+  syncOnTerminate: true, // default: true
+  maxSyncAttempts: 5, // default: 5
 });
 ```
 
-Finally, you can listen for events using a wildcard:
+The [offline guide](https://jcputney.github.io/scorm-again/docs/advanced/offline-support) covers this in detail, with examples for React Native, Flutter, iOS, Android, .NET MAUI and Kotlin Multiplatform.
 
-```javascript
-window.API_1484_11.on("SetValue.cmi.* ", function (CMIElement, value) {
-   // callback function body
-});
-```
+## Completion and credit
 
-You also have to ability to remove specific callback listeners:
-
-```javascript
-window.API_1484_11.off("Initialize", callback);
-```
-
-Or, you can clear all callbacks for a particular event:
-
-```javascript
-window.API_1484_11.clear("Initialize");
-```
-
-### Total Time Calculation
-
-The APIs provide a convenience method `getCurrentTotalTime()` that can be used for calculating the
-current `total_time`
-value, based on the current `session_time` and the `total_time` supplied when the module was
-launched. This works for
-both ISO 8601 duration time formats in SCORM 2004 as well as the HH:MM:SS format in SCORM 1.2, and outputs the
-correct format based on the version used.
-
-### Completion Status
-
-The APIs will calculate the proper completion status to send back to an LMS. This status is usually
-based on completion
-threshold, progress measure, and lesson mode, but please see the `mastery_override` setting for how
-statuses can be
-changed based on scores, as well.
+The API works out the final status from what the content reports, the scores and the lesson mode. For SCORM 1.2, the [status settings](#status-and-time) change how this works.
 
 ### No-credit sessions
 
@@ -748,162 +441,26 @@ it. The SCO still reads its own changes during the session.
 A no-credit retake does not improve a stored failure, and it does not replace a SCORM 1.2 `browsed`
 result. Without an earlier result, commits report the SCO's values.
 
-### Sequencing
-
-SCORM 2004 sequencing allows you to control the flow of content in a SCORM package. It defines how
-learners navigate between activities, how activities are ordered, and how the status of activities
-is determined based on the status of their children.
-
-The scorm-again library provides a **complete implementation** of SCORM 2004 sequencing following
-the IMS Simple Sequencing Specification. This includes:
-
-- ✅ All navigation request types (start, continue, previous, choice, jump, exit, suspend, etc.)
-- ✅ Complete activity tree management with hierarchical activities
-- ✅ Pre-condition, post-condition, and exit sequencing rules
-- ✅ Rollup rules for status propagation
-- ✅ Time-based sequencing (time limits, tracked time)
-- ✅ Navigation request validation through `adl.nav.request_valid`
-- ✅ All sequencing algorithms from the SCORM 2004 Sequencing and Navigation book
-
-To configure sequencing, provide a `sequencing` object in the settings when creating a SCORM 2004 API instance:
-
-```javascript
-import {Scorm2004API} from "scorm-again";
-
-const api = new Scorm2004API({
-   // Other settings...
-   sequencing: {
-      // Sequencing configuration...
-   },
-});
-```
-
-The `sequencing` object can contain the following properties:
-
-- `activityTree`: Configures the activity tree, which defines the hierarchy of activities in the
-  SCORM package.
-- `sequencingRules`: Configures the sequencing rules, which define how navigation between activities
-  is controlled.
-- `sequencingControls`: Configures the sequencing controls, which define general behavior for
-  sequencing.
-- `rollupRules`: Configures the rollup rules, which define how the status of parent activities is
-  determined based on the status of their children.
-
-Here's a basic example of configuring an activity tree:
-
-```javascript
-sequencing = {
-   activityTree: {
-      id: 'root',
-      title: 'Course',
-      children: [
-         {
-            id: 'module1',
-            title: 'Module 1',
-            children: [
-               {
-                  id: 'lesson1',
-                  title: 'Lesson 1'
-               },
-               {
-                  id: 'lesson2',
-                  title: 'Lesson 2'
-               }
-            ]
-         }
-      ]
-   }
-}
-```
-
-For more detailed information and examples, see
-the [Sequencing Configuration documentation](https://jcputney.github.io/scorm-again/docs/advanced/sequencing).
-
-#### Navigation Events
-
-When using sequencing, the API will emit navigation events that the LMS should handle:
-
-- `SequenceNext` - Navigate to the next activity
-- `SequencePrevious` - Navigate to the previous activity
-- `SequenceChoice` - Navigate to a specific activity (target ID provided as parameter)
-- `SequenceJump` - Jump to a specific activity (target ID provided as parameter)
-- `SequenceExit` - Exit the current activity
-- `SequenceExitAll` - Exit all activities and end the session
-- `SequenceAbandon` - Abandon the current activity
-- `SequenceAbandonAll` - Abandon all activities
-- `SequenceRetry` - Retry the current activity
-- `SequenceRetryAll` - Retry from the root activity
-- `ActivityDelivered` - An activity is ready for delivery (activity provided as parameter)
-- `SequencingComplete` - Sequencing process completed (result provided as parameter)
-- `SequencingError` - Sequencing error occurred (error provided as parameter)
-
-**Important**: The LMS is responsible for actually launching/switching SCOs based on these navigation events. The API handles all sequencing logic but does not control the actual content delivery.
-
-#### Special Considerations for Sequenced Courses
-
-1. **Global Objectives**: The LMS must handle global objectives specially - they are shared across all SCOs in a package and must be stored/loaded separately from SCO-specific data.
-
-2. **Suspend/Resume**: When a learner suspends a sequenced course, the LMS must preserve:
-   - The current activity state
-   - Suspend data for each SCO
-   - Global objective states
-   - Activity attempt counts
-
-3. **Data Persistence**: The commit data from sequenced courses includes additional metadata that the LMS should store for proper sequencing support.
-
-   With `renderCommonCommitFields: true`, SCORM 2004 commit objects include a `globalObjectives` snapshot. Restore it with `restoreGlobalObjectiveSnapshot()` before initial delivery. If the LMS explicitly awaits `loadSequencingState()`, configure `sequencingStatePersistence.autoLoadOnInitialize` as `false` to prevent a second asynchronous load during `Initialize()`.
-
-4. **API Reset**: When navigating between SCOs, the API should be reset to provide a clean state for each SCO. The LMS must preserve and reload global objectives and other shared state. Reset clears the SCO's score. Reload any saved score maximum for the incoming SCO before initialization.
-
-See the [Sequencing Configuration documentation](https://jcputney.github.io/scorm-again/docs/advanced/sequencing#runtime-data-storage-considerations) for detailed implementation guidance.
-
-## Project Architecture
-
-scorm-again is designed with a modular architecture that separates concerns and promotes
-maintainability:
-
-- **Core APIs**: Separate implementations for SCORM 1.2 and SCORM 2004
-- **Service Layer**: Modular services for HTTP communication, validation, logging, and data
-  serialization
-- **CMI Data Models**: Structured data models for each SCORM version
-- **Event System**: Comprehensive event listeners for tracking API interactions
-
-The project follows object-oriented principles with TypeScript, emphasizing type safety and clear
-interfaces between components.
-
-### Bundle Size Optimization
-
-scorm-again is optimized for minimal bundle size while maintaining compatibility with both legacy
-and modern browsers:
-
-- **Code Splitting**: Common code is extracted into shared chunks to reduce duplication
-- **Tree Shaking**: Unused code is eliminated from the final bundles
-- **Minification**: All production builds are minified to reduce size
-- **ES Module Support**: ES modules enable better tree shaking by modern bundlers
-- **Separate Entry Points**: Import only what you need with granular entry points
-
-These optimizations result in significantly smaller bundle sizes, especially when importing only the
-specific standard you need.
-
 ## Compatibility
 
-scorm-again is compatible with:
+- **Browsers:** current versions of Chrome, Firefox, Safari and Edge.
+- **Internet Explorer 11:** needs polyfills that you load first, and cross-frame mode does not work there. See [Internet Explorer 11 support](https://jcputney.github.io/scorm-again/docs/getting-started/installation#internet-explorer-11-support).
+- **Node.js:** the APIs also run without a browser, for tests or server-side processing.
+- **Content:** scorm-again accepts some values that strict SCORM does not allow, so that existing courses keep working. The [compatibility page](https://jcputney.github.io/scorm-again/docs/scorm-standards/compatibility) lists them, with the reasons.
 
-- **Browsers**: All modern browsers (Chrome, Firefox, Safari, Edge)
-- **IE11**: Requires ES2015+ polyfills (such as core-js) and a fetch polyfill, loaded before
-  scorm-again. Cross-frame mode is not supported. See
-  [Internet Explorer 11 support](https://jcputney.github.io/scorm-again/docs/getting-started/installation#internet-explorer-11-support)
-- **Node.js**: For server-side processing or testing
-- **LMS Systems**: Compatible with any LMS that supports SCORM 1.2 or SCORM 2004
+## Upgrading
+
+- **From 2.x:** follow the [migration guide](MIGRATION.md).
+- **Between 3.x releases:** read the release notes on the [releases page](https://github.com/jcputney/scorm-again/releases).
 
 ## Security Considerations
 
-When implementing scorm-again, consider these security best practices:
+- Check data from other sources before you pass it to the API.
+- `suspend_data` can contain sensitive information. Treat it that way when you store or log it.
+- Use HTTPS for all requests to the LMS.
+- Review your `xhrHeaders` and response handlers. They control what you send to the LMS and which answers the content gets.
 
-- Always validate data coming from external sources before passing it to the API
-- Be cautious with the content of `suspend_data` as it may contain sensitive information
-- Use HTTPS for all LMS communications to prevent data interception
-- Review the `xhrHeaders` and `responseHandler` settings for potential security implications
+To report a vulnerability, follow the [security policy](.github/SECURITY.md). Please don't open a public issue.
 
 ### Network Access & Data Flow
 
@@ -920,96 +477,40 @@ LMS is the library's core function. To be clear about what that access does and 
 - **No telemetry or analytics.** The library does not phone home, collect usage data, or contact
   any third party.
 
-## Performance Considerations
+## Documentation
 
-For optimal performance:
-
-- Use the specific API version you need (scorm12.js or scorm2004.js) instead of the full
-  library
-- Use the minified versions of the bundles (*.min.js) for production environments
-- Import only the specific standard you need to reduce bundle size:
-  ```javascript
-  // Instead of importing the full library
-  import { Scorm12API } from 'scorm-again';
-
-  // Import only the specific standard you need
-  import { Scorm12API } from 'scorm-again/scorm12';
-
-  // Or use the minified version for even smaller bundle size
-  import { Scorm12API } from 'scorm-again/scorm12/min';
-  ```
-- Consider setting `autocommit` to `true` with a reasonable `autocommitSeconds` value to balance
-  network traffic
-- Large datasets should be compressed before storing in `suspend_data`
-- For mobile devices, optimize network usage by carefully managing commit frequency
+| | |
+|---|---|
+| **Start here** | [Installation](https://jcputney.github.io/scorm-again/docs/getting-started/installation) · [Quick start](https://jcputney.github.io/scorm-again/docs/getting-started/quick-start) |
+| **Build an LMS or player** | [LMS integration guide](https://jcputney.github.io/scorm-again/docs/lms-integration/integration-guide) · [Player wrapper guide](https://jcputney.github.io/scorm-again/docs/lms-integration/player-wrapper-guide) · [API events](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference) |
+| **API reference** | [SCORM 1.2](https://jcputney.github.io/scorm-again/docs/api-reference/scorm12-api) · [SCORM 2004](https://jcputney.github.io/scorm-again/docs/api-reference/scorm2004-api) · [Settings](https://jcputney.github.io/scorm-again/docs/configuration/settings-reference) · [Data formats](https://jcputney.github.io/scorm-again/docs/configuration/data-formats) |
+| **Examples** | [SCORM 1.2](docs/api_usage/examples/scorm12_examples.md) · [SCORM 2004](docs/api_usage/examples/scorm2004_examples.md) · [Common use cases](docs/api_usage/use_cases/common_use_cases.md) · [Troubleshooting](docs/api_usage/troubleshooting/troubleshooting_guide.md) |
 
 ## Community and Support
 
-- **GitHub Issues**: For bug reports and feature requests
-- **Pull Requests**: Contributions are welcome following
-  the [contribution guidelines](https://jcputney.github.io/scorm-again/docs/developer/contributing)
-- **Discussions**: Use GitHub Discussions for questions and community support
-
-## Version History
-
-For a complete list of changes, see
-the [releases page](https://github.com/jcputney/scorm-again/releases) on GitHub.
-
-## Roadmap
-
-Future plans for scorm-again include:
-
-- Improved test coverage
-- Potential support for TinCan/xAPI/CMI5
-- Performance optimizations
-- Enhanced documentation and examples
-
-## Credits and Thanks!
-
-This project was heavily influenced by
-the [simplify-scorm](https://github.com/gabrieldoty/simplify-scorm) project by
-@gabrieldoty, but ended up being pretty much a ground-up rewrite. The big influence from this
-project was the inclusion
-of event listeners.
-
-I also drew from the [Moodle SCORM module](https://github.com/moodle/moodle/tree/master/mod/scorm),
-but avoided directly
-copying their code because it is...not very clean.
+- **Questions:** use [GitHub Discussions](https://github.com/jcputney/scorm-again/discussions).
+- **Bugs and feature requests:** open a [GitHub issue](https://github.com/jcputney/scorm-again/issues).
 
 ## Contributing
 
-I welcome any and all feedback and contributions to this project! The project has comprehensive
-documentation for contributors:
+I welcome any and all feedback and contributions. You need Node.js 20.19 or later:
 
-- [Development Workflow](https://jcputney.github.io/scorm-again/docs/developer/development-workflow): Setting up your environment and
-  development process
-- [Contribution Guidelines](https://jcputney.github.io/scorm-again/docs/developer/contributing): Standards and expectations
-  for contributions
-- [Testing Strategy](https://jcputney.github.io/scorm-again/docs/developer/testing): How to write and run tests
-- [CONTRIBUTING.md](CONTRIBUTING.md): Quick start guide for contributors
+```sh
+npm install
+npm test
+npm run lint:fix   # run this before you open a pull request
+npm run build:all
+```
 
-### dist/ policy
+Don't include changes to `dist/` in a pull request. CI builds that folder, and a required check rejects pull requests that change it. After a local build, `npm run dev:dist:ignore` hides those changes from Git.
 
-The `dist/` directory is a build artifact and is maintained by CI. Please do not include changes to `dist/` in pull requests — PRs that modify `dist/` will fail a required check and be rejected. On pushes to the default branch, CI builds and commits `dist/` automatically.
+More detail is in [CONTRIBUTING.md](CONTRIBUTING.md), the [development workflow](https://jcputney.github.io/scorm-again/docs/developer/development-workflow), the [testing guide](https://jcputney.github.io/scorm-again/docs/developer/testing), the [method standards](docs/method_standards.md) and the [TypeScript style guide](typescript_guidelines.md).
 
-For local development convenience:
-- Ignore local `dist/` changes: `npm run dev:dist:ignore`
-- Re-enable tracking: `npm run dev:dist:track`
-- Optional pre-commit hook to block `dist/` commits: `npm run hooks:install` (override once with `ALLOW_DIST_COMMIT=1`)
+## Credits and Thanks!
 
-### Setup and Development
+This project was heavily influenced by [simplify-scorm](https://github.com/gabrieldoty/simplify-scorm) by @gabrieldoty, but ended up being pretty much a ground-up rewrite. The biggest idea it took from that project is the event listeners.
 
-You will need `node` installed on your local machine, and you'll have to run `npm install` in the
-repo directory before
-starting development.
-
-To run a build, you need to just run the `npm run build:all` command in the root of the project.
-
-Similarly, to run the tests, you just run the `npm test` command.
-
-Before submitting pull requests, please also run `npm run lint:fix` against your code first,
-otherwise your pull
-request build could fail.
+I also drew from the [Moodle SCORM module](https://github.com/moodle/moodle/tree/main/public/mod/scorm), but avoided directly copying its code.
 
 ## License
 
