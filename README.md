@@ -195,11 +195,11 @@ Pass settings to the constructor. The tables list the settings most hosts need. 
 |---|---|---|---|
 | `lmsCommitUrl` | `false` | url | The LMS URL that receives commits. Without it, content runs as usual and no data is sent. |
 | `autocommit` | `false` | boolean | Schedule a commit to the LMS after a value is set. |
-| `autocommitSeconds` | `10` | int | Number of seconds to wait before an autocommit. The timer restarts if another value is set. |
+| `autocommitSeconds` | `10` | int | Number of seconds from the first change to the autocommit. Later changes don't restart the timer. |
 | `dataCommitFormat` | `json` | `json`, `flattened`, `params` | `json` sends a nested object, such as `{"cmi": {"core": {...}}}`.<br>`flattened` sends one key for each element, such as `{"cmi.core.exit": "suspend"}`.<br>`params` sends a query string, such as `cmi.core.exit=suspend&cmi.core.mode=normal`. |
 | `sendFullCommit` | `true` | boolean | Send the full CMI object in each commit. With `false`, only the fields that contain values are sent. |
 | `renderCommonCommitFields` | `false` | boolean | Determines whether the API renders a structured commit object with `successStatus`, `completionStatus`, `totalTimeSeconds`, `score`, and `runtimeData`. SCORM 2004 structured commits also include the sequencing `globalObjectives` snapshot. |
-| `includeCommitSequence` | `false` | boolean | When enabled, every commit payload includes a `commitSequence` field with a monotonically increasing number assigned when the commit is captured. Offline-replayed commits keep their original sequence, so servers can reject stale, out-of-order commits. |
+| `includeCommitSequence` | `false` | boolean | Add a `commitSequence` number to every commit. It increases with each commit, and commits that are stored offline keep their number, so your server can spot commits that arrive out of order. Each new API object starts again at 1, so don't use the number alone to compare commits from different sessions. |
 | `terminateCommitParam` | `undefined` | string | When set, the terminate-time commit's URL gets `?<name>=true` appended (or `&<name>=true` if `lmsCommitUrl` already has a query string), letting the server distinguish the final commit from heartbeat commits. Applies to normal terminate commits, sendBeacon terminate commits, and offline replays of a terminate commit. |
 | `terminateCommitPayloadField` | `undefined` | string | When set, the terminate-time commit's payload gets `<name>: true` added (object formats) or `<name>=true` appended (`params` format). Independent of `terminateCommitParam`; either or both may be used. |
 | `requestHandler` | function | `(commitObject, metadata?) => object` | Changes the commit object before it is sent. `metadata` is `{ isTerminateCommit, trigger, sequence }`. By default the object is sent as it is. |
@@ -391,13 +391,21 @@ In the content's frame:
 ```javascript
 import { CrossFrameAPI } from "scorm-again/cross-frame-api";
 
+// Saved values that the host page reads with api.getFlattenedCMI() and sends at launch
+const savedValues = { "cmi.core.lesson_location": "page-4" };
+
 // Send messages only to the host's origin
-window.API = window.API_1484_11 = new CrossFrameAPI("https://lms.example.com");
+window.API = new CrossFrameAPI("https://lms.example.com", window.parent, {
+  initialValues: savedValues,
+  scormVersion: "1.2",
+});
 ```
+
+For SCORM 2004, use `Scorm2004API` in the host page. In the content's frame, set `scormVersion` to `"2004"` and use `window.API_1484_11`.
 
 Always set both origins. The default is `"*"`, which accepts any origin.
 
-`CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains how to fill that cache before launch, which sandbox attributes you need, and the limits.
+`CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. Without `initialValues`, that cache is empty at launch, so content that resumes from saved data may not find it. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains the cache, the sandbox attributes you need, and the limits.
 
 ## Offline support
 
