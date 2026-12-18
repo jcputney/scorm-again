@@ -374,7 +374,7 @@ api.loadFromFlattenedJSON({
 
 ---
 
-### `getCurrentTotalTime(): string`
+### `cmi.getCurrentTotalTime(): string`
 
 Calculates and returns the current total time in HH:MM:SS format.
 
@@ -384,11 +384,11 @@ Calculates and returns the current total time in HH:MM:SS format.
 **Example:**
 
 ```javascript
-const totalTime = api.getCurrentTotalTime();
+const totalTime = api.cmi.getCurrentTotalTime();
 console.log("Total time:", totalTime); // "01:23:45"
 ```
 
-**Note:** This combines the initial `total_time` with the current `session_time`.
+**Note:** During a session, this adds the current `session_time` to the stored `total_time`. With `selfReportSessionTime: true`, it adds the time since `LMSInitialize` instead.
 
 ---
 

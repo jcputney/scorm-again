@@ -150,7 +150,10 @@ The following events are available for SCORM 2004:
 - `GetErrorString` - Called when an error string is retrieved
 - `GetDiagnostic` - Called when diagnostic information is retrieved
 
-**Navigation Methods:**
+**Navigation requests, without an activity tree:**
+
+`Terminate` fires the event that matches the content's `adl.nav.request`:
+
 - `SequenceNext` - Navigate to the next activity
 - `SequencePrevious` - Navigate to the previous activity
 - `SequenceChoice` - Navigate to a specific activity
@@ -159,11 +162,17 @@ The following events are available for SCORM 2004:
 - `SequenceExitAll` - Exit all activities and end the session
 - `SequenceAbandon` - Abandon the current activity
 - `SequenceAbandonAll` - Abandon all activities
-- `SequenceRetry` - Retry the current activity
-- `SequenceRetryAll` - Retry from the root activity
-- `ActivityDelivery` - An activity is ready for delivery
-- `SequencingComplete` - Sequencing process completed
-- `SequencingError` - Sequencing error occurred
+
+**Sequencing, with an activity tree:**
+
+scorm-again handles the request itself, and the events above don't fire for it:
+
+- If the request leads to another activity, `ActivityDelivery` fires. Its listeners get the activity ID and the activity.
+- If the request ends the session, as `exitAll` does, `ActivityDelivery` doesn't fire. Use the `onSequencingSessionEnd` callback.
+
+This applies while the sequencing service is running. If you stop it with `getSequencingService().terminate()`, `Terminate` fires the `Sequence...` events even though there is a tree.
+
+`onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
 ### Basic Example
 
@@ -229,7 +238,7 @@ window.API_1484_11.on("SetValue.cmi.interactions.*", function(CMIElement, value)
 
 ### Navigation Event Listeners
 
-Navigation events are particularly important when implementing SCORM 2004 sequencing:
+Listen for `ActivityDelivery` if you configure an activity tree and leave the sequencing service running. Otherwise, listen for the `Sequence...` events:
 
 ```javascript
 // Listen for next activity request

@@ -475,11 +475,11 @@ On `Terminate()`/`LMSFinish()`:
 |---------|------|---------|-------------|
 | `lmsCommitUrl` | `string \| boolean` | `false` | URL for commit endpoint. Set to `false` to disable commits. |
 | `autocommit` | `boolean` | `false` | Automatically commit after SetValue calls |
-| `autocommitSeconds` | `number` | `10` | Seconds between auto-commits when enabled |
+| `autocommitSeconds` | `number` | `10` | Seconds from the first change to the auto-commit. Later changes don't restart the timer. |
 | `sendFullCommit` | `boolean` | `true` | Send all CMI data on commit vs only changed values |
 | `dataCommitFormat` | `string` | `"json"` | Format: `"json"`, `"flattened"`, or `"params"` |
 | `commitRequestDataType` | `string` | `"application/json;charset=UTF-8"` | Content-Type header for commits |
-| `autoProgress` | `boolean` | `false` | Auto-advance through SCOs (SCORM 2004) |
+| `autoProgress` | `boolean` | `false` | Fire `SequenceNext` after termination if the content made no navigation request. No effect with an activity tree. |
 | `logLevel` | `LogLevel` | `4` (ERROR) | Logging verbosity: 1=DEBUG, 2=INFO, 3=WARN, 4=ERROR, 5=NONE |
 
 ### HTTP Settings

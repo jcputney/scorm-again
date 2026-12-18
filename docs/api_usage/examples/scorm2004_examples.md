@@ -765,16 +765,17 @@ window.API_1484_11 = new Scorm2004API(settings);
 
 ```javascript
 const settings = {
-   autoProgress: true, // Automatically throw SequenceNext event after completion
+   autoProgress: true, // Fire SequenceNext after Terminate. No effect with an activity tree.
 };
 
 window.API_1484_11 = new Scorm2004API(settings);
 
-// When the content is completed, the API will automatically call SequenceNext
+// The content finishes without a navigation request
+window.API_1484_11.Initialize("");
 window.API_1484_11.SetValue("cmi.completion_status", "completed");
 window.API_1484_11.SetValue("cmi.success_status", "passed");
-window.API_1484_11.Commit("");
-// SequenceNext will be automatically called
+window.API_1484_11.Terminate("");
+// SequenceNext fires here
 ```
 
 ### Pre-loading Data
