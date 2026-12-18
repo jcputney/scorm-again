@@ -1380,12 +1380,20 @@ class Scorm2004API extends BaseAPI {
   }
 
   /**
-   * Replace the whole API with another
+   * Replace the CMI and ADL models for the same learner and attempt.
+   * This API keeps its activity tree and tracking data. For another learner, create a new API.
+   * @spec SCORM 2004 4th Ed. SN 4.2.1 - tracking data is maintained per learner.
    * @param {Scorm2004API} newAPI
    */
   replaceWithAnotherScormAPI(newAPI: Scorm2004API) {
+    if (newAPI === this) {
+      return;
+    }
+
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
+    this.adl.sequencing = this._sequencing;
+    this._sequencingService?.setDataModels(this.cmi, this.adl);
     this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
   }
 
@@ -1627,7 +1635,9 @@ class Scorm2004API extends BaseAPI {
     return {
       getSettings: () => this.settings,
       apiLog: this.apiLog.bind(this),
-      adl: this.adl,
+      get adl(): ADL {
+        return api.adl;
+      },
       sequencing: this._sequencing,
       sequencingService: this._sequencingService,
       get learnerId(): string {

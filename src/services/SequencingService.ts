@@ -128,6 +128,17 @@ export class SequencingService {
   }
 
   /**
+   * Use the replacement data models with the existing activity tree.
+   * @param {CMI} cmi Replacement CMI model
+   * @param {ADL} adl Replacement ADL model
+   */
+  public setDataModels(cmi: CMI, adl: ADL): void {
+    this.cmi = cmi;
+    this.adl = adl;
+    this.overallSequencingProcess?.setAdlNav(adl.nav);
+  }
+
+  /**
    * The clock time-based rollup conditions (timeLimitExceeded,
    * outsideAvailableTimeRange) are evaluated with: the configured `now` and
    * `getAttemptElapsedSeconds`, the same ones the sequencing rules use.

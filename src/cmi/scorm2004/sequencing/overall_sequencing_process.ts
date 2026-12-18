@@ -213,6 +213,18 @@ export class OverallSequencingProcess {
   }
 
   /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  public setAdlNav(adlNav: ADLNav | null): void {
+    this.adlNav = adlNav;
+    this.deliveryHandler.setAdlNav(adlNav);
+    this.navigationValidityService.setAdlNav(adlNav);
+    this.stateManager.setAdlNav(adlNav);
+    this.updateNavigationValidity();
+  }
+
+  /**
    * Set up callbacks between components
    */
   private setupCallbacks(): void {
