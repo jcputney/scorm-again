@@ -1392,9 +1392,13 @@ class Scorm2004API extends BaseAPI {
 
     this.cmi = newAPI.cmi;
     this.adl = newAPI.adl;
+    // The record of what the SCO set belongs to the model it was set in.
+    this._runtimeSetCMIElements.clear();
+    newAPI._runtimeSetCMIElements.forEach((element) => this._runtimeSetCMIElements.add(element));
+    // Copy the result first: setDataModels can notify listeners that render a commit.
+    this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
     this.adl.sequencing = this._sequencing;
     this._sequencingService?.setDataModels(this.cmi, this.adl);
-    this._dataSerializer.copyLoadedResult(newAPI._dataSerializer);
   }
 
   /**

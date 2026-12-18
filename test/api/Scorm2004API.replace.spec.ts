@@ -66,6 +66,56 @@ describe("replaceWithAnotherScormAPI with an activity tree", () => {
     expect(api.getSequencingState().currentActivity?.id).toBe("sco1");
   });
 
+  it("uses the replacement's record of what the SCO set", () => {
+    const api = launch(["sco"]);
+    const replacement = launch(["sco"]);
+    expect(replacement.SetValue("cmi.completion_status", "completed")).toBe("true");
+    expect(replacement.SetValue("cmi.success_status", "unknown")).toBe("true");
+
+    api.replaceWithAnotherScormAPI(replacement);
+    expect(api.Terminate("")).toBe("true");
+
+    // The SCO set success_status, so the LMS must not mark the activity satisfied.
+    expect(api.getSequencingState().rootActivity?.children[0]?.successStatus).toBe("unknown");
+  });
+
+  it("shows listeners the replacement's no-credit result during the replacement", () => {
+    const seen: unknown[] = [];
+    const build = (listen: boolean) =>
+      new Scorm2004API({
+        logLevel: LogLevelEnum.NONE,
+        sequencing: {
+          activityTree: {
+            id: "root",
+            sequencingControls: { flow: true },
+            children: [{ id: "sco1" }, { id: "sco2" }],
+          },
+          ...(listen && {
+            eventListeners: {
+              onNavigationValidityUpdate: () =>
+                seen.push(api.renderCommitObject(false).runtimeData.cmi.score.raw),
+            },
+          }),
+        },
+      });
+    const api = build(true);
+    api.loadFromJSON({
+      cmi: { credit: "no-credit", success_status: "passed", score: { raw: "80" } },
+    });
+    const replacement = build(false);
+    for (const target of [api, replacement]) {
+      expect(target.processNavigationRequest("start")).toBe(true);
+      expect(target.Initialize("")).toBe("true");
+      expect(target.SetValue("cmi.score.raw", "30")).toBe("true");
+    }
+
+    seen.length = 0;
+    api.replaceWithAnotherScormAPI(replacement);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((raw) => Number(raw) === 30)).toBe(true);
+    expect(Number(api.renderCommitObject(false).runtimeData.cmi.score.raw)).toBe(30);
+  });
+
   it("saves the new adl.nav with the sequencing state", async () => {
     let saved = "";
     const api = launch(["sco1", "sco2"], {
