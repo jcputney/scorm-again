@@ -69,11 +69,15 @@ export const getSecondsAsHHMMSS = (totalSeconds: number | null): string => {
     return "00:00:00";
   }
 
+  // Round to hundredths first, so a fraction such as .999 carries into the
+  // seconds instead of printing as ".00" after the floored second.
+  totalSeconds = Math.round(totalSeconds * 100) / 100;
+
+  // Plain arithmetic, not Date: getSeconds() is local time, and a zone whose
+  // 1970 offset has seconds (Africa/Monrovia, UTC-0:44:30) shifted the result.
   const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
-  const dateObj = new Date(totalSeconds * 1000);
-  const minutes = dateObj.getUTCMinutes();
-  // make sure we add any possible decimal value
-  const seconds = dateObj.getSeconds();
+  const minutes = Math.floor((totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  const seconds = Math.floor(totalSeconds % SECONDS_PER_MINUTE);
   const ms = totalSeconds % 1.0;
   let msStr = "";
 

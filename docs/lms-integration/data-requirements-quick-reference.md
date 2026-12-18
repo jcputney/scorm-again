@@ -276,6 +276,7 @@ SequencingState (per course attempt):
 - Format: `HHHH:MM:SS.SS`
 - Example: `0001:30:45.50` = 1 hour, 30 minutes, 45.5 seconds
 - Range: 0000:00:00.00 to 9999:99:99.99
+- Values built from a number of seconds are rounded to hundredths first, so a fraction carries into the seconds (`30.999` s gives `00:00:31`, `59.996` s gives `00:01:00`); the result does not depend on the local time zone.
 
 ### SCORM 2004
 - Format: ISO 8601 Duration
