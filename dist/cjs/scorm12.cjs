@@ -279,10 +279,10 @@ const getSecondsAsHHMMSS = (totalSeconds) => {
   if (!totalSeconds || totalSeconds <= 0) {
     return "00:00:00";
   }
+  totalSeconds = Math.round(totalSeconds * 100) / 100;
   const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
-  const dateObj = new Date(totalSeconds * 1e3);
-  const minutes = dateObj.getUTCMinutes();
-  const seconds = dateObj.getSeconds();
+  const minutes = Math.floor(totalSeconds % SECONDS_PER_HOUR / SECONDS_PER_MINUTE);
+  const seconds = Math.floor(totalSeconds % SECONDS_PER_MINUTE);
   const ms = totalSeconds % 1;
   let msStr = "";
   if (countDecimals(ms) > 0) {

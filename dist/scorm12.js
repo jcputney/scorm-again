@@ -447,10 +447,10 @@ this.Scorm12API = (function () {
       if (!totalSeconds || totalSeconds <= 0) {
           return "00:00:00";
       }
+      totalSeconds = Math.round(totalSeconds * 100) / 100;
       var hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
-      var dateObj = new Date(totalSeconds * 1e3);
-      var minutes = dateObj.getUTCMinutes();
-      var seconds = dateObj.getSeconds();
+      var minutes = Math.floor(totalSeconds % SECONDS_PER_HOUR / SECONDS_PER_MINUTE);
+      var seconds = Math.floor(totalSeconds % SECONDS_PER_MINUTE);
       var ms = totalSeconds % 1;
       var msStr = "";
       if (countDecimals(ms) > 0) {
