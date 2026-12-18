@@ -25688,7 +25688,8 @@ class Scorm2004API extends BaseAPI {
     );
   }
   /**
-   * Returns the message that corresponds to errorNumber.
+   * Returns the message that corresponds to errorNumber, or "" for an unknown code.
+   * @spec SCORM 2004 4th Ed. RTE 3.1.5.2 and 3.1.5.3 - an unknown code returns ""
    * @param {(string|number)} errorNumber
    * @param {boolean} detail
    * @return {string}
@@ -25697,7 +25698,10 @@ class Scorm2004API extends BaseAPI {
     let basicMessage = "";
     let detailMessage = "";
     errorNumber = String(errorNumber);
-    const errorDescription = scorm2004_constants.error_descriptions[errorNumber];
+    const errorDescription = Object.prototype.hasOwnProperty.call(
+      scorm2004_constants.error_descriptions,
+      errorNumber
+    ) ? scorm2004_constants.error_descriptions[errorNumber] : void 0;
     if (errorDescription) {
       basicMessage = errorDescription.basicMessage;
       detailMessage = errorDescription.detailMessage;

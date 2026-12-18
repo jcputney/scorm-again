@@ -37100,7 +37100,8 @@ this.Scorm2004API = (function () {
           },
           {
               /**
-     * Returns the message that corresponds to errorNumber.
+     * Returns the message that corresponds to errorNumber, or "" for an unknown code.
+     * @spec SCORM 2004 4th Ed. RTE 3.1.5.2 and 3.1.5.3 - an unknown code returns ""
      * @param {(string|number)} errorNumber
      * @param {boolean} detail
      * @return {string}
@@ -37109,7 +37110,7 @@ this.Scorm2004API = (function () {
                   var basicMessage = "";
                   var detailMessage = "";
                   errorNumber = String(errorNumber);
-                  var errorDescription = scorm2004_constants.error_descriptions[errorNumber];
+                  var errorDescription = Object.prototype.hasOwnProperty.call(scorm2004_constants.error_descriptions, errorNumber) ? scorm2004_constants.error_descriptions[errorNumber] : void 0;
                   if (errorDescription) {
                       basicMessage = errorDescription.basicMessage;
                       detailMessage = errorDescription.detailMessage;
