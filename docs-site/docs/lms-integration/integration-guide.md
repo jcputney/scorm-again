@@ -1446,7 +1446,7 @@ The library uses `sendBeacon` for termination to survive browser close, but:
 ```javascript
 const api = new Scorm2004API({
   autocommit: true,
-  autocommitSeconds: 30  // Commit every 30 seconds
+  autocommitSeconds: 30  // Commit 30 seconds after the first change
 });
 ```
 
@@ -1616,7 +1616,7 @@ This section documents all configuration settings available when creating API in
 |---------|------|---------|-------------|
 | `lmsCommitUrl` | `string \| false` | `false` | URL for commit endpoint. Set to `false` to disable HTTP commits. |
 | `autocommit` | `boolean` | `false` | Enable periodic auto-commit to LMS. |
-| `autocommitSeconds` | `number` | `10` | Interval in seconds between auto-commits. |
+| `autocommitSeconds` | `number` | `10` | Seconds from the first change to the auto-commit. Later changes don't restart the timer. |
 | `dataCommitFormat` | `string` | `"json"` | Format for commit data: `"json"`, `"flattened"`, or `"params"`. |
 | `commitRequestDataType` | `string` | `"application/json;charset=UTF-8"` | Content-Type header for commit requests. |
 | `sendFullCommit` | `boolean` | `true` | Send full CMI data on every commit vs. only changed values. |
@@ -1661,7 +1661,7 @@ This section documents all configuration settings available when creating API in
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `autoProgress` | `boolean` | `false` | Auto-progress through activities on completion (requires sequencing). |
+| `autoProgress` | `boolean` | `false` | Fire `SequenceNext` after a successful `Terminate` if the content made no navigation request. No effect with an activity tree. |
 
 ### Time Settings
 
@@ -2015,7 +2015,7 @@ The commit object sent to your endpoint contains these fields:
 | `learnerId` | `string` | Learner identifier |
 | `learnerName` | `string` | Learner display name |
 | `activityId` | `string` | Activity identifier (sequenced courses) |
-| `commitSequence` | `number` | Monotonic sequence when `includeCommitSequence: true` |
+| `commitSequence` | `number` | Increases with each commit when `includeCommitSequence: true`. Starts again at 1 for each new API object. |
 
 ### Runtime Data
 

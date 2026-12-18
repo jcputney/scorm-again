@@ -429,6 +429,9 @@ for shutdown and recovery ordering.
 Set navigation requests using `SetValue("adl.nav.request", request)`:
 
 **Available Requests:**
+
+Without an activity tree, `Terminate` fires the event shown for the request. See [Sequencing Events](#sequencing-events) for what happens with a tree.
+
 - `"continue"` - Move to the next activity (fires `SequenceNext` event)
 - `"previous"` - Move to the previous activity (fires `SequencePrevious` event)
 - `"{target=activity_id}choice"` - Navigate to a specific activity (fires `SequenceChoice` event)
@@ -481,7 +484,7 @@ A `choice` or `jump` target ID must not be empty and must not contain whitespace
 
 ### Sequencing Events
 
-When navigation requests are processed, corresponding events are fired:
+Without an activity tree, `Terminate` fires the event that matches the content's navigation request:
 
 - `SequenceNext` - Move to next activity
 - `SequencePrevious` - Move to previous activity
@@ -491,11 +494,17 @@ When navigation requests are processed, corresponding events are fired:
 - `SequenceExitAll` - Exit all activities
 - `SequenceAbandon` - Abandon current activity
 - `SequenceAbandonAll` - Abandon all activities
-- `SequenceRetry` - Retry current activity
-- `SequenceRetryAll` - Retry from root activity
-- `ActivityDelivery` - Activity ready for delivery (activity passed as parameter)
-- `SequencingComplete` - Sequencing process completed (result passed as parameter)
-- `SequencingError` - Sequencing error occurred (error passed as parameter)
+
+With an activity tree, scorm-again handles the request itself, and these events don't fire for it:
+
+- If the request leads to another activity, `ActivityDelivery` fires. Its listeners get the activity ID and the activity.
+- If the request ends the session, as `exitAll` does, `ActivityDelivery` doesn't fire. Use the `onSequencingSessionEnd` callback.
+
+This applies while the sequencing service is running. If you stop it with `getSequencingService().terminate()`, `Terminate` fires the `Sequence...` events even though there is a tree.
+
+`onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
+
+An LMS can also trigger `Sequence...` events with `navRequest` in its answer to a commit. This has known problems, so don't rely on it yet. See [issue #1907](https://github.com/jcputney/scorm-again/issues/1907).
 
 **Example:**
 
@@ -587,7 +596,7 @@ api.loadFromFlattenedJSON({
 
 ---
 
-### `getCurrentTotalTime(): string`
+### `cmi.getCurrentTotalTime(): string`
 
 Calculates and returns the current total time in ISO 8601 duration format.
 
@@ -597,11 +606,11 @@ Calculates and returns the current total time in ISO 8601 duration format.
 **Example:**
 
 ```javascript
-const totalTime = api.getCurrentTotalTime();
+const totalTime = api.cmi.getCurrentTotalTime();
 console.log("Total time:", totalTime); // "PT1H23M45S"
 ```
 
-**Note:** This combines the initial `total_time` with the current `session_time`.
+**Note:** During a session, this adds the current `session_time` to the stored `total_time`. With `selfReportSessionTime: true`, it adds the time since `Initialize` instead.
 
 ---
 
