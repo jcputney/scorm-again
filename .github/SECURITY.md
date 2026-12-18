@@ -7,8 +7,7 @@ The following versions of scorm-again are currently being supported with securit
 | Version | Supported          |
 |---------| ------------------ |
 | 3.x.x   | :white_check_mark: |
-| 2.6.x   | :white_check_mark: |
-| < 2.6.0 | :x:                |
+| < 3.0.0 | :x:                |
 
 ## Reporting a Vulnerability
 
