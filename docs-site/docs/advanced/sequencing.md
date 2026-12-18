@@ -838,6 +838,11 @@ window.API_1484_11 = api;
 `autoSaveOn` defaults to `"commit"` and includes termination commits. Use `"navigate"` to save
 post-navigation state, or `"never"` when the LMS controls every save explicitly.
 
+A saved `adl.nav.request` is not restored, because SCORM 2004 4th Edition (SN 5.6.6) does not let a
+request persist to the next learner session. Loading leaves the current request alone, so a request
+that the SCO writes while the state is loading is kept. `adl.nav.request_valid` is restored. To
+navigate after a load, call `api.processNavigationRequest(request, targetActivityId?)`.
+
 ### API Reset Between SCOs
 
 #### When to Reset the API
