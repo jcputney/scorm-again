@@ -100,7 +100,7 @@ At each commit, scorm-again sends the data to `lmsCommitUrl` in a POST request. 
 
 The final commit, at `LMSFinish` or `Terminate`, uses `navigator.sendBeacon` so that it survives the page closing. It is sent as `text/plain` by default, and scorm-again can't read the answer to it.
 
-## Initial Values
+## Initial values
 
 Load the learner's saved data before the content starts. After the content initializes the API, read-only values can't be changed.
 
@@ -171,7 +171,7 @@ const flattenedJson = {
 
 Collection indexes must contain only digits. `loadFromFlattenedJSON` accepts leading zeros and skips keys with other indexes: `cmi.objectives.00.id` sets entry 0, while `cmi.objectives.0x.id` is ignored.
 
-### Accessing CMI Data
+### Accessing CMI data
 
 You can read the current data from the same object:
 
@@ -185,9 +185,9 @@ const studentName = window.API.cmi.core.student_name;
 const totalTime = window.API.cmi.getCurrentTotalTime(); // SCORM 1.2: "00:01:30"
 ```
 
-## Available Settings
+## Available settings
 
-Pass settings to the constructor. The tables list the settings most hosts need. Offline settings are in [Offline Support](#offline-support), and the [settings reference](https://jcputney.github.io/scorm-again/docs/configuration/settings-reference) has examples.
+Pass settings to the constructor. The tables list the settings most hosts need. Offline settings are in [Offline support](#offline-support), and the [settings reference](https://jcputney.github.io/scorm-again/docs/configuration/settings-reference) has examples.
 
 ### Commits
 
@@ -236,7 +236,7 @@ Pass settings to the constructor. The tables list the settings most hosts need. 
 | Setting | Default | Values | Description |
 |---|---|---|---|
 | `autoProgress` | `false` | boolean | Fire `SequenceNext` automatically. In SCORM 1.2 this requires a successful `LMSFinish` and an empty `nav.event`. |
-| `sequencing` | `null` | SequencingSettings | (SCORM 2004) The activity tree, sequencing rules, controls and rollup rules. **The LMS must read this data from the package's `imsmanifest.xml`.** See [Sequencing](https://jcputney.github.io/scorm-again/docs/advanced/sequencing). |
+| `sequencing` | `undefined` | SequencingSettings | (SCORM 2004) The activity tree, sequencing rules, controls and rollup rules. **The LMS must read this data from the package's `imsmanifest.xml`.** See [Sequencing](https://jcputney.github.io/scorm-again/docs/advanced/sequencing). |
 | `sequencingStatePersistence` | `undefined` | SequencingStatePersistenceConfig | (SCORM 2004) Persistence callbacks and options for activity tracking state. Set `autoLoadOnInitialize: false` when the LMS explicitly awaits `loadSequencingState()` before initial delivery. |
 | `scoItemIds` | `[]` | string[] | Valid SCO IDs for choice and jump requests. With an activity tree in `sequencing`, the API fills this list from the tree. |
 | `scoItemIdValidator` | `false` | `false` or function | A function that decides whether a SCO ID is valid in choice and jump requests, for example by asking your server. |
@@ -282,7 +282,7 @@ With `useAsynchronousCommits: true`, use `responseHandler` instead. It gets a fe
 
 ### Wait for commits to finish
 
-This matters only with `useAsynchronousCommits: true`. The API then fires `CommitSuccess` and `CommitError`, and a player can wait for open commits before it closes the content:
+By default, a commit is finished when the call returns. With `useAsynchronousCommits: true`, the API fires `CommitSuccess` or `CommitError` later, and a player can wait for open commits before it closes the content:
 
 ```javascript
 await api.whenCommitsSettled({ timeoutMs: 4000 });
@@ -316,7 +316,7 @@ window.API.off("LMSInitialize", callback);
 window.API.clear("LMSInitialize");
 ```
 
-### SCORM 1.2 Listeners
+### SCORM 1.2 listeners
 
 `LMSInitialize`, `LMSFinish`, `LMSGetValue`, `LMSSetValue`, `LMSCommit`, `LMSGetLastError`, `LMSGetErrorString`, `LMSGetDiagnostic`, `SequenceNext` and `SequencePrevious`.
 
@@ -330,7 +330,7 @@ After a successful `LMSFinish`, scorm-again checks `nav.event`, an extension to 
 | `_none_` | nothing |
 | any other accepted value, such as `exit` | nothing, and a warning is logged |
 
-### SCORM 2004 Listeners
+### SCORM 2004 listeners
 
 `Initialize`, `Terminate`, `GetValue`, `SetValue`, `Commit`, `GetLastError`, `GetErrorString` and `GetDiagnostic`.
 
@@ -338,7 +338,7 @@ If the content sets `adl.nav.request` and you haven't configured an activity tre
 
 With an activity tree, scorm-again handles the request itself. Use the callbacks in [`sequencing.eventListeners`](#sequencing) instead.
 
-The [API events reference](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference) has more about events and callbacks.
+See [event listeners](https://jcputney.github.io/scorm-again/docs/configuration/event-listeners) for more examples, and the [API events reference](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference) for commit events and sequencing callbacks.
 
 ## Sequencing
 
@@ -370,7 +370,7 @@ scorm-again decides which activity comes next. Your LMS launches it, and must sa
 
 For SCORM 1.2 courses with several SCOs, see [multi-SCO support](https://jcputney.github.io/scorm-again/docs/lms-integration/multi-sco-support).
 
-## Cross-Frame Communication
+## Cross-frame communication
 
 Use this when the content runs in a sandboxed iframe or on another origin, where it can't reach the API directly. `CrossFrameLMS` runs in the page that hosts the content, next to the real API. `CrossFrameAPI` runs in the content's frame and takes the place of the API there.
 
@@ -399,7 +399,7 @@ Always set both origins. The default is `"*"`, which accepts any origin.
 
 `CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains how to fill that cache before launch, which sandbox attributes you need, and the limits.
 
-## Offline Support
+## Offline support
 
 With offline support on, the API stores commits in the browser while there is no connection, and sends them when the connection is back:
 
@@ -443,17 +443,17 @@ result. Without an earlier result, commits report the SCO's values.
 
 ## Compatibility
 
-- **Browsers:** current versions of Chrome, Firefox, Safari and Edge.
-- **Internet Explorer 11:** needs polyfills that you load first, and cross-frame mode does not work there. See [Internet Explorer 11 support](https://jcputney.github.io/scorm-again/docs/getting-started/installation#internet-explorer-11-support).
-- **Node.js:** the APIs also run without a browser, for tests or server-side processing.
-- **Content:** scorm-again accepts some values that strict SCORM does not allow, so that existing courses keep working. The [compatibility page](https://jcputney.github.io/scorm-again/docs/scorm-standards/compatibility) lists them, with the reasons.
+- Browsers: current versions of Chrome, Firefox, Safari and Edge.
+- Internet Explorer 11: needs polyfills that you load first, and cross-frame mode does not work there. See [Internet Explorer 11 support](https://jcputney.github.io/scorm-again/docs/getting-started/installation#internet-explorer-11-support).
+- Node.js: the APIs also run without a browser, for tests or server-side processing.
+- Content: scorm-again accepts some values that strict SCORM does not allow, so that existing courses keep working. The [compatibility page](https://jcputney.github.io/scorm-again/docs/scorm-standards/compatibility) lists them, with the reasons.
 
 ## Upgrading
 
-- **From 2.x:** follow the [migration guide](MIGRATION.md).
-- **Between 3.x releases:** read the release notes on the [releases page](https://github.com/jcputney/scorm-again/releases).
+- From 2.x: follow the [migration guide](MIGRATION.md).
+- Between 3.x releases: read the release notes on the [releases page](https://github.com/jcputney/scorm-again/releases).
 
-## Security Considerations
+## Security considerations
 
 - Check data from other sources before you pass it to the API.
 - `suspend_data` can contain sensitive information. Treat it that way when you store or log it.
@@ -486,10 +486,10 @@ LMS is the library's core function. To be clear about what that access does and 
 | **API reference** | [SCORM 1.2](https://jcputney.github.io/scorm-again/docs/api-reference/scorm12-api) · [SCORM 2004](https://jcputney.github.io/scorm-again/docs/api-reference/scorm2004-api) · [Settings](https://jcputney.github.io/scorm-again/docs/configuration/settings-reference) · [Data formats](https://jcputney.github.io/scorm-again/docs/configuration/data-formats) |
 | **Examples** | [SCORM 1.2](docs/api_usage/examples/scorm12_examples.md) · [SCORM 2004](docs/api_usage/examples/scorm2004_examples.md) · [Common use cases](docs/api_usage/use_cases/common_use_cases.md) · [Troubleshooting](docs/api_usage/troubleshooting/troubleshooting_guide.md) |
 
-## Community and Support
+## Community and support
 
-- **Questions:** use [GitHub Discussions](https://github.com/jcputney/scorm-again/discussions).
-- **Bugs and feature requests:** open a [GitHub issue](https://github.com/jcputney/scorm-again/issues).
+- Questions: use [GitHub Discussions](https://github.com/jcputney/scorm-again/discussions).
+- Bugs and feature requests: open a [GitHub issue](https://github.com/jcputney/scorm-again/issues).
 
 ## Contributing
 
@@ -506,7 +506,7 @@ Don't include changes to `dist/` in a pull request. CI builds that folder, and a
 
 More detail is in [CONTRIBUTING.md](CONTRIBUTING.md), the [development workflow](https://jcputney.github.io/scorm-again/docs/developer/development-workflow), the [testing guide](https://jcputney.github.io/scorm-again/docs/developer/testing), the [method standards](docs/method_standards.md) and the [TypeScript style guide](typescript_guidelines.md).
 
-## Credits and Thanks!
+## Credits and thanks
 
 This project was heavily influenced by [simplify-scorm](https://github.com/gabrieldoty/simplify-scorm) by @gabrieldoty, but ended up being pretty much a ground-up rewrite. The biggest idea it took from that project is the event listeners.
 
