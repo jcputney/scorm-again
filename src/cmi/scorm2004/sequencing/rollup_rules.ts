@@ -1,3 +1,4 @@
+import { compareMeasure } from "./utils/compare_measure";
 import { BaseCMI } from "../../common/base_cmi";
 import { Activity } from "./activity";
 import { Scorm2004ValidationError } from "../../../exceptions/scorm2004_exceptions";
@@ -222,7 +223,7 @@ export class RollupCondition extends BaseCMI {
         const greaterThanValue = this._parameters.get("threshold") || 0;
         result =
           objectiveInfoAvailable && activity.objectiveMeasureStatus
-            ? activity.objectiveNormalizedMeasure > greaterThanValue
+            ? compareMeasure(activity.objectiveNormalizedMeasure, greaterThanValue) > 0
             : "unknown";
         break;
       }
@@ -230,7 +231,7 @@ export class RollupCondition extends BaseCMI {
         const lessThanValue = this._parameters.get("threshold") || 0;
         result =
           objectiveInfoAvailable && activity.objectiveMeasureStatus
-            ? activity.objectiveNormalizedMeasure < lessThanValue
+            ? compareMeasure(activity.objectiveNormalizedMeasure, lessThanValue) < 0
             : "unknown";
         break;
       }
@@ -690,7 +691,7 @@ export class RollupRules extends BaseCMI {
     activity.objectiveMeasureStatus = true;
 
     // Determine satisfaction based on scaled passing score
-    if (normalizedMeasure >= activity.scaledPassingScore) {
+    if (compareMeasure(normalizedMeasure, activity.scaledPassingScore) >= 0) {
       activity.successStatus = SuccessStatus.PASSED;
       activity.objectiveSatisfiedStatus = true;
       return true;

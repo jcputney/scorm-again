@@ -249,6 +249,9 @@ Each rule has an `action`, a `consideration` (which can be `all`, `any`, `none`,
 type and optional `parameters`.
 `minimumPercent` takes a manifest fraction from 0 to 1; values above 1 are read as whole percents.
 
+A rolled-up score or completion amount that equals its threshold meets it. Differences of up to
+`0.000000001` count as equal, because averages of decimal scores can carry a tiny rounding error.
+
 ## Example
 
 Here's a complete example of configuring SCORM 2004 sequencing:
