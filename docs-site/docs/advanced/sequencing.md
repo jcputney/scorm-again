@@ -229,6 +229,13 @@ the status of every child that counts is known. It is then `passed` if all of th
 `failed` if not. In the same way, it is `completed` if all of them are completed, and `incomplete`
 if not. A known status stays until a rule changes it.
 
+A child can count for one status and not for another. The `requiredForSatisfied`,
+`requiredForNotSatisfied`, `requiredForCompleted` and `requiredForIncomplete` settings in its
+`rollupConsiderations` decide this. Set `requiredForSatisfied` and `requiredForNotSatisfied`
+together, and do the same for the two completion settings. For example, if a suspended child without
+a result has only `requiredForNotSatisfied: "ifNotSuspended"`, the course is `failed` even if all
+other children passed.
+
 ```javascript
 sequencing: {
    rollupRules: {
