@@ -359,10 +359,14 @@ export class OverallSequencingProcess {
       // sequencing request after it has already ended every activity attempt and
       // cleared the current activity. Treat that pair as a terminal sequencing
       // session instead of trying to process EXIT again without a current activity.
+      // An exit that reaches the root without a Retry ends the session as well.
+      // @spec SCORM 2004 4th Ed. SN TB.2.3 step 3.3.5.1 and SB.2.11 step 3
       if (
-        termResult.terminationRequest === SequencingRequestType.EXIT_ALL &&
+        (termResult.terminationRequest === SequencingRequestType.EXIT_ALL ||
+          termResult.terminationRequest === SequencingRequestType.EXIT) &&
         termResult.sequencingRequest === SequencingRequestType.EXIT
       ) {
+        this.activityTree.setCurrentActivityWithoutActivation(null);
         navResult.sequencingRequest = null;
         return {
           navigationRequest,
