@@ -392,10 +392,7 @@ api.loadFromFlattenedJSON({
 new CrossFrameLMS(api, "https://content.example.com");
 
 // Send these values to the content's page when you launch it
-const initialValues = {
-  ...api.getFlattenedCMI(),
-  "cmi.core.total_time": api.cmi.core.total_time,
-};
+const initialValues = api.getFlattenedCMI();
 ```
 
 In the content's frame:
@@ -420,7 +417,7 @@ For SCORM 2004, use `Scorm2004API` in the host page. In the content's frame, set
 
 Always set both origins. The default is `"*"`, which accepts any origin.
 
-`CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. Without `initialValues`, that cache is empty at launch, so content that resumes from saved data may not find it. `getFlattenedCMI()` leaves out `_version`, the `_children` lists and, for SCORM 1.2, the total time. Add the ones that your content reads straight after launch. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains the cache, the sandbox attributes you need, and the limits.
+`CrossFrameAPI` answers from a cache in the content's frame and updates it with messages to the host page. Without `initialValues`, that cache is empty at launch, so content that resumes from saved data may not find it. `getFlattenedCMI()` leaves out `_version` and the `_children` lists. Add the ones that your content reads straight after launch. The [cross-frame guide](https://jcputney.github.io/scorm-again/docs/lms-integration/cross-frame-communication) explains the cache, the sandbox attributes you need, and the limits.
 
 ## Offline support
 

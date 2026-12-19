@@ -477,6 +477,16 @@ class Scorm12API extends BaseAPI {
   }
 
   /**
+   * Returns a flattened JSON object representing the current CMI data.
+   *
+   * CMICore.toJSON leaves out total_time because commits add it only when it is
+   * due. Cross-frame readers need the stored value that LMSGetValue returns.
+   */
+  override getFlattenedCMI(): StringKeyMap {
+    return { ...super.getFlattenedCMI(), "cmi.core.total_time": this.cmi.core.total_time };
+  }
+
+  /**
    * Render the cmi object to the proper format for LMS commit
    *
    * @param {boolean} terminateCommit - Whether this is a termination commit
