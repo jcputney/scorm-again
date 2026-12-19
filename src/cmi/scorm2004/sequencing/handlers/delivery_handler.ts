@@ -263,6 +263,7 @@ export class DeliveryHandler {
   public contentDeliveryEnvironmentProcess(
     activity: Activity,
     draws?: ReadonlyMap<Activity, Activity[]>,
+    targetId: string | null = null,
   ): void {
     // Mark that delivery is in progress to prevent re-entrant termination requests
     // This handles the case where the old content's unload handler fires during delivery
@@ -306,7 +307,8 @@ export class DeliveryHandler {
       const newAttemptActivities: Activity[] = [];
 
       // Process each activity in the path (root to leaf)
-      for (const pathActivity of activityPath) {
+      const targetIndex = activityPath.findIndex((node) => node.id === targetId);
+      for (const [index, pathActivity] of activityPath.entries()) {
         // Only process activities that are not already active
         if (!pathActivity.isActive) {
           const isPathActivityResuming = isResuming || suspendedPathActivities.has(pathActivity);
@@ -350,6 +352,7 @@ export class DeliveryHandler {
             SelectionRandomization.applySelectionAndRandomization(
               pathActivity,
               !isPathActivityResuming,
+              index < targetIndex ? activityPath[index + 1] : undefined,
             );
           }
         }

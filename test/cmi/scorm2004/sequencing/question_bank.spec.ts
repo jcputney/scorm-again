@@ -93,6 +93,155 @@ describe("question bank attempts", () => {
     vi.restoreAllMocks();
   });
 
+  it.each(["choice", "jump"])("keeps the target of %s through Previous", (request) => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const api = course(true, false);
+    start(api);
+    random.mockClear();
+    expect(api.GetValue(`adl.nav.request_valid.${request}.{target=a}`)).toBe("true");
+    expect(random).not.toHaveBeenCalled();
+    expect(order(api)).toEqual(["a", "b", "c", "d"]);
+    expect(api.processNavigationRequest(request, "a")).toBe(true);
+    expect(order(api)).toEqual(["a", "d"]);
+    expect(move(api)).toBe("d");
+    expect(move(api, "previous")).toBe("a");
+    expect(questions(api)).toEqual(["d"]);
+  });
+
+  it("keeps the first choice in a once draw and refuses excluded children later", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const api = course(true, false, true);
+    start(api);
+    expect(api.GetValue("adl.nav.request_valid.choice.{target=a}")).toBe("true");
+    expect(api.processNavigationRequest("choice", "a")).toBe(true);
+    expect(questions(api)).toEqual(["d"]);
+    expect(api.GetValue("adl.nav.request_valid.choice.{target=c}")).toBe("false");
+    expect(api.processNavigationRequest("choice", "c")).toBe(false);
+    expect(order(api)).toEqual(["a", "d"]);
+  });
+
+  it.each([true, false])("excludes unavailable targets with once=%s", (once) => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const api = course(true, false, once, {}, false, true, false);
+    start(api);
+    expect(api.GetValue("adl.nav.request_valid.choice.{target=c}")).toBe("false");
+    expect(api.processNavigationRequest("choice", "c")).toBe(false);
+    expect(api.processNavigationRequest("choice", "a")).toBe(true);
+    expect(order(api)).toEqual(["a", "b"]);
+    expect(questions(api)).toEqual(["b"]);
+  });
+
+  it("keeps the path through both nested draws", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const sequencingControls = {
+      flow: true,
+      choice: true,
+      selectCount: 1,
+      selectionTiming: SelectionTiming.ON_EACH_NEW_ATTEMPT,
+    };
+    const api = new Scorm2004API({
+      logLevel: 5,
+      sequencing: {
+        activityTree: {
+          id: "root",
+          title: "Root",
+          sequencingControls: { flow: true, choice: true },
+          children: [
+            { id: "intro", title: "Intro" },
+            {
+              id: "bank",
+              title: "Bank",
+              sequencingControls,
+              children: [
+                {
+                  id: "inner",
+                  title: "Inner",
+                  sequencingControls,
+                  children: [
+                    { id: "a", title: "A" },
+                    { id: "b", title: "B" },
+                  ],
+                },
+                { id: "c", title: "C" },
+              ],
+            },
+            { id: "end", title: "End" },
+          ],
+        },
+      },
+    });
+    start(api);
+    expect(api.GetValue("adl.nav.request_valid.choice.{target=a}")).toBe("true");
+    expect(api.processNavigationRequest("choice", "a")).toBe(true);
+    expect(order(api)).toEqual(["inner"]);
+    expect(
+      api.adl.sequencing.activityTree
+        .getActivity("inner")!
+        .getAvailableChildren()
+        .map((c) => c.id),
+    ).toEqual(["a"]);
+    expect(move(api)).toBe("end");
+  });
+
+  it("continues from the chosen position across seeded shuffles", () => {
+    let seed = 123;
+    vi.spyOn(Math, "random").mockImplementation(
+      () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    );
+    for (const target of ["a", "b", "c", "d"]) {
+      const positions = new Set<number>();
+      const partners = new Set<string>();
+      for (let i = 0; i < 32; i++) {
+        const api = course(true, true);
+        start(api);
+        expect(api.GetValue(`adl.nav.request_valid.choice.{target=${target}}`)).toBe("true");
+        expect(api.processNavigationRequest("choice", target)).toBe(true);
+        expect(api.adl.sequencing.activityTree.currentActivity?.id).toBe(target);
+        const draw = order(api);
+        expect(draw).toHaveLength(2);
+        expect(draw).toContain(target);
+        positions.add(draw.indexOf(target));
+        partners.add(draw.find((id) => id !== target)!);
+        expect([target, ...questions(api)]).toEqual(draw.slice(draw.indexOf(target)));
+      }
+      expect(positions.size).toBe(2);
+      expect(partners.size).toBe(3);
+    }
+  });
+
+  it("resumes a direct choice in its saved order", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const saveState = vi.fn().mockResolvedValue(true);
+    const loadState = vi.fn();
+    const settings: Settings = {
+      sequencingStatePersistence: {
+        persistence: { saveState, loadState },
+        autoSaveOn: "never",
+        autoLoadOnInitialize: false,
+        compress: false,
+      },
+    };
+    const api = course(true, true, false, settings);
+    start(api);
+    expect(api.SetValue("adl.nav.request", "{target=a}choice")).toBe("true");
+    expect(api.Commit("")).toBe("true");
+    expect(api.Terminate("")).toBe("true");
+    api.reset();
+    expect(api.Initialize("")).toBe("true");
+    expect(api.SetValue("cmi.exit", "suspend")).toBe("true");
+    expect(api.SetValue("adl.nav.request", "suspendAll")).toBe("true");
+    expect(api.Terminate("")).toBe("true");
+    expect(await api.saveSequencingState()).toBe(true);
+    loadState.mockResolvedValue(saveState.mock.calls[0]![0]);
+    random.mockReturnValue(0);
+    const restored = course(true, true, false, settings);
+    expect(await restored.loadSequencingState()).toBe(true);
+    expect(restored.processNavigationRequest("resumeAll")).toBe(true);
+    expect(restored.Initialize("")).toBe("true");
+    expect(restored.adl.sequencing.activityTree.currentActivity?.id).toBe("a");
+    expect(questions(restored)).toEqual(["d"]);
+  });
+
   it.each([
     { select: false, shuffle: true, expected: ["c", "a", "d", "b"] },
     { select: true, shuffle: false, expected: ["b", "c"] },
@@ -253,33 +402,40 @@ describe("question bank attempts", () => {
     expect(questions(restored)).toEqual(["b"]);
   });
 
-  it("leaves out a question that the LMS switched off after the state was saved", async () => {
-    const saveState = vi.fn().mockResolvedValue(true);
-    const loadState = vi.fn();
-    const settings: Settings = {
-      sequencingStatePersistence: {
-        persistence: { saveState, loadState },
-        autoSaveOn: "never",
-        autoLoadOnInitialize: false,
-        compress: false,
-      },
-    };
-    const api = course(true, false, false, settings, false, true, false);
-    api.adl.sequencing.activityTree.getActivity("c")!.isAvailable = true;
-    start(api);
-    expect(api.processNavigationRequest("suspendAll")).toBe(true);
-    expect(await api.saveSequencingState()).toBe(true);
-    loadState.mockResolvedValue(saveState.mock.calls[0]![0]);
-    const restored = course(true, false, false, settings, false, true, false);
-    expect(await restored.loadSequencingState()).toBe(true);
-    expect(restored.processNavigationRequest("resumeAll")).toBe(true);
-    expect(restored.Initialize("")).toBe("true");
-    expect(questions(restored)).toEqual(["a", "b"]);
-  });
+  it.each([true, false])(
+    "leaves out a question switched off since the save, once=%s",
+    async (once) => {
+      const saveState = vi.fn().mockResolvedValue(true);
+      const loadState = vi.fn();
+      const settings: Settings = {
+        sequencingStatePersistence: {
+          persistence: { saveState, loadState },
+          autoSaveOn: "never",
+          autoLoadOnInitialize: false,
+          compress: false,
+        },
+      };
+      const api = course(true, false, once, settings, false, true, false);
+      api.adl.sequencing.activityTree.getActivity("c")!.isAvailable = true;
+      start(api);
+      expect(api.processNavigationRequest("suspendAll")).toBe(true);
+      expect(await api.saveSequencingState()).toBe(true);
+      loadState.mockResolvedValue(saveState.mock.calls[0]![0]);
+      const restored = course(true, false, once, settings, false, true, false);
+      expect(await restored.loadSequencingState()).toBe(true);
+      expect(restored.processNavigationRequest("resumeAll")).toBe(true);
+      expect(restored.Initialize("")).toBe("true");
+      expect(questions(restored)).toEqual(["a", "b"]);
+    },
+  );
 
-  it.each(["before", "after"])(
-    "can draw a question that the LMS switched on after a state was saved %s a draw",
-    async (saved) => {
+  it.each([
+    ["before", false],
+    ["after", false],
+    ["before", true],
+  ])(
+    "can draw a question that the LMS switched on after a state was saved %s a draw, once=%s",
+    async (saved, once) => {
       const random = vi.spyOn(Math, "random").mockReturnValue(0);
       const saveState = vi.fn().mockResolvedValue(true);
       const loadState = vi.fn();
@@ -291,7 +447,7 @@ describe("question bank attempts", () => {
           compress: false,
         },
       };
-      const api = course(true, false, false, settings);
+      const api = course(true, false, once, settings);
       Object.assign(api.adl.sequencing.activityTree.getActivity("c")!, {
         isAvailable: false,
         configuredAvailable: false,
@@ -304,7 +460,7 @@ describe("question bank attempts", () => {
       expect(api.processNavigationRequest("suspendAll")).toBe(true);
       expect(await api.saveSequencingState()).toBe(true);
       loadState.mockResolvedValue(saveState.mock.calls[0]![0]);
-      const restored = course(true, false, false, settings);
+      const restored = course(true, false, once, settings);
       expect(await restored.loadSequencingState()).toBe(true);
       expect(restored.processNavigationRequest("resumeAll")).toBe(true);
       expect(restored.Initialize("")).toBe("true");

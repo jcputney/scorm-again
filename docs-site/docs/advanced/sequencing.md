@@ -213,8 +213,11 @@ sequencing: {
 ```
 
 With `onEachNewAttempt`, the children are selected and shuffled before the first one is delivered, and
-the list stays the same for that attempt. This timing never selects children that have
+the list stays the same for that attempt. Selection never includes children that have
 `isAvailable: false` in the activity tree settings.
+
+If a learner opens one question directly with Choice or Jump, the new list always includes that
+question. The other places are filled at random.
 
 ### Rollup Rules
 

@@ -480,7 +480,7 @@ export class OverallSequencingProcess {
 
       // @spec SCORM 2004 SN 4th Ed. DB.1.1 / DB.2 - keep live objective mapping inside accepted delivery.
       // Step 4: Delivery Request Process (DB.1.1)
-      return this.processDelivery(seqResult.targetActivity);
+      return this.processDelivery(seqResult.targetActivity, navResult.targetActivityId);
     }
 
     return new DeliveryRequest(false, null, "OP.1-1");
@@ -491,7 +491,7 @@ export class OverallSequencingProcess {
    * @param {Activity} targetActivity - The activity to deliver
    * @return {DeliveryRequest} - The delivery result
    */
-  private processDelivery(targetActivity: Activity): DeliveryRequest {
+  private processDelivery(targetActivity: Activity, targetId: string | null): DeliveryRequest {
     // Enhanced delivery validation if enabled
     if (this.enhancedDeliveryValidation) {
       const stateCheck = this.deliveryValidator.validateTreeConsistency(targetActivity);
@@ -523,7 +523,11 @@ export class OverallSequencingProcess {
       const draws = this.sequencingProcess
         .getTraversalService()
         .finishDraws(deliveryResult.targetActivity!);
-      this.deliveryHandler.contentDeliveryEnvironmentProcess(deliveryResult.targetActivity!, draws);
+      this.deliveryHandler.contentDeliveryEnvironmentProcess(
+        deliveryResult.targetActivity!,
+        draws,
+        targetId,
+      );
 
       // Invalidate navigation predictions after activity change
       this.navigationLookAhead.invalidateCache();

@@ -11,10 +11,10 @@ export class SelectionRandomization {
    * @param {Activity} activity - The parent activity whose children need to be selected
    * @return {Activity[]} - The selected child activities
    */
-  public static selectChildrenProcess(activity: Activity): Activity[] {
+  public static selectChildrenProcess(activity: Activity, required?: Activity): Activity[] {
     const controls = activity.sequencingControls;
     const children =
-      controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT
+      controls.selectionTiming !== SelectionTiming.NEVER
         ? activity.children.filter((child) => child.configuredAvailable)
         : [...activity.children];
 
@@ -34,9 +34,7 @@ export class SelectionRandomization {
     }
 
     // A restored state can be older than the LMS's isAvailable settings.
-    if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
-      for (const child of activity.children) child.isAvailable = child.configuredAvailable;
-    }
+    for (const child of activity.children) child.isAvailable = child.configuredAvailable;
 
     // Check if we need to select children
     const selectCount = controls.selectCount;
@@ -52,8 +50,13 @@ export class SelectionRandomization {
     const selectedChildren: Activity[] = [];
     const availableIndices = children.map((_, index) => index);
 
-    // Randomly select children
-    for (let i = 0; i < selectCount; i++) {
+    // @spec SN 4.7, SR.1 - keep the Choice or Jump path and sample the rest without replacement.
+    if (required && selectCount > 0 && children.includes(required)) {
+      selectedChildren.push(required);
+      availableIndices.splice(children.indexOf(required), 1);
+    }
+
+    for (let i = selectedChildren.length; i < selectCount; i++) {
       if (availableIndices.length === 0) break;
 
       const randomIndex = Math.floor(Math.random() * availableIndices.length);
@@ -141,6 +144,7 @@ export class SelectionRandomization {
   public static applySelectionAndRandomization(
     activity: Activity,
     isNewAttempt: boolean = false,
+    required?: Activity,
   ): Activity[] {
     const controls = activity.sequencingControls;
 
@@ -203,7 +207,7 @@ export class SelectionRandomization {
 
     // Apply selection first if needed
     if (shouldApplySelection) {
-      this.selectChildrenProcess(activity);
+      this.selectChildrenProcess(activity, required);
     }
 
     // Then apply randomization if needed

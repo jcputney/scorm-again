@@ -436,7 +436,7 @@ describe("Randomization at Specification-Required Process Points", () => {
       expect(resumeResult.valid).toBe(true);
       expect(cluster1.attemptCount).toBe(1);
       expect(cluster1.getAvailableChildren().map((child) => child.id)).toEqual(orderBeforeSuspend);
-      expect(spy).toHaveBeenCalledWith(cluster1, false);
+      expect(spy).toHaveBeenCalledWith(cluster1, false, undefined);
 
       spy.mockRestore();
     });
