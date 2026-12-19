@@ -232,6 +232,14 @@ export class RteDataTransferService {
       activity.objectiveSatisfiedStatus = successStatus;
       activity.objectiveSatisfiedStatusKnown = true; // Mark as known when transferred from CMI
       activity.successStatus = validatedSuccessStatus;
+    } else if (
+      !satisfiedByMeasure &&
+      validatedSuccessStatus === SuccessStatus.UNKNOWN &&
+      cmiData.success_status_was_set &&
+      !activity.objectiveSatisfiedStatusKnown
+    ) {
+      // @spec SN-4-19: only an explicit unknown clears the mapped status.
+      activity.primaryObjective?.initializeUnknownSatisfiedStatusFromCMI();
     }
 
     // Transfer score (with normalization support)

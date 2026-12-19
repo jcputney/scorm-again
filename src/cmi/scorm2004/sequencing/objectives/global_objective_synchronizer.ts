@@ -299,8 +299,10 @@ export class GlobalObjectiveSynchronizer {
 
   /**
    * Transfer the terminating activity's final local objective state to its
-   * write-mapped globals. Unknown local state clears the corresponding global
-   * status instead of leaving a value from the prior attempt visible.
+   * write-mapped globals. Skip unreported SCO fields, but publish explicit
+   * unknowns and cluster rollup results, including unknown.
+   *
+   * @spec SCORM 2004 4th Ed. SN-4-19 ADL Note on write objective maps
    *
    * @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map
    * @spec SCORM 2004 SN 4th Ed. TM.1.1 Objective Progress Information
@@ -318,7 +320,13 @@ export class GlobalObjectiveSynchronizer {
       return writeTargets;
     }
 
+    const isCluster = activity.children.length > 0;
     for (const objective of activity.getAllObjectives()) {
+      const known = this.hasKnownSatisfiedStatus(activity, objective);
+      const writeStatus =
+        known ||
+        isCluster ||
+        (!objective.satisfiedByMeasure && objective.isDirty("satisfiedStatus"));
       for (const mapInfo of objective.mapInfo) {
         const targetId = mapInfo.targetObjectiveID || objective.id;
         const globalObjective = this.ensureGlobalObjectiveEntry(
@@ -329,10 +337,11 @@ export class GlobalObjectiveSynchronizer {
 
         if (
           mapInfo.writeSatisfiedStatus &&
+          writeStatus &&
           !this.isMeasureSatisfactionDeferred(activity, objective)
         ) {
           writeTargets.satisfiedStatus.add(targetId);
-          if (this.hasKnownSatisfiedStatus(activity, objective)) {
+          if (known) {
             globalObjective.satisfiedStatus = objective.satisfiedStatus;
             globalObjective.satisfiedStatusKnown = true;
           } else {
@@ -342,7 +351,7 @@ export class GlobalObjectiveSynchronizer {
           objective.clearDirty("satisfiedStatus");
         }
 
-        if (mapInfo.writeNormalizedMeasure) {
+        if (mapInfo.writeNormalizedMeasure && (objective.measureStatus || isCluster)) {
           writeTargets.normalizedMeasure.add(targetId);
           if (objective.measureStatus) {
             globalObjective.normalizedMeasure = objective.normalizedMeasure;

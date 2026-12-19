@@ -105,7 +105,7 @@ describe("shared objective fallback (SN 4.2.1.7)", () => {
     { secondary: false, open: true, restore: "without sequencing" },
     { secondary: true, open: true, restore: "without sequencing" },
   ])(
-    "drops stale copies (secondary=$secondary, open=$open, restore=$restore)",
+    "drops stale satisfaction but keeps the unreported score (secondary=$secondary, open=$open, restore=$restore)",
     ({ secondary, open, restore }) => {
       const children = [writer, secondary ? { ...leaf("a"), objectives: [reader] } : a, leaf("b")];
       let api = start(...children);
@@ -133,7 +133,11 @@ describe("shared objective fallback (SN 4.2.1.7)", () => {
         expect(api.Initialize("")).toBe("true");
       }
       finish(api, "b", "unknown");
-      expect(objective(api)).toMatchObject({ satisfiedStatusKnown: false, measureStatus: false });
+      expect(objective(api)).toMatchObject({
+        satisfiedStatusKnown: false,
+        measureStatus: true,
+        normalizedMeasure: 0.9,
+      });
     },
   );
 
