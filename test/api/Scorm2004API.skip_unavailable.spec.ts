@@ -238,6 +238,20 @@ describe("flow past activities switched off by the LMS", () => {
       move(api, direction, target);
     });
 
+    it.each(["next", "far"])("constrains Choice past its other children to %s", (target) => {
+      const inner = {
+        ...cluster([leaf("b")]),
+        id: "inner",
+        sequencingControls: { flow: true, choice: true, constrainChoice: true },
+      };
+      const group = cluster([inner, leaf("x")]);
+      const rest = [leaf("next"), leaf("far")];
+      const api = relaunch([group, ...rest], [{ ...group, isAvailable: false }, ...rest]);
+      const allowed = target === "next";
+      expect(api.GetValue(`adl.nav.request_valid.choice.{target=${target}}`)).toBe(String(allowed));
+      expect(api.processNavigationRequest("choice", target)).toBe(allowed);
+    });
+
     it("does not leave the cluster that a rule retries", () => {
       const always = (action: string) => ({
         postConditionRules: [{ action, conditions: [{ condition: "always" }] }],

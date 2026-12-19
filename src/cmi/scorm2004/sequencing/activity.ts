@@ -1445,6 +1445,11 @@ export class Activity extends BaseCMI {
     this._isHiddenFromChoice = isHiddenFromChoice;
   }
 
+  /** True if the LMS switched off this activity or a cluster around it. */
+  get isSwitchedOff(): boolean {
+    return !this.configuredAvailable || (this.parent?.isSwitchedOff ?? false);
+  }
+
   /**
    * Getter for isAvailable
    * @return {boolean}

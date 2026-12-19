@@ -615,7 +615,7 @@ export function validateConstrainedChoice(current: Activity, target: Activity): 
   while (node?.parent) {
     // @spec SN Book: SB.2.9.2 - activities switched off by the LMS are not neighbours.
     const siblings = node.parent.children.filter(
-      (sibling) => sibling === node || sibling.configuredAvailable,
+      (sibling) => sibling === node || !sibling.isSwitchedOff,
     );
     const neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
     if (neighbour) return contains(neighbour, target);
