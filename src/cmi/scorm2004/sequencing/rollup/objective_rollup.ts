@@ -1,3 +1,4 @@
+import { compareMeasure } from "../utils/compare_measure";
 import { SuccessStatus } from "../../../../constants/enums";
 import { Activity } from "../activity";
 import { RollupActionType, RollupRule } from "../rollup_rules";
@@ -163,7 +164,7 @@ export class ObjectiveRollupProcessor {
       return null;
     }
 
-    return activity.objectiveNormalizedMeasure >= activity.scaledPassingScore;
+    return compareMeasure(activity.objectiveNormalizedMeasure, activity.scaledPassingScore) >= 0;
   }
 
   /**

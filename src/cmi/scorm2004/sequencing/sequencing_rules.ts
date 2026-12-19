@@ -1,3 +1,4 @@
+import { compareMeasure } from "./utils/compare_measure";
 import { BaseCMI } from "../../common/base_cmi";
 import { Activity, ActivityObjective } from "./activity";
 import { Scorm2004ValidationError } from "../../../exceptions/scorm2004_exceptions";
@@ -330,7 +331,7 @@ export class RuleCondition extends BaseCMI {
           const measureValue = referencedObjective
             ? referencedObjective.normalizedMeasure
             : activity.objectiveNormalizedMeasure;
-          result = measureStatus ? measureValue > greaterThanValue : "unknown";
+          result = measureStatus ? compareMeasure(measureValue, greaterThanValue) > 0 : "unknown";
           break;
         }
         case RuleConditionType.OBJECTIVE_MEASURE_LESS_THAN: {
@@ -345,7 +346,7 @@ export class RuleCondition extends BaseCMI {
           const measureValue = referencedObjective
             ? referencedObjective.normalizedMeasure
             : activity.objectiveNormalizedMeasure;
-          result = measureStatus ? measureValue < lessThanValue : "unknown";
+          result = measureStatus ? compareMeasure(measureValue, lessThanValue) < 0 : "unknown";
           break;
         }
         case RuleConditionType.COMPLETED:

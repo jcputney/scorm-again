@@ -1,3 +1,4 @@
+import { compareMeasure } from "../utils/compare_measure";
 import { Activity } from "../activity";
 import { RollupActionType } from "../rollup_rules";
 import { CompletionStatus } from "../../../../constants/enums";
@@ -171,7 +172,7 @@ export class ProgressRollupProcessor {
     }
 
     // Compare completion amount against threshold
-    if (activity.attemptCompletionAmount >= activity.minProgressMeasure) {
+    if (compareMeasure(activity.attemptCompletionAmount, activity.minProgressMeasure) >= 0) {
       activity.completionStatus = CompletionStatus.COMPLETED;
     } else {
       activity.completionStatus = CompletionStatus.INCOMPLETE;

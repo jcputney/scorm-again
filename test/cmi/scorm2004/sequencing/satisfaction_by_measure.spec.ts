@@ -288,7 +288,6 @@ describe("Satisfaction By Measure Edge Cases (RB.1.2.a)", () => {
       parent.scaledPassingScore = 0.7;
 
       // Set child measures that average to exactly 0.7
-      // Note: Using values that avoid floating point precision issues
       child.objectiveMeasureStatus = true;
       child.objectiveNormalizedMeasure = 0.7;
 
@@ -305,20 +304,8 @@ describe("Satisfaction By Measure Edge Cases (RB.1.2.a)", () => {
       expect(parent.objectiveMeasureStatus).toBe(true);
       expect(parent.objectiveNormalizedMeasure).toBeCloseTo(0.7, 5);
 
-      // Due to floating point precision in weighted average calculation,
-      // verify the actual comparison result matches expectation
-      const actualMeasure = parent.objectiveNormalizedMeasure;
-      const threshold = parent.scaledPassingScore;
-
-      if (actualMeasure >= threshold) {
-        expect(parent.objectiveSatisfiedStatus).toBe(true);
-        expect(parent.successStatus).toBe(SuccessStatus.PASSED);
-      } else {
-        // If measure is slightly below threshold due to precision,
-        // verify implementation correctly returns false
-        expect(parent.objectiveSatisfiedStatus).toBe(false);
-        expect(parent.successStatus).toBe(SuccessStatus.FAILED);
-      }
+      expect(parent.objectiveSatisfiedStatus).toBe(true);
+      expect(parent.successStatus).toBe(SuccessStatus.PASSED);
     });
 
     it("should NOT be satisfied when averaged measure is just below threshold", () => {

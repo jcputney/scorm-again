@@ -1,3 +1,4 @@
+import { compareMeasure } from "../utils/compare_measure";
 import { Activity } from "../activity";
 import { RollupChildFilter } from "../rollup/rollup_child_filter";
 
@@ -111,7 +112,8 @@ export class RollupStateValidator {
       activity.scaledPassingScore !== null &&
       activity.successStatus !== "unknown"
     ) {
-      const expectedSatisfied = activity.objectiveNormalizedMeasure >= activity.scaledPassingScore;
+      const expectedSatisfied =
+        compareMeasure(activity.objectiveNormalizedMeasure, activity.scaledPassingScore) >= 0;
       if (activity.objectiveSatisfiedStatus !== expectedSatisfied) {
         inconsistencies.push(
           `Activity ${activityId}: satisfaction status inconsistent with measure`,

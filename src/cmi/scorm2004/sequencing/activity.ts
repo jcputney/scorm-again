@@ -1,3 +1,4 @@
+import { compareMeasure } from "./utils/compare_measure";
 import { BaseCMI } from "../../common/base_cmi";
 import { scorm2004_regex } from "../../../constants/regex";
 import { check2004ValidFormat } from "../validation";
@@ -2201,7 +2202,7 @@ export class Activity extends BaseCMI {
     const retainEndedCompletion = !this.isActive && this.attemptCount > 0;
     this._completionStatus = this.completedByMeasure
       ? progressMeasureStatus
-        ? progressMeasure >= this.minProgressMeasure
+        ? compareMeasure(progressMeasure, this.minProgressMeasure) >= 0
           ? CompletionStatus.COMPLETED
           : CompletionStatus.INCOMPLETE
         : retainEndedCompletion

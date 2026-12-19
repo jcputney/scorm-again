@@ -1,3 +1,4 @@
+import { compareMeasure } from "../utils/compare_measure";
 import {
   Activity,
   ActivityObjective,
@@ -234,7 +235,8 @@ export class GlobalObjectiveSynchronizer {
           // Satisfied By Measure derives satisfaction only for objectives that declare it.
           if (mapInfo.writeSatisfiedStatus && objective.satisfiedByMeasure) {
             const threshold = objective.minNormalizedMeasure ?? 1.0;
-            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
+            globalObjective.satisfiedStatus =
+              compareMeasure(objective.normalizedMeasure, threshold) >= 0;
             globalObjective.satisfiedStatusKnown = true;
             dirtyFieldsToClear.add("satisfiedStatus");
           }
@@ -562,7 +564,8 @@ export class GlobalObjectiveSynchronizer {
             !this.isMeasureSatisfactionDeferred(activity, objective)
           ) {
             const threshold = objective.minNormalizedMeasure ?? 1.0;
-            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
+            globalObjective.satisfiedStatus =
+              compareMeasure(objective.normalizedMeasure, threshold) >= 0;
             globalObjective.satisfiedStatusKnown = true;
           }
         }
@@ -682,7 +685,8 @@ export class GlobalObjectiveSynchronizer {
         readState.satisfiedStatusKnown = globalObjective.normalizedMeasureKnown;
         if (globalObjective.normalizedMeasureKnown) {
           const threshold = objective.minNormalizedMeasure ?? 1.0;
-          readState.satisfiedStatus = globalObjective.normalizedMeasure >= threshold;
+          readState.satisfiedStatus =
+            compareMeasure(globalObjective.normalizedMeasure, threshold) >= 0;
         }
       }
     }
