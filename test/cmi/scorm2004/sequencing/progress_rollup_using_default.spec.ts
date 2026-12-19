@@ -10,9 +10,7 @@ import { CompletionStatus } from "../../../../src/constants/enums";
  * Regression coverage for the default activity progress rollup subprocess
  * (RB.1.3) collapsing an unknown child completion status into "incomplete".
  *
- * @spec SN Book: RB.1.3 (Activity Progress Rollup Using Default: completed if
- * all children completed, incomplete if any child incomplete - unknown does
- * not count as either)
+ * @spec SN Book: RB.1.3 (incomplete requires known progress for every contributor)
  */
 describe("Activity Progress Rollup Using Default (RB.1.3)", () => {
   let processor: ProgressRollupProcessor;
@@ -49,13 +47,13 @@ describe("Activity Progress Rollup Using Default (RB.1.3)", () => {
     expect(parent.completionStatus).toBe(CompletionStatus.UNKNOWN);
   });
 
-  it("rolls up to incomplete when one contributor is known-incomplete even though others are unknown", () => {
+  it("keeps completion unknown when one contributor is incomplete and others are unknown", () => {
     child1.completionStatus = CompletionStatus.INCOMPLETE;
     // child2, child3 remain unknown.
 
     processor.activityProgressRollupProcess(parent);
 
-    expect(parent.completionStatus).toBe(CompletionStatus.INCOMPLETE);
+    expect(parent.completionStatus).toBe(CompletionStatus.UNKNOWN);
   });
 
   it("rolls up to completed when all contributors are known and completed", () => {
@@ -95,7 +93,7 @@ describe("Activity Progress Rollup Using Default (RB.1.3)", () => {
     expect(parent.completionStatus).toBe(CompletionStatus.COMPLETED);
   });
 
-  it("leaves status unchanged when a suspended negative child is excluded only from the negative action", () => {
+  it("rolls up to incomplete when a suspended child blocks only the positive action", () => {
     const parent = new Activity("action_parent", "Action Parent");
     const childA = new Activity("a", "A");
     const childB = new Activity("b", "B");
@@ -112,7 +110,7 @@ describe("Activity Progress Rollup Using Default (RB.1.3)", () => {
 
     processor.activityProgressRollupProcess(parent);
 
-    expect(parent.completionStatus).toBe(CompletionStatus.UNKNOWN);
+    expect(parent.completionStatus).toBe(CompletionStatus.INCOMPLETE);
   });
 
   it("lets the positive action override when both actions fire", () => {

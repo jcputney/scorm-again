@@ -114,8 +114,8 @@ describe("Post-Condition Loop in Termination Request Process", () => {
 
       overallProcess.processNavigationRequest(NavigationRequestType.EXIT);
 
-      // End Attempt Process should set completion status if unknown
-      expect(level2.completionStatus).toBe(CompletionStatus.INCOMPLETE);
+      // Ending a cluster attempt leaves completion to rollup.
+      expect(level2.completionStatus).toBe(CompletionStatus.UNKNOWN);
       expect(level2.isActive).toBe(false);
     });
   });

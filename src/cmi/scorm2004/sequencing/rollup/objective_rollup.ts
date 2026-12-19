@@ -173,21 +173,13 @@ export class ObjectiveRollupProcessor {
    * children that pass requiredForNotSatisfied, and the "satisfied" check uses
    * the children that pass requiredForSatisfied.
    *
-   * A contributing child's objective status may itself be unknown (e.g. it has
-   * never been attempted in this parent attempt). Per RB.1.4 (Rollup Rule
-   * Check), an unknown status must not evaluate True for either the "any not
-   * satisfied" or the "all satisfied" check, so this returns `null` - "no
-   * information" - rather than collapsing an unknown child into "not
-   * satisfied".
-   *
-   * @spec SN Book: RB.1.2.c (Objective Rollup Using Default)
-   * @spec SN Book: RB.1.4 (Rollup Rule Check: unknown does not evaluate True for
-   * "any")
+   * @spec SN Book: RB.1.2.b - all contributing statuses must be known
+   * for not satisfied. Satisfied takes precedence when both rules fire.
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
    * @param activity - The parent activity
    * @returns True if every child included for "satisfied" is known-satisfied,
-   * otherwise false if any child included for "not satisfied" is
-   * known-not-satisfied, otherwise null (no information to roll up)
+   * otherwise false if all children included for "not satisfied" have
+   * known status, otherwise null
    */
   public objectiveRollupUsingDefault(activity: Activity): boolean | null {
     const children = activity.getAvailableChildren();
@@ -216,10 +208,9 @@ export class ObjectiveRollupProcessor {
 
     let result: boolean | null = null;
     if (
-      notSatisfiedChildren.some(
-        (child) =>
-          this.childFilter.isChildObjectiveStatusKnownForRollup(child) &&
-          !this.childFilter.isChildSatisfiedForRollup(child),
+      notSatisfiedChildren.length > 0 &&
+      notSatisfiedChildren.every((child) =>
+        this.childFilter.isChildObjectiveStatusKnownForRollup(child),
       )
     ) {
       result = false;

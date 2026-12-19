@@ -122,10 +122,9 @@ export class ProgressRollupProcessor {
 
     let result: CompletionStatus | null = null;
     if (
-      incompleteChildren.some(
-        (child) =>
-          this.childFilter.isChildCompletionStatusKnownForRollup(child) &&
-          !this.childFilter.isChildCompletedForRollup(child),
+      incompleteChildren.length > 0 &&
+      incompleteChildren.every((child) =>
+        this.childFilter.isChildCompletionStatusKnownForRollup(child),
       )
     ) {
       result = CompletionStatus.INCOMPLETE;

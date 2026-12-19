@@ -212,8 +212,9 @@ describe("Rollup Considerations Complete (RB.1.4)", () => {
 
       rollupProcess.overallRollupProcess(child1);
 
-      // RB.1.4.2: child3 still participates in satisfied, so neither action fires.
-      expect(parent.objectiveSatisfiedStatusKnown).toBe(false);
+      // RB.1.4.2: all notSatisfied contributors are known, and child3 blocks satisfied.
+      expect(parent.objectiveSatisfiedStatusKnown).toBe(true);
+      expect(parent.objectiveSatisfiedStatus).toBe(false);
     });
   });
 
@@ -356,8 +357,8 @@ describe("Rollup Considerations Complete (RB.1.4)", () => {
 
       rollupProcess.overallRollupProcess(child1);
 
-      // RB.1.4.2: child3 still participates in completed, so neither action fires.
-      expect(parent.completionStatus).toBe(CompletionStatus.UNKNOWN);
+      // RB.1.4.2: all incomplete contributors are known, and child3 blocks completed.
+      expect(parent.completionStatus).toBe(CompletionStatus.INCOMPLETE);
     });
   });
 

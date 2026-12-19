@@ -203,18 +203,15 @@ export class RollupChildFilter {
    * `Activity.objectiveSatisfiedStatus` is a plain boolean that defaults to
    * `false`, so an untouched child and a child that has genuinely failed both
    * read as `false` from {@link isChildSatisfiedForRollup}. The default objective
-   * rollup subprocess (RB.1.2.c) must not treat those two cases the same way -
-   * an unknown child contributes no information, while a known-not-satisfied
-   * child forces the parent to "not satisfied". `objectiveSatisfiedStatusKnown`
+   * rollup subprocess (RB.1.2.b) requires known status for every contributor
+   * to "not satisfied". `objectiveSatisfiedStatusKnown`
    * is the flag the rest of the codebase already treats as authoritative for
    * that distinction (see the identical known/not-known guard in
    * `SequencingStateManager.deserializeActivities`), so it is used here rather
    * than the raw boolean.
    *
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
-   * @spec SN Book: RB.1.2.c (Objective Rollup Using Default) and RB.1.4 (Rollup
-   * Rule Check: an unknown status must not evaluate True for either the "any not
-   * satisfied" or "all satisfied" default checks)
+   * @spec SN Book: RB.1.2.b (Objective Rollup Using Default)
    * @param child - Child activity to check
    * @returns True if the child's objective satisfaction status is known for this parent attempt
    */
@@ -253,19 +250,12 @@ export class RollupChildFilter {
    * defaulting to "incomplete" because the child was never attempted in this
    * parent attempt.
    *
-   * Unlike objective satisfaction, `Activity.completionStatus` already has a
-   * distinct `CompletionStatus.UNKNOWN` value, so "known" is simply "not
-   * unknown" here - but that distinction is lost by
-   * {@link isChildCompletedForRollup}, which folds "unknown" and "incomplete"
-   * together into `false`. The default progress rollup subprocess (RB.1.3) must
-   * not let an untouched sibling's unknown completion status masquerade as a
-   * known "incomplete" that forces the parent incomplete.
+   * {@link isChildCompletedForRollup} returns false for both unknown and
+   * incomplete. The default incomplete rule requires known progress for
+   * every contributing child.
    *
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
-   * @spec SN Book: RB.1.3 (Activity Progress Rollup Using Default: completed if
-   * all children completed, incomplete if any child incomplete - unknown does
-   * not count as either) and RB.1.4 (Rollup Rule Check: unknown does not
-   * evaluate True for "any")
+   * @spec SN Book: RB.1.3 (Activity Progress Rollup Using Default)
    * @param child - Child activity to check
    * @returns True if the child's completion status is known for this parent attempt
    */
@@ -277,7 +267,13 @@ export class RollupChildFilter {
       return false;
     }
 
-    return child.completionStatus !== CompletionStatus.UNKNOWN;
+    // @spec SCORM 2004 4th Ed. RTE 4.2.4: "not attempted" here is the value set when a
+    // SCO opens. It means nothing has been reported yet. A SCO that reports "not
+    // attempted" itself is stored as incomplete.
+    return (
+      child.completionStatus !== CompletionStatus.UNKNOWN &&
+      child.completionStatus !== "not attempted"
+    );
   }
 
   /**
