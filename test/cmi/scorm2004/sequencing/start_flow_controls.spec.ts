@@ -28,6 +28,7 @@ describe("START Sequencing Request Process - Flow Controls", () => {
       const lesson1 = new Activity("lesson1", "Lesson 1");
 
       root.addChild(lesson1);
+      root.addChild(new Activity("lesson2", "Lesson 2"));
       root.sequencingControls.flow = false; // Flow disabled at root
       activityTree.root = root;
 
