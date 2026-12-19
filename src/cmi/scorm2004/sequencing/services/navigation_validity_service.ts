@@ -539,8 +539,7 @@ export class NavigationValidityService {
 
     return (
       preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE ||
-      preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL
+      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
     );
   }
 
@@ -689,8 +688,7 @@ export class NavigationValidityService {
     if (
       preConditionResult === RuleActionType.SKIP ||
       preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE ||
-      preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL
+      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
     ) {
       return false;
     }
@@ -712,8 +710,7 @@ export class NavigationValidityService {
     if (
       preConditionResult === RuleActionType.SKIP ||
       preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE ||
-      preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL
+      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
     ) {
       return true;
     }

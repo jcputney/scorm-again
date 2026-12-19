@@ -920,3 +920,4 @@ The single-instance `reset()` flow is usually simpler for a sequenced player.
   - It attempts to set `adl.nav.request_valid.choice`/`jump` maps when writable; prefer the event payload for UI updates.
 - New sequencing control:
   - `stopForwardTraversal` is honored when set (e.g., via a post-condition rule) to halt forward traversal through a cluster.
+  - As a pre-condition rule action, `stopForwardTraversal` limits `choice` only. Learners cannot choose an activity past the stop. `continue` and `previous` ignore the rule.

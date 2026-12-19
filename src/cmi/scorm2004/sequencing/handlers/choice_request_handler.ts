@@ -91,6 +91,12 @@ export class ChoiceRequestHandler {
       }
     }
 
+    // Cluster previews already checked traversal with the real current activity.
+    if (!predictOnly && this.stopsForwardTraversal(currentActivity, targetActivity)) {
+      result.exception = "SB.2.4-1";
+      return result;
+    }
+
     // @spec SN Book: SB.2.9 / SB.2.9.1 / SB.2.9.2 - a chosen cluster enters
     // flow with Consider Children true; its own Skip does not refuse choice.
     // Candidates reached during descent still have their preconditions checked.
@@ -121,6 +127,50 @@ export class ChoiceRequestHandler {
     result.deliveryRequest = DeliveryRequestType.DELIVER;
     result.targetActivity = deliveryTarget;
     return result;
+  }
+
+  /** @spec SN SB.2.9 steps 7-11 and SB.2.4: only forward Choice tests stops. */
+  public stopsForwardTraversal(current: Activity | null, target: Activity): boolean {
+    if (current === target) return false;
+
+    const stops = (activity: Activity) =>
+      activity.sequencingRules.preConditionRules.some(
+        (rule) =>
+          rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL &&
+          rule.evaluate(
+            this.traversalService.getActivityForEvaluation(activity, target),
+            this.getNow?.() ?? (() => new Date()),
+            this.getElapsedSeconds?.() ?? null,
+          ) === true,
+      );
+
+    // Siblings walk from the current activity up to, but excluding, the target.
+    if (current && target.parent && current.parent === target.parent) {
+      const siblings = target.parent.getAvailableChildren();
+      const from = siblings.indexOf(current);
+      const to = siblings.indexOf(target);
+      return from >= 0 && from < to && siblings.slice(from, to).some(stops);
+    }
+
+    const common = current
+      ? this.treeQueries.findCommonAncestor(current, target)
+      : this.activityTree.root;
+    if (!common || common === target) return false;
+
+    if (current && current !== common) {
+      const from = this.treeQueries.findChildInPath(common, current);
+      const to = this.treeQueries.findChildInPath(common, target);
+      if (!from || !to || common.children.indexOf(from) >= common.children.indexOf(to)) {
+        return false;
+      }
+    }
+
+    // First Choice starts at the root. Across branches start at the common ancestor.
+    const path = this.treeQueries.getPathToRoot(target);
+    return path
+      .slice(1, path.indexOf(common) + 1)
+      .reverse()
+      .some(stops);
   }
 
   /**

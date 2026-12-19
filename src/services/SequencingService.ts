@@ -22,7 +22,7 @@ import { ADL } from "../cmi/scorm2004/adl";
 import { global_constants } from "../constants/api_constants";
 import { CompletionStatus, SuccessStatus } from "../constants/enums";
 import { evaluateCompletionStatusFromThreshold } from "../cmi/scorm2004/completion_status_evaluation";
-import { RuleCondition } from "../cmi/scorm2004/sequencing/sequencing_rules";
+import { RuleActionType, RuleCondition } from "../cmi/scorm2004/sequencing/sequencing_rules";
 import { clonePreviewState } from "../cmi/scorm2004/sequencing/utils/clone_preview_state";
 import {
   AuxiliaryResource,
@@ -319,13 +319,32 @@ export class SequencingService {
     return prepared ? this.completeNavigationRequest(prepared) : false;
   }
 
+  /** @spec SN UP.4 / SB.2.9: End Attempt can change sibling stops via shared objectives. */
+  public previewChoiceWithStops(target: string): boolean | undefined {
+    const hasStops = this.sequencing.activityTree
+      .getAllActivities()
+      .some((activity) =>
+        activity.sequencingRules.preConditionRules.some(
+          (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL,
+        ),
+      );
+    if (!hasStops) return undefined;
+
+    const preview = this.previewNavigationRequest("choice", target);
+    if (preview.outcome === "unknown") return undefined;
+    return preview.outcome === "allowed" && preview.targetActivityId !== null;
+  }
+
   /**
-   * Evaluate host flow navigation on isolated live tracking data. No runtime
+   * Evaluate navigation on isolated live tracking data. No runtime
    * termination, host events, persistence or delivery callbacks are performed.
    * @spec SCORM 2004 SN OP.1 / TB.2.3 / UP.4 / SB.2.2 - End Attempt and
    * objective transfer must precede checking the next activity's preconditions.
    */
-  public previewNavigationRequest(request: "continue" | "previous"): NavigationPreview {
+  public previewNavigationRequest(
+    request: "continue" | "previous" | "choice",
+    target: string | null = null,
+  ): NavigationPreview {
     const unknown: NavigationPreview = {
       outcome: "unknown",
       targetActivityId: null,
@@ -337,7 +356,7 @@ export class SequencingService {
       !this.overallSequencingProcess ||
       this.isDeliveryInProgress() ||
       !this.sequencing.activityTree.currentActivity?.isActive ||
-      (request !== "continue" && request !== "previous")
+      (request !== "continue" && request !== "previous" && !(request === "choice" && target))
     )
       return unknown;
 
@@ -392,8 +411,8 @@ export class SequencingService {
       }
       preview.setContentDelivered(this.overallSequencingProcess.hasContentBeenDelivered());
       const result = preview.processNavigationRequest(
-        request === "continue" ? NavigationRequestType.CONTINUE : NavigationRequestType.PREVIOUS,
-        null,
+        this.parseNavigationRequest(request)!,
+        target,
         this.cmi.getExitValueInternal() || "",
       );
       return {

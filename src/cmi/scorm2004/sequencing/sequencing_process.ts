@@ -356,6 +356,9 @@ export class SequencingProcess {
         if (!choiceValidation.valid) {
           return choiceValidation;
         }
+        if (this.choiceHandler.stopsForwardTraversal(currentActivity, targetActivity)) {
+          return { valid: false, exception: "SB.2.4-1" };
+        }
         if (targetActivity.children.length > 0) {
           const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
           return {
