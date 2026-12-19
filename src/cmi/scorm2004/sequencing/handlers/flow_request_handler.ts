@@ -43,6 +43,19 @@ export class FlowRequestHandler {
       return result;
     }
 
+    // @spec SN Book: 4.8.6.1 ADL Note - bypass Flow for a lone leaf. DB.1.1 still checks delivery.
+    const children = this.activityTree.root.children;
+    const leaf = children[0];
+    if (children.length === 1 && leaf && leaf.children.length === 0) {
+      if (!leaf.isAvailable) {
+        result.exception = "SB.2.2-2";
+        return result;
+      }
+      result.deliveryRequest = DeliveryRequestType.DELIVER;
+      result.targetActivity = leaf;
+      return result;
+    }
+
     // Find the first deliverable activity
     const flowResult = this.traversalService.findFirstDeliverableActivityResult(
       this.activityTree.root,

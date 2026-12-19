@@ -379,7 +379,8 @@ parent activity is completed or satisfied based on its children.
 
 The SCORM 2004 API supports the following navigation requests through `adl.nav.request`:
 
-- `start` - Start the sequencing session from the root
+- `start` - Start the sequencing session from the root. If the root has only one child and it is a
+  SCO, that SCO starts even when `flow` is `false`
 - `resumeAll` - Resume a suspended session
 - `continue` - Navigate to the next activity in the sequence
 - `previous` - Navigate to the previous activity in the sequence
