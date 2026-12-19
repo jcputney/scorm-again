@@ -144,6 +144,8 @@ describe("question bank attempts", () => {
       start(api);
       expect(questions(api)).toEqual(["a", "b"]);
       if (resume) {
+        api.reset();
+        expect(api.Initialize("")).toBe("true");
         expect(api.SetValue("cmi.exit", "suspend")).toBe("true");
         expect(api.SetValue("adl.nav.request", "suspendAll")).toBe("true");
         expect(api.Terminate("")).toBe("true");
