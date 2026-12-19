@@ -230,7 +230,7 @@ Pass settings to the constructor. The tables list the settings most hosts need. 
 | `selfReportSessionTime` | `false` | boolean | Measure the session time in the API instead of using the `session_time` that the content reports. Useful when content does not report time properly. |
 | `alwaysSendTotalTime` | `false` | boolean | Send `total_time` in every commit. |
 | `accumulateSessionTimeOnTerminate` | `false` | boolean | After a successful SCORM 2004 Terminate, fold the completed session into `cmi.total_time` on the API instance so a later read or commit reports the cumulative total. Always on for sequenced courses; off by default elsewhere. |
-| `exitAllOnTimeOut` | `false` | boolean | On SCORM 2004 Terminate with `cmi.exit` set to `"time-out"`, process Exit All in place of any pending navigation request. |
+| `exitAllOnTimeOut` | `false` | boolean | On SCORM 2004 Terminate or LMS navigation with `cmi.exit` set to `"time-out"`, process Exit All in place of any pending navigation request. |
 
 ### Navigation and sequencing
 

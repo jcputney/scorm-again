@@ -384,6 +384,15 @@ parent activity is completed or satisfied based on its children.
 
 ## Navigation Requests
 
+If the LMS calls `processNavigationRequest` while a SCO is open, the API follows the SCO's `cmi.exit`:
+
+- `suspend` keeps the SCO's attempt, so the learner can return to it.
+- `logout` ends the course session, whatever the LMS asked for.
+- `time-out` ends the session only if `exitAllOnTimeOut` is on.
+
+If the request opens another SCO or ends the session, a later `Terminate` from the old SCO commits its
+data but does not navigate again. Call `reset()` before the next SCO starts.
+
 The SCORM 2004 API supports the following navigation requests through `adl.nav.request`:
 
 - `start` - Start the sequencing session from the root. If the root has only one child and it is a

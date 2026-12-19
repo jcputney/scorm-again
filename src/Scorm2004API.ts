@@ -128,6 +128,8 @@ class Scorm2004API extends BaseAPI {
   private readonly _sequencing: Sequencing;
   private _sequencingService: SequencingService | null = null;
   private _restoringFromJSON = false;
+  // null while an LMS request runs. reset() and Initialize() set it to false.
+  private _scoNavigatedAway: boolean | null = false;
   private _runtimeSetCMIElements = new Set<string>();
   private _extractedScoItemIds: string[] = [];
   private _sequencingCollections: Record<string, SequencingCollectionSettings> = {};
@@ -274,6 +276,7 @@ class Scorm2004API extends BaseAPI {
   reset(settings?: Settings, options?: ResetOptions) {
     this.commonReset(settings, options);
     this._dataSerializer.clearLoadedResult();
+    this._scoNavigatedAway = false;
     this._runtimeSetCMIElements.clear();
 
     this.cmi?.reset(options?.clearLaunchData === true);
@@ -694,6 +697,8 @@ class Scorm2004API extends BaseAPI {
       return global_constants.SCORM_FALSE;
     }
 
+    // A new SCO is running, even if the LMS did not call reset().
+    this._scoNavigatedAway = false;
     this.restoreOfflineData();
     if (this.isNotInitialized()) this._dataSerializer.captureLoadedResult(this.cmi);
     this.cmi.initialize();
@@ -745,13 +750,13 @@ class Scorm2004API extends BaseAPI {
     }
 
     const exitType = this.cmi?.getExitValueInternal() || "";
-    // @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All overrides pending navigation on time-out.
-    const pendingNavRequest =
-      this.settings.exitAllOnTimeOut === true && exitType === "time-out"
-        ? "exitAll"
-        : this.adl?.nav?.request || "_none_";
+    const pendingNavRequest = this.shouldExitAll(exitType)
+      ? "exitAll"
+      : this.adl?.nav?.request || "_none_";
     const wasAlreadyTerminated = this.isTerminated();
-    const deliveryInProgress = this._sequencingService?.isDeliveryInProgress() ?? false;
+    // An unload may arrive during delivery or after the LMS call returns.
+    const skipNavigation =
+      this._scoNavigatedAway || this._sequencingService?.isDeliveryInProgress();
     let normalizedRequest = pendingNavRequest;
     let normalizedTarget = "";
     const choiceJumpRegex = new RegExp(scorm2004_regex.NAVEvent);
@@ -785,7 +790,7 @@ class Scorm2004API extends BaseAPI {
     // @spec SCORM 2004 4th Ed. SN OP.1 and SM.7 - termination and objective map
     //   writes precede sequencing/delivery and are persisted at the session boundary.
     const preparedNavigation =
-      !wasAlreadyTerminated && !deliveryInProgress && requestToProcess && this._sequencingService
+      !wasAlreadyTerminated && !skipNavigation && requestToProcess && this._sequencingService
         ? this._sequencingService.prepareNavigationRequest(
             requestToProcess,
             targetForProcessing,
@@ -803,6 +808,7 @@ class Scorm2004API extends BaseAPI {
       result === global_constants.SCORM_TRUE &&
       !wasAlreadyTerminated &&
       (this.settings.accumulateSessionTimeOnTerminate === true ||
+        this._scoNavigatedAway ||
         this._sequencingService?.getSequencingState().isInitialized === true)
     ) {
       // terminate() has already serialized the completed session. Preserve that
@@ -812,7 +818,7 @@ class Scorm2004API extends BaseAPI {
       this.cmi.accumulateSessionTime();
     }
 
-    if (result === global_constants.SCORM_TRUE && !wasAlreadyTerminated && !deliveryInProgress) {
+    if (result === global_constants.SCORM_TRUE && !wasAlreadyTerminated && !skipNavigation) {
       let navigationHandled = false;
       let sequencingAttempted = false;
       let processedSequencingRequest: string | null = null;
@@ -1481,8 +1487,9 @@ class Scorm2004API extends BaseAPI {
       // @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All also overrides LMS navigation.
       if (
         terminateCommit &&
-        this.settings.exitAllOnTimeOut === true &&
-        this.cmi.getExitValueInternal() === "time-out"
+        (this._scoNavigatedAway ||
+          this._sequencingService?.isDeliveryInProgress() ||
+          this.shouldExitAll(this.cmi.getExitValueInternal()))
       ) {
         return result;
       }
@@ -1742,6 +1749,26 @@ class Scorm2004API extends BaseAPI {
     return this._sequencingService;
   }
 
+  /** @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All replaces pending LMS navigation. */
+  private shouldExitAll(exit: string): boolean {
+    return (
+      (exit === "logout" && !!this._sequencing.activityTree.root) ||
+      (exit === "time-out" && this.settings.exitAllOnTimeOut === true)
+    );
+  }
+
+  private openScoExit(): string | null {
+    if (
+      !this.isInitialized() ||
+      this._scoNavigatedAway ||
+      !this._sequencing.getCurrentActivity()?.isActive
+    ) {
+      return null;
+    }
+    const exit = this.cmi.getExitValueInternal();
+    return this.shouldExitAll(exit) ? "exitAll" : exit;
+  }
+
   /**
    * Preview a host Continue/Previous click without ending the SCO or changing its
    * tracking data. The result reflects currently reported CMI, not future SCO writes.
@@ -1749,6 +1776,14 @@ class Scorm2004API extends BaseAPI {
    */
   public previewNavigationRequest(request: "continue" | "previous"): NavigationPreview {
     if (this.isInitialized() && this._sequencingService) {
+      if (this.openScoExit() === "exitAll") {
+        return {
+          outcome: "allowed",
+          targetActivityId: null,
+          endSequencingSession: true,
+          exception: null,
+        };
+      }
       return this._sequencingService.previewNavigationRequest(request);
     }
     return {
@@ -1807,7 +1842,27 @@ class Scorm2004API extends BaseAPI {
    */
   public processNavigationRequest(request: string, targetActivityId?: string): boolean {
     if (this._sequencingService) {
-      const result = this._sequencingService.processNavigationRequest(request, targetActivityId);
+      const exit = this.openScoExit();
+      const openActivity = this._sequencing.getCurrentActivity();
+      if (exit !== null) this._scoNavigatedAway = null;
+      const result =
+        exit === "exitAll"
+          ? this._sequencingService.processNavigationRequest("exitAll")
+          : this._sequencingService.processNavigationRequest(
+              request,
+              targetActivityId,
+              exit ?? undefined,
+            );
+      // Skip this if a listener has already reset or initialized the next SCO.
+      if (this._scoNavigatedAway === null) {
+        // A refused request, or a choice of the open activity, leaves its SCO running.
+        const stillOpen =
+          openActivity?.isActive && this._sequencing.getCurrentActivity() === openActivity;
+        this._scoNavigatedAway = this.isInitialized() && !stillOpen;
+      }
+      if (result && exit === "exitAll") {
+        this._sequencingService.terminate();
+      }
       if (result && this.settings.sequencingStatePersistence?.autoSaveOn === "navigate") {
         this.autoSaveSequencingState("processNavigationRequest");
       }
