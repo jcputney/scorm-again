@@ -520,7 +520,12 @@ You can write the request in two ways:
 When the event fires depends on the SCO:
 
 - If the SCO has not set `adl.nav.request`, the event fires right after the commit. It fires again after each `Commit` whose answer has `navRequest`, so send it once.
-- If the SCO has set it, the LMS's request replaces it. One event fires, after `Terminate` succeeds. If the SCO changes its request after the LMS's answer, the SCO's new request counts.
+- If the SCO has set it, the LMS's request replaces it. One event fires, after `Terminate` succeeds.
+
+The LMS's request no longer replaces the SCO's in these cases:
+
+- The SCO changes its request after the LMS's answer. If the SCO then sets the earlier request again, the LMS's request counts again.
+- A later manual `Commit` succeeds, and its answer has no valid `navRequest`.
 
 Listeners get the target as their first argument, or `null` if there is none.
 
