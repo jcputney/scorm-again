@@ -896,6 +896,8 @@ export class SequencingService {
         (field) => this.configuration.wasCMIElementSetByContent?.(`cmi.score.${field}`) === true,
       ),
       progress_measure: this.cmi.progress_measure,
+      progress_measure_was_set:
+        this.configuration.wasCMIElementSetByContent?.("cmi.progress_measure") === true,
       score: {
         scaled: this.cmi.score?.scaled || "",
         raw: this.cmi.score?.raw || "",

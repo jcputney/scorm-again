@@ -135,7 +135,7 @@ describe("GlobalObjectiveSynchronizer tri-state regression", () => {
     expect(objective.progressStatus).toBe(true);
   });
 
-  it("replaces stale local satisfaction with an unknown read-mapped global status", () => {
+  it.each([false, true])("unknown shared status clears only copies (copied=%s)", (copied) => {
     const activity = new Activity("activity_5", "Activity 5");
     const objective = new ActivityObjective("PRIMARYOBJ", {
       isPrimary: true,
@@ -179,13 +179,23 @@ describe("GlobalObjectiveSynchronizer tri-state regression", () => {
       ],
     ]);
 
-    new GlobalObjectiveSynchronizer().syncGlobalObjectivesReadPhase(activity, globalObjectives);
+    const sync = new GlobalObjectiveSynchronizer();
+    const shared = globalObjectives.get("gObj-OB03-1")!;
+    if (copied) {
+      shared.satisfiedStatusKnown = true;
+      shared.satisfiedStatus = true;
+      sync.syncGlobalObjectivesReadPhase(activity, globalObjectives);
+      shared.satisfiedStatusKnown = false;
+    }
+    sync.syncGlobalObjectivesReadPhase(activity, globalObjectives);
 
-    expect(objective.satisfiedStatusKnown).toBe(false);
-    expect(objective.progressStatus).toBe(false);
-    expect(activity.objectiveSatisfiedStatusKnown).toBe(false);
+    expect(objective.satisfiedStatusKnown).toBe(!copied);
+    expect(objective.progressStatus).toBe(!copied);
+    expect(activity.objectiveSatisfiedStatusKnown).toBe(!copied);
     expect(activity.successStatus).toBe(SuccessStatus.PASSED);
-    expect(new RuleCondition(RuleConditionType.SATISFIED).evaluate(activity)).toBe("unknown");
+    expect(new RuleCondition(RuleConditionType.SATISFIED).evaluate(activity)).toBe(
+      copied ? "unknown" : true,
+    );
   });
 
   it("writes a known false satisfied status even when objective measure is unknown", () => {

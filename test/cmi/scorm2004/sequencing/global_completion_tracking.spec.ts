@@ -86,7 +86,12 @@ it.each([
 });
 
 /** Split read maps must have the same completion precedence as a single map. */
-it.each(["read phase", "combined"])("keeps measure precedence in %s", (mode) => {
+it.each([
+  ["read phase", "copied"],
+  ["combined", "copied"],
+  ["read phase", "own"],
+  ["combined", "own"],
+])("keeps measure precedence in %s with a %s local measure", (mode, local) => {
   for (const reverse of [false, true]) {
     for (const known of [false, true]) {
       for (const completedByMeasure of [false, true]) {
@@ -100,9 +105,13 @@ it.each(["read phase", "combined"])("keeps measure precedence in %s", (mode) => 
         ];
         if (reverse) objective.mapInfo.reverse();
         activity.primaryObjective = objective;
-        // A stale local measure must not replace a directly read completion.
-        objective.progressMeasure = 0.8;
-        objective.progressMeasureStatus = true;
+        // Neither kind of local measure may replace a directly read completion.
+        if (local === "copied") {
+          objective.applyReadMappedState({ progressMeasure: 0.8 });
+        } else {
+          objective.progressMeasure = 0.8;
+          objective.progressMeasureStatus = true;
+        }
         const globals = new Map<string, GlobalObjective>([
           ["progress", { progressMeasureKnown: known, progressMeasure: 0.8 } as GlobalObjective],
           [
@@ -119,8 +128,9 @@ it.each(["read phase", "combined"])("keeps measure precedence in %s", (mode) => 
         } else {
           synchronizer.synchronizeGlobalObjectives(activity, globals);
         }
+        // @spec SN 4.2.1.7 - the activity's own measure counts while the shared one is unknown.
         const expected = completedByMeasure
-          ? known
+          ? known || local === "own"
             ? CompletionStatus.COMPLETED
             : CompletionStatus.UNKNOWN
           : CompletionStatus.INCOMPLETE;

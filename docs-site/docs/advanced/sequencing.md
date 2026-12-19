@@ -739,6 +739,7 @@ SCORM 2004 introduces the concept of **global objectives** - objectives that are
    - Map targets are discovered from `primaryObjective` and `objectives` in the activity tree
    - `globalObjectiveIds` is only for host-defined rows exposed directly to CMI outside manifest maps
    - When a SCO sets data for a global objective, it affects all SCOs that reference it
+   - A read map uses the shared value when it is known. Otherwise, the SCO's own value counts
 
 2. **Storage Requirements**:
    ```javascript
