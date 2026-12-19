@@ -744,8 +744,12 @@ class Scorm2004API extends BaseAPI {
       return global_constants.SCORM_FALSE;
     }
 
-    const pendingNavRequest = this.adl?.nav?.request || "_none_";
     const exitType = this.cmi?.getExitValueInternal() || "";
+    // @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All overrides pending navigation on time-out.
+    const pendingNavRequest =
+      this.settings.exitAllOnTimeOut === true && exitType === "time-out"
+        ? "exitAll"
+        : this.adl?.nav?.request || "_none_";
     const wasAlreadyTerminated = this.isTerminated();
     const deliveryInProgress = this._sequencingService?.isDeliveryInProgress() ?? false;
     let normalizedRequest = pendingNavRequest;
@@ -1481,6 +1485,15 @@ class Scorm2004API extends BaseAPI {
         terminateCommit,
         trigger,
       );
+
+      // @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All also overrides LMS navigation.
+      if (
+        terminateCommit &&
+        this.settings.exitAllOnTimeOut === true &&
+        this.cmi.getExitValueInternal() === "time-out"
+      ) {
+        return result;
+      }
 
       if (
         navRequest &&
