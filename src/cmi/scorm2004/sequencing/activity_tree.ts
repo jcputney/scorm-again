@@ -299,6 +299,9 @@ export class ActivityTree extends BaseCMI {
     if (index === -1 || index === siblings.length - 1) {
       return null;
     }
+    while (useAvailableChildren && siblings[index + 1]?.isSwitchedOff) {
+      index++;
+    }
     return siblings[index + 1] ?? null;
   }
 
@@ -325,6 +328,9 @@ export class ActivityTree extends BaseCMI {
 
     if (index <= 0) {
       return null;
+    }
+    while (useAvailableChildren && siblings[index - 1]?.isSwitchedOff) {
+      index--;
     }
     return siblings[index - 1] ?? null;
   }

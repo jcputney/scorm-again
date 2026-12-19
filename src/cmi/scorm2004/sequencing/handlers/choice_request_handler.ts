@@ -138,6 +138,7 @@ export class ChoiceRequestHandler {
     if (current === target) return false;
 
     const stops = (activity: Activity) =>
+      activity.configuredAvailable &&
       activity.sequencingRules.preConditionRules.some(
         (rule) =>
           rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL &&

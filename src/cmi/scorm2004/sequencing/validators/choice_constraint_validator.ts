@@ -613,7 +613,10 @@ export function validateConstrainedChoice(current: Activity, target: Activity): 
     common.children.indexOf(branch(target)) > common.children.indexOf(branch(current));
   node = constrained;
   while (node?.parent) {
-    const siblings = node.parent.children;
+    // @spec SN Book: SB.2.9.2 - activities switched off by the LMS are not neighbours.
+    const siblings = node.parent.children.filter(
+      (sibling) => sibling === node || !sibling.isSwitchedOff,
+    );
     const neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
     if (neighbour) return contains(neighbour, target);
     node = node.parent;

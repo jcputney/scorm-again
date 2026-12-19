@@ -447,6 +447,17 @@ export class SequencingStateManager {
 
     if (this.activityTree.root) {
       restoreActivity(this.activityTree.root);
+      this.applyConfiguredAvailability();
+    }
+  }
+
+  // Keep the saved draw, but apply current LMS settings to its members. A suspended
+  // activity keeps its saved value, so the learner can still resume it.
+  private applyConfiguredAvailability(): void {
+    for (const parent of this.activityTree.getAllActivities()) {
+      for (const child of parent.getAvailableChildren()) {
+        if (!child.isSuspended) child.isAvailable = child.configuredAvailable;
+      }
     }
   }
 
@@ -566,6 +577,7 @@ export class SequencingStateManager {
       // Restore activity tree state
       if (state.activityTree && this.activityTree.root) {
         this.activityTree.root.restoreSuspensionState(state.activityTree);
+        this.applyConfiguredAvailability();
       }
 
       // Restore current and suspended activity references. Null is an explicit

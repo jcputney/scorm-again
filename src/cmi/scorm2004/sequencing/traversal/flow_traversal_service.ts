@@ -98,6 +98,11 @@ export class FlowTraversalService {
     }
   }
 
+  /** @spec SN SB.2.1 - exclude branches switched off by the LMS without changing the SR.1/SR.2 list. */
+  private flowChildren(activity: Activity): Activity[] {
+    return activity.getAvailableChildren().filter((child) => child.configuredAvailable);
+  }
+
   /**
    * Traverse forward in the activity tree
    * @param {Activity} fromActivity - Starting activity
@@ -131,7 +136,7 @@ export class FlowTraversalService {
     // Check children first
     if (!skipChildren) {
       this.ensureSelectionAndRandomization(fromActivity);
-      const children = fromActivity.getAvailableChildren();
+      const children = this.flowChildren(fromActivity);
       if (children.length > 0) {
         return { activity: children[0] || null, endSequencingSession: false };
       }
@@ -140,15 +145,12 @@ export class FlowTraversalService {
     // No children, try to get next sibling
     let current: Activity | null = fromActivity;
     while (current) {
+      if (current === forwardTraversalBoundary) {
+        return { activity: null, endSequencingSession: false };
+      }
       const nextSibling = this.activityTree.getNextSibling(current);
       if (nextSibling) {
         return { activity: nextSibling, endSequencingSession: false };
-      }
-      if (
-        forwardTraversalBoundary &&
-        (current === forwardTraversalBoundary || current.parent === forwardTraversalBoundary)
-      ) {
-        return { activity: null, endSequencingSession: false };
       }
       current = current.parent;
     }
@@ -176,7 +178,7 @@ export class FlowTraversalService {
 
     if (!skipChildren) {
       this.ensureSelectionAndRandomization(fromActivity);
-      const children = fromActivity.getAvailableChildren();
+      const children = this.flowChildren(fromActivity);
       if (children.length > 0) {
         if (fromActivity.sequencingControls.forwardOnly) {
           // @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - a Backward traversal entering a forwardOnly cluster starts at the first available child and reverses direction.
@@ -231,7 +233,7 @@ export class FlowTraversalService {
    */
   private getBackwardTraversalEntry(activity: Activity): FlowTreeTraversalResult {
     this.ensureSelectionAndRandomization(activity);
-    const children = activity.getAvailableChildren();
+    const children = this.flowChildren(activity);
 
     if (children.length > 0 && activity.sequencingControls.forwardOnly) {
       // @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - a Backward traversal entering a forwardOnly cluster starts at the first available child and reverses direction.
@@ -362,7 +364,9 @@ export class FlowTraversalService {
   ): FlowSubprocessResult {
     // SB.2.1 step 2: only direct skipped children retain Previous Direction
     // Backward. Retry boundaries and descent into a non-skipped cluster do not.
-    const boundaryChildren = forwardTraversalBoundary?.getAvailableChildren() ?? [];
+    const boundaryChildren = forwardTraversalBoundary
+      ? this.flowChildren(forwardTraversalBoundary)
+      : [];
     if (
       enteredBackward &&
       skipChildren &&
@@ -388,7 +392,7 @@ export class FlowTraversalService {
         traversalResult.exception ||
         (mode === FlowSubprocessMode.BACKWARD
           ? "SB.2.1-3"
-          : fromActivity.children.length > 0 && fromActivity.getAvailableChildren().length === 0
+          : fromActivity.children.length > 0 && this.flowChildren(fromActivity).length === 0
             ? "SB.2.1-2"
             : null);
       return new FlowSubprocessResult(
