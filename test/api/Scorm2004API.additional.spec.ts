@@ -156,8 +156,8 @@ describe("SCORM 2004 API Additional Tests", (): void => {
   });
 
   describe("storeData()", (): void => {
-    it("should process valid navigation request when navRequest is true and result.navRequest is provided", (): void => {
-      const scorm2004API = api({
+    it("should fire the LMS event on Terminate for a pending SCO request", (): void => {
+      const scorm2004API = apiInitialized({
         lmsCommitUrl: "test-url",
       });
 
@@ -179,14 +179,14 @@ describe("SCORM 2004 API Additional Tests", (): void => {
       // Spy on processListeners to verify the navigation event is triggered
       const processListenersSpy = vi.spyOn(scorm2004API, "processListeners");
 
-      scorm2004API.storeData(true);
+      expect(scorm2004API.Terminate("")).toBe("true");
 
       expect(processHttpRequestStub).toHaveBeenCalledOnce();
       // Verify that the correct navigation event was triggered
       expect(processListenersSpy).toHaveBeenCalledWith("SequenceNext", "adl.nav.request", null);
     });
 
-    it("should not process navigation request when navRequest is false", (): void => {
+    it("should process text navigation immediately without a SCO request", (): void => {
       const scorm2004API = api({
         lmsCommitUrl: "test-url",
       });
@@ -195,29 +195,22 @@ describe("SCORM 2004 API Additional Tests", (): void => {
       scorm2004API.adl.nav.request = "_none_";
       scorm2004API.startingData = { adl: { nav: { request: "_none_" } } };
 
-      // Mock the processHttpRequest method to return a navRequest (but navRequest flag is false)
       const processHttpRequestStub = vi
         .spyOn(scorm2004API, "processHttpRequest")
         .mockImplementation(() => {
           return {
             result: global_constants.SCORM_TRUE,
             errorCode: 0,
-            navRequest: "continue", // Valid command, but won't be processed
+            navRequest: "continue",
           };
         });
 
-      // Spy on processListeners to verify navigation events are NOT triggered
       const processListenersSpy = vi.spyOn(scorm2004API, "processListeners");
 
-      scorm2004API.storeData(true);
+      scorm2004API.storeData(false);
 
       expect(processHttpRequestStub).toHaveBeenCalledOnce();
-      // Verify that NO navigation events were triggered (only other events like Commit)
-      expect(processListenersSpy).not.toHaveBeenCalledWith(
-        expect.stringMatching(/^Sequence/),
-        expect.anything(),
-        expect.anything(),
-      );
+      expect(processListenersSpy).toHaveBeenCalledWith("SequenceNext", "adl.nav.request", null);
     });
 
     it("should not process navigation request when result.navRequest is empty", () => {
@@ -255,7 +248,7 @@ describe("SCORM 2004 API Additional Tests", (): void => {
     });
 
     it("should process choice navigation request with target activity ID", () => {
-      const scorm2004API = api({
+      const scorm2004API = apiInitialized({
         lmsCommitUrl: "test-url",
       });
 
@@ -276,7 +269,7 @@ describe("SCORM 2004 API Additional Tests", (): void => {
       // Spy on processListeners
       const processListenersSpy = vi.spyOn(scorm2004API, "processListeners");
 
-      scorm2004API.storeData(true);
+      expect(scorm2004API.Terminate("")).toBe("true");
 
       // Verify that the choice event was triggered with the target activity ID
       expect(processListenersSpy).toHaveBeenCalledWith(
@@ -368,7 +361,7 @@ describe("SCORM 2004 API Additional Tests", (): void => {
       );
     });
 
-    it("should process object-based navigation request when navRequest flag is false", () => {
+    it("should reject custom navigation event names", () => {
       const scorm2004API = api({
         lmsCommitUrl: "test-url",
       });
@@ -392,10 +385,11 @@ describe("SCORM 2004 API Additional Tests", (): void => {
       // Spy on processListeners
       const processListenersSpy = vi.spyOn(scorm2004API, "processListeners");
 
-      scorm2004API.storeData(true);
+      scorm2004API.storeData(false);
 
-      // Verify that the custom event was triggered with object format
-      expect(processListenersSpy).toHaveBeenCalledWith("CustomNavigationEvent", "customData");
+      expect(
+        processListenersSpy.mock.calls.some(([event]) => event === "CustomNavigationEvent"),
+      ).toBe(false);
     });
   });
 
@@ -870,38 +864,17 @@ describe("SCORM 2004 API Additional Tests", (): void => {
 
   describe("storeData() navigation object handling", (): void => {
     it("should handle navigation result with object navRequest containing name and data", async (): Promise<void> => {
-      const scorm2004API = apiInitialized();
-
-      // Mock processListeners to capture calls
+      const scorm2004API = apiInitialized({ lmsCommitUrl: "test-url" });
       const processListenersSpy = vi.spyOn(scorm2004API, "processListeners");
-
-      // Mock the navigation result by directly modifying the internal navigation request result
-      const originalStoreData = scorm2004API.storeData.bind(scorm2004API);
-      vi.spyOn(scorm2004API, "storeData").mockImplementation(function (terminateCommit: boolean) {
-        // Simulate a result that would trigger the object handling code path
-        const result = originalStoreData(terminateCommit);
-
-        // Trigger the navigation object handling code path manually
-        const navRequestObj = {
-          name: "customNavigationEvent",
-          data: "someNavigationData",
-        };
-
-        // Check if the object has the name property (line 875 coverage)
-        if (Object.hasOwnProperty.call(navRequestObj, "name")) {
-          // This covers lines 877-878
-          scorm2004API.processListeners(navRequestObj.name as string, navRequestObj.data as string);
-        }
-
-        return result;
+      vi.spyOn(scorm2004API, "processHttpRequest").mockReturnValue({
+        result: "true",
+        errorCode: 0,
+        navRequest: { name: "SequenceChoice", data: "someNavigationData" },
       });
-
-      // Call storeData to trigger the navigation handling
       scorm2004API.storeData(false);
-
-      // Verify the object was processed correctly
       expect(processListenersSpy).toHaveBeenCalledWith(
-        "customNavigationEvent",
+        "SequenceChoice",
+        "adl.nav.request",
         "someNavigationData",
       );
     });

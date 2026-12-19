@@ -98,6 +98,8 @@ At each commit, scorm-again sends the data to `lmsCommitUrl` in a POST request. 
 
 `errorCode` is optional. If your LMS uses another format, translate it with [`xhrResponseHandler`](#change-requests-and-responses).
 
+In SCORM 2004, the LMS can add [`navRequest`](https://jcputney.github.io/scorm-again/docs/api-reference/scorm2004-api#navigation-in-the-lms-commit-response) to its answer to move the learner.
+
 The final commit, at `LMSFinish` or `Terminate`, uses `navigator.sendBeacon` so that it survives the page closing. It is sent as `text/plain` by default, and scorm-again can't read the answer to it.
 
 ## Initial values

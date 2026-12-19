@@ -91,7 +91,7 @@ describe("SCORM 2004 time-out on Terminate", () => {
     ["continue", "continue"],
     ["", { name: "SequenceNext", data: "adl.nav.request" }],
   ] as const) {
-    const unchanged = request ? ["SequenceNext", "SequenceNext"] : ["SequenceNext"];
+    const unchanged = ["SequenceNext"];
     it.each([
       [true, "time-out", ["SequenceExitAll"]],
       [false, "time-out", unchanged],
@@ -112,7 +112,7 @@ describe("SCORM 2004 time-out on Terminate", () => {
         if (request) expect(api.SetValue("adl.nav.request", request)).toBe("true");
         expect(api.SetValue("cmi.exit", exit)).toBe("true");
         expect(api.Commit("")).toBe("true");
-        expect(events).toEqual(["SequenceNext"]);
+        expect(events).toEqual(request ? [] : ["SequenceNext"]);
         events.length = 0;
         expect(api.Terminate("")).toBe("true");
         expect(http.mock.calls.at(-1)?.[1]).not.toHaveProperty("adl.nav.request");
