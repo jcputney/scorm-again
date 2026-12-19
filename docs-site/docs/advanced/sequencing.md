@@ -140,7 +140,8 @@ sequencing rules:
 
 - `preConditionRules`: Rules that are evaluated before an activity is attempted.
 - `exitConditionRules`: Rules that are evaluated when an activity is exited.
-- `postConditionRules`: Rules that are evaluated after an activity is completed.
+- `postConditionRules`: Rules that are evaluated after an activity is completed. They do not run
+  while the activity is suspended, such as after the SCO sets `cmi.exit` to `suspend`.
 
 ```javascript
 sequencing: {
