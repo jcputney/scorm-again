@@ -287,6 +287,89 @@ function requestValidityTarget(element) {
   return { request: match[1], target: match[2] };
 }
 
+const scorm12_regex = {
+  /** CMIString256 - Character string, max 255 chars (RTE A.1) */
+  CMIString256: "^[\\s\\S]{0,255}$",
+  /** CMISInteger - Signed integer (RTE A.5) */
+  CMISInteger: "^-?([0-9]+)$",
+  /**
+   * CMIDecimal - Signed decimal (RTE A.6)
+   * We set practical limits on decimals to prevent abuse while maintaining
+   * broad compatibility with legacy content.
+   * Increased from 3 to 10 digits before decimal to match SCORM 2004 behavior.
+   */
+  CMIDecimal: "^-?(?=\\.?[0-9])([0-9]{0,10})(\\.[0-9]*)?$",
+  /** score_range - Valid score range 0-100 (RTE 3.4.2.2.2) */
+  score_range: "0#100",
+  /** audio_range - Audio level range -1 to 100 (RTE 3.4.2.3.1) */
+  audio_range: "-1#100",
+  /** speed_range - Playback speed range -100 to 100 (RTE 3.4.2.3.2) */
+  speed_range: "-100#100",
+  /** text_range - Text display preference -1 to 1 (RTE 3.4.2.3.3) */
+  text_range: "-1#1"
+};
+const scorm2004_regex = {
+  /** Character strings have a minimum supported capacity, with no upper bound. */
+  CMIString: "^[\\s\\S]*$",
+  /**
+   * CMILang - Language code per RFC 1766/RFC 3066 (RTE C.1.2)
+   * Primary tag: 1-8 characters (ISO 639-1: 2, ISO 639-2: 3, or i/x for IANA/private)
+   * Subtag: 1-8 alphanumeric characters
+   */
+  CMILang: "^([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*$|^$",
+  /** CMILangString250 - String with optional language tag, max 250 chars (RTE C.1.3) */
+  CMILangString250: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]{0,250}$)?$",
+  /** CMILangString - Optional language tag, no length cap; RTE C.1.3 SPM is a floor and is deliberately not enforced */
+  CMILangString: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]*$)?$",
+  /**
+   * CMITime - ISO 8601 timestamp format (RTE pp. RTE-4-15 to RTE-4-18)
+   * Year range expanded from 1970-2038 to 1970-9999 to support future dates
+   */
+  CMITime: "^(19[7-9][0-9]|[2-9][0-9]{3})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[1-2][0-9]|3[0-1])(?:T([0-1][0-9]|2[0-3])(?::[0-5][0-9](?::[0-5][0-9](?:\\.[0-9]{1,6})?)?(?:Z|[+-]([0-1][0-9]|2[0-3])(?::[0-5][0-9])?)?)?)?)?)?$",
+  /** CMITimespan - ISO 8601 duration format (RTE pp. RTE-4-15 to RTE-4-18) */
+  CMITimespan: "^P(?:([.,\\d]+)Y)?(?:([.,\\d]+)M)?(?:([.,\\d]+)W)?(?:([.,\\d]+)D)?(?:T?(?:([.,\\d]+)H)?(?:([.,\\d]+)M)?(?:(\\d+(?:\\.\\d{1,2})?)S)?)?$",
+  /** CMISInteger - Signed integer (RTE C.1.7) */
+  CMISInteger: "^-?([0-9]+)$",
+  /**
+   * CMIDecimal - Signed decimal (RTE C.1.8)
+   * Spec allows unlimited digits, but we set practical limits to prevent abuse
+   * while maintaining broad compatibility:
+   * - Up to 10 digits before decimal (supports values up to 10 billion)
+   * - Up to 18 digits after decimal (maintains precision for scientific use)
+   */
+  CMIDecimal: "^-?([0-9]{1,10})(\\.[0-9]{1,18})?$",
+  /** CMILongIdentifier - Long identifier without strict URN validation, max 4000 chars. For a URN, the 4000 characters start after `urn:<namespace>:` (RTE pp. RTE-4-15 to RTE-4-18) */
+  CMILongIdentifier: "^(?:(?!urn:)\\S{1,4000}|urn:[A-Za-z0-9-]{1,31}:\\S{1,4000}|.{1,4000})$",
+  /** CMIFeedback - Unrestricted feedback text (RTE C.1.12) */
+  CMIFeedback: "^[\\s\\S]*$",
+  /** CMICStatus - Completion status vocabulary (RTE 4.1.4) */
+  CMICStatus: "^(completed|incomplete|not attempted|unknown)$",
+  /** CMISStatus - Success status vocabulary (RTE 4.1.11) */
+  CMISStatus: "^(passed|failed|unknown)$",
+  /** CMIExit - Exit vocabulary (RTE 4.1.3) */
+  CMIExit: "^(time-out|suspend|logout|normal)$",
+  /** CMIType - Interaction type vocabulary (RTE 4.1.6.2) */
+  CMIType: "^(true-false|choice|fill-in|long-fill-in|matching|performance|sequencing|likert|numeric|other)$",
+  /** CMIResult - Interaction result vocabulary (RTE 4.1.6.8) */
+  CMIResult: "^(correct|incorrect|unanticipated|neutral|-?([0-9]{1,10})(\\.[0-9]{1,18})?)$",
+  /** NAVEvent - Navigation event vocabulary (SN Book Table 4.4.2) */
+  NAVEvent: "^(_?(start|resumeAll|previous|continue|exit|exitAll|abandon|abandonAll|suspendAll|retry|retryAll)|_none_|(\\{target=(?<choice_target>[^{}\\s]+)})?choice|(\\{target=(?<jump_target>[^{}\\s]+)})?jump)$",
+  /** NAVBoolean - Navigation boolean vocabulary (SN Book) */
+  NAVBoolean: "^(unknown|true|false)$",
+  /** NAVTarget - Navigation target pattern (SN Book) */
+  NAVTarget: "^{target=[^{}\\s]+}$",
+  /** scaled_range - Scaled score range -1 to 1 (RTE 4.1.10.1) */
+  scaled_range: "-1#1",
+  /** audio_range - Audio level range 0 to unbounded (RTE 4.1.7.1) */
+  audio_range: "0#*",
+  /** speed_range - Playback speed range 0 to unbounded (RTE 4.1.7.4) */
+  speed_range: "0#*",
+  /** text_range - Text display preference -1 to 1 (RTE 4.1.7.5) */
+  text_range: "-1#1",
+  /** progress_range - Progress measure range 0 to 1 (RTE 4.1.8) */
+  progress_range: "0#1"
+};
+
 const SECONDS_PER_SECOND = 1;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
@@ -490,6 +573,15 @@ function parseNavigationRequest(navRequest) {
     return {
       command: trimmed,
       targetActivityId: null,
+      valid: true
+    };
+  }
+  const groups = trimmed.match(new RegExp(scorm2004_regex.NAVEvent))?.groups;
+  const target = groups?.choice_target || groups?.jump_target;
+  if (target) {
+    return {
+      command: groups?.choice_target ? "choice" : "jump",
+      targetActivityId: target,
       valid: true
     };
   }
@@ -922,10 +1014,13 @@ const DefaultSettings = {
           httpResult = JSON.parse(xhr.responseText);
         } catch (e) {
         }
+        const navRequest = httpResult?.navRequest;
+        const navigation = typeof navRequest === "string" && navRequest !== "" || navRequest !== null && typeof navRequest === "object" && !Array.isArray(navRequest) ? { navRequest } : {};
         if (httpResult === null || !{}.hasOwnProperty.call(httpResult, "result")) {
-          return { result: global_constants.SCORM_TRUE, errorCode: 0 };
+          return { result: global_constants.SCORM_TRUE, errorCode: 0, ...navigation };
         }
         return {
+          ...navigation,
           result: httpResult.result,
           errorCode: typeof httpResult.errorCode === "number" ? httpResult.errorCode : httpResult.result === true || httpResult.result === global_constants.SCORM_TRUE ? 0 : 101
         };
@@ -992,89 +1087,6 @@ function defaultLogHandler(messageLevel, logMessage) {
       break;
   }
 }
-
-const scorm12_regex = {
-  /** CMIString256 - Character string, max 255 chars (RTE A.1) */
-  CMIString256: "^[\\s\\S]{0,255}$",
-  /** CMISInteger - Signed integer (RTE A.5) */
-  CMISInteger: "^-?([0-9]+)$",
-  /**
-   * CMIDecimal - Signed decimal (RTE A.6)
-   * We set practical limits on decimals to prevent abuse while maintaining
-   * broad compatibility with legacy content.
-   * Increased from 3 to 10 digits before decimal to match SCORM 2004 behavior.
-   */
-  CMIDecimal: "^-?(?=\\.?[0-9])([0-9]{0,10})(\\.[0-9]*)?$",
-  /** score_range - Valid score range 0-100 (RTE 3.4.2.2.2) */
-  score_range: "0#100",
-  /** audio_range - Audio level range -1 to 100 (RTE 3.4.2.3.1) */
-  audio_range: "-1#100",
-  /** speed_range - Playback speed range -100 to 100 (RTE 3.4.2.3.2) */
-  speed_range: "-100#100",
-  /** text_range - Text display preference -1 to 1 (RTE 3.4.2.3.3) */
-  text_range: "-1#1"
-};
-const scorm2004_regex = {
-  /** Character strings have a minimum supported capacity, with no upper bound. */
-  CMIString: "^[\\s\\S]*$",
-  /**
-   * CMILang - Language code per RFC 1766/RFC 3066 (RTE C.1.2)
-   * Primary tag: 1-8 characters (ISO 639-1: 2, ISO 639-2: 3, or i/x for IANA/private)
-   * Subtag: 1-8 alphanumeric characters
-   */
-  CMILang: "^([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*$|^$",
-  /** CMILangString250 - String with optional language tag, max 250 chars (RTE C.1.3) */
-  CMILangString250: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]{0,250}$)?$",
-  /** CMILangString - Optional language tag, no length cap; RTE C.1.3 SPM is a floor and is deliberately not enforced */
-  CMILangString: "^({lang=([a-zA-Z]{1,8}|i|x)(-[a-zA-Z0-9]{1,8})*})?((?!\\{lang=)[\\s\\S]*$)?$",
-  /**
-   * CMITime - ISO 8601 timestamp format (RTE pp. RTE-4-15 to RTE-4-18)
-   * Year range expanded from 1970-2038 to 1970-9999 to support future dates
-   */
-  CMITime: "^(19[7-9][0-9]|[2-9][0-9]{3})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[1-2][0-9]|3[0-1])(?:T([0-1][0-9]|2[0-3])(?::[0-5][0-9](?::[0-5][0-9](?:\\.[0-9]{1,6})?)?(?:Z|[+-]([0-1][0-9]|2[0-3])(?::[0-5][0-9])?)?)?)?)?)?$",
-  /** CMITimespan - ISO 8601 duration format (RTE pp. RTE-4-15 to RTE-4-18) */
-  CMITimespan: "^P(?:([.,\\d]+)Y)?(?:([.,\\d]+)M)?(?:([.,\\d]+)W)?(?:([.,\\d]+)D)?(?:T?(?:([.,\\d]+)H)?(?:([.,\\d]+)M)?(?:(\\d+(?:\\.\\d{1,2})?)S)?)?$",
-  /** CMISInteger - Signed integer (RTE C.1.7) */
-  CMISInteger: "^-?([0-9]+)$",
-  /**
-   * CMIDecimal - Signed decimal (RTE C.1.8)
-   * Spec allows unlimited digits, but we set practical limits to prevent abuse
-   * while maintaining broad compatibility:
-   * - Up to 10 digits before decimal (supports values up to 10 billion)
-   * - Up to 18 digits after decimal (maintains precision for scientific use)
-   */
-  CMIDecimal: "^-?([0-9]{1,10})(\\.[0-9]{1,18})?$",
-  /** CMILongIdentifier - Long identifier without strict URN validation, max 4000 chars. For a URN, the 4000 characters start after `urn:<namespace>:` (RTE pp. RTE-4-15 to RTE-4-18) */
-  CMILongIdentifier: "^(?:(?!urn:)\\S{1,4000}|urn:[A-Za-z0-9-]{1,31}:\\S{1,4000}|.{1,4000})$",
-  /** CMIFeedback - Unrestricted feedback text (RTE C.1.12) */
-  CMIFeedback: "^[\\s\\S]*$",
-  /** CMICStatus - Completion status vocabulary (RTE 4.1.4) */
-  CMICStatus: "^(completed|incomplete|not attempted|unknown)$",
-  /** CMISStatus - Success status vocabulary (RTE 4.1.11) */
-  CMISStatus: "^(passed|failed|unknown)$",
-  /** CMIExit - Exit vocabulary (RTE 4.1.3) */
-  CMIExit: "^(time-out|suspend|logout|normal)$",
-  /** CMIType - Interaction type vocabulary (RTE 4.1.6.2) */
-  CMIType: "^(true-false|choice|fill-in|long-fill-in|matching|performance|sequencing|likert|numeric|other)$",
-  /** CMIResult - Interaction result vocabulary (RTE 4.1.6.8) */
-  CMIResult: "^(correct|incorrect|unanticipated|neutral|-?([0-9]{1,10})(\\.[0-9]{1,18})?)$",
-  /** NAVEvent - Navigation event vocabulary (SN Book Table 4.4.2) */
-  NAVEvent: "^(_?(start|resumeAll|previous|continue|exit|exitAll|abandon|abandonAll|suspendAll|retry|retryAll)|_none_|(\\{target=(?<choice_target>[^{}\\s]+)})?choice|(\\{target=(?<jump_target>[^{}\\s]+)})?jump)$",
-  /** NAVBoolean - Navigation boolean vocabulary (SN Book) */
-  NAVBoolean: "^(unknown|true|false)$",
-  /** NAVTarget - Navigation target pattern (SN Book) */
-  NAVTarget: "^{target=[^{}\\s]+}$",
-  /** scaled_range - Scaled score range -1 to 1 (RTE 4.1.10.1) */
-  scaled_range: "-1#1",
-  /** audio_range - Audio level range 0 to unbounded (RTE 4.1.7.1) */
-  audio_range: "0#*",
-  /** speed_range - Playback speed range 0 to unbounded (RTE 4.1.7.4) */
-  speed_range: "0#*",
-  /** text_range - Text display preference -1 to 1 (RTE 4.1.7.5) */
-  text_range: "-1#1",
-  /** progress_range - Progress measure range 0 to 1 (RTE 4.1.8) */
-  progress_range: "0#1"
-};
 
 const SHORT_IDENTIFIER = "^(?=.*\\w)[\\w\\-\\(\\)\\+\\.\\:\\=\\@\\;\\$\\_\\!\\*\\'\\%\\/\\#]+$";
 const LONG_IDENTIFIER = "^(?:(?!urn:)\\S+|urn:[A-Za-z0-9-]{1,31}:\\S+|.+)$";
@@ -24964,6 +24976,7 @@ class Scorm2004API extends BaseAPI {
   _restoringFromJSON = false;
   // null while an LMS request runs. reset() and Initialize() set it to false.
   _scoNavigatedAway = false;
+  _lmsNavigation = null;
   _runtimeSetCMIElements = /* @__PURE__ */ new Set();
   _extractedScoItemIds = [];
   _sequencingCollections = {};
@@ -25073,6 +25086,7 @@ class Scorm2004API extends BaseAPI {
    * @spec SN Book: NB.2.1 (Navigation Request Process) - refresh validity for the current sequencing activity after a SCO reset.
    */
   reset(settings, options) {
+    this._lmsNavigation = null;
     this.commonReset(settings, options);
     this._dataSerializer.clearLoadedResult();
     this._scoNavigatedAway = false;
@@ -25426,6 +25440,7 @@ class Scorm2004API extends BaseAPI {
       "LMS is already finished!"
     );
     if (result === global_constants.SCORM_TRUE) {
+      this._lmsNavigation = null;
       this.adl.initialize();
     }
     if (result === global_constants.SCORM_TRUE && this._sequencingService) {
@@ -25486,6 +25501,8 @@ class Scorm2004API extends BaseAPI {
       exitType
     ) : null;
     const result = this.terminate("Terminate", true);
+    const navigation = this._lmsNavigation;
+    if (result === global_constants.SCORM_TRUE) this._lmsNavigation = null;
     if (result !== global_constants.SCORM_TRUE && preparedNavigation && this._sequencingService) {
       this._sequencingService.cancelPreparedNavigation(preparedNavigation);
     }
@@ -25514,7 +25531,9 @@ class Scorm2004API extends BaseAPI {
         }
       }
       if (!navigationHandled && !sequencingAttempted) {
-        if (pendingNavRequest !== "_none_") {
+        if (navigation?.request === pendingNavRequest) {
+          this.processListeners(navigation.event, "adl.nav.request", navigation.target);
+        } else if (pendingNavRequest !== "_none_") {
           const navActions = {
             continue: "SequenceNext",
             previous: "SequencePrevious",
@@ -25997,10 +26016,7 @@ class Scorm2004API extends BaseAPI {
         }
       }
     }
-    let navRequest = false;
-    if (this.adl.nav.request !== this.startingData?.adl?.nav?.request && this.adl.nav.request !== "_none_") {
-      navRequest = true;
-    }
+    const request = this.adl.nav.request || "_none_";
     const commitObject = this.getCommitObject(terminateCommit);
     if (typeof this.settings.lmsCommitUrl === "string") {
       const result = this.processHttpRequest(
@@ -26009,40 +26025,58 @@ class Scorm2004API extends BaseAPI {
         terminateCommit,
         trigger
       );
-      if (terminateCommit && (this._scoNavigatedAway || this._sequencingService?.isDeliveryInProgress() || this.shouldExitAll(this.cmi.getExitValueInternal()))) {
+      if (this._scoNavigatedAway || terminateCommit && (this._sequencingService?.isDeliveryInProgress() || this.shouldExitAll(this.cmi.getExitValueInternal()))) {
+        this._lmsNavigation = null;
         return result;
       }
-      if (navRequest && result.navRequest !== void 0 && result.navRequest !== "" && typeof result.navRequest === "string") {
-        const parsed = parseNavigationRequest(result.navRequest);
-        if (!parsed.valid) {
-          this.apiLog(
-            "storeData",
-            `Invalid navigation request from LMS: ${parsed.error}`,
-            LogLevelEnum.WARN
-          );
-        } else {
-          const navEventMap = {
-            start: "SequenceStart",
-            resumeAll: "SequenceResumeAll",
-            continue: "SequenceNext",
-            previous: "SequencePrevious",
-            choice: "SequenceChoice",
-            jump: "SequenceJump",
-            exit: "SequenceExit",
-            exitAll: "SequenceExitAll",
-            abandon: "SequenceAbandon",
-            abandonAll: "SequenceAbandonAll",
-            suspendAll: "SequenceSuspendAll"
-          };
-          const eventName = navEventMap[parsed.command];
-          if (eventName) {
-            this.processListeners(eventName, "adl.nav.request", parsed.targetActivityId);
-          }
-        }
-      } else if (result?.navRequest && !navRequest) {
-        if (typeof result.navRequest === "object" && Object.hasOwnProperty.call(result.navRequest, "name") && result.navRequest.name) {
-          this.processListeners(result.navRequest.name, result.navRequest.data);
-        }
+      const failed = (result.errorCode ?? 0) > 0 || String(result.result) === "false";
+      if (failed || trigger === "autocommit") return result;
+      if (!terminateCommit) this._lmsNavigation = null;
+      const nav = result.navRequest;
+      if (!nav || nav === "_none_") return result;
+      if (this._sequencingService?.getSequencingState().isInitialized === true) {
+        this.apiLog(
+          "storeData",
+          "Ignoring LMS navRequest with an active activity tree. Use processNavigationRequest instead.",
+          LogLevelEnum.WARN
+        );
+        return result;
+      }
+      const navEventMap = {
+        start: "SequenceStart",
+        resumeAll: "SequenceResumeAll",
+        continue: "SequenceNext",
+        previous: "SequencePrevious",
+        choice: "SequenceChoice",
+        jump: "SequenceJump",
+        exit: "SequenceExit",
+        exitAll: "SequenceExitAll",
+        abandon: "SequenceAbandon",
+        abandonAll: "SequenceAbandonAll",
+        suspendAll: "SequenceSuspendAll"
+      };
+      let event;
+      let target = null;
+      if (typeof nav === "string") {
+        const parsed = parseNavigationRequest(nav);
+        if (parsed.valid) event = navEventMap[parsed.command];
+        target = parsed.targetActivityId;
+      } else {
+        event = Object.values(navEventMap).find((name) => name === nav?.name);
+        if (typeof nav?.data === "string") target = nav.data;
+      }
+      const needsTarget = event === "SequenceChoice" || event === "SequenceJump";
+      if (!needsTarget) target = null;
+      if (!event || needsTarget && !target) {
+        this.apiLog(
+          "storeData",
+          `Invalid navigation request from LMS: ${JSON.stringify(nav)}`,
+          LogLevelEnum.WARN
+        );
+      } else if (terminateCommit || request !== "_none_") {
+        this._lmsNavigation = { event, target, request };
+      } else {
+        this.processListeners(event, "adl.nav.request", target);
       }
       return result;
     }

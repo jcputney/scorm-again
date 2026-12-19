@@ -15,6 +15,7 @@ declare class Scorm2004API extends BaseAPI {
     private _sequencingService;
     private _restoringFromJSON;
     private _scoNavigatedAway;
+    private _lmsNavigation;
     private _runtimeSetCMIElements;
     private _extractedScoItemIds;
     private _sequencingCollections;
