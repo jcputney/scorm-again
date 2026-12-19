@@ -4,7 +4,7 @@ import { ActivitySettings } from "../../src/types/sequencing_types";
 
 afterEach(() => vi.useRealTimers());
 
-it("predicts Previous into the first child of a forwardOnly cluster with a Skip rule", () => {
+it("refuses Previous when the only earlier activity is a skipped forwardOnly cluster", () => {
   const activityTree: ActivitySettings = {
     id: "root",
     title: "Root",
@@ -39,8 +39,8 @@ it("predicts Previous into the first child of a forwardOnly cluster with a Skip 
   expect(api.SetValue("cmi.exit", "normal")).toBe("true");
   expect(api.SetValue("adl.nav.request", "previous")).toBe("true");
   expect(api.Terminate("")).toBe("true");
-  expect(delivered).toEqual(["activity_3", "activity_1"]);
-  expect(prediction).toBe("true");
+  expect(delivered).toEqual(["activity_3"]);
+  expect(prediction).toBe("false");
 });
 
 const leaf = (n: number): ActivitySettings => ({
@@ -54,9 +54,10 @@ it.each([
   { action: "disabled", skipSibling: true, canDeliver: false },
   { action: null, skipSibling: false, canDeliver: true },
   { action: "skip", skipSibling: false, canDeliver: false },
-  { action: "skip", skipSibling: true, canDeliver: true },
-  { action: "skip", skipSibling: true, limit: "attempt", canDeliver: false },
-  { action: "skip", skipSibling: true, limit: "time", canDeliver: true },
+  { action: "skip", skipSibling: true, canDeliver: false },
+  { action: null, skipSibling: true, canDeliver: true },
+  { action: null, skipSibling: true, limit: "attempt", canDeliver: false },
+  { action: null, skipSibling: true, limit: "time", canDeliver: true },
 ])(
   "predicts Previous through a nested forwardOnly cluster (rule=$action, skip sibling=$skipSibling, limit=$limit)",
   ({ action, skipSibling, limit, canDeliver }) => {

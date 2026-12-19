@@ -244,7 +244,7 @@ export class NavigationLookAhead {
       for (let i = currentIndex - 1; i >= 0; i--) {
         const sibling = siblings[i];
         if (sibling) {
-          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false, true);
+          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
           // @spec SN Book: SB.2.2 - a blocked candidate stops flow; only Skip
           // permits searching earlier candidates (ADL CM-04b).
           if (deliverable === null) return false;
@@ -334,7 +334,6 @@ export class NavigationLookAhead {
   private isActivityPotentiallyDeliverableBackward(
     activity: Activity,
     forward: boolean,
-    fromPreviousSibling: boolean = false,
   ): boolean | null {
     // @spec SN Book: SB.2.2-1 - Flow=false on the candidate's parent
     // blocks traversal, including when the candidate is inside another cluster.
@@ -347,12 +346,10 @@ export class NavigationLookAhead {
       return false;
     }
 
-    // SB.2.1 descends forward from a forwardOnly cluster. Only entry from
-    // a previous sibling goes straight to the child without evaluating the cluster.
+    // SB.2.1 descends forward from a forwardOnly cluster.
     const children = activity.getAvailableChildren();
     const reversesDirection =
       !forward && activity.sequencingControls.forwardOnly && children.length > 0;
-    const entersAtChild = fromPreviousSibling && reversesDirection;
 
     // Previous targets have settled state, so their preconditions can be checked.
     // Continue is predicted before End Attempt, which can change its next target's state.
@@ -367,11 +364,10 @@ export class NavigationLookAhead {
           ),
       );
     // UP.2 is applied separately to each action's rule set (SB.2.2).
-    if (!entersAtChild) {
-      if (matches(RuleActionType.SKIP)) return false;
-      if (forward && activity.sequencingControls.stopForwardTraversal) return null;
-      if (matches(RuleActionType.DISABLED)) return null;
-    }
+    if (matches(RuleActionType.SKIP)) return false;
+    if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+    if (matches(RuleActionType.DISABLED)) return null;
+    if (reversesDirection && !this.checkDeliveryLimits(activity)) return null;
 
     if (activity.children.length === 0) {
       return true;
@@ -386,23 +382,9 @@ export class NavigationLookAhead {
     ) {
       const child = children[i];
       if (!child) continue;
-      const fromPreviousSibling = !childForward && i < children.length - 1;
-      const deliverable = this.isActivityPotentiallyDeliverableBackward(
-        child,
-        childForward,
-        fromPreviousSibling,
-      );
+      const deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
       if (deliverable === null) return null;
-      if (deliverable) {
-        // DB.1.1 checks the ancestor even if backward flow entered at its child.
-        if (
-          entersAtChild &&
-          (matches(RuleActionType.DISABLED) || !this.checkDeliveryLimits(activity))
-        ) {
-          return null;
-        }
-        return true;
-      }
+      if (deliverable) return true;
     }
 
     return false;
