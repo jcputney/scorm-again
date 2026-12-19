@@ -275,6 +275,14 @@ export class ActivityTree extends BaseCMI {
     return activity.parent.children.filter((child) => child !== activity);
   }
 
+  /** True if the LMS switched off this activity or a cluster around it. */
+  private isSwitchedOff(activity: Activity | null | undefined): boolean {
+    for (let node = activity; node; node = node.parent) {
+      if (!node.configuredAvailable) return true;
+    }
+    return false;
+  }
+
   /**
    * Get the next sibling of an activity
    * @param {Activity} activity - The activity to get the next sibling of
@@ -298,6 +306,9 @@ export class ActivityTree extends BaseCMI {
 
     if (index === -1 || index === siblings.length - 1) {
       return null;
+    }
+    while (useAvailableChildren && this.isSwitchedOff(siblings[index + 1])) {
+      index++;
     }
     return siblings[index + 1] ?? null;
   }
@@ -325,6 +336,9 @@ export class ActivityTree extends BaseCMI {
 
     if (index <= 0) {
       return null;
+    }
+    while (useAvailableChildren && this.isSwitchedOff(siblings[index - 1])) {
+      index--;
     }
     return siblings[index - 1] ?? null;
   }

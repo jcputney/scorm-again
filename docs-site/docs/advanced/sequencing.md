@@ -216,6 +216,10 @@ With `onEachNewAttempt`, the children are selected and shuffled before the first
 the list stays the same for that attempt. Selection never includes children that have
 `isAvailable: false` in the activity tree settings.
 
+Start, Continue, Previous and retries pass over activities with `isAvailable: false`, and over
+everything inside a cluster with that setting. Choice and Jump cannot open them. If the LMS switches
+off an activity after the learner suspended in it, the learner can still resume it.
+
 If a learner opens one question directly with Choice or Jump, the new list always includes that
 question. The other places are filled at random.
 
