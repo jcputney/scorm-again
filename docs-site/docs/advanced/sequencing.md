@@ -921,4 +921,4 @@ The single-instance `reset()` flow is usually simpler for a sequenced player.
 - New sequencing control:
   - `stopForwardTraversal` is honored when set (e.g., via a post-condition rule) to halt forward traversal through a cluster.
   - As a pre-condition rule action, `stopForwardTraversal` limits `choice` only. Learners cannot choose an activity past the stop. `continue` and `previous` ignore the rule.
-  - A stop on the current SCO, or on a cluster around it, can depend on the status when the SCO ends. The event payload leaves such a stop out until then. Read `adl.nav.request_valid.choice.{target=ID}` for the exact answer.
+  - A stop on the current SCO, or on a cluster around it, can depend on the status when the SCO ends. The event payload leaves such a stop out until then. Read `adl.nav.request_valid.choice.{target=ID}` for an answer that counts it. That answer is exact unless the course selects or shuffles activities.
