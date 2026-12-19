@@ -229,18 +229,8 @@ correct response counts, and both comment counts in SCORM 2004. After a write,
 the count changes when the LMS snapshot arrives. A read in the same call stack
 can still return the previous count.
 
-The snapshot leaves out `_version` and the `_children` lists. If your content
-reads them in the same call stack as `Initialize`, add them to the values you
-send. For example, in SCORM 1.2:
-
-```javascript
-const initialValues = {
-  ...api.getFlattenedCMI(),
-  "cmi._version": api.cmi._version,
-  "cmi.core._children": api.cmi.core._children,
-  "cmi.core.score._children": api.cmi.core.score._children,
-};
-```
+The snapshot also includes `_version` and the `_children` lists, with the values
+that `GetValue` returns in the LMS.
 
 ### Message Protocol
 

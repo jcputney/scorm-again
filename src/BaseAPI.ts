@@ -1665,21 +1665,19 @@ export default abstract class BaseAPI implements IBaseAPI {
    */
   getFlattenedCMI(): StringKeyMap {
     const snapshot = flatten(this.renderCMIToJSONObject());
-    // CMIArray.toJSON serializes entries only. Cross-frame readers also need
-    // the live counts, including zero, without issuing stateful GetValue calls.
-    const addCounts = (model: BaseCMI, prefix: string) => {
-      for (const [name, collection] of Object.entries(model)) {
-        if (!(collection instanceof CMIArray)) continue;
-        const path = `${prefix}.${name}`;
-        snapshot[`${path}._count`] = String(collection._count);
-        if (name === "interactions") {
-          collection.childArray.forEach((interaction, index) => {
-            if (interaction) addCounts(interaction, `${path}.${index}`);
-          });
+    // toJSON leaves out the keyword elements. Cross-frame readers need them too,
+    // including zero counts, without issuing stateful GetValue calls.
+    const addKeywords = (model: BaseCMI & { toJSON?(): object }, path: string) => {
+      for (const keyword of ["_version", "_children", "_count"]) {
+        if (keyword in model) {
+          snapshot[`${path}.${keyword}`] = String((model as unknown as StringKeyMap)[keyword]);
         }
       }
+      for (const [name, child] of Object.entries(model.toJSON?.() ?? {})) {
+        if (child instanceof BaseCMI) addKeywords(child, `${path}.${name}`);
+      }
     };
-    addCounts(this.cmi, "cmi");
+    addKeywords(this.cmi, "cmi");
     return snapshot;
   }
 
