@@ -966,8 +966,10 @@ export class TerminationHandler {
     }
 
     // Handle unknown statuses for activities that weren't auto-completed/satisfied
-    // Update attempt completion status if not already set
-    if (activity.completionStatus === "unknown") {
+    // Update attempt completion status if not already set. A cluster gets its status from
+    // rollup alone.
+    // @spec SN Book: UP.4 step 2 (End Attempt Process)
+    if (activity.children.length === 0 && activity.completionStatus === "unknown") {
       activity.completionStatus = "incomplete";
     }
 

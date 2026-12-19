@@ -84,23 +84,23 @@ describe("Objective Rollup Using Default (RB.1.2.c)", () => {
     expect(contentWrapper.objectiveSatisfiedStatus).toBe(priorStatus);
   });
 
-  it("returns false when one contributor is known-not-satisfied even though others are unknown", () => {
+  it("returns null when one contributor failed and others are unknown", () => {
     testLeaves[0].objectiveSatisfiedStatus = false; // known, explicitly failed
     // testLeaves[1..3] are untouched: unknown.
 
     const result = processor.objectiveRollupUsingDefault(contentWrapper);
 
-    expect(result).toBe(false);
+    expect(result).toBeNull();
   });
 
-  it("propagates known-not-satisfied to the activity even amid unknown siblings", () => {
+  it("keeps success unknown when a failed child has unknown siblings", () => {
     testLeaves[0].objectiveSatisfiedStatus = false;
 
     processor.objectiveRollupProcess(contentWrapper);
 
     expect(contentWrapper.objectiveSatisfiedStatus).toBe(false);
-    expect(contentWrapper.objectiveSatisfiedStatusKnown).toBe(true);
-    expect(contentWrapper.successStatus).toBe("failed");
+    expect(contentWrapper.objectiveSatisfiedStatusKnown).toBe(false);
+    expect(contentWrapper.successStatus).toBe("unknown");
   });
 
   it("returns true when all contributors are known and satisfied", () => {
@@ -146,7 +146,7 @@ describe("Objective Rollup Using Default (RB.1.2.c)", () => {
     expect(contentWrapper.objectiveSatisfiedStatus).toBe(false);
   });
 
-  it("leaves status unchanged when a suspended negative child is excluded only from the negative action", () => {
+  it("rolls up to not satisfied when a suspended child blocks only the positive action", () => {
     const parent = new Activity("action_parent", "Action Parent");
     const childA = new Activity("a", "A");
     const childB = new Activity("b", "B");
@@ -163,7 +163,8 @@ describe("Objective Rollup Using Default (RB.1.2.c)", () => {
 
     processor.objectiveRollupProcess(parent);
 
-    expect(parent.objectiveSatisfiedStatusKnown).toBe(false);
+    expect(parent.objectiveSatisfiedStatusKnown).toBe(true);
+    expect(parent.objectiveSatisfiedStatus).toBe(false);
   });
 
   it("lets the positive action override when both actions fire", () => {

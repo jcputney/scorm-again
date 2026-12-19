@@ -224,6 +224,11 @@ question. The other places are filled at random.
 Rollup rules define how the status of parent activities is determined based on the status of their
 children.
 
+Without its own rules, a course or cluster uses the default rules. Its status stays unknown until
+the status of every child that counts is known. It is then `passed` if all of them passed, and
+`failed` if not. In the same way, it is `completed` if all of them are completed, and `incomplete`
+if not. A known status stays until a rule changes it.
+
 ```javascript
 sequencing: {
    rollupRules: {
@@ -249,6 +254,25 @@ sequencing: {
       ],
    },
 };
+```
+
+To report a failure as soon as one SCO fails, add a `notSatisfied` rule. A `satisfied` or
+`notSatisfied` rule replaces both default rules for success, so keep the `satisfied` rule too.
+`completed` and `incomplete` rules work in the same way.
+
+```javascript
+rules: [
+   {
+      action: "notSatisfied",
+      consideration: "any",
+      conditions: [{ condition: "satisfied", operator: "not" }],
+   },
+   {
+      action: "satisfied",
+      consideration: "all",
+      conditions: [{ condition: "satisfied" }],
+   },
+];
 ```
 
 Each rule has an `action`, a `consideration` (which can be `all`, `any`, `none`, `atLeastCount`, or
