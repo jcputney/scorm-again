@@ -406,6 +406,14 @@ export class OverallSequencingProcess {
    *   follow successful termination processing.
    */
   public completeNavigationRequest(prepared: PreparedNavigationRequest): DeliveryRequest {
+    try {
+      return this.sequenceAndDeliver(prepared);
+    } finally {
+      this.sequencingProcess.getTraversalService().finishDraws();
+    }
+  }
+
+  private sequenceAndDeliver(prepared: PreparedNavigationRequest): DeliveryRequest {
     const { navigationRequest, navResult } = prepared;
 
     if (prepared.deliveryRequest) {
@@ -512,7 +520,10 @@ export class OverallSequencingProcess {
 
     if (deliveryResult.valid) {
       // Step 5: Content Delivery Environment Process (DB.2)
-      this.deliveryHandler.contentDeliveryEnvironmentProcess(deliveryResult.targetActivity!);
+      const draws = this.sequencingProcess
+        .getTraversalService()
+        .finishDraws(deliveryResult.targetActivity!);
+      this.deliveryHandler.contentDeliveryEnvironmentProcess(deliveryResult.targetActivity!, draws);
 
       // Invalidate navigation predictions after activity change
       this.navigationLookAhead.invalidateCache();

@@ -735,6 +735,9 @@ export class Activity extends BaseCMI {
   private _activityAttemptActive: boolean = false;
   private _isHiddenFromChoice: boolean = false;
   private _isAvailable: boolean = true;
+  // The LMS settings, kept apart from the flags that selection changes.
+  public configuredAvailable = true;
+  public configuredHidden = false;
   private _hideLmsUi: HideLmsUiItem[] = [];
   private _auxiliaryResources: AuxiliaryResource[] = [];
   private _sharedDataMaps: SharedDataMapInfo[] = [];

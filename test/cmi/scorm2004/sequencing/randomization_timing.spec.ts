@@ -81,7 +81,7 @@ describe("Randomization at Specification-Required Process Points", () => {
       const result = overallProcess.processNavigationRequest(NavigationRequestType.START);
 
       expect(result.valid).toBe(true);
-      expect(result.targetActivity).toBe(leaf1);
+      expect(result.targetActivity).toBe(cluster1.getAvailableChildren()[0]);
 
       // Verify randomization was called for cluster1 during content delivery
       expect(spy).toHaveBeenCalledWith(cluster1, true);

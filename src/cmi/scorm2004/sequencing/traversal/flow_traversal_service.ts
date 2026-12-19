@@ -32,6 +32,7 @@ export interface FlowTreeTraversalResult {
  * - Finding the first deliverable activity from a cluster
  */
 export class FlowTraversalService {
+  private readonly pendingDraws = new Map<Activity, () => void>();
   private activityEvaluationCallback: ((activity: Activity, target: Activity) => Activity) | null =
     null;
 
@@ -475,12 +476,47 @@ export class FlowTraversalService {
    */
   public ensureSelectionAndRandomization(activity: Activity): void {
     if (
-      activity.getAvailableChildren() === activity.children &&
-      (SelectionRandomization.isSelectionNeeded(activity) ||
-        SelectionRandomization.isRandomizationNeeded(activity))
+      activity.isActive ||
+      activity.isSuspended ||
+      this.pendingDraws.has(activity) ||
+      (!SelectionRandomization.isSelectionNeeded(activity) &&
+        !SelectionRandomization.isRandomizationNeeded(activity))
     ) {
-      SelectionRandomization.applySelectionAndRandomization(activity, activity.isNewAttempt);
+      return;
     }
+
+    // @spec SN 4.7, SR.1 and SR.2 - draw before descent. Only DB.2 accepts the draw.
+    const processed = activity.getAvailableChildren();
+    const children = activity.children.map((child) => ({
+      child,
+      available: child.isAvailable,
+      hidden: child.isHiddenFromChoice,
+    }));
+    const controls = activity.sequencingControls;
+    const { selectionCountStatus, reorderChildren } = controls;
+    this.pendingDraws.set(activity, () => {
+      controls.selectionCountStatus = selectionCountStatus;
+      controls.reorderChildren = reorderChildren;
+      activity.children.splice(0, children.length, ...children.map(({ child }) => child));
+      for (const { child, available, hidden } of children) {
+        child.isAvailable = available;
+        child.isHiddenFromChoice = hidden;
+      }
+      if (processed === activity.children) activity.resetProcessedChildren();
+      else activity.setProcessedChildren(processed);
+    });
+    SelectionRandomization.applySelectionAndRandomization(activity, true);
+  }
+
+  /** Restore refused or bypassed clusters and keep the accepted path's draw. */
+  public finishDraws(target: Activity | null = null): Map<Activity, Activity[]> {
+    const accepted = new Map<Activity, Activity[]>();
+    for (let node = target; node && this.pendingDraws.size; node = node.parent) {
+      if (this.pendingDraws.delete(node)) accepted.set(node, node.getAvailableChildren());
+    }
+    for (const restore of this.pendingDraws.values()) restore();
+    this.pendingDraws.clear();
+    return accepted;
   }
 
   /**
