@@ -239,6 +239,50 @@ describe("shared results on a new attempt", () => {
       });
     },
   );
+  it.each(["continue", "suspendAll"])(
+    "keeps shared completion when an untracked SCO reports unknown (%s)",
+    (request) => {
+      const sco = (id: string, tracked: boolean) => ({
+        id,
+        title: id,
+        deliveryControls: { tracked, completionSetByContent: true },
+        primaryObjective: {
+          objectiveID: id,
+          mapInfo: [
+            {
+              targetObjectiveID: "shared",
+              readCompletionStatus: false,
+              writeCompletionStatus: true,
+            },
+          ],
+        },
+      });
+      const api = new Scorm2004API({
+        logLevel: LogLevelEnum.NONE,
+        sequencing: {
+          activityTree: {
+            id: "root",
+            title: "root",
+            sequencingControls: { flow: true },
+            children: [sco("one", true), sco("two", false), sco("end", true)],
+          },
+        },
+      });
+      api.processNavigationRequest("start");
+      api.Initialize("");
+      set(api, "cmi.completion_status", "completed");
+      finish(api);
+      api.reset();
+      api.Initialize("");
+      expect(api.getSequencingState().currentActivity.id).toBe("two");
+      set(api, "cmi.completion_status", "unknown");
+      finish(api, request);
+      expect(shared(api)).toMatchObject({
+        completionStatusKnown: true,
+        completionStatus: "completed",
+      });
+    },
+  );
   it.each([
     ["cmi", "not attempted", "unknown"],
     ["cmi.objectives.0", "incomplete", "incomplete"],

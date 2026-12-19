@@ -1107,6 +1107,8 @@ export class TerminationHandler {
     if (
       !cmiData ||
       !primary ||
+      // @spec SN-4-10: write maps are honored only for tracked activities.
+      activity.sequencingControls.tracked === false ||
       activity.completedByMeasure ||
       activity.attemptProgressStatus ||
       activity.completionStatus === "completed"
