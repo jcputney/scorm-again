@@ -1163,7 +1163,7 @@ this.Scorm12API = (function () {
       }
       return target;
   }
-  function ownKeys$3(object, enumerableOnly) {
+  function ownKeys$4(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -1171,11 +1171,11 @@ this.Scorm12API = (function () {
       }
       return keys;
   }
-  function _object_spread_props$3(target, source) {
+  function _object_spread_props$4(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$3(Object(source)).forEach(function(key) {
+          ownKeys$4(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -1211,7 +1211,7 @@ this.Scorm12API = (function () {
       VALUE_OUT_OF_RANGE: 101,
       DEPENDENCY_NOT_ESTABLISHED: 101
   };
-  var scorm12_errors = _object_spread_props$3(_object_spread$8({}, global_errors), {
+  var scorm12_errors = _object_spread_props$4(_object_spread$8({}, global_errors), {
       TERMINATION_BEFORE_INIT: 301,
       RETRIEVE_BEFORE_INIT: 301,
       STORE_BEFORE_INIT: 301,
@@ -1232,7 +1232,7 @@ this.Scorm12API = (function () {
       VALUE_OUT_OF_RANGE: 405,
       DEPENDENCY_NOT_ESTABLISHED: 408
   });
-  var scorm2004_errors = _object_spread_props$3(_object_spread$8({}, global_errors), {
+  var scorm2004_errors = _object_spread_props$4(_object_spread$8({}, global_errors), {
       INITIALIZATION_FAILED: 102,
       INITIALIZED: 103,
       TERMINATED: 104,
@@ -4701,18 +4701,18 @@ this.Scorm12API = (function () {
       } else obj[key] = value;
       return obj;
   }
-  function _get$4(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$4 = Reflect.get;
+  function _get$5(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$5 = Reflect.get;
       else {
-          _get$4 = function get(target, property, receiver) {
-              var base = _super_prop_base$4(target, property);
+          _get$5 = function get(target, property, receiver) {
+              var base = _super_prop_base$5(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$4(target, property, receiver || target);
+      return _get$5(target, property, receiver || target);
   }
   function _get_prototype_of$a(o) {
       _get_prototype_of$a = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -4781,7 +4781,7 @@ this.Scorm12API = (function () {
       };
       return _set_prototype_of$a(o, p);
   }
-  function _super_prop_base$4(object, property) {
+  function _super_prop_base$5(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$a(object);
           if (object === null) break;
@@ -5486,7 +5486,7 @@ this.Scorm12API = (function () {
      * Called when the API has been initialized after the CMI has been created
      */ key: "initialize",
               value: function initialize() {
-                  _get$4(_get_prototype_of$a(Activity.prototype), "initialize", this).call(this);
+                  _get$5(_get_prototype_of$a(Activity.prototype), "initialize", this).call(this);
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       for(var _iterator = this._children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
@@ -8013,7 +8013,7 @@ this.Scorm12API = (function () {
       }
       return target;
   }
-  function ownKeys$2(object, enumerableOnly) {
+  function ownKeys$3(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -8021,11 +8021,11 @@ this.Scorm12API = (function () {
       }
       return keys;
   }
-  function _object_spread_props$2(target, source) {
+  function _object_spread_props$3(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$2(Object(source)).forEach(function(key) {
+          ownKeys$3(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -8325,7 +8325,7 @@ this.Scorm12API = (function () {
                       method: "POST",
                       mode: this.settings.fetchMode,
                       body: body,
-                      headers: _object_spread_props$2(_object_spread$5({}, this.settings.xhrHeaders), {
+                      headers: _object_spread_props$3(_object_spread$5({}, this.settings.xhrHeaders), {
                           "Content-Type": contentType
                       }),
                       keepalive: true
@@ -10082,7 +10082,7 @@ this.Scorm12API = (function () {
       }
       return target;
   }
-  function ownKeys$1(object, enumerableOnly) {
+  function ownKeys$2(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -10090,11 +10090,11 @@ this.Scorm12API = (function () {
       }
       return keys;
   }
-  function _object_spread_props$1(target, source) {
+  function _object_spread_props$2(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$1(Object(source)).forEach(function(key) {
+          ownKeys$2(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -10315,7 +10315,7 @@ this.Scorm12API = (function () {
               value: function storeOffline(courseId, commitData, metadata) {
                   try {
                       var _ref;
-                      var queueItem = _object_spread$3(_object_spread_props$1(_object_spread$3({
+                      var queueItem = _object_spread$3(_object_spread_props$2(_object_spread$3({
                           id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
                           courseId: courseId,
                           learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId()
@@ -10389,7 +10389,7 @@ this.Scorm12API = (function () {
                       return item.courseId === courseId && item.learnerId === learnerId;
                   }).map(function(param) {
                       var data = param.data, writableSharedData = param.writableSharedData;
-                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$1(_object_spread$3({}, data), {
+                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$2(_object_spread$3({}, data), {
                           sharedData: writableSharedData
                       });
                   });
@@ -10706,7 +10706,7 @@ this.Scorm12API = (function () {
                                       method: "POST",
                                       mode: this.settings.fetchMode,
                                       body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
-                                      headers: _object_spread_props$1(_object_spread$3({}, this.settings.xhrHeaders), {
+                                      headers: _object_spread_props$2(_object_spread$3({}, this.settings.xhrHeaders), {
                                           "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
                                       })
                                   };
@@ -11611,18 +11611,18 @@ this.Scorm12API = (function () {
       if (protoProps) _defineProperties$c(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get$3(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$3 = Reflect.get;
+  function _get$4(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$4 = Reflect.get;
       else {
-          _get$3 = function get(target, property, receiver) {
-              var base = _super_prop_base$3(target, property);
+          _get$4 = function get(target, property, receiver) {
+              var base = _super_prop_base$4(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$3(target, property, receiver || target);
+      return _get$4(target, property, receiver || target);
   }
   function _get_prototype_of$9(o) {
       _get_prototype_of$9 = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -11668,7 +11668,7 @@ this.Scorm12API = (function () {
       };
       return _set_prototype_of$9(o, p);
   }
-  function _super_prop_base$3(object, property) {
+  function _super_prop_base$4(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$9(object);
           if (object === null) break;
@@ -11714,7 +11714,7 @@ this.Scorm12API = (function () {
      * Called when the API has been initialized after the CMI has been created
      */ key: "initialize",
               value: function initialize() {
-                  _get$3(_get_prototype_of$9(ActivityTree.prototype), "initialize", this).call(this);
+                  _get$4(_get_prototype_of$9(ActivityTree.prototype), "initialize", this).call(this);
                   if (this._root) {
                       this._root.initialize();
                   }
@@ -12604,7 +12604,7 @@ this.Scorm12API = (function () {
       }
       return target;
   }
-  function ownKeys(object, enumerableOnly) {
+  function ownKeys$1(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -12612,11 +12612,11 @@ this.Scorm12API = (function () {
       }
       return keys;
   }
-  function _object_spread_props(target, source) {
+  function _object_spread_props$1(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys(Object(source)).forEach(function(key) {
+          ownKeys$1(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -13914,7 +13914,7 @@ this.Scorm12API = (function () {
                                   "".concat(encodeURIComponent(field), "=true")
                               ]);
                           } else if (finalParams && (typeof finalParams === "undefined" ? "undefined" : _type_of$9(finalParams)) === "object") {
-                              finalParams = _object_spread_props(_object_spread$1({}, finalParams), _define_property$1({}, field, true));
+                              finalParams = _object_spread_props$1(_object_spread$1({}, finalParams), _define_property$1({}, field, true));
                           }
                       }
                       if (this.settings.includeCommitSequence === true) {
@@ -13923,7 +13923,7 @@ this.Scorm12API = (function () {
                                   "commitSequence=".concat(sequence)
                               ]);
                           } else if (finalParams && (typeof finalParams === "undefined" ? "undefined" : _type_of$9(finalParams)) === "object") {
-                              finalParams = _object_spread_props(_object_spread$1({}, finalParams), {
+                              finalParams = _object_spread_props$1(_object_spread$1({}, finalParams), {
                                   commitSequence: sequence
                               });
                           }
@@ -13942,7 +13942,7 @@ this.Scorm12API = (function () {
                       };
                       if (this.settings.enableOfflineSupport && this._offlineStorageService && !this._offlineStorageService.isDeviceOnline() && this._courseId) {
                           this.apiLog("processHttpRequest", "Device is offline, storing data locally", LogLevelEnum.INFO);
-                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props(_object_spread$1({
+                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props$1(_object_spread$1({
                               learnerId: this.getOfflineLearnerId()
                           }, this.captureOfflineSharedData && {
                               writableSharedData: this.captureOfflineSharedData()
@@ -14395,18 +14395,18 @@ this.Scorm12API = (function () {
       if (protoProps) _defineProperties$7(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get$2(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$2 = Reflect.get;
+  function _get$3(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$3 = Reflect.get;
       else {
-          _get$2 = function get(target, property, receiver) {
-              var base = _super_prop_base$2(target, property);
+          _get$3 = function get(target, property, receiver) {
+              var base = _super_prop_base$3(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$2(target, property, receiver || target);
+      return _get$3(target, property, receiver || target);
   }
   function _get_prototype_of$7(o) {
       _get_prototype_of$7 = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -14446,7 +14446,7 @@ this.Scorm12API = (function () {
       };
       return _set_prototype_of$7(o, p);
   }
-  function _super_prop_base$2(object, property) {
+  function _super_prop_base$3(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$7(object);
           if (object === null) break;
@@ -14510,7 +14510,7 @@ this.Scorm12API = (function () {
      */ key: "initialize",
               value: function initialize() {
                   var _this_score;
-                  _get$2(_get_prototype_of$7(CMICore.prototype), "initialize", this).call(this);
+                  _get$3(_get_prototype_of$7(CMICore.prototype), "initialize", this).call(this);
                   (_this_score = this.score) === null || _this_score === void 0 ? void 0 : _this_score.initialize();
               }
           },
@@ -15553,18 +15553,18 @@ this.Scorm12API = (function () {
       if (protoProps) _defineProperties$3(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get$1(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$1 = Reflect.get;
+  function _get$2(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$2 = Reflect.get;
       else {
-          _get$1 = function get(target, property, receiver) {
-              var base = _super_prop_base$1(target, property);
+          _get$2 = function get(target, property, receiver) {
+              var base = _super_prop_base$2(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$1(target, property, receiver || target);
+      return _get$2(target, property, receiver || target);
   }
   function _get_prototype_of$3(o) {
       _get_prototype_of$3 = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -15604,7 +15604,7 @@ this.Scorm12API = (function () {
       };
       return _set_prototype_of$3(o, p);
   }
-  function _super_prop_base$1(object, property) {
+  function _super_prop_base$2(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$3(object);
           if (object === null) break;
@@ -15680,7 +15680,7 @@ this.Scorm12API = (function () {
      */ key: "initialize",
               value: function initialize() {
                   var _this_objectives, _this_correct_responses;
-                  _get$1(_get_prototype_of$3(CMIInteractionsObject.prototype), "initialize", this).call(this);
+                  _get$2(_get_prototype_of$3(CMIInteractionsObject.prototype), "initialize", this).call(this);
                   (_this_objectives = this.objectives) === null || _this_objectives === void 0 ? void 0 : _this_objectives.initialize();
                   (_this_correct_responses = this.correct_responses) === null || _this_correct_responses === void 0 ? void 0 : _this_correct_responses.initialize();
               }
@@ -16040,18 +16040,18 @@ this.Scorm12API = (function () {
       if (protoProps) _defineProperties$2(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get = Reflect.get;
+  function _get$1(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$1 = Reflect.get;
       else {
-          _get = function get(target, property, receiver) {
-              var base = _super_prop_base(target, property);
+          _get$1 = function get(target, property, receiver) {
+              var base = _super_prop_base$1(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get(target, property, receiver || target);
+      return _get$1(target, property, receiver || target);
   }
   function _get_prototype_of$2(o) {
       _get_prototype_of$2 = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -16091,7 +16091,7 @@ this.Scorm12API = (function () {
       };
       return _set_prototype_of$2(o, p);
   }
-  function _super_prop_base(object, property) {
+  function _super_prop_base$1(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$2(object);
           if (object === null) break;
@@ -16168,7 +16168,7 @@ this.Scorm12API = (function () {
      */ key: "initialize",
               value: function initialize() {
                   var _this_core, _this_objectives, _this_student_data, _this_student_preference, _this_interactions;
-                  _get(_get_prototype_of$2(CMI.prototype), "initialize", this).call(this);
+                  _get$1(_get_prototype_of$2(CMI.prototype), "initialize", this).call(this);
                   (_this_core = this.core) === null || _this_core === void 0 ? void 0 : _this_core.initialize();
                   (_this_objectives = this.objectives) === null || _this_objectives === void 0 ? void 0 : _this_objectives.initialize();
                   (_this_student_data = this.student_data) === null || _this_student_data === void 0 ? void 0 : _this_student_data.initialize();
@@ -16533,6 +16533,19 @@ this.Scorm12API = (function () {
       } else obj[key] = value;
       return obj;
   }
+  function _get(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get = Reflect.get;
+      else {
+          _get = function get(target, property, receiver) {
+              var base = _super_prop_base(target, property);
+              if (!base) return;
+              var desc = Object.getOwnPropertyDescriptor(base, property);
+              if (desc.get) return desc.get.call(receiver || target);
+              return desc.value;
+          };
+      }
+      return _get(target, property, receiver || target);
+  }
   function _get_prototype_of(o) {
       _get_prototype_of = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
           return o.__proto__ || Object.getPrototypeOf(o);
@@ -16602,6 +16615,24 @@ this.Scorm12API = (function () {
       }
       return target;
   }
+  function ownKeys(object, enumerableOnly) {
+      var keys = Object.keys(object);
+      if (Object.getOwnPropertySymbols) {
+          var symbols = Object.getOwnPropertySymbols(object);
+          keys.push.apply(keys, symbols);
+      }
+      return keys;
+  }
+  function _object_spread_props(target, source) {
+      source = source != null ? source : {};
+      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+      else {
+          ownKeys(Object(source)).forEach(function(key) {
+              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+          });
+      }
+      return target;
+  }
   function _possible_constructor_return(self, call) {
       if (call && (_type_of(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized(self);
@@ -16615,6 +16646,13 @@ this.Scorm12API = (function () {
   }
   function _sliced_to_array(arr, i) {
       return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array(arr, i) || _non_iterable_rest();
+  }
+  function _super_prop_base(object, property) {
+      while(!Object.prototype.hasOwnProperty.call(object, property)){
+          object = _get_prototype_of(object);
+          if (object === null) break;
+      }
+      return object;
   }
   function _type_of(obj) {
       "@swc/helpers - typeof";
@@ -17041,6 +17079,19 @@ this.Scorm12API = (function () {
                   this.cmi = newAPI.cmi;
                   delete this.protectedResult;
                   if (newAPI.protectedResult) this.protectedResult = newAPI.protectedResult;
+              }
+          },
+          {
+              /**
+     * Returns a flattened JSON object representing the current CMI data.
+     *
+     * CMICore.toJSON leaves out total_time because commits add it only when it is
+     * due. Cross-frame readers need the stored value that LMSGetValue returns.
+     */ key: "getFlattenedCMI",
+              value: function getFlattenedCMI() {
+                  return _object_spread_props(_object_spread({}, _get(_get_prototype_of(_Scorm12API.prototype), "getFlattenedCMI", this).call(this)), {
+                      "cmi.core.total_time": this.cmi.core.total_time
+                  });
               }
           },
           {

@@ -1304,7 +1304,7 @@
       }
       return target;
   }
-  function ownKeys$a(object, enumerableOnly) {
+  function ownKeys$b(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -1312,11 +1312,11 @@
       }
       return keys;
   }
-  function _object_spread_props$a(target, source) {
+  function _object_spread_props$b(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$a(Object(source)).forEach(function(key) {
+          ownKeys$b(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -1352,7 +1352,7 @@
       VALUE_OUT_OF_RANGE: 101,
       DEPENDENCY_NOT_ESTABLISHED: 101
   };
-  var scorm12_errors = _object_spread_props$a(_object_spread$m({}, global_errors), {
+  var scorm12_errors = _object_spread_props$b(_object_spread$m({}, global_errors), {
       TERMINATION_BEFORE_INIT: 301,
       RETRIEVE_BEFORE_INIT: 301,
       STORE_BEFORE_INIT: 301,
@@ -1373,7 +1373,7 @@
       VALUE_OUT_OF_RANGE: 405,
       DEPENDENCY_NOT_ESTABLISHED: 408
   });
-  var scorm2004_errors = _object_spread_props$a(_object_spread$m({}, global_errors), {
+  var scorm2004_errors = _object_spread_props$b(_object_spread$m({}, global_errors), {
       INITIALIZATION_FAILED: 102,
       INITIALIZED: 103,
       TERMINATED: 104,
@@ -7057,18 +7057,18 @@
       } else obj[key] = value;
       return obj;
   }
-  function _get$b(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$b = Reflect.get;
+  function _get$c(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$c = Reflect.get;
       else {
-          _get$b = function get(target, property, receiver) {
-              var base = _super_prop_base$b(target, property);
+          _get$c = function get(target, property, receiver) {
+              var base = _super_prop_base$c(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$b(target, property, receiver || target);
+      return _get$c(target, property, receiver || target);
   }
   function _get_prototype_of$q(o) {
       _get_prototype_of$q = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -7137,7 +7137,7 @@
       };
       return _set_prototype_of$q(o, p);
   }
-  function _super_prop_base$b(object, property) {
+  function _super_prop_base$c(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$q(object);
           if (object === null) break;
@@ -7842,7 +7842,7 @@
      * Called when the API has been initialized after the CMI has been created
      */ key: "initialize",
               value: function initialize() {
-                  _get$b(_get_prototype_of$q(Activity.prototype), "initialize", this).call(this);
+                  _get$c(_get_prototype_of$q(Activity.prototype), "initialize", this).call(this);
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       for(var _iterator = this._children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
@@ -13400,7 +13400,7 @@
       }
       return target;
   }
-  function ownKeys$9(object, enumerableOnly) {
+  function ownKeys$a(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -13408,11 +13408,11 @@
       }
       return keys;
   }
-  function _object_spread_props$9(target, source) {
+  function _object_spread_props$a(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$9(Object(source)).forEach(function(key) {
+          ownKeys$a(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -13712,7 +13712,7 @@
                       method: "POST",
                       mode: this.settings.fetchMode,
                       body: body,
-                      headers: _object_spread_props$9(_object_spread$h({}, this.settings.xhrHeaders), {
+                      headers: _object_spread_props$a(_object_spread$h({}, this.settings.xhrHeaders), {
                           "Content-Type": contentType
                       }),
                       keepalive: true
@@ -15469,7 +15469,7 @@
       }
       return target;
   }
-  function ownKeys$8(object, enumerableOnly) {
+  function ownKeys$9(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -15477,11 +15477,11 @@
       }
       return keys;
   }
-  function _object_spread_props$8(target, source) {
+  function _object_spread_props$9(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$8(Object(source)).forEach(function(key) {
+          ownKeys$9(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -15702,7 +15702,7 @@
               value: function storeOffline(courseId, commitData, metadata) {
                   try {
                       var _ref;
-                      var queueItem = _object_spread$f(_object_spread_props$8(_object_spread$f({
+                      var queueItem = _object_spread$f(_object_spread_props$9(_object_spread$f({
                           id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
                           courseId: courseId,
                           learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId()
@@ -15776,7 +15776,7 @@
                       return item.courseId === courseId && item.learnerId === learnerId;
                   }).map(function(param) {
                       var data = param.data, writableSharedData = param.writableSharedData;
-                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$8(_object_spread$f({}, data), {
+                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$9(_object_spread$f({}, data), {
                           sharedData: writableSharedData
                       });
                   });
@@ -16093,7 +16093,7 @@
                                       method: "POST",
                                       mode: this.settings.fetchMode,
                                       body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
-                                      headers: _object_spread_props$8(_object_spread$f({}, this.settings.xhrHeaders), {
+                                      headers: _object_spread_props$9(_object_spread$f({}, this.settings.xhrHeaders), {
                                           "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
                                       })
                                   };
@@ -18342,7 +18342,7 @@
       }
       return target;
   }
-  function ownKeys$7(object, enumerableOnly) {
+  function ownKeys$8(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -18350,11 +18350,11 @@
       }
       return keys;
   }
-  function _object_spread_props$7(target, source) {
+  function _object_spread_props$8(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$7(Object(source)).forEach(function(key) {
+          ownKeys$8(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -18538,7 +18538,7 @@
                           });
                           var exitAllResult = this.handleExitAll(this.activityTree.root);
                           if (postConditionResult.sequencingRequest === SequencingRequestType.RETRY) {
-                              return _object_spread_props$7(_object_spread$e({}, exitAllResult), {
+                              return _object_spread_props$8(_object_spread$e({}, exitAllResult), {
                                   sequencingRequest: SequencingRequestType.RETRY_ALL
                               });
                           }
@@ -21317,7 +21317,7 @@
       }
       return target;
   }
-  function ownKeys$6(object, enumerableOnly) {
+  function ownKeys$7(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -21325,11 +21325,11 @@
       }
       return keys;
   }
-  function _object_spread_props$6(target, source) {
+  function _object_spread_props$7(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$6(Object(source)).forEach(function(key) {
+          ownKeys$7(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -21542,7 +21542,7 @@
      */ key: "updateObjective",
               value: function updateObjective(objectiveId, objectiveData) {
                   try {
-                      this.globalObjectiveMap.set(objectiveId, _object_spread_props$6(_object_spread$c({}, this.globalObjectiveMap.get(objectiveId), objectiveData), {
+                      this.globalObjectiveMap.set(objectiveId, _object_spread_props$7(_object_spread$c({}, this.globalObjectiveMap.get(objectiveId), objectiveData), {
                           lastUpdated: (/* @__PURE__ */ new Date()).toISOString()
                       }));
                       this.fireEvent("onGlobalObjectiveUpdated", {
@@ -22872,18 +22872,18 @@
       if (protoProps) _defineProperties$A(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get$a(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$a = Reflect.get;
+  function _get$b(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$b = Reflect.get;
       else {
-          _get$a = function get(target, property, receiver) {
-              var base = _super_prop_base$a(target, property);
+          _get$b = function get(target, property, receiver) {
+              var base = _super_prop_base$b(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$a(target, property, receiver || target);
+      return _get$b(target, property, receiver || target);
   }
   function _get_prototype_of$p(o) {
       _get_prototype_of$p = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -22929,7 +22929,7 @@
       };
       return _set_prototype_of$p(o, p);
   }
-  function _super_prop_base$a(object, property) {
+  function _super_prop_base$b(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$p(object);
           if (object === null) break;
@@ -22975,7 +22975,7 @@
      * Called when the API has been initialized after the CMI has been created
      */ key: "initialize",
               value: function initialize() {
-                  _get$a(_get_prototype_of$p(ActivityTree.prototype), "initialize", this).call(this);
+                  _get$b(_get_prototype_of$p(ActivityTree.prototype), "initialize", this).call(this);
                   if (this._root) {
                       this._root.initialize();
                   }
@@ -23398,7 +23398,7 @@
       }
       return target;
   }
-  function ownKeys$5(object, enumerableOnly) {
+  function ownKeys$6(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -23406,11 +23406,11 @@
       }
       return keys;
   }
-  function _object_spread_props$5(target, source) {
+  function _object_spread_props$6(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$5(Object(source)).forEach(function(key) {
+          ownKeys$6(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -23518,7 +23518,7 @@
                   var key1 = _step2.value;
                   var descriptor = Object.getOwnPropertyDescriptor(item, key1);
                   if (!("value" in descriptor)) throw new Error("Preview cannot copy accessors");
-                  Object.defineProperty(result, key1, _object_spread_props$5(_object_spread$b({}, descriptor), {
+                  Object.defineProperty(result, key1, _object_spread_props$6(_object_spread$b({}, descriptor), {
                       value: copy(descriptor.value)
                   }));
               }
@@ -23629,7 +23629,7 @@
       }
       return target;
   }
-  function ownKeys$4(object, enumerableOnly) {
+  function ownKeys$5(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -23637,11 +23637,11 @@
       }
       return keys;
   }
-  function _object_spread_props$4(target, source) {
+  function _object_spread_props$5(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$4(Object(source)).forEach(function(key) {
+          ownKeys$5(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -23935,7 +23935,7 @@
                       var ended = false;
                       var preview = new OverallSequencingProcess(tree, process, new RollupProcess(void 0, this.rollupClock(configuration)), null, function(event) {
                           if (event === "onSequencingSessionEnd") ended = true;
-                      }, _object_spread_props$4(_object_spread$a({
+                      }, _object_spread_props$5(_object_spread$a({
                           getCMIData: function getCMIData() {
                               return cmiData;
                           }
@@ -25233,7 +25233,7 @@
       }
       return target;
   }
-  function ownKeys$3(object, enumerableOnly) {
+  function ownKeys$4(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -25241,11 +25241,11 @@
       }
       return keys;
   }
-  function _object_spread_props$3(target, source) {
+  function _object_spread_props$4(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$3(Object(source)).forEach(function(key) {
+          ownKeys$4(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -26543,7 +26543,7 @@
                                   "".concat(encodeURIComponent(field), "=true")
                               ]);
                           } else if (finalParams && (typeof finalParams === "undefined" ? "undefined" : _type_of$v(finalParams)) === "object") {
-                              finalParams = _object_spread_props$3(_object_spread$9({}, finalParams), _define_property$9({}, field, true));
+                              finalParams = _object_spread_props$4(_object_spread$9({}, finalParams), _define_property$9({}, field, true));
                           }
                       }
                       if (this.settings.includeCommitSequence === true) {
@@ -26552,7 +26552,7 @@
                                   "commitSequence=".concat(sequence)
                               ]);
                           } else if (finalParams && (typeof finalParams === "undefined" ? "undefined" : _type_of$v(finalParams)) === "object") {
-                              finalParams = _object_spread_props$3(_object_spread$9({}, finalParams), {
+                              finalParams = _object_spread_props$4(_object_spread$9({}, finalParams), {
                                   commitSequence: sequence
                               });
                           }
@@ -26571,7 +26571,7 @@
                       };
                       if (this.settings.enableOfflineSupport && this._offlineStorageService && !this._offlineStorageService.isDeviceOnline() && this._courseId) {
                           this.apiLog("processHttpRequest", "Device is offline, storing data locally", LogLevelEnum.INFO);
-                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props$3(_object_spread$9({
+                          return this._offlineStorageService.storeOffline(this._courseId, finalParams, _object_spread_props$4(_object_spread$9({
                               learnerId: this.getOfflineLearnerId()
                           }, this.captureOfflineSharedData && {
                               writableSharedData: this.captureOfflineSharedData()
@@ -27024,18 +27024,18 @@
       if (protoProps) _defineProperties$u(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get$9(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$9 = Reflect.get;
+  function _get$a(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$a = Reflect.get;
       else {
-          _get$9 = function get(target, property, receiver) {
-              var base = _super_prop_base$9(target, property);
+          _get$a = function get(target, property, receiver) {
+              var base = _super_prop_base$a(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$9(target, property, receiver || target);
+      return _get$a(target, property, receiver || target);
   }
   function _get_prototype_of$n(o) {
       _get_prototype_of$n = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -27075,7 +27075,7 @@
       };
       return _set_prototype_of$n(o, p);
   }
-  function _super_prop_base$9(object, property) {
+  function _super_prop_base$a(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$n(object);
           if (object === null) break;
@@ -27139,7 +27139,7 @@
      */ key: "initialize",
               value: function initialize() {
                   var _this_score;
-                  _get$9(_get_prototype_of$n(CMICore.prototype), "initialize", this).call(this);
+                  _get$a(_get_prototype_of$n(CMICore.prototype), "initialize", this).call(this);
                   (_this_score = this.score) === null || _this_score === void 0 ? void 0 : _this_score.initialize();
               }
           },
@@ -28182,18 +28182,18 @@
       if (protoProps) _defineProperties$q(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get$8(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$8 = Reflect.get;
+  function _get$9(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$9 = Reflect.get;
       else {
-          _get$8 = function get(target, property, receiver) {
-              var base = _super_prop_base$8(target, property);
+          _get$9 = function get(target, property, receiver) {
+              var base = _super_prop_base$9(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$8(target, property, receiver || target);
+      return _get$9(target, property, receiver || target);
   }
   function _get_prototype_of$j(o) {
       _get_prototype_of$j = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -28233,7 +28233,7 @@
       };
       return _set_prototype_of$j(o, p);
   }
-  function _super_prop_base$8(object, property) {
+  function _super_prop_base$9(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$j(object);
           if (object === null) break;
@@ -28309,7 +28309,7 @@
      */ key: "initialize",
               value: function initialize() {
                   var _this_objectives, _this_correct_responses;
-                  _get$8(_get_prototype_of$j(CMIInteractionsObject.prototype), "initialize", this).call(this);
+                  _get$9(_get_prototype_of$j(CMIInteractionsObject.prototype), "initialize", this).call(this);
                   (_this_objectives = this.objectives) === null || _this_objectives === void 0 ? void 0 : _this_objectives.initialize();
                   (_this_correct_responses = this.correct_responses) === null || _this_correct_responses === void 0 ? void 0 : _this_correct_responses.initialize();
               }
@@ -28669,18 +28669,18 @@
       if (protoProps) _defineProperties$p(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get$7(target, property, receiver) {
-      if (typeof Reflect !== "undefined" && Reflect.get) _get$7 = Reflect.get;
+  function _get$8(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$8 = Reflect.get;
       else {
-          _get$7 = function get(target, property, receiver) {
-              var base = _super_prop_base$7(target, property);
+          _get$8 = function get(target, property, receiver) {
+              var base = _super_prop_base$8(target, property);
               if (!base) return;
               var desc = Object.getOwnPropertyDescriptor(base, property);
               if (desc.get) return desc.get.call(receiver || target);
               return desc.value;
           };
       }
-      return _get$7(target, property, receiver || target);
+      return _get$8(target, property, receiver || target);
   }
   function _get_prototype_of$i(o) {
       _get_prototype_of$i = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
@@ -28720,7 +28720,7 @@
       };
       return _set_prototype_of$i(o, p);
   }
-  function _super_prop_base$7(object, property) {
+  function _super_prop_base$8(object, property) {
       while(!Object.prototype.hasOwnProperty.call(object, property)){
           object = _get_prototype_of$i(object);
           if (object === null) break;
@@ -28797,7 +28797,7 @@
      */ key: "initialize",
               value: function initialize() {
                   var _this_core, _this_objectives, _this_student_data, _this_student_preference, _this_interactions;
-                  _get$7(_get_prototype_of$i(CMI.prototype), "initialize", this).call(this);
+                  _get$8(_get_prototype_of$i(CMI.prototype), "initialize", this).call(this);
                   (_this_core = this.core) === null || _this_core === void 0 ? void 0 : _this_core.initialize();
                   (_this_objectives = this.objectives) === null || _this_objectives === void 0 ? void 0 : _this_objectives.initialize();
                   (_this_student_data = this.student_data) === null || _this_student_data === void 0 ? void 0 : _this_student_data.initialize();
@@ -29162,6 +29162,19 @@
       } else obj[key] = value;
       return obj;
   }
+  function _get$7(target, property, receiver) {
+      if (typeof Reflect !== "undefined" && Reflect.get) _get$7 = Reflect.get;
+      else {
+          _get$7 = function get(target, property, receiver) {
+              var base = _super_prop_base$7(target, property);
+              if (!base) return;
+              var desc = Object.getOwnPropertyDescriptor(base, property);
+              if (desc.get) return desc.get.call(receiver || target);
+              return desc.value;
+          };
+      }
+      return _get$7(target, property, receiver || target);
+  }
   function _get_prototype_of$g(o) {
       _get_prototype_of$g = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
           return o.__proto__ || Object.getPrototypeOf(o);
@@ -29231,6 +29244,24 @@
       }
       return target;
   }
+  function ownKeys$3(object, enumerableOnly) {
+      var keys = Object.keys(object);
+      if (Object.getOwnPropertySymbols) {
+          var symbols = Object.getOwnPropertySymbols(object);
+          keys.push.apply(keys, symbols);
+      }
+      return keys;
+  }
+  function _object_spread_props$3(target, source) {
+      source = source != null ? source : {};
+      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+      else {
+          ownKeys$3(Object(source)).forEach(function(key) {
+              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+          });
+      }
+      return target;
+  }
   function _possible_constructor_return$g(self, call) {
       if (call && (_type_of$m(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$g(self);
@@ -29244,6 +29275,13 @@
   }
   function _sliced_to_array$7(arr, i) {
       return _array_with_holes$7(arr) || _iterable_to_array_limit$7(arr, i) || _unsupported_iterable_to_array$8(arr, i) || _non_iterable_rest$7();
+  }
+  function _super_prop_base$7(object, property) {
+      while(!Object.prototype.hasOwnProperty.call(object, property)){
+          object = _get_prototype_of$g(object);
+          if (object === null) break;
+      }
+      return object;
   }
   function _type_of$m(obj) {
       "@swc/helpers - typeof";
@@ -29670,6 +29708,19 @@
                   this.cmi = newAPI.cmi;
                   delete this.protectedResult;
                   if (newAPI.protectedResult) this.protectedResult = newAPI.protectedResult;
+              }
+          },
+          {
+              /**
+     * Returns a flattened JSON object representing the current CMI data.
+     *
+     * CMICore.toJSON leaves out total_time because commits add it only when it is
+     * due. Cross-frame readers need the stored value that LMSGetValue returns.
+     */ key: "getFlattenedCMI",
+              value: function getFlattenedCMI() {
+                  return _object_spread_props$3(_object_spread$8({}, _get$7(_get_prototype_of$g(_Scorm12API.prototype), "getFlattenedCMI", this).call(this)), {
+                      "cmi.core.total_time": this.cmi.core.total_time
+                  });
               }
           },
           {
