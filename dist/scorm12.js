@@ -4848,6 +4848,10 @@ this.Scorm12API = (function () {
           __publicField$j(this, "_progressMeasureStatus", false);
           __publicField$j(this, "_completionStatus", CompletionStatus.UNKNOWN);
           __publicField$j(this, "_progressStatus", false);
+          // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
+          __publicField$j(this, "_mappedSatisfaction", false);
+          __publicField$j(this, "_mappedMeasure", false);
+          __publicField$j(this, "_mappedProgress", false);
           // Dirty flags for tracking which properties have been modified locally
           __publicField$j(this, "_satisfiedStatusDirty", false);
           __publicField$j(this, "_normalizedMeasureDirty", false);
@@ -4919,6 +4923,7 @@ this.Scorm12API = (function () {
               },
               set: function set(value) {
                   if (this._satisfiedStatus !== value) {
+                      this._mappedSatisfaction = false;
                       this._satisfiedStatus = value;
                       this._satisfiedStatusDirty = true;
                       this._satisfiedStatusKnown = true;
@@ -4932,6 +4937,7 @@ this.Scorm12API = (function () {
                   return this._satisfiedStatusKnown;
               },
               set: function set(value) {
+                  if (this._satisfiedStatusKnown !== value) this._mappedSatisfaction = false;
                   this._satisfiedStatusKnown = value;
               }
           },
@@ -4941,6 +4947,7 @@ this.Scorm12API = (function () {
                   return this._measureStatus;
               },
               set: function set(value) {
+                  if (this._measureStatus !== value) this._mappedMeasure = false;
                   this._measureStatus = value;
               }
           },
@@ -4951,6 +4958,7 @@ this.Scorm12API = (function () {
               },
               set: function set(value) {
                   if (this._normalizedMeasure !== value) {
+                      this._mappedMeasure = false;
                       this._normalizedMeasure = value;
                       this._normalizedMeasureDirty = true;
                   }
@@ -5077,6 +5085,7 @@ this.Scorm12API = (function () {
               },
               set: function set(value) {
                   if (this._progressMeasure !== value) {
+                      this._mappedProgress = false;
                       this._progressMeasure = value;
                       this._progressMeasureDirty = true;
                   }
@@ -5088,6 +5097,7 @@ this.Scorm12API = (function () {
                   return this._progressMeasureStatus;
               },
               set: function set(value) {
+                  if (this._progressMeasureStatus !== value) this._mappedProgress = false;
                   this._progressMeasureStatus = value;
               }
           },
@@ -5195,15 +5205,29 @@ this.Scorm12API = (function () {
      * @param satisfiedStatus - The satisfied status from CMI
      * @param normalizedMeasure - The normalized measure from CMI
      * @param measureStatus - Whether measure is valid
+     * @param wroteStatus - Whether content supplied the status or the score that determines it
+     * @param wroteMeasure - Whether content supplied the score
      *
      * @spec SCORM 2004 4th Ed. RTE-to-SN Data Transfer - objective satisfaction and measure transfer
      */ key: "initializeFromCMI",
               value: function initializeFromCMI(satisfiedStatus, normalizedMeasure, measureStatus) {
+                  var wroteStatus = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : true, wroteMeasure = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : true;
+                  if (wroteStatus) this._mappedSatisfaction = false;
+                  if (wroteMeasure) this._mappedMeasure = false;
                   this._satisfiedStatus = satisfiedStatus;
                   this._satisfiedStatusDirty = true;
                   this._normalizedMeasure = normalizedMeasure;
                   this._normalizedMeasureDirty = true;
                   this._measureStatus = measureStatus;
+              }
+          },
+          {
+              // A local result can equal the last shared value.
+              key: "markLocal",
+              value: function markLocal(field) {
+                  if (field === "satisfiedStatus") this._mappedSatisfaction = false;
+                  if (field === "normalizedMeasure") this._mappedMeasure = false;
+                  if (field === "progressMeasure") this._mappedProgress = false;
               }
           },
           {
@@ -5215,6 +5239,7 @@ this.Scorm12API = (function () {
      *   satisfaction value replaces a previously known value.
      */ key: "initializeUnknownSatisfiedStatusFromCMI",
               value: function initializeUnknownSatisfiedStatusFromCMI() {
+                  this._mappedSatisfaction = false;
                   this._satisfiedStatus = false;
                   this._satisfiedStatusKnown = false;
                   this._progressStatus = false;
@@ -5270,37 +5295,37 @@ this.Scorm12API = (function () {
      * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score read maps are access-only
      */ key: "applyReadMappedState",
               value: function applyReadMappedState(state) {
-                  if (state.satisfiedStatusKnown !== void 0) {
-                      this._satisfiedStatusKnown = state.satisfiedStatusKnown;
-                      this._progressStatus = state.satisfiedStatusKnown;
-                      if (!state.satisfiedStatusKnown) {
-                          this._satisfiedStatus = false;
-                      }
-                  }
                   if (state.satisfiedStatus !== void 0) {
+                      this._mappedSatisfaction = true;
                       this._satisfiedStatus = state.satisfiedStatus;
                       this._satisfiedStatusKnown = true;
                       this._progressStatus = true;
-                  }
-                  if (state.normalizedMeasureKnown !== void 0) {
-                      this._measureStatus = state.normalizedMeasureKnown;
-                      if (!state.normalizedMeasureKnown) {
-                          this._normalizedMeasure = 0;
-                      }
+                  } else if (this._satisfiedByMeasure ? state.normalizedMeasureKnown === false && this._mappedMeasure : state.satisfiedStatusKnown === false && this._mappedSatisfaction) {
+                      this._mappedSatisfaction = false;
+                      this._satisfiedStatus = false;
+                      this._satisfiedStatusKnown = false;
+                      this._progressStatus = false;
                   }
                   if (state.normalizedMeasure !== void 0) {
+                      this._mappedMeasure = true;
                       this._normalizedMeasure = state.normalizedMeasure;
                       this._measureStatus = true;
+                  } else if (state.normalizedMeasureKnown === false && this._mappedMeasure) {
+                      this._mappedMeasure = false;
+                      this._normalizedMeasure = 0;
+                      this._measureStatus = false;
                   }
                   if (state.completionStatus !== void 0) {
                       this._completionStatus = state.completionStatus;
                   }
-                  if (state.progressMeasureKnown !== void 0) {
-                      this._progressMeasureStatus = state.progressMeasureKnown;
-                  }
                   if (state.progressMeasure !== void 0) {
+                      this._mappedProgress = true;
                       this._progressMeasure = state.progressMeasure;
                       this._progressMeasureStatus = true;
+                  } else if (state.progressMeasureKnown === false && this._mappedProgress) {
+                      this._mappedProgress = false;
+                      this._progressMeasure = 0;
+                      this._progressMeasureStatus = false;
                   }
                   if (state.rawScore !== void 0) {
                       this._rawScore = state.rawScore;
@@ -5324,6 +5349,9 @@ this.Scorm12API = (function () {
      * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score map fields are unknown until transferred or read
      */ key: "resetState",
               value: function resetState() {
+                  this._mappedSatisfaction = false;
+                  this._mappedMeasure = false;
+                  this._mappedProgress = false;
                   this._satisfiedStatus = false;
                   this._satisfiedStatusKnown = false;
                   this._measureStatus = false;
@@ -5349,20 +5377,23 @@ this.Scorm12API = (function () {
      */ key: "updateFromActivity",
               value: function updateFromActivity(activity) {
                   if (this._satisfiedStatus !== activity.objectiveSatisfiedStatus) {
+                      this._mappedSatisfaction = false;
                       this._satisfiedStatus = activity.objectiveSatisfiedStatus;
                       this._satisfiedStatusDirty = true;
                   }
-                  this._satisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
-                  this._measureStatus = activity.objectiveMeasureStatus;
+                  this.satisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
+                  this.measureStatus = activity.objectiveMeasureStatus;
                   if (this._normalizedMeasure !== activity.objectiveNormalizedMeasure) {
+                      this._mappedMeasure = false;
                       this._normalizedMeasure = activity.objectiveNormalizedMeasure;
                       this._normalizedMeasureDirty = true;
                   }
                   if (this._progressMeasure !== activity.progressMeasure) {
+                      this._mappedProgress = false;
                       this._progressMeasure = activity.progressMeasure;
                       this._progressMeasureDirty = true;
                   }
-                  this._progressMeasureStatus = activity.progressMeasureStatus;
+                  this.progressMeasureStatus = activity.progressMeasureStatus;
                   if (this._completionStatus !== activity.completionStatus) {
                       this._completionStatus = activity.completionStatus;
                       this._completionStatusDirty = true;

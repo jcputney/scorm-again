@@ -106,6 +106,9 @@ export declare class ActivityObjective {
     private _progressMeasureStatus;
     private _completionStatus;
     private _progressStatus;
+    private _mappedSatisfaction;
+    private _mappedMeasure;
+    private _mappedProgress;
     private _satisfiedStatusDirty;
     private _normalizedMeasureDirty;
     private _completionStatusDirty;
@@ -155,7 +158,8 @@ export declare class ActivityObjective {
     isDirty(property: ActivityObjectiveDirtyProperty): boolean;
     clearDirty(property: ActivityObjectiveDirtyProperty): void;
     clearAllDirty(): void;
-    initializeFromCMI(satisfiedStatus: boolean, normalizedMeasure: number, measureStatus: boolean): void;
+    initializeFromCMI(satisfiedStatus: boolean, normalizedMeasure: number, measureStatus: boolean, wroteStatus?: boolean, wroteMeasure?: boolean): void;
+    markLocal(field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure"): void;
     initializeUnknownSatisfiedStatusFromCMI(): void;
     initializeUnknownCompletionStatusFromCMI(): void;
     initializeScoreFromCMI(score: ActivityObjectiveScoreState): void;

@@ -4840,6 +4840,10 @@ class ActivityObjective {
   _progressMeasureStatus = false;
   _completionStatus = CompletionStatus.UNKNOWN;
   _progressStatus = false;
+  // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
+  _mappedSatisfaction = false;
+  _mappedMeasure = false;
+  _mappedProgress = false;
   // Dirty flags for tracking which properties have been modified locally
   _satisfiedStatusDirty = false;
   _normalizedMeasureDirty = false;
@@ -4891,6 +4895,7 @@ class ActivityObjective {
   }
   set satisfiedStatus(value) {
     if (this._satisfiedStatus !== value) {
+      this._mappedSatisfaction = false;
       this._satisfiedStatus = value;
       this._satisfiedStatusDirty = true;
       this._satisfiedStatusKnown = true;
@@ -4901,12 +4906,14 @@ class ActivityObjective {
     return this._satisfiedStatusKnown;
   }
   set satisfiedStatusKnown(value) {
+    if (this._satisfiedStatusKnown !== value) this._mappedSatisfaction = false;
     this._satisfiedStatusKnown = value;
   }
   get measureStatus() {
     return this._measureStatus;
   }
   set measureStatus(value) {
+    if (this._measureStatus !== value) this._mappedMeasure = false;
     this._measureStatus = value;
   }
   get normalizedMeasure() {
@@ -4914,6 +4921,7 @@ class ActivityObjective {
   }
   set normalizedMeasure(value) {
     if (this._normalizedMeasure !== value) {
+      this._mappedMeasure = false;
       this._normalizedMeasure = value;
       this._normalizedMeasureDirty = true;
     }
@@ -5031,6 +5039,7 @@ class ActivityObjective {
   }
   set progressMeasure(value) {
     if (this._progressMeasure !== value) {
+      this._mappedProgress = false;
       this._progressMeasure = value;
       this._progressMeasureDirty = true;
     }
@@ -5039,6 +5048,7 @@ class ActivityObjective {
     return this._progressMeasureStatus;
   }
   set progressMeasureStatus(value) {
+    if (this._progressMeasureStatus !== value) this._mappedProgress = false;
     this._progressMeasureStatus = value;
   }
   get completionStatus() {
@@ -5132,15 +5142,25 @@ class ActivityObjective {
    * @param satisfiedStatus - The satisfied status from CMI
    * @param normalizedMeasure - The normalized measure from CMI
    * @param measureStatus - Whether measure is valid
+   * @param wroteStatus - Whether content supplied the status or the score that determines it
+   * @param wroteMeasure - Whether content supplied the score
    *
    * @spec SCORM 2004 4th Ed. RTE-to-SN Data Transfer - objective satisfaction and measure transfer
    */
-  initializeFromCMI(satisfiedStatus, normalizedMeasure, measureStatus) {
+  initializeFromCMI(satisfiedStatus, normalizedMeasure, measureStatus, wroteStatus = true, wroteMeasure = true) {
+    if (wroteStatus) this._mappedSatisfaction = false;
+    if (wroteMeasure) this._mappedMeasure = false;
     this._satisfiedStatus = satisfiedStatus;
     this._satisfiedStatusDirty = true;
     this._normalizedMeasure = normalizedMeasure;
     this._normalizedMeasureDirty = true;
     this._measureStatus = measureStatus;
+  }
+  // A local result can equal the last shared value.
+  markLocal(field) {
+    if (field === "satisfiedStatus") this._mappedSatisfaction = false;
+    if (field === "normalizedMeasure") this._mappedMeasure = false;
+    if (field === "progressMeasure") this._mappedProgress = false;
   }
   /**
    * Record a content-written unknown satisfied status for objective-map transfer.
@@ -5150,6 +5170,7 @@ class ActivityObjective {
    *   satisfaction value replaces a previously known value.
    */
   initializeUnknownSatisfiedStatusFromCMI() {
+    this._mappedSatisfaction = false;
     this._satisfiedStatus = false;
     this._satisfiedStatusKnown = false;
     this._progressStatus = false;
@@ -5199,37 +5220,37 @@ class ActivityObjective {
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score read maps are access-only
    */
   applyReadMappedState(state) {
-    if (state.satisfiedStatusKnown !== void 0) {
-      this._satisfiedStatusKnown = state.satisfiedStatusKnown;
-      this._progressStatus = state.satisfiedStatusKnown;
-      if (!state.satisfiedStatusKnown) {
-        this._satisfiedStatus = false;
-      }
-    }
     if (state.satisfiedStatus !== void 0) {
+      this._mappedSatisfaction = true;
       this._satisfiedStatus = state.satisfiedStatus;
       this._satisfiedStatusKnown = true;
       this._progressStatus = true;
-    }
-    if (state.normalizedMeasureKnown !== void 0) {
-      this._measureStatus = state.normalizedMeasureKnown;
-      if (!state.normalizedMeasureKnown) {
-        this._normalizedMeasure = 0;
-      }
+    } else if (this._satisfiedByMeasure ? state.normalizedMeasureKnown === false && this._mappedMeasure : state.satisfiedStatusKnown === false && this._mappedSatisfaction) {
+      this._mappedSatisfaction = false;
+      this._satisfiedStatus = false;
+      this._satisfiedStatusKnown = false;
+      this._progressStatus = false;
     }
     if (state.normalizedMeasure !== void 0) {
+      this._mappedMeasure = true;
       this._normalizedMeasure = state.normalizedMeasure;
       this._measureStatus = true;
+    } else if (state.normalizedMeasureKnown === false && this._mappedMeasure) {
+      this._mappedMeasure = false;
+      this._normalizedMeasure = 0;
+      this._measureStatus = false;
     }
     if (state.completionStatus !== void 0) {
       this._completionStatus = state.completionStatus;
     }
-    if (state.progressMeasureKnown !== void 0) {
-      this._progressMeasureStatus = state.progressMeasureKnown;
-    }
     if (state.progressMeasure !== void 0) {
+      this._mappedProgress = true;
       this._progressMeasure = state.progressMeasure;
       this._progressMeasureStatus = true;
+    } else if (state.progressMeasureKnown === false && this._mappedProgress) {
+      this._mappedProgress = false;
+      this._progressMeasure = 0;
+      this._progressMeasureStatus = false;
     }
     if (state.rawScore !== void 0) {
       this._rawScore = state.rawScore;
@@ -5251,6 +5272,9 @@ class ActivityObjective {
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score map fields are unknown until transferred or read
    */
   resetState() {
+    this._mappedSatisfaction = false;
+    this._mappedMeasure = false;
+    this._mappedProgress = false;
     this._satisfiedStatus = false;
     this._satisfiedStatusKnown = false;
     this._measureStatus = false;
@@ -5274,20 +5298,23 @@ class ActivityObjective {
    */
   updateFromActivity(activity) {
     if (this._satisfiedStatus !== activity.objectiveSatisfiedStatus) {
+      this._mappedSatisfaction = false;
       this._satisfiedStatus = activity.objectiveSatisfiedStatus;
       this._satisfiedStatusDirty = true;
     }
-    this._satisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
-    this._measureStatus = activity.objectiveMeasureStatus;
+    this.satisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
+    this.measureStatus = activity.objectiveMeasureStatus;
     if (this._normalizedMeasure !== activity.objectiveNormalizedMeasure) {
+      this._mappedMeasure = false;
       this._normalizedMeasure = activity.objectiveNormalizedMeasure;
       this._normalizedMeasureDirty = true;
     }
     if (this._progressMeasure !== activity.progressMeasure) {
+      this._mappedProgress = false;
       this._progressMeasure = activity.progressMeasure;
       this._progressMeasureDirty = true;
     }
-    this._progressMeasureStatus = activity.progressMeasureStatus;
+    this.progressMeasureStatus = activity.progressMeasureStatus;
     if (this._completionStatus !== activity.completionStatus) {
       this._completionStatus = activity.completionStatus;
       this._completionStatusDirty = true;
@@ -11357,6 +11384,9 @@ class RollupChildFilter {
    * Determines if a child activity contributes to rollup based on its individual consideration settings
    * This implements the full SCORM 2004 RB.1.4.2 specification
    *
+   * Activity Progress Status is true once the first attempt begins (SN 4.2.1.3), so
+   * `attemptCount` stands for it here. `attemptProgressStatus` is a different element.
+   *
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
    * @param child - The child activity to check
    * @param rollupType - Type of rollup ("objective", "progress")
@@ -11376,11 +11406,11 @@ class RollupChildFilter {
       const requiredForSatisfied = child.requiredForSatisfied;
       const requiredForNotSatisfied = child.requiredForNotSatisfied;
       if (rollupAction === "satisfied" && requiredForSatisfied === "ifNotSuspended" || rollupAction === "notSatisfied" && requiredForNotSatisfied === "ifNotSuspended") {
-        if (!child.attemptProgressStatus || child.attemptCount > 0 && child.isSuspended) {
+        if (child.attemptCount === 0 || child.isSuspended) {
           included = false;
         }
       } else if (rollupAction === "satisfied" && requiredForSatisfied === "ifAttempted" || rollupAction === "notSatisfied" && requiredForNotSatisfied === "ifAttempted") {
-        if (!child.attemptProgressStatus || child.attemptCount === 0) {
+        if (child.attemptCount === 0) {
           included = false;
         }
       } else if (rollupAction === "satisfied" && requiredForSatisfied === "ifNotSkipped" || rollupAction === "notSatisfied" && requiredForNotSatisfied === "ifNotSkipped") {
@@ -11397,11 +11427,11 @@ class RollupChildFilter {
       const requiredForCompleted = child.requiredForCompleted;
       const requiredForIncomplete = child.requiredForIncomplete;
       if (rollupAction === "completed" && requiredForCompleted === "ifNotSuspended" || rollupAction === "incomplete" && requiredForIncomplete === "ifNotSuspended") {
-        if (!child.attemptProgressStatus || child.attemptCount > 0 && child.isSuspended) {
+        if (child.attemptCount === 0 || child.isSuspended) {
           included = false;
         }
       } else if (rollupAction === "completed" && requiredForCompleted === "ifAttempted" || rollupAction === "incomplete" && requiredForIncomplete === "ifAttempted") {
-        if (!child.attemptProgressStatus || child.attemptCount === 0) {
+        if (child.attemptCount === 0) {
           included = false;
         }
       } else if (rollupAction === "completed" && requiredForCompleted === "ifNotSkipped" || rollupAction === "incomplete" && requiredForIncomplete === "ifNotSkipped") {
@@ -11704,6 +11734,7 @@ class MeasureRollupProcessor {
     if (!validData) {
       activity.objectiveMeasureStatus = false;
     } else if (counted > 0) {
+      activity.primaryObjective?.markLocal("normalizedMeasure");
       activity.objectiveNormalizedMeasure = total / counted;
       activity.objectiveMeasureStatus = true;
     } else {
@@ -11776,15 +11807,18 @@ class ObjectiveRollupProcessor {
       if (measureResult === null) {
         activity.objectiveSatisfiedStatusKnown = false;
         activity.successStatus = SuccessStatus.UNKNOWN;
+        activity.primaryObjective.progressStatus = false;
       } else {
         activity.objectiveSatisfiedStatus = measureResult;
       }
+      activity.primaryObjective?.markLocal("satisfiedStatus");
       this.syncPrimaryObjectiveFromActivity(activity);
       return;
     }
     const ruleResult = this.objectiveRollupUsingRules(activity, rollupRules.rules);
     if (ruleResult !== null) {
       activity.objectiveSatisfiedStatus = ruleResult;
+      activity.primaryObjective?.markLocal("satisfiedStatus");
       this.syncPrimaryObjectiveFromActivity(activity);
     }
     if (rollupRules.rules.some(
@@ -11795,6 +11829,7 @@ class ObjectiveRollupProcessor {
     const defaultResult = this.objectiveRollupUsingDefault(activity);
     if (defaultResult !== null) {
       activity.objectiveSatisfiedStatus = defaultResult;
+      activity.primaryObjective?.markLocal("satisfiedStatus");
       this.syncPrimaryObjectiveFromActivity(activity);
     }
   }
@@ -12593,6 +12628,8 @@ class RteDataTransferService {
         activity.attemptCompletionAmount = progressMeasure;
         activity.attemptCompletionAmountStatus = true;
         if (activity.primaryObjective) {
+          if (cmiData.progress_measure_was_set !== false)
+            activity.primaryObjective.markLocal("progressMeasure");
           activity.primaryObjective.progressMeasure = progressMeasure;
           activity.primaryObjective.progressMeasureStatus = true;
         }
@@ -12649,8 +12686,14 @@ class RteDataTransferService {
     if (activity.primaryObjective && (hasSuccessStatus || hasNormalizedMeasure)) {
       const finalStatus = hasSuccessStatus ? successStatus : activity.primaryObjective.satisfiedStatus;
       const finalMeasure = hasNormalizedMeasure ? normalizedScore : activity.primaryObjective.normalizedMeasure;
-      const measureStatus = hasNormalizedMeasure;
-      activity.primaryObjective.initializeFromCMI(finalStatus, finalMeasure, measureStatus);
+      const measureStatus = hasNormalizedMeasure || activity.primaryObjective.measureStatus;
+      activity.primaryObjective.initializeFromCMI(
+        finalStatus,
+        finalMeasure,
+        measureStatus,
+        hasSuccessStatus && (activity.primaryObjective.satisfiedByMeasure ? cmiData.score_was_set : cmiData.success_status_was_set) !== false,
+        hasNormalizedMeasure && cmiData.score_was_set !== false
+      );
       if (hasSuccessStatus) {
         activity.primaryObjective.satisfiedStatusKnown = true;
         activity.primaryObjective.progressStatus = true;
@@ -12731,8 +12774,14 @@ class RteDataTransferService {
       if (hasSuccessStatus || hasNormalizedMeasure) {
         const finalStatus = hasSuccessStatus ? successStatus : activityObjective.satisfiedStatus;
         const finalMeasure = hasNormalizedMeasure ? normalizedScore : activityObjective.normalizedMeasure;
-        const measureStatus = hasNormalizedMeasure;
-        activityObjective.initializeFromCMI(finalStatus, finalMeasure, measureStatus);
+        const measureStatus = hasNormalizedMeasure || activityObjective.measureStatus;
+        activityObjective.initializeFromCMI(
+          finalStatus,
+          finalMeasure,
+          measureStatus,
+          hasSuccessStatus && (activityObjective.satisfiedByMeasure ? cmiObjective.score_was_set : cmiObjective.success_status_was_set) !== false,
+          hasNormalizedMeasure && cmiObjective.score_was_set !== false
+        );
         if (hasSuccessStatus) {
           activityObjective.satisfiedStatusKnown = true;
         }
@@ -12741,6 +12790,8 @@ class RteDataTransferService {
       if (cmiObjective.progress_measure && cmiObjective.progress_measure !== "" && (cmiObjective.progress_measure_was_set === true || !isPrimaryObjective || !topLevelPrimaryProgressWasSet)) {
         const progressMeasure = parseFloat(cmiObjective.progress_measure);
         if (!isNaN(progressMeasure)) {
+          if (cmiObjective.progress_measure_was_set !== false)
+            activityObjective.markLocal("progressMeasure");
           activityObjective.progressMeasure = progressMeasure;
           activityObjective.progressMeasureStatus = true;
           hasProgressMeasure = true;
@@ -15485,6 +15536,7 @@ class SequencingStateManager {
       if (state.activityTree && this.activityTree.root) {
         this.activityTree.root.restoreSuspensionState(state.activityTree);
         this.applyConfiguredAvailability();
+        this.globalObjectiveService.synchronize(this.activityTree.root, this.rollupProcess);
       }
       if (state.currentActivityId !== void 0) {
         const currentActivity = state.currentActivityId ? this.activityTree.getActivity(state.currentActivityId) : null;
@@ -17106,6 +17158,7 @@ class SequencingService {
         (field) => this.configuration.wasCMIElementSetByContent?.(`cmi.score.${field}`) === true
       ),
       progress_measure: this.cmi.progress_measure,
+      progress_measure_was_set: this.configuration.wasCMIElementSetByContent?.("cmi.progress_measure") === true,
       score: {
         scaled: this.cmi.score?.scaled || "",
         raw: this.cmi.score?.raw || "",
