@@ -621,6 +621,11 @@ export class TerminationHandler {
    * @return {PostConditionResult} - Post-condition result with sequencing and termination requests
    */
   public evaluatePostConditions(activity: Activity): PostConditionResult {
+    // @spec SN TB.2.2 step 1: Skip postconditions for a suspended activity.
+    if (activity.isSuspended) {
+      return { sequencingRequest: null, terminationRequest: null };
+    }
+
     // Evaluate post-condition rules using the sequencing process
     const postResult = this.sequencingProcess.evaluatePostConditionRules(activity);
 
