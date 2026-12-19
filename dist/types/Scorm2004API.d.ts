@@ -14,6 +14,7 @@ declare class Scorm2004API extends BaseAPI {
     private readonly _sequencing;
     private _sequencingService;
     private _restoringFromJSON;
+    private _scoNavigatedAway;
     private _runtimeSetCMIElements;
     private _extractedScoItemIds;
     private _sequencingCollections;
@@ -88,6 +89,8 @@ declare class Scorm2004API extends BaseAPI {
     private initializeSequencingService;
     private buildSequencingEventListeners;
     getSequencingService(): SequencingService | null;
+    private shouldExitAll;
+    private openScoExit;
     previewNavigationRequest(request: "continue" | "previous"): NavigationPreview;
     setSequencingEventListeners(listeners: SequencingEventListeners): void;
     updateSequencingConfiguration(config: SequencingConfiguration): void;

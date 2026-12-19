@@ -738,6 +738,7 @@ const DefaultSettings = {
   selfReportSessionTime: false,
   alwaysSendTotalTime: false,
   accumulateSessionTimeOnTerminate: false,
+  exitAllOnTimeOut: false,
   renderCommonCommitFields: false,
   autoCompleteLessonStatus: false,
   strict_errors: true,

@@ -207,6 +207,8 @@ export declare class Activity extends BaseCMI {
     private _activityAttemptActive;
     private _isHiddenFromChoice;
     private _isAvailable;
+    configuredAvailable: boolean;
+    configuredHidden: boolean;
     private _hideLmsUi;
     private _auxiliaryResources;
     private _sharedDataMaps;

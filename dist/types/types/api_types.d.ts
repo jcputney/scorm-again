@@ -36,6 +36,7 @@ export type Settings = {
     selfReportSessionTime?: boolean | undefined;
     alwaysSendTotalTime?: boolean | undefined;
     accumulateSessionTimeOnTerminate?: boolean | undefined;
+    exitAllOnTimeOut?: boolean | undefined;
     strict_errors?: boolean | undefined;
     xhrHeaders?: StringKeyMap | undefined;
     xhrWithCredentials?: boolean | undefined;
@@ -87,6 +88,7 @@ export type InternalSettings = {
     autoCompleteLessonStatus: boolean;
     alwaysSendTotalTime: boolean;
     accumulateSessionTimeOnTerminate: boolean;
+    exitAllOnTimeOut: boolean;
     strict_errors: boolean;
     xhrHeaders: StringKeyMap;
     xhrWithCredentials: boolean;

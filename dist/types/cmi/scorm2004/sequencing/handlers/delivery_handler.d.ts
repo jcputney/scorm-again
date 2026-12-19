@@ -54,7 +54,7 @@ export declare class DeliveryHandler {
     resetContentDelivered(): void;
     setContentDelivered(value: boolean): void;
     processDeliveryRequest(activity: Activity): DeliveryRequest;
-    contentDeliveryEnvironmentProcess(activity: Activity): void;
+    contentDeliveryEnvironmentProcess(activity: Activity, draws?: ReadonlyMap<Activity, Activity[]>, targetId?: string | null): void;
     private hasKnownReadMappedObjective;
     private initializeForDelivery;
     private setupAttemptTracking;

@@ -936,6 +936,7 @@ const DefaultSettings = {
   selfReportSessionTime: false,
   alwaysSendTotalTime: false,
   accumulateSessionTimeOnTerminate: false,
+  exitAllOnTimeOut: false,
   renderCommonCommitFields: false,
   autoCompleteLessonStatus: false,
   strict_errors: true,
@@ -1527,6 +1528,11 @@ function checkAttemptLimit(activity) {
   return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
 }
 
+function compareMeasure(measure, threshold) {
+  const difference = measure - threshold;
+  return Math.abs(difference) <= 1e-9 ? 0 : Math.sign(difference);
+}
+
 function isTimeLimitExceeded(activity, now, getElapsedSeconds) {
   let limit = activity.timeLimitDuration;
   if (!limit && activity.attemptAbsoluteDurationLimit) {
@@ -1596,6 +1602,25 @@ function isOutsideAvailableTimeRange(activity, clock) {
   return false;
 }
 
+var RuleConditionType = /* @__PURE__ */ ((RuleConditionType2) => {
+  RuleConditionType2["SATISFIED"] = "satisfied";
+  RuleConditionType2["OBJECTIVE_SATISFIED"] = "objectiveSatisfied";
+  RuleConditionType2["OBJECTIVE_STATUS_KNOWN"] = "objectiveStatusKnown";
+  RuleConditionType2["OBJECTIVE_MEASURE_KNOWN"] = "objectiveMeasureKnown";
+  RuleConditionType2["OBJECTIVE_MEASURE_GREATER_THAN"] = "objectiveMeasureGreaterThan";
+  RuleConditionType2["OBJECTIVE_MEASURE_LESS_THAN"] = "objectiveMeasureLessThan";
+  RuleConditionType2["COMPLETED"] = "completed";
+  RuleConditionType2["ACTIVITY_COMPLETED"] = "activityCompleted";
+  RuleConditionType2["PROGRESS_KNOWN"] = "progressKnown";
+  RuleConditionType2["ACTIVITY_PROGRESS_KNOWN"] = "activityProgressKnown";
+  RuleConditionType2["ATTEMPTED"] = "attempted";
+  RuleConditionType2["ATTEMPT_LIMIT_EXCEEDED"] = "attemptLimitExceeded";
+  RuleConditionType2["TIME_LIMIT_EXCEEDED"] = "timeLimitExceeded";
+  RuleConditionType2["OUTSIDE_AVAILABLE_TIME_RANGE"] = "outsideAvailableTimeRange";
+  RuleConditionType2["ALWAYS"] = "always";
+  RuleConditionType2["NEVER"] = "never";
+  return RuleConditionType2;
+})(RuleConditionType || {});
 var RuleActionType = /* @__PURE__ */ ((RuleActionType2) => {
   RuleActionType2["SKIP"] = "skip";
   RuleActionType2["DISABLED"] = "disabled";
@@ -1808,7 +1833,7 @@ class RuleCondition extends BaseCMI {
           const greaterThanValue = this._parameters.get("threshold") || 0;
           const measureStatus = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
           const measureValue = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-          result = measureStatus ? measureValue > greaterThanValue : "unknown";
+          result = measureStatus ? compareMeasure(measureValue, greaterThanValue) > 0 : "unknown";
           break;
         }
         case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */: {
@@ -1819,7 +1844,7 @@ class RuleCondition extends BaseCMI {
           const lessThanValue = this._parameters.get("threshold") || 0;
           const measureStatus = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
           const measureValue = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-          result = measureStatus ? measureValue < lessThanValue : "unknown";
+          result = measureStatus ? compareMeasure(measureValue, lessThanValue) < 0 : "unknown";
           break;
         }
         case "completed" /* COMPLETED */:
@@ -4363,12 +4388,12 @@ class RollupCondition extends BaseCMI {
         break;
       case "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */: {
         const greaterThanValue = this._parameters.get("threshold") || 0;
-        result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? activity.objectiveNormalizedMeasure > greaterThanValue : "unknown";
+        result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? compareMeasure(activity.objectiveNormalizedMeasure, greaterThanValue) > 0 : "unknown";
         break;
       }
       case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */: {
         const lessThanValue = this._parameters.get("threshold") || 0;
-        result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? activity.objectiveNormalizedMeasure < lessThanValue : "unknown";
+        result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? compareMeasure(activity.objectiveNormalizedMeasure, lessThanValue) < 0 : "unknown";
         break;
       }
       case "completed" /* COMPLETED */:
@@ -4747,7 +4772,7 @@ class RollupRules extends BaseCMI {
     const normalizedMeasure = weightedSum / totalWeight;
     activity.objectiveNormalizedMeasure = normalizedMeasure;
     activity.objectiveMeasureStatus = true;
-    if (normalizedMeasure >= activity.scaledPassingScore) {
+    if (compareMeasure(normalizedMeasure, activity.scaledPassingScore) >= 0) {
       activity.successStatus = SuccessStatus.PASSED;
       activity.objectiveSatisfiedStatus = true;
       return true;
@@ -5334,6 +5359,9 @@ class Activity extends BaseCMI {
   _activityAttemptActive = false;
   _isHiddenFromChoice = false;
   _isAvailable = true;
+  // The LMS settings, kept apart from the flags that selection changes.
+  configuredAvailable = true;
+  configuredHidden = false;
   _hideLmsUi = [];
   _auxiliaryResources = [];
   _sharedDataMaps = [];
@@ -6598,7 +6626,7 @@ class Activity extends BaseCMI {
     this._progressMeasure = progressMeasure;
     this._progressMeasureStatus = progressMeasureStatus;
     const retainEndedCompletion = !this.isActive && this.attemptCount > 0;
-    this._completionStatus = this.completedByMeasure ? progressMeasureStatus ? progressMeasure >= this.minProgressMeasure ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE : retainEndedCompletion ? this._completionStatus : CompletionStatus.UNKNOWN : completionStatus;
+    this._completionStatus = this.completedByMeasure ? progressMeasureStatus ? compareMeasure(progressMeasure, this.minProgressMeasure) >= 0 ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE : retainEndedCompletion ? this._completionStatus : CompletionStatus.UNKNOWN : completionStatus;
     this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
     if (this._primaryObjective) {
       this._primaryObjective.satisfiedStatus = satisfiedStatus;
@@ -7285,7 +7313,7 @@ class GlobalObjectiveSynchronizer {
           dirtyFieldsToClear.add("normalizedMeasure");
           if (mapInfo.writeSatisfiedStatus && objective.satisfiedByMeasure) {
             const threshold = objective.minNormalizedMeasure ?? 1;
-            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
+            globalObjective.satisfiedStatus = compareMeasure(objective.normalizedMeasure, threshold) >= 0;
             globalObjective.satisfiedStatusKnown = true;
             dirtyFieldsToClear.add("satisfiedStatus");
           }
@@ -7512,7 +7540,7 @@ class GlobalObjectiveSynchronizer {
           globalObjective.normalizedMeasureKnown = true;
           if (mapInfo.writeSatisfiedStatus && objective.satisfiedByMeasure && !this.isMeasureSatisfactionDeferred(activity, objective)) {
             const threshold = objective.minNormalizedMeasure ?? 1;
-            globalObjective.satisfiedStatus = objective.normalizedMeasure >= threshold;
+            globalObjective.satisfiedStatus = compareMeasure(objective.normalizedMeasure, threshold) >= 0;
             globalObjective.satisfiedStatusKnown = true;
           }
         }
@@ -7581,7 +7609,7 @@ class GlobalObjectiveSynchronizer {
         readState.satisfiedStatusKnown = globalObjective.normalizedMeasureKnown;
         if (globalObjective.normalizedMeasureKnown) {
           const threshold = objective.minNormalizedMeasure ?? 1;
-          readState.satisfiedStatus = globalObjective.normalizedMeasure >= threshold;
+          readState.satisfiedStatus = compareMeasure(globalObjective.normalizedMeasure, threshold) >= 0;
         }
       }
     }
@@ -7880,9 +7908,9 @@ class SelectionRandomization {
    * @param {Activity} activity - The parent activity whose children need to be selected
    * @return {Activity[]} - The selected child activities
    */
-  static selectChildrenProcess(activity) {
+  static selectChildrenProcess(activity, required) {
     const controls = activity.sequencingControls;
-    const children = [...activity.children];
+    const children = controls.selectionTiming !== SelectionTiming.NEVER ? activity.children.filter((child) => child.configuredAvailable) : [...activity.children];
     if (controls.selectionTiming === SelectionTiming.NEVER) {
       return children;
     }
@@ -7892,6 +7920,7 @@ class SelectionRandomization {
     if (controls.selectionTiming !== SelectionTiming.ONCE && !controls.selectionCountStatus) {
       return children;
     }
+    for (const child of activity.children) child.isAvailable = child.configuredAvailable;
     const selectCount = controls.selectCount;
     if (selectCount === null || selectCount >= children.length) {
       if (controls.selectionTiming === SelectionTiming.ONCE) {
@@ -7901,7 +7930,11 @@ class SelectionRandomization {
     }
     const selectedChildren = [];
     const availableIndices = children.map((_, index) => index);
-    for (let i = 0; i < selectCount; i++) {
+    if (required && selectCount > 0 && children.includes(required)) {
+      selectedChildren.push(required);
+      availableIndices.splice(children.indexOf(required), 1);
+    }
+    for (let i = selectedChildren.length; i < selectCount; i++) {
       if (availableIndices.length === 0) break;
       const randomIndex = Math.floor(Math.random() * availableIndices.length);
       const childIndex = availableIndices[randomIndex];
@@ -7963,7 +7996,7 @@ class SelectionRandomization {
    * @param {boolean} isNewAttempt - Whether this is a new attempt on the activity
    * @return {Activity[]} - The processed child activities
    */
-  static applySelectionAndRandomization(activity, isNewAttempt = false) {
+  static applySelectionAndRandomization(activity, isNewAttempt = false, required) {
     const controls = activity.sequencingControls;
     if (!isNewAttempt && (activity.isActive || activity.isSuspended)) {
       if (controls.selectionTiming === SelectionTiming.NEVER) {
@@ -7981,6 +8014,15 @@ class SelectionRandomization {
     if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
       shouldApplySelection = isNewAttempt;
       if (isNewAttempt) {
+        if (controls.selectionCountStatus) {
+          const previous = new Set(activity.getAvailableChildren());
+          for (const child of activity.children) {
+            if (!previous.has(child) && child.isHiddenFromChoice && !child.isAvailable) {
+              child.isHiddenFromChoice = child.configuredHidden;
+              child.isAvailable = child.configuredAvailable;
+            }
+          }
+        }
         controls.selectionCountStatus = true;
       }
     } else if (controls.selectionTiming === SelectionTiming.ONCE) {
@@ -7995,7 +8037,7 @@ class SelectionRandomization {
       shouldApplyRandomization = !controls.reorderChildren;
     }
     if (shouldApplySelection) {
-      this.selectChildrenProcess(activity);
+      this.selectChildrenProcess(activity, required);
     }
     if (shouldApplyRandomization) {
       this.randomizeChildrenProcess(activity);
@@ -8052,6 +8094,7 @@ class FlowTraversalService {
   }
   activityTree;
   ruleEngine;
+  pendingDraws = /* @__PURE__ */ new Map();
   activityEvaluationCallback = null;
   /**
    * Supply a disposable objective view for candidate preconditions.
@@ -8371,9 +8414,39 @@ class FlowTraversalService {
    * @param {Activity} activity - The activity to process
    */
   ensureSelectionAndRandomization(activity) {
-    if (activity.getAvailableChildren() === activity.children && (SelectionRandomization.isSelectionNeeded(activity) || SelectionRandomization.isRandomizationNeeded(activity))) {
-      SelectionRandomization.applySelectionAndRandomization(activity, activity.isNewAttempt);
+    if (activity.isActive || activity.isSuspended || this.pendingDraws.has(activity) || !SelectionRandomization.isSelectionNeeded(activity) && !SelectionRandomization.isRandomizationNeeded(activity)) {
+      return;
     }
+    const processed = activity.getAvailableChildren();
+    const children = activity.children.map((child) => ({
+      child,
+      available: child.isAvailable,
+      hidden: child.isHiddenFromChoice
+    }));
+    const controls = activity.sequencingControls;
+    const { selectionCountStatus, reorderChildren } = controls;
+    this.pendingDraws.set(activity, () => {
+      controls.selectionCountStatus = selectionCountStatus;
+      controls.reorderChildren = reorderChildren;
+      activity.children.splice(0, children.length, ...children.map(({ child }) => child));
+      for (const { child, available, hidden } of children) {
+        child.isAvailable = available;
+        child.isHiddenFromChoice = hidden;
+      }
+      if (processed === activity.children) activity.resetProcessedChildren();
+      else activity.setProcessedChildren(processed);
+    });
+    SelectionRandomization.applySelectionAndRandomization(activity, true);
+  }
+  /** Restore refused or bypassed clusters and keep the accepted path's draw. */
+  finishDraws(target = null) {
+    const accepted = /* @__PURE__ */ new Map();
+    for (let node = target; node && this.pendingDraws.size; node = node.parent) {
+      if (this.pendingDraws.delete(node)) accepted.set(node, node.getAvailableChildren());
+    }
+    for (const restore of this.pendingDraws.values()) restore();
+    this.pendingDraws.clear();
+    return accepted;
   }
   /**
    * Check if activity is the last activity in the tree (forward preorder)
@@ -8462,6 +8535,17 @@ class FlowRequestHandler {
     }
     if (this.activityTree.currentActivity) {
       result.exception = "SB.2.5-2";
+      return result;
+    }
+    const children = this.activityTree.root.children;
+    const leaf = children[0];
+    if (children.length === 1 && leaf && leaf.children.length === 0) {
+      if (!leaf.isAvailable) {
+        result.exception = "SB.2.2-2";
+        return result;
+      }
+      result.deliveryRequest = DeliveryRequestType.DELIVER;
+      result.targetActivity = leaf;
       return result;
     }
     const flowResult = this.traversalService.findFirstDeliverableActivityResult(
@@ -8630,6 +8714,10 @@ class ChoiceRequestHandler {
         return result;
       }
     }
+    if (!predictOnly && this.stopsForwardTraversal(currentActivity, targetActivity)) {
+      result.exception = "SB.2.4-1";
+      return result;
+    }
     if (!this.traversalService.checkActivityProcess(
       targetActivity,
       targetActivity.children.length > 0
@@ -8649,6 +8737,35 @@ class ChoiceRequestHandler {
     result.deliveryRequest = DeliveryRequestType.DELIVER;
     result.targetActivity = deliveryTarget;
     return result;
+  }
+  /** @spec SN SB.2.9 steps 7-11 and SB.2.4: only forward Choice tests stops. */
+  stopsForwardTraversal(current, target, beforeEndAttempt = false) {
+    if (current === target) return false;
+    const stops = (activity) => activity.sequencingRules.preConditionRules.some(
+      (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && // End Attempt can still change the other conditions of an active activity.
+      (!beforeEndAttempt || !activity.isActive || rule.conditions.every(({ condition }) => condition === RuleConditionType.ALWAYS)) && rule.evaluate(
+        this.traversalService.getActivityForEvaluation(activity, target),
+        this.getNow?.() ?? (() => /* @__PURE__ */ new Date()),
+        this.getElapsedSeconds?.() ?? null
+      ) === true
+    );
+    if (current && target.parent && current.parent === target.parent) {
+      const siblings = target.parent.getAvailableChildren();
+      const from = siblings.indexOf(current);
+      const to = siblings.indexOf(target);
+      return from >= 0 && from < to && siblings.slice(from, to).some(stops);
+    }
+    const common = current ? this.treeQueries.findCommonAncestor(current, target) : this.activityTree.root;
+    if (!common || common === target) return false;
+    if (current && current !== common) {
+      const from = this.treeQueries.findChildInPath(common, current);
+      const to = this.treeQueries.findChildInPath(common, target);
+      if (!from || !to || common.children.indexOf(from) >= common.children.indexOf(to)) {
+        return false;
+      }
+    }
+    const path = this.treeQueries.getPathToRoot(target);
+    return path.slice(1, path.indexOf(common) + 1).reverse().some(stops);
   }
   /**
    * Preview cluster choice using the same target checks and descent as execution.
@@ -9215,6 +9332,9 @@ class SequencingProcess {
         if (!choiceValidation.valid) {
           return choiceValidation;
         }
+        if (this.choiceHandler.stopsForwardTraversal(currentActivity, targetActivity)) {
+          return { valid: false, exception: "SB.2.4-1" };
+        }
         if (targetActivity.children.length > 0) {
           const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
           return {
@@ -9245,11 +9365,14 @@ class SequencingProcess {
         if (!this.treeQueries.isInTree(jumpTarget)) {
           return { valid: false, exception: "SB.2.13-2" };
         }
-        if (!jumpTarget.isAvailable) {
+        if (!jumpTarget.isAvailable || jumpTarget.parent && !jumpTarget.parent.getAvailableChildren().includes(jumpTarget)) {
           return { valid: false, exception: "SB.2.13-3" };
         }
         if (jumpTarget.children.length > 0) {
           return { valid: false, exception: "DB.1.1-1" };
+        }
+        if (jumpTarget === currentActivity && jumpTarget.isActive && jumpTarget.sequencingControls.tracked && jumpTarget.hasAttemptLimitExceeded()) {
+          return { valid: false, exception: "DB.1.1-3" };
         }
         const validator = new DeliveryValidator(
           this.activityTree,
@@ -9290,6 +9413,9 @@ class SequencingProcess {
   }
   getTraversalService() {
     return this.traversalService;
+  }
+  getChoiceHandler() {
+    return this.choiceHandler;
   }
   /** @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 / SM.7 - candidate evaluation uses a disposable objective view. */
   setActivityEvaluationCallback(callback) {
@@ -11714,7 +11840,7 @@ class ObjectiveRollupProcessor {
     if (activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive) {
       return null;
     }
-    return activity.objectiveNormalizedMeasure >= activity.scaledPassingScore;
+    return compareMeasure(activity.objectiveNormalizedMeasure, activity.scaledPassingScore) >= 0;
   }
   /**
    * Objective Rollup Using Default
@@ -11891,7 +12017,7 @@ class ProgressRollupProcessor {
       this.objectiveProcessor.syncPrimaryObjectiveFromActivity(activity);
       return true;
     }
-    if (activity.attemptCompletionAmount >= activity.minProgressMeasure) {
+    if (compareMeasure(activity.attemptCompletionAmount, activity.minProgressMeasure) >= 0) {
       activity.completionStatus = CompletionStatus.COMPLETED;
     } else {
       activity.completionStatus = CompletionStatus.INCOMPLETE;
@@ -12073,7 +12199,7 @@ class RollupStateValidator {
       );
     }
     if (activity.primaryObjective?.satisfiedByMeasure === true && activity.objectiveMeasureStatus && activity.scaledPassingScore !== null && activity.successStatus !== "unknown") {
-      const expectedSatisfied = activity.objectiveNormalizedMeasure >= activity.scaledPassingScore;
+      const expectedSatisfied = compareMeasure(activity.objectiveNormalizedMeasure, activity.scaledPassingScore) >= 0;
       if (activity.objectiveSatisfiedStatus !== expectedSatisfied) {
         inconsistencies.push(
           `Activity ${activityId}: satisfaction status inconsistent with measure`
@@ -13088,6 +13214,9 @@ class TerminationHandler {
    * @return {PostConditionResult} - Post-condition result with sequencing and termination requests
    */
   evaluatePostConditions(activity) {
+    if (activity.isSuspended) {
+      return { sequencingRequest: null, terminationRequest: null };
+    }
     const postResult = this.sequencingProcess.evaluatePostConditionRules(activity);
     if (postResult.sequencingRequest || postResult.terminationRequest) {
       this.fireEvent("onPostConditionEvaluated", {
@@ -13560,7 +13689,7 @@ class DeliveryHandler {
    * @spec SN Book: DB.2 (Content Delivery Environment Process)
    * @param {Activity} activity - The activity to deliver
    */
-  contentDeliveryEnvironmentProcess(activity) {
+  contentDeliveryEnvironmentProcess(activity, draws, targetId = null) {
     this._deliveryInProgress = true;
     try {
       const currentActivity = this.activityTree.currentActivity;
@@ -13584,7 +13713,8 @@ class DeliveryHandler {
         }
       }
       const newAttemptActivities = [];
-      for (const pathActivity of activityPath) {
+      const targetIndex = activityPath.findIndex((node) => node.id === targetId);
+      for (const [index, pathActivity] of activityPath.entries()) {
         if (!pathActivity.isActive) {
           const isPathActivityResuming = isResuming || suspendedPathActivities.has(pathActivity);
           if (isPathActivityResuming) {
@@ -13605,10 +13735,16 @@ class DeliveryHandler {
             }
           }
           pathActivity.isActive = true;
-          SelectionRandomization.applySelectionAndRandomization(
-            pathActivity,
-            !isPathActivityResuming
-          );
+          const drawn = draws?.get(pathActivity);
+          if (drawn) {
+            pathActivity.setProcessedChildren(drawn);
+          } else {
+            SelectionRandomization.applySelectionAndRandomization(
+              pathActivity,
+              !isPathActivityResuming,
+              index < targetIndex ? activityPath[index + 1] : void 0
+            );
+          }
         }
       }
       for (const pathActivity of newAttemptActivities) {
@@ -14224,7 +14360,7 @@ class NavigationValidityService {
       case "choice" /* CHOICE */:
         return this.validateChoiceRequest(currentActivity, targetActivityId);
       case "jump" /* JUMP */:
-        return this.validateJumpRequest(targetActivityId);
+        return this.validateJumpRequest(currentActivity, targetActivityId);
       case "exit" /* EXIT */:
         return this.validateExitRequest(currentActivity);
       case "exitAll" /* EXIT_ALL */:
@@ -14323,13 +14459,22 @@ class NavigationValidityService {
     );
   }
   /**
-   * Validate JUMP request
+   * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
    */
-  validateJumpRequest(targetActivityId) {
+  validateJumpRequest(currentActivity, targetActivityId) {
     if (!targetActivityId) {
       return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
     }
-    return new NavigationRequestResult(true, null, SequencingRequestType.JUMP, targetActivityId);
+    const target = this.activityTree.getActivity(targetActivityId);
+    if (!target?.isAvailable || target.parent && !target.parent.getAvailableChildren().includes(target)) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
+    }
+    return new NavigationRequestResult(
+      true,
+      currentActivity?.isActive ? SequencingRequestType.EXIT : null,
+      SequencingRequestType.JUMP,
+      targetActivityId
+    );
   }
   /**
    * Validate EXIT request
@@ -14505,7 +14650,7 @@ class NavigationValidityService {
     if (!preConditionResult) {
       return false;
     }
-    return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE || preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL;
+    return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE;
   }
   /**
    * Find child activity that contains the target activity
@@ -14615,7 +14760,7 @@ class NavigationValidityService {
       return false;
     }
     const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE || preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL) {
+    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
       return false;
     }
     if (this.isActivityDisabled(activity)) {
@@ -14629,7 +14774,7 @@ class NavigationValidityService {
       return true;
     }
     const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE || preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL) {
+    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
       return true;
     }
     if (this.isActivityDisabled(activity)) {
@@ -14646,15 +14791,12 @@ class NavigationValidityService {
     if (!activity.sequencingRules) {
       return null;
     }
-    const action = activity.sequencingRules.evaluatePreConditionRules(
+    return this.sequencingProcess.getRuleEngine().checkSequencingRules(
       activity,
-      this.sequencingProcess.now,
-      this.sequencingProcess.getAttemptElapsedSecondsHook
+      activity.sequencingRules.preConditionRules.filter(
+        (rule) => rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL
+      )
     );
-    if (action) {
-      return action;
-    }
-    return null;
   }
   /**
    * Update navigation validity in ADL nav
@@ -14676,11 +14818,14 @@ class NavigationValidityService {
     } catch (e) {
     }
     const allActivities = this.activityTree.getAllActivities();
+    const { currentActivity } = this.activityTree;
+    const choiceHandler = this.sequencingProcess.getChoiceHandler();
     const choiceMap = {};
     const jumpMap = {};
     for (const act of allActivities) {
       const choiceRes = this.validateRequest("choice" /* CHOICE */, act.id);
-      choiceMap[act.id] = choiceRes.valid ? "true" : "false";
+      const stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
+      choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
       jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     const hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
@@ -15612,6 +15757,13 @@ class OverallSequencingProcess {
    *   follow successful termination processing.
    */
   completeNavigationRequest(prepared) {
+    try {
+      return this.sequenceAndDeliver(prepared);
+    } finally {
+      this.sequencingProcess.getTraversalService().finishDraws();
+    }
+  }
+  sequenceAndDeliver(prepared) {
     const { navigationRequest, navResult } = prepared;
     if (prepared.deliveryRequest) {
       return prepared.deliveryRequest;
@@ -15656,7 +15808,7 @@ class OverallSequencingProcess {
           });
         }
       }
-      return this.processDelivery(seqResult.targetActivity);
+      return this.processDelivery(seqResult.targetActivity, navResult.targetActivityId);
     }
     return new DeliveryRequest(false, null, "OP.1-1");
   }
@@ -15665,7 +15817,7 @@ class OverallSequencingProcess {
    * @param {Activity} targetActivity - The activity to deliver
    * @return {DeliveryRequest} - The delivery result
    */
-  processDelivery(targetActivity) {
+  processDelivery(targetActivity, targetId) {
     if (this.enhancedDeliveryValidation) {
       const stateCheck = this.deliveryValidator.validateTreeConsistency(targetActivity);
       if (!stateCheck.consistent) {
@@ -15686,7 +15838,12 @@ class OverallSequencingProcess {
     }
     const deliveryResult = this.deliveryHandler.processDeliveryRequest(targetActivity);
     if (deliveryResult.valid) {
-      this.deliveryHandler.contentDeliveryEnvironmentProcess(deliveryResult.targetActivity);
+      const draws = this.sequencingProcess.getTraversalService().finishDraws(deliveryResult.targetActivity);
+      this.deliveryHandler.contentDeliveryEnvironmentProcess(
+        deliveryResult.targetActivity,
+        draws,
+        targetId
+      );
       this.navigationLookAhead.invalidateCache();
       if (this.activityTree.root) {
         this.rollupProcess.validateRollupStateConsistency(this.activityTree.root);
@@ -16511,20 +16668,32 @@ class SequencingService {
     const prepared = this.prepareNavigationRequest(request, targetActivityId, exitType);
     return prepared ? this.completeNavigationRequest(prepared) : false;
   }
+  /** @spec SN UP.4 / SB.2.9: End Attempt can change sibling stops via shared objectives. */
+  previewChoiceWithStops(target) {
+    const hasStops = this.sequencing.activityTree.getAllActivities().some(
+      (activity) => activity.sequencingRules.preConditionRules.some(
+        (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL
+      )
+    );
+    if (!hasStops) return void 0;
+    const preview = this.previewNavigationRequest("choice", target);
+    if (preview.outcome === "unknown") return void 0;
+    return preview.outcome === "allowed" && preview.targetActivityId !== null;
+  }
   /**
-   * Evaluate host flow navigation on isolated live tracking data. No runtime
+   * Evaluate navigation on isolated live tracking data. No runtime
    * termination, host events, persistence or delivery callbacks are performed.
    * @spec SCORM 2004 SN OP.1 / TB.2.3 / UP.4 / SB.2.2 - End Attempt and
    * objective transfer must precede checking the next activity's preconditions.
    */
-  previewNavigationRequest(request) {
+  previewNavigationRequest(request, target = null) {
     const unknown = {
       outcome: "unknown",
       targetActivityId: null,
       endSequencingSession: false,
       exception: null
     };
-    if (!this.isInitialized || !this.overallSequencingProcess || this.isDeliveryInProgress() || !this.sequencing.activityTree.currentActivity?.isActive || request !== "continue" && request !== "previous")
+    if (!this.isInitialized || !this.overallSequencingProcess || this.isDeliveryInProgress() || !this.sequencing.activityTree.currentActivity?.isActive || request !== "continue" && request !== "previous" && !(request === "choice" && target))
       return unknown;
     try {
       const configuration = this.navigationPreviewConfiguration;
@@ -16566,8 +16735,8 @@ class SequencingService {
       }
       preview.setContentDelivered(this.overallSequencingProcess.hasContentBeenDelivered());
       const result = preview.processNavigationRequest(
-        request === "continue" ? NavigationRequestType.CONTINUE : NavigationRequestType.PREVIOUS,
-        null,
+        this.parseNavigationRequest(request),
+        target,
         this.cmi.getExitValueInternal() || ""
       );
       return {
@@ -25665,6 +25834,8 @@ class ActivityTreeBuilder {
     if (activitySettings.isAvailable !== void 0) {
       activity.isAvailable = activitySettings.isAvailable;
     }
+    activity.configuredAvailable = activity.isAvailable;
+    activity.configuredHidden = activity.isHiddenFromChoice;
     if (activitySettings.attemptLimit !== void 0) {
       activity.attemptLimit = activitySettings.attemptLimit;
     }
@@ -26671,7 +26842,6 @@ class SequencingStatePersistence {
         this.context.adl.configureSharedDataMaps(restoredActivity.sharedDataMaps);
       }
       if (state.adlNavState) {
-        this.context.adl.nav.request = state.adlNavState.request || "_none_";
         const requestValid = this.context.adl.nav.request_valid;
         const wasInitialized = requestValid.initialized;
         const savedValidity = state.adlNavState.request_valid || {};
@@ -26975,6 +27145,8 @@ class Scorm2004API extends BaseAPI {
   _sequencing;
   _sequencingService = null;
   _restoringFromJSON = false;
+  // null while an LMS request runs. reset() and Initialize() set it to false.
+  _scoNavigatedAway = false;
   _runtimeSetCMIElements = /* @__PURE__ */ new Set();
   _extractedScoItemIds = [];
   _sequencingCollections = {};
@@ -27086,6 +27258,7 @@ class Scorm2004API extends BaseAPI {
   reset(settings, options) {
     this.commonReset(settings, options);
     this._dataSerializer.clearLoadedResult();
+    this._scoNavigatedAway = false;
     this._runtimeSetCMIElements.clear();
     this.cmi?.reset(options?.clearLaunchData === true);
     if (options?.resetTotalTime === true) {
@@ -27426,6 +27599,7 @@ class Scorm2004API extends BaseAPI {
       this.throwSCORMError("api", this._error_codes.ARGUMENT_ERROR);
       return global_constants.SCORM_FALSE;
     }
+    this._scoNavigatedAway = false;
     this.restoreOfflineData();
     if (this.isNotInitialized()) this._dataSerializer.captureLoadedResult(this.cmi);
     this.cmi.initialize();
@@ -27462,10 +27636,10 @@ class Scorm2004API extends BaseAPI {
       this.throwSCORMError("api", this._error_codes.ARGUMENT_ERROR);
       return global_constants.SCORM_FALSE;
     }
-    const pendingNavRequest = this.adl?.nav?.request || "_none_";
     const exitType = this.cmi?.getExitValueInternal() || "";
+    const pendingNavRequest = this.shouldExitAll(exitType) ? "exitAll" : this.adl?.nav?.request || "_none_";
     const wasAlreadyTerminated = this.isTerminated();
-    const deliveryInProgress = this._sequencingService?.isDeliveryInProgress() ?? false;
+    const skipNavigation = this._scoNavigatedAway || this._sequencingService?.isDeliveryInProgress();
     let normalizedRequest = pendingNavRequest;
     let normalizedTarget = "";
     const choiceJumpRegex = new RegExp(scorm2004_regex.NAVEvent);
@@ -27489,7 +27663,7 @@ class Scorm2004API extends BaseAPI {
     } else if (this._sequencing.getCurrentActivity()) {
       requestToProcess = "exit";
     }
-    const preparedNavigation = !wasAlreadyTerminated && !deliveryInProgress && requestToProcess && this._sequencingService ? this._sequencingService.prepareNavigationRequest(
+    const preparedNavigation = !wasAlreadyTerminated && !skipNavigation && requestToProcess && this._sequencingService ? this._sequencingService.prepareNavigationRequest(
       requestToProcess,
       targetForProcessing,
       exitType
@@ -27498,10 +27672,10 @@ class Scorm2004API extends BaseAPI {
     if (result !== global_constants.SCORM_TRUE && preparedNavigation && this._sequencingService) {
       this._sequencingService.cancelPreparedNavigation(preparedNavigation);
     }
-    if (result === global_constants.SCORM_TRUE && !wasAlreadyTerminated && (this.settings.accumulateSessionTimeOnTerminate === true || this._sequencingService?.getSequencingState().isInitialized === true)) {
+    if (result === global_constants.SCORM_TRUE && !wasAlreadyTerminated && (this.settings.accumulateSessionTimeOnTerminate === true || this._scoNavigatedAway || this._sequencingService?.getSequencingState().isInitialized === true)) {
       this.cmi.accumulateSessionTime();
     }
-    if (result === global_constants.SCORM_TRUE && !wasAlreadyTerminated && !deliveryInProgress) {
+    if (result === global_constants.SCORM_TRUE && !wasAlreadyTerminated && !skipNavigation) {
       let navigationHandled = false;
       let sequencingAttempted = false;
       let processedSequencingRequest = null;
@@ -27570,14 +27744,6 @@ class Scorm2004API extends BaseAPI {
       this.lastErrorCode = String(scorm2004_errors.RETRIEVE_BEFORE_INIT);
       return "";
     }
-    if (CMIElement === "adl.nav.request") {
-      this.throwSCORMError(
-        CMIElement,
-        scorm2004_errors.WRITE_ONLY_ELEMENT,
-        "adl.nav.request is write-only"
-      );
-      return "";
-    }
     const validity = requestValidityTarget(CMIElement);
     if (validity) {
       const { request, target } = validity;
@@ -27587,7 +27753,8 @@ class Scorm2004API extends BaseAPI {
         return String(this.settings.scoItemIdValidator(target));
       }
       if (overallProcess?.predictChoiceEnabled && request === "choice") {
-        return overallProcess.predictChoiceEnabled(target) ? "true" : "false";
+        const preview = this._sequencingService?.previewChoiceWithStops(target);
+        return String(preview ?? overallProcess.predictChoiceEnabled(target));
       }
       if (overallProcess?.predictJumpEnabled && request === "jump") {
         return overallProcess.predictJumpEnabled(target) ? "true" : "false";
@@ -28025,6 +28192,9 @@ class Scorm2004API extends BaseAPI {
         terminateCommit,
         trigger
       );
+      if (terminateCommit && (this._scoNavigatedAway || this._sequencingService?.isDeliveryInProgress() || this.shouldExitAll(this.cmi.getExitValueInternal()))) {
+        return result;
+      }
       if (navRequest && result.navRequest !== void 0 && result.navRequest !== "" && typeof result.navRequest === "string") {
         const parsed = parseNavigationRequest(result.navRequest);
         if (!parsed.valid) {
@@ -28233,6 +28403,17 @@ class Scorm2004API extends BaseAPI {
   getSequencingService() {
     return this._sequencingService;
   }
+  /** @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All replaces pending LMS navigation. */
+  shouldExitAll(exit) {
+    return exit === "logout" && !!this._sequencing.activityTree.root || exit === "time-out" && this.settings.exitAllOnTimeOut === true;
+  }
+  openScoExit() {
+    if (!this.isInitialized() || this._scoNavigatedAway || !this._sequencing.getCurrentActivity()?.isActive) {
+      return null;
+    }
+    const exit = this.cmi.getExitValueInternal();
+    return this.shouldExitAll(exit) ? "exitAll" : exit;
+  }
   /**
    * Preview a host Continue/Previous click without ending the SCO or changing its
    * tracking data. The result reflects currently reported CMI, not future SCO writes.
@@ -28240,6 +28421,14 @@ class Scorm2004API extends BaseAPI {
    */
   previewNavigationRequest(request) {
     if (this.isInitialized() && this._sequencingService) {
+      if (this.openScoExit() === "exitAll") {
+        return {
+          outcome: "allowed",
+          targetActivityId: null,
+          endSequencingSession: true,
+          exception: null
+        };
+      }
       return this._sequencingService.previewNavigationRequest(request);
     }
     return {
@@ -28294,7 +28483,21 @@ class Scorm2004API extends BaseAPI {
    */
   processNavigationRequest(request, targetActivityId) {
     if (this._sequencingService) {
-      const result = this._sequencingService.processNavigationRequest(request, targetActivityId);
+      const exit = this.openScoExit();
+      const openActivity = this._sequencing.getCurrentActivity();
+      if (exit !== null) this._scoNavigatedAway = null;
+      const result = exit === "exitAll" ? this._sequencingService.processNavigationRequest("exitAll") : this._sequencingService.processNavigationRequest(
+        request,
+        targetActivityId,
+        exit ?? void 0
+      );
+      if (this._scoNavigatedAway === null) {
+        const stillOpen = openActivity?.isActive && this._sequencing.getCurrentActivity() === openActivity;
+        this._scoNavigatedAway = this.isInitialized() && !stillOpen;
+      }
+      if (result && exit === "exitAll") {
+        this._sequencingService.terminate();
+      }
       if (result && this.settings.sequencingStatePersistence?.autoSaveOn === "navigate") {
         this.autoSaveSequencingState("processNavigationRequest");
       }

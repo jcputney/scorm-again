@@ -47,6 +47,7 @@ export declare class OverallSequencingProcess {
     processNavigationRequest(navigationRequest: NavigationRequestType, targetActivityId?: string | null, exitType?: string): DeliveryRequest;
     prepareNavigationRequest(navigationRequest: NavigationRequestType, targetActivityId?: string | null, exitType?: string): PreparedNavigationRequest;
     completeNavigationRequest(prepared: PreparedNavigationRequest): DeliveryRequest;
+    private sequenceAndDeliver;
     private processDelivery;
     hasContentBeenDelivered(): boolean;
     isDeliveryInProgress(): boolean;

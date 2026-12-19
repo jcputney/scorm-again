@@ -8,6 +8,7 @@ import { ChoiceConstraintValidator } from "./validators/choice_constraint_valida
 import { RuleEvaluationEngine } from "./rules/rule_evaluation_engine.js";
 import type { PostConditionResult } from "./rules/rule_evaluation_engine.js";
 import { FlowTraversalService } from "./traversal/flow_traversal_service.js";
+import { ChoiceRequestHandler } from "./handlers/index.js";
 import { SequencingRequestType, DeliveryRequestType, SequencingResult } from "./rules/sequencing_request_types.js";
 export { SequencingRequestType, DeliveryRequestType, SequencingResult };
 export type { PostConditionResult };
@@ -46,6 +47,7 @@ export declare class SequencingProcess {
     getConstraintValidator(): ChoiceConstraintValidator;
     getRuleEngine(): RuleEvaluationEngine;
     getTraversalService(): FlowTraversalService;
+    getChoiceHandler(): ChoiceRequestHandler;
     setActivityEvaluationCallback(callback: (activity: Activity, target: Activity) => Activity): void;
     private applyTraversalCallbacks;
 }

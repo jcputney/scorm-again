@@ -12,6 +12,7 @@ export interface FlowTreeTraversalResult {
 export declare class FlowTraversalService {
     private activityTree;
     private ruleEngine;
+    private readonly pendingDraws;
     private activityEvaluationCallback;
     constructor(activityTree: ActivityTree, ruleEngine: RuleEvaluationEngine);
     setActivityEvaluationCallback(callback: (activity: Activity, target: Activity) => Activity): void;
@@ -28,6 +29,7 @@ export declare class FlowTraversalService {
     checkSkippedRuleSet(activity: Activity): boolean;
     checkActivityProcess(activity: Activity, ignoreSkip?: boolean): boolean;
     ensureSelectionAndRandomization(activity: Activity): void;
+    finishDraws(target?: Activity | null): Map<Activity, Activity[]>;
     private isActivityLastOverall;
     private terminateDescendentAttempts;
     findFirstDeliverableActivity(cluster: Activity): Activity | null;

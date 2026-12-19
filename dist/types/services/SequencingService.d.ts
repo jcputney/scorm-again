@@ -47,7 +47,8 @@ export declare class SequencingService {
     initialize(): string;
     terminate(): string;
     processNavigationRequest(request: string, targetActivityId?: string, exitType?: string): boolean;
-    previewNavigationRequest(request: "continue" | "previous"): NavigationPreview;
+    previewChoiceWithStops(target: string): boolean | undefined;
+    previewNavigationRequest(request: "continue" | "previous" | "choice", target?: string | null): NavigationPreview;
     prepareNavigationRequest(request: string, targetActivityId?: string, exitType?: string): PreparedSequencingNavigation | null;
     completeNavigationRequest(prepared: PreparedSequencingNavigation): boolean;
     cancelPreparedNavigation(prepared: PreparedSequencingNavigation): void;

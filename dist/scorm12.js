@@ -198,7 +198,7 @@ this.Scorm12API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$4(arr) {
+  function _array_with_holes$5(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$5(arr) {
@@ -209,7 +209,7 @@ this.Scorm12API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$4(arr, i) {
+  function _iterable_to_array_limit$5(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -233,17 +233,17 @@ this.Scorm12API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$4() {
+  function _non_iterable_rest$5() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$5() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$4(arr, i) {
-      return _array_with_holes$4(arr) || _iterable_to_array_limit$4(arr, i) || _unsupported_iterable_to_array$7(arr, i) || _non_iterable_rest$4();
+  function _sliced_to_array$5(arr, i) {
+      return _array_with_holes$5(arr) || _iterable_to_array_limit$5(arr, i) || _unsupported_iterable_to_array$7(arr, i) || _non_iterable_rest$5();
   }
   function _to_array(arr) {
-      return _array_with_holes$4(arr) || _iterable_to_array$5(arr) || _unsupported_iterable_to_array$7(arr) || _non_iterable_rest$4();
+      return _array_with_holes$5(arr) || _iterable_to_array$5(arr) || _unsupported_iterable_to_array$7(arr) || _non_iterable_rest$5();
   }
   function _to_consumable_array$5(arr) {
       return _array_without_holes$5(arr) || _iterable_to_array$5(arr) || _unsupported_iterable_to_array$7(arr) || _non_iterable_spread$5();
@@ -275,7 +275,7 @@ this.Scorm12API = (function () {
       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
       try {
           for(var _iterator = Object.entries(constants)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-              var _step_value = _sliced_to_array$4(_step.value, 2), key = _step_value[0], value = _step_value[1];
+              var _step_value = _sliced_to_array$5(_step.value, 2), key = _step_value[0], value = _step_value[1];
               if (key.endsWith("_children") && typeof value === "string") {
                   var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                   try {
@@ -368,7 +368,7 @@ this.Scorm12API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$3(arr) {
+  function _array_with_holes$4(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$4(arr) {
@@ -379,7 +379,7 @@ this.Scorm12API = (function () {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$3(arr, i) {
+  function _iterable_to_array_limit$4(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -403,14 +403,14 @@ this.Scorm12API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$3() {
+  function _non_iterable_rest$4() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$4() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$3(arr, i) {
-      return _array_with_holes$3(arr) || _iterable_to_array_limit$3(arr, i) || _unsupported_iterable_to_array$6(arr, i) || _non_iterable_rest$3();
+  function _sliced_to_array$4(arr, i) {
+      return _array_with_holes$4(arr) || _iterable_to_array_limit$4(arr, i) || _unsupported_iterable_to_array$6(arr, i) || _non_iterable_rest$4();
   }
   function _to_consumable_array$4(arr) {
       return _array_without_holes$4(arr) || _iterable_to_array$4(arr) || _unsupported_iterable_to_array$6(arr) || _non_iterable_spread$4();
@@ -500,7 +500,7 @@ this.Scorm12API = (function () {
       if (!duration || !(duration === null || duration === void 0 ? void 0 : (_duration_match = duration.match) === null || _duration_match === void 0 ? void 0 : _duration_match.call(duration, durationRegex))) {
           return 0;
       }
-      var _ref1 = _sliced_to_array$3((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
+      var _ref1 = _sliced_to_array$4((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
       var result = 0;
       result += Number(seconds) || 0;
       result += Number(minutes) * 60 || 0;
@@ -1584,6 +1584,7 @@ this.Scorm12API = (function () {
       selfReportSessionTime: false,
       alwaysSendTotalTime: false,
       accumulateSessionTimeOnTerminate: false,
+      exitAllOnTimeOut: false,
       renderCommonCommitFields: false,
       autoCompleteLessonStatus: false,
       strict_errors: true,
@@ -2169,6 +2170,11 @@ this.Scorm12API = (function () {
       deliveryGenerations.set(activity, getDeliveryGeneration(activity) + 1);
   }
 
+  function compareMeasure(measure, threshold) {
+      var difference = measure - threshold;
+      return Math.abs(difference) <= 1e-9 ? 0 : Math.sign(difference);
+  }
+
   function isTimeLimitExceeded(activity, now, getElapsedSeconds) {
       var limit = activity.timeLimitDuration;
       if (!limit && activity.attemptAbsoluteDurationLimit) {
@@ -2554,7 +2560,7 @@ this.Scorm12API = (function () {
                               var greaterThanValue = this._parameters.get("threshold") || 0;
                               var measureStatus = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
                               var measureValue = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-                              result = measureStatus ? measureValue > greaterThanValue : "unknown";
+                              result = measureStatus ? compareMeasure(measureValue, greaterThanValue) > 0 : "unknown";
                               break;
                           }
                       case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ :
@@ -2566,7 +2572,7 @@ this.Scorm12API = (function () {
                               var lessThanValue = this._parameters.get("threshold") || 0;
                               var measureStatus1 = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
                               var measureValue1 = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-                              result = measureStatus1 ? measureValue1 < lessThanValue : "unknown";
+                              result = measureStatus1 ? compareMeasure(measureValue1, lessThanValue) < 0 : "unknown";
                               break;
                           }
                       case "completed" /* COMPLETED */ :
@@ -4143,13 +4149,13 @@ this.Scorm12API = (function () {
                       case "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ :
                           {
                               var greaterThanValue = this._parameters.get("threshold") || 0;
-                              result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? activity.objectiveNormalizedMeasure > greaterThanValue : "unknown";
+                              result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? compareMeasure(activity.objectiveNormalizedMeasure, greaterThanValue) > 0 : "unknown";
                               break;
                           }
                       case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ :
                           {
                               var lessThanValue = this._parameters.get("threshold") || 0;
-                              result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? activity.objectiveNormalizedMeasure < lessThanValue : "unknown";
+                              result = objectiveInfoAvailable && activity.objectiveMeasureStatus ? compareMeasure(activity.objectiveNormalizedMeasure, lessThanValue) < 0 : "unknown";
                               break;
                           }
                       case "completed" /* COMPLETED */ :
@@ -4605,7 +4611,7 @@ this.Scorm12API = (function () {
                   var normalizedMeasure = weightedSum / totalWeight;
                   activity.objectiveNormalizedMeasure = normalizedMeasure;
                   activity.objectiveMeasureStatus = true;
-                  if (normalizedMeasure >= activity.scaledPassingScore) {
+                  if (compareMeasure(normalizedMeasure, activity.scaledPassingScore) >= 0) {
                       activity.successStatus = SuccessStatus.PASSED;
                       activity.objectiveSatisfiedStatus = true;
                       return true;
@@ -5435,6 +5441,9 @@ this.Scorm12API = (function () {
           __publicField$j(_this, "_activityAttemptActive", false);
           __publicField$j(_this, "_isHiddenFromChoice", false);
           __publicField$j(_this, "_isAvailable", true);
+          // The LMS settings, kept apart from the flags that selection changes.
+          __publicField$j(_this, "configuredAvailable", true);
+          __publicField$j(_this, "configuredHidden", false);
           __publicField$j(_this, "_hideLmsUi", []);
           __publicField$j(_this, "_auxiliaryResources", []);
           __publicField$j(_this, "_sharedDataMaps", []);
@@ -6939,7 +6948,7 @@ this.Scorm12API = (function () {
                   this._progressMeasure = progressMeasure;
                   this._progressMeasureStatus = progressMeasureStatus;
                   var retainEndedCompletion = !this.isActive && this.attemptCount > 0;
-                  this._completionStatus = this.completedByMeasure ? progressMeasureStatus ? progressMeasure >= this.minProgressMeasure ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE : retainEndedCompletion ? this._completionStatus : CompletionStatus.UNKNOWN : completionStatus;
+                  this._completionStatus = this.completedByMeasure ? progressMeasureStatus ? compareMeasure(progressMeasure, this.minProgressMeasure) >= 0 ? CompletionStatus.COMPLETED : CompletionStatus.INCOMPLETE : retainEndedCompletion ? this._completionStatus : CompletionStatus.UNKNOWN : completionStatus;
                   this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
                   if (this._primaryObjective) {
                       this._primaryObjective.satisfiedStatus = satisfiedStatus;
@@ -7734,9 +7743,11 @@ this.Scorm12API = (function () {
      * Selects a subset of child activities based on selection controls
      * @param {Activity} activity - The parent activity whose children need to be selected
      * @return {Activity[]} - The selected child activities
-     */ function selectChildrenProcess(activity) {
+     */ function selectChildrenProcess(activity, required) {
                   var controls = activity.sequencingControls;
-                  var children = _to_consumable_array$2(activity.children);
+                  var children = controls.selectionTiming !== SelectionTiming.NEVER ? activity.children.filter(function(child) {
+                      return child.configuredAvailable;
+                  }) : _to_consumable_array$2(activity.children);
                   if (controls.selectionTiming === SelectionTiming.NEVER) {
                       return children;
                   }
@@ -7746,37 +7757,11 @@ this.Scorm12API = (function () {
                   if (controls.selectionTiming !== SelectionTiming.ONCE && !controls.selectionCountStatus) {
                       return children;
                   }
-                  var selectCount = controls.selectCount;
-                  if (selectCount === null || selectCount >= children.length) {
-                      if (controls.selectionTiming === SelectionTiming.ONCE) {
-                          controls.selectionCountStatus = true;
-                      }
-                      return children;
-                  }
-                  var selectedChildren = [];
-                  var availableIndices = children.map(function(_, index) {
-                      return index;
-                  });
-                  for(var i = 0; i < selectCount; i++){
-                      if (availableIndices.length === 0) break;
-                      var randomIndex = Math.floor(Math.random() * availableIndices.length);
-                      var childIndex = availableIndices[randomIndex];
-                      if (childIndex !== void 0 && children[childIndex]) {
-                          selectedChildren.push(children[childIndex]);
-                      }
-                      availableIndices.splice(randomIndex, 1);
-                  }
-                  if (controls.selectionTiming === SelectionTiming.ONCE) {
-                      controls.selectionCountStatus = true;
-                  }
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
-                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                      for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var child = _step.value;
-                          if (!selectedChildren.includes(child)) {
-                              child.isHiddenFromChoice = true;
-                              child.isAvailable = false;
-                          }
+                          child.isAvailable = child.configuredAvailable;
                       }
                   } catch (err) {
                       _didIteratorError = true;
@@ -7789,6 +7774,56 @@ this.Scorm12API = (function () {
                       } finally{
                           if (_didIteratorError) {
                               throw _iteratorError;
+                          }
+                      }
+                  }
+                  var selectCount = controls.selectCount;
+                  if (selectCount === null || selectCount >= children.length) {
+                      if (controls.selectionTiming === SelectionTiming.ONCE) {
+                          controls.selectionCountStatus = true;
+                      }
+                      return children;
+                  }
+                  var selectedChildren = [];
+                  var availableIndices = children.map(function(_, index) {
+                      return index;
+                  });
+                  if (required && selectCount > 0 && children.includes(required)) {
+                      selectedChildren.push(required);
+                      availableIndices.splice(children.indexOf(required), 1);
+                  }
+                  for(var i = selectedChildren.length; i < selectCount; i++){
+                      if (availableIndices.length === 0) break;
+                      var randomIndex = Math.floor(Math.random() * availableIndices.length);
+                      var childIndex = availableIndices[randomIndex];
+                      if (childIndex !== void 0 && children[childIndex]) {
+                          selectedChildren.push(children[childIndex]);
+                      }
+                      availableIndices.splice(randomIndex, 1);
+                  }
+                  if (controls.selectionTiming === SelectionTiming.ONCE) {
+                      controls.selectionCountStatus = true;
+                  }
+                  var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                  try {
+                      for(var _iterator1 = children[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                          var child1 = _step1.value;
+                          if (!selectedChildren.includes(child1)) {
+                              child1.isHiddenFromChoice = true;
+                              child1.isAvailable = false;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError1 = true;
+                      _iteratorError1 = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                              _iterator1.return();
+                          }
+                      } finally{
+                          if (_didIteratorError1) {
+                              throw _iteratorError1;
                           }
                       }
                   }
@@ -7842,7 +7877,7 @@ this.Scorm12API = (function () {
      * @param {boolean} isNewAttempt - Whether this is a new attempt on the activity
      * @return {Activity[]} - The processed child activities
      */ function applySelectionAndRandomization(activity) {
-                  var isNewAttempt = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+                  var isNewAttempt = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false, required = arguments.length > 2 ? arguments[2] : void 0;
                   var controls = activity.sequencingControls;
                   if (!isNewAttempt && (activity.isActive || activity.isSuspended)) {
                       if (controls.selectionTiming === SelectionTiming.NEVER) {
@@ -7866,6 +7901,32 @@ this.Scorm12API = (function () {
                   if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
                       shouldApplySelection = isNewAttempt;
                       if (isNewAttempt) {
+                          if (controls.selectionCountStatus) {
+                              var previous = new Set(activity.getAvailableChildren());
+                              var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                              try {
+                                  for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                                      var child = _step.value;
+                                      if (!previous.has(child) && child.isHiddenFromChoice && !child.isAvailable) {
+                                          child.isHiddenFromChoice = child.configuredHidden;
+                                          child.isAvailable = child.configuredAvailable;
+                                      }
+                                  }
+                              } catch (err) {
+                                  _didIteratorError = true;
+                                  _iteratorError = err;
+                              } finally{
+                                  try {
+                                      if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                          _iterator.return();
+                                      }
+                                  } finally{
+                                      if (_didIteratorError) {
+                                          throw _iteratorError;
+                                      }
+                                  }
+                              }
+                          }
                           controls.selectionCountStatus = true;
                       }
                   } else if (controls.selectionTiming === SelectionTiming.ONCE) {
@@ -7880,7 +7941,7 @@ this.Scorm12API = (function () {
                       shouldApplyRandomization = !controls.reorderChildren;
                   }
                   if (shouldApplySelection) {
-                      this.selectChildrenProcess(activity);
+                      this.selectChildrenProcess(activity, required);
                   }
                   if (shouldApplyRandomization) {
                       this.randomizeChildrenProcess(activity);
@@ -9717,7 +9778,7 @@ this.Scorm12API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$2(arr) {
+  function _array_with_holes$3(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _class_call_check$f(instance, Constructor) {
@@ -9753,7 +9814,7 @@ this.Scorm12API = (function () {
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _iterable_to_array_limit$2(arr, i) {
+  function _iterable_to_array_limit$3(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -9777,7 +9838,7 @@ this.Scorm12API = (function () {
       }
       return _arr;
   }
-  function _non_iterable_rest$2() {
+  function _non_iterable_rest$3() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$4(target) {
@@ -9795,8 +9856,8 @@ this.Scorm12API = (function () {
       }
       return target;
   }
-  function _sliced_to_array$2(arr, i) {
-      return _array_with_holes$2(arr) || _iterable_to_array_limit$2(arr, i) || _unsupported_iterable_to_array$3(arr, i) || _non_iterable_rest$2();
+  function _sliced_to_array$3(arr, i) {
+      return _array_with_holes$3(arr) || _iterable_to_array_limit$3(arr, i) || _unsupported_iterable_to_array$3(arr, i) || _non_iterable_rest$3();
   }
   function _type_of$d(obj) {
       "@swc/helpers - typeof";
@@ -9913,7 +9974,7 @@ this.Scorm12API = (function () {
                   xhr.open("POST", url, false);
                   xhr.setRequestHeader("Content-Type", contentType);
                   Object.entries(this.settings.xhrHeaders).forEach(function(param) {
-                      var _param = _sliced_to_array$2(param, 2), key = _param[0], value = _param[1];
+                      var _param = _sliced_to_array$3(param, 2), key = _param[0], value = _param[1];
                       xhr.setRequestHeader(key, String(value));
                   });
                   if (this.settings.xhrWithCredentials) {
@@ -9953,7 +10014,7 @@ this.Scorm12API = (function () {
                           xhr.open("POST", url, true);
                           xhr.setRequestHeader("Content-Type", contentType);
                           Object.entries(_this.settings.xhrHeaders).forEach(function(param) {
-                              var _param = _sliced_to_array$2(param, 2), key = _param[0], value = _param[1];
+                              var _param = _sliced_to_array$3(param, 2), key = _param[0], value = _param[1];
                               xhr.setRequestHeader(key, String(value));
                           });
                           if (_this.settings.xhrWithCredentials) {
@@ -10901,6 +10962,9 @@ this.Scorm12API = (function () {
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
+  function _array_with_holes$2(arr) {
+      if (Array.isArray(arr)) return arr;
+  }
   function _array_without_holes$1(arr) {
       if (Array.isArray(arr)) return _array_like_to_array$2(arr);
   }
@@ -10936,6 +11000,33 @@ this.Scorm12API = (function () {
           return Array.from(iter);
       }
   }
+  function _iterable_to_array_limit$2(arr, i) {
+      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
+      if (_i == null) return;
+      var _arr = [];
+      var _n = true;
+      var _d = false;
+      var _s, _e;
+      try {
+          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
+              _arr.push(_s.value);
+              if (i && _arr.length === i) break;
+          }
+      } catch (err) {
+          _d = true;
+          _e = err;
+      } finally{
+          try {
+              if (!_n && _i["return"] != null) _i["return"]();
+          } finally{
+              if (_d) throw _e;
+          }
+      }
+      return _arr;
+  }
+  function _non_iterable_rest$2() {
+      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
   function _non_iterable_spread$1() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
@@ -10953,6 +11044,9 @@ this.Scorm12API = (function () {
           });
       }
       return target;
+  }
+  function _sliced_to_array$2(arr, i) {
+      return _array_with_holes$2(arr) || _iterable_to_array_limit$2(arr, i) || _unsupported_iterable_to_array$2(arr, i) || _non_iterable_rest$2();
   }
   function _to_consumable_array$1(arr) {
       return _array_without_holes$1(arr) || _iterable_to_array$1(arr) || _unsupported_iterable_to_array$2(arr) || _non_iterable_spread$1();
@@ -11183,7 +11277,8 @@ this.Scorm12API = (function () {
      * @spec SN Book: DB.2 (Content Delivery Environment Process)
      * @param {Activity} activity - The activity to deliver
      */ key: "contentDeliveryEnvironmentProcess",
-              value: function contentDeliveryEnvironmentProcess(activity) {
+              value: function contentDeliveryEnvironmentProcess(activity, draws) {
+                  var targetId = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null;
                   this._deliveryInProgress = true;
                   try {
                       var _this_rollupProcess;
@@ -11205,10 +11300,13 @@ this.Scorm12API = (function () {
                           }
                       }
                       var newAttemptActivities = [];
+                      var targetIndex = activityPath.findIndex(function(node) {
+                          return node.id === targetId;
+                      });
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
-                          for(var _iterator = activityPath[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var pathActivity = _step.value;
+                          for(var _iterator = activityPath.entries()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var _step_value = _sliced_to_array$2(_step.value, 2), index = _step_value[0], pathActivity = _step_value[1];
                               if (!pathActivity.isActive) {
                                   var isPathActivityResuming = isResuming || suspendedPathActivities.has(pathActivity);
                                   if (isPathActivityResuming) {
@@ -11246,7 +11344,12 @@ this.Scorm12API = (function () {
                                       }
                                   }
                                   pathActivity.isActive = true;
-                                  SelectionRandomization.applySelectionAndRandomization(pathActivity, !isPathActivityResuming);
+                                  var drawn = draws === null || draws === void 0 ? void 0 : draws.get(pathActivity);
+                                  if (drawn) {
+                                      pathActivity.setProcessedChildren(drawn);
+                                  } else {
+                                      SelectionRandomization.applySelectionAndRandomization(pathActivity, !isPathActivityResuming, index < targetIndex ? activityPath[index + 1] : void 0);
+                                  }
                               }
                           }
                       } catch (err) {

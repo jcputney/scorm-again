@@ -13,6 +13,7 @@ export declare class ChoiceRequestHandler {
     private getElapsedSeconds?;
     constructor(activityTree: ActivityTree, constraintValidator: ChoiceConstraintValidator, traversalService: FlowTraversalService, treeQueries: ActivityTreeQueries, getNow?: (() => () => Date) | undefined, getElapsedSeconds?: (() => ((activity: Activity) => number) | null | undefined) | undefined);
     handleChoice(targetActivityId: string, currentActivity: Activity | null, predictOnly?: boolean): SequencingResult;
+    stopsForwardTraversal(current: Activity | null, target: Activity, beforeEndAttempt?: boolean): boolean;
     predictClusterChoice(targetActivity: Activity): SequencingResult;
     handleJump(targetActivityId: string): SequencingResult;
     getAvailableChoices(): Activity[];
