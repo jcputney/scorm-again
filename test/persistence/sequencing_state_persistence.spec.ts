@@ -747,7 +747,7 @@ describe("SequencingStatePersistence", () => {
 
       expect(persistence.deserializeSequencingState(stateData)).toBe(true);
 
-      expect(mockContext.adl.nav.request).toBe("continue");
+      expect(mockContext.adl.nav.request).toBe("_none_");
       expect(mockContext.adl.nav.request_valid).toBe(requestValid);
       expect(requestValid.toJSON()).toEqual(validity);
       expect(requestValid.choice).toBe(choice);

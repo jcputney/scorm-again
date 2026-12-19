@@ -2267,13 +2267,14 @@ describe("SCORM 2004 API Additional Tests", (): void => {
           version: "1.0",
           adlNavState: {
             request: "continue",
-            request_valid: { continue: "true" },
+            request_valid: { exit: "true" },
           },
         });
 
         const result = scorm2004API["deserializeSequencingState"](stateData);
         expect(result).toBe(true);
-        expect(scorm2004API.adl.nav.request).toBe("continue");
+        expect(scorm2004API.adl.nav.request).toBe("_none_");
+        expect(scorm2004API.adl.nav.request_valid.exit).toBe("true");
       });
 
       it("should handle missing ADL nav state", (): void => {

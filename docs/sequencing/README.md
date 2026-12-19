@@ -261,6 +261,8 @@ SCORM API `Initialize()` remains synchronous. `autoLoadOnInitialize: false` prev
 
 `loadSequencingState()` resolves `false` when there is no saved state, when the saved data cannot be parsed, or when the saved sequencing snapshot is rejected (for example, its nested `sequencing.version` is not `"1.0"`) and the envelope has no complete suspension snapshot of the same activity tree to restore instead. A rejected load still applies the global objectives and navigation request validity saved in the same envelope, so check the result before you start or resume sequencing. A load that falls back to a suspension snapshot resolves `true`.
 
+A saved `adl.nav.request` is not restored, because SCORM 2004 4th Edition (SN 5.6.6) does not let a request persist to the next learner session. Loading leaves the current request alone, so a request that the SCO writes while the state is loading is kept. `adl.nav.request_valid` is restored. To navigate after a load, call `API.processNavigationRequest(type, targetId?)`.
+
 Use `metadata: { learnerId, courseId, attemptNumber? }` to scope storage. `autoSaveOn` defaults to `"commit"` and includes both explicit `Commit()` calls and the termination commit. Use `"navigate"` to save after successful direct or content-driven navigation, `"setValue"` to checkpoint sequencing-related runtime writes, or `"never"` for fully explicit persistence.
 
 ## 7. Cross-Frame / Cross-Domain Deployments
