@@ -251,6 +251,30 @@ describe("question bank attempts", () => {
     expect(questions(restored)).toEqual(["b"]);
   });
 
+  it("leaves out a question that the LMS switched off after the state was saved", async () => {
+    const saveState = vi.fn().mockResolvedValue(true);
+    const loadState = vi.fn();
+    const settings: Settings = {
+      sequencingStatePersistence: {
+        persistence: { saveState, loadState },
+        autoSaveOn: "never",
+        autoLoadOnInitialize: false,
+        compress: false,
+      },
+    };
+    const api = course(true, false, false, settings, false, true, false);
+    api.adl.sequencing.activityTree.getActivity("c")!.isAvailable = true;
+    start(api);
+    expect(api.processNavigationRequest("suspendAll")).toBe(true);
+    expect(await api.saveSequencingState()).toBe(true);
+    loadState.mockResolvedValue(saveState.mock.calls[0]![0]);
+    const restored = course(true, false, false, settings, false, true, false);
+    expect(await restored.loadSequencingState()).toBe(true);
+    expect(restored.processNavigationRequest("resumeAll")).toBe(true);
+    expect(restored.Initialize("")).toBe("true");
+    expect(questions(restored)).toEqual(["a", "b"]);
+  });
+
   it("delivers each selected question exactly once across seeded draws", () => {
     let seed = 123;
     vi.spyOn(Math, "random").mockImplementation(

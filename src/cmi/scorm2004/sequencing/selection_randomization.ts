@@ -33,6 +33,11 @@ export class SelectionRandomization {
       return children;
     }
 
+    // A restored state can be older than the LMS's isAvailable settings.
+    for (const child of activity.children) {
+      if (!children.includes(child)) child.isAvailable = false;
+    }
+
     // Check if we need to select children
     const selectCount = controls.selectCount;
     if (selectCount === null || selectCount >= children.length) {
