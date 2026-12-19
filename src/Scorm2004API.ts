@@ -1481,10 +1481,10 @@ class Scorm2004API extends BaseAPI {
 
       // @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All also overrides LMS navigation.
       if (
-        terminateCommit &&
-        (this._scoNavigatedAway ||
-          this._sequencingService?.isDeliveryInProgress() ||
-          this.shouldExitAll(this.cmi.getExitValueInternal()))
+        this._scoNavigatedAway ||
+        (terminateCommit &&
+          (this._sequencingService?.isDeliveryInProgress() ||
+            this.shouldExitAll(this.cmi.getExitValueInternal())))
       ) {
         this._lmsNavigation = null;
         return result;

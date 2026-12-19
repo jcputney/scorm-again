@@ -201,6 +201,35 @@ describe("LMS navigation in SCORM 2004 commit answers", () => {
     },
   );
 
+  it.each([
+    ["the SCO the host has left", "logout", []],
+    ["a stopped sequencing service", "", [["SequenceChoice", "lesson_2"]]],
+  ] as const)("with a tree, treats a Commit from %s like Terminate", (_, exit, expected) => {
+    const { api, events, finish } = setup({
+      sequencing: {
+        activityTree: {
+          id: "root",
+          title: "Course",
+          sequencingControls: { flow: true },
+          children: [
+            { id: "one", title: "One" },
+            { id: "two", title: "Two" },
+          ],
+        },
+      },
+    });
+    respond(api, { ...ok, navRequest: choice });
+    if (exit) {
+      api.SetValue("cmi.exit", exit);
+      expect(api.processNavigationRequest("continue")).toBe(true);
+    } else {
+      api.getSequencingService()?.terminate();
+    }
+    expect(api.Commit("")).toBe("true");
+    finish();
+    expect(events).toEqual(expected);
+  });
+
   it("ignores autocommit", () => {
     vi.useFakeTimers();
     const { api, events, request, finish } = setup({ autocommit: true, autocommitSeconds: 1 });

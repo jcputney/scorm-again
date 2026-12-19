@@ -534,7 +534,8 @@ scorm-again ignores `navRequest` in these cases:
 - The commit was automatic (`autocommit`), or commits are asynchronous (`useAsynchronousCommits`).
 - The commit failed.
 - The browser sent the final commit with `sendBeacon`, which is the default at `Terminate`. Its answer can't be read, so send `navRequest` in the answer to an earlier `Commit`.
-- The course has an activity tree. scorm-again then handles navigation itself and logs a warning. Call `processNavigationRequest()` instead.
+- The course has an activity tree, and the sequencing service is running. scorm-again then handles navigation itself and logs a warning. Call `processNavigationRequest()` instead.
+- You have already moved the learner away from the SCO with `processNavigationRequest()`.
 
 **Example:**
 
