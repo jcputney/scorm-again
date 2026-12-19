@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { SelectionTiming } from "../../src/cmi/scorm2004/sequencing/sequencing_controls";
 import Scorm2004API from "../../src/Scorm2004API";
-import { ActivitySettings } from "../../src/types/sequencing_types";
+import { ActivitySettings, SequencingRuleSettings } from "../../src/types/sequencing_types";
 
 function activity(
   id: string,
@@ -215,8 +215,30 @@ describe("Choice stopForwardTraversal (SB.2.9, SB.2.4)", () => {
     expect(api.GetValue("adl.nav.request_valid.choice.{target=c}")).toBe(expected);
   });
 
+  it.each(["hiddenFromChoice", "disabled"])(
+    "keeps the current attempt when the target has a stop and then a %s rule",
+    (action) => {
+      const target = activity("c", "always");
+      target.sequencingRules!.preConditionRules!.push({
+        action,
+        conditions: [{ condition: "always" }],
+      } as SequencingRuleSettings);
+      const { api, choices, delivered, start } = session([a, target]);
+      start("a");
+      expect(choices.c).toBe("false");
+      expect(api.GetValue("adl.nav.request_valid.choice.{target=c}")).toBe("false");
+      expect(api.processNavigationRequest("choice", "c")).toBe(false);
+      expect(api.adl.sequencing.activityTree.currentActivity?.isActive).toBe(true);
+      expect(delivered).toEqual(["a"]);
+    },
+  );
+
   it("reports the closed stop in the validity event after the SCO ends", () => {
-    const { api, choices, start, choose } = session([activity("a", "incomplete"), b, c]);
+    const { api, choices, start, choose } = session([
+      activity("a", "incomplete"),
+      activity("b"),
+      c,
+    ]);
     start("a");
     expect(api.SetValue("cmi.completion_status", "incomplete")).toBe("true");
     choose("c", false);

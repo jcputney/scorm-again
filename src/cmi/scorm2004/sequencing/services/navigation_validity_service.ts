@@ -736,16 +736,13 @@ export class NavigationValidityService {
       return null;
     }
 
-    const action = activity.sequencingRules.evaluatePreConditionRules(
+    // @spec SN SB.2.9 - a stop limits what lies past the activity and must not mask its other rules.
+    return this.sequencingProcess.getRuleEngine().checkSequencingRules(
       activity,
-      this.sequencingProcess.now,
-      this.sequencingProcess.getAttemptElapsedSecondsHook,
+      activity.sequencingRules.preConditionRules.filter(
+        (rule) => rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL,
+      ),
     );
-    if (action) {
-      return action;
-    }
-
-    return null;
   }
 
   /**
