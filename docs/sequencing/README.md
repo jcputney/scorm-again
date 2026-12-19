@@ -192,6 +192,7 @@ In wrappers (`test/integration/wrappers/*.html`) you can see the reference imple
 - `Commit()` is only a runtime-data checkpoint. It neither ends the current attempt nor executes `adl.nav.request`; content may commit before terminating, but it must still call `Terminate()` to transition.
 - Honor `adl.nav.request_valid.*` (available in both the CMI tree and the event payload) to disable or grey-out illegal actions.
 - For direct LMS actions (no ADL value) you can call `API.processNavigationRequest(type, targetId?)`. Returns `true` on success.
+- If the LMS calls `processNavigationRequest` while a SCO is open, the API follows the SCO's `cmi.exit`. `suspend` keeps the attempt. `logout`, and `time-out` with `exitAllOnTimeOut` on, end the session whatever the LMS asked for.
 - Choice/jump requests require target IDs: `API.processNavigationRequest("choice", "moduleB")`.
 
 ## 5. Auxiliary Resource Consumption
