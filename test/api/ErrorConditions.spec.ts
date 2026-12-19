@@ -180,11 +180,7 @@ describe("Error Conditions Tests", () => {
         const api = scorm2004Api();
         api.lmsInitialize();
 
-        // Set up a navigation request
-        api.lmsSetValue("adl.nav.request", "continue");
-
-        // Attempt to get a write-only element - should return "" and set error 405
-        expect(api.lmsGetValue("adl.nav.request")).toEqual("");
+        expect(api.lmsGetValue("cmi.exit")).toEqual("");
         expect(api.lmsGetLastError()).toEqual(String(scorm2004_errors.WRITE_ONLY_ELEMENT));
       });
 

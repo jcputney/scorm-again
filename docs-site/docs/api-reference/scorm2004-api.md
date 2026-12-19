@@ -848,7 +848,7 @@ api.Terminate("");
 ```typescript
 adl: {
   nav: {
-    request: string; // Navigation request (write-only)
+    request: string; // Navigation request (read/write)
     request_valid: {
       continue: string;
       previous: string;

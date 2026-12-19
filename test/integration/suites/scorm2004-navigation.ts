@@ -34,7 +34,6 @@ export function scorm2004NavigationTests(wrapper: WrapperConfig, module: ModuleC
       // Set navigation request - use "continue" (without underscore) as per SCORM spec
       // The regex allows both "_continue" and "continue", but "continue" is the standard
       results.setContinue = window.API_1484_11.lmsSetValue("adl.nav.request", "continue");
-      // adl.nav.request is write-only per SCORM 2004 spec - GetValue returns "" with error 405
       results.getContinue = window.API_1484_11.lmsGetValue("adl.nav.request");
       results.getContinueError = window.API_1484_11.lmsGetLastError();
 
@@ -51,12 +50,11 @@ export function scorm2004NavigationTests(wrapper: WrapperConfig, module: ModuleC
     });
 
     expect(navResults.setContinue).toBe("true");
-    // adl.nav.request is write-only - GetValue returns "" with error 405
-    expect(navResults.getContinue).toBe("");
-    expect(navResults.getContinueError).toBe("405");
+    expect(navResults.getContinue).toBe("continue");
+    expect(navResults.getContinueError).toBe("0");
     expect(navResults.setNone).toBe("true");
-    expect(navResults.getNone).toBe("");
-    expect(navResults.getNoneError).toBe("405");
+    expect(navResults.getNone).toBe("_none_");
+    expect(navResults.getNoneError).toBe("0");
     expect(navResults.setInvalid).toBe("false");
     expect(navResults.getInvalidError).not.toBe("0");
   });
@@ -74,27 +72,35 @@ export function scorm2004NavigationTests(wrapper: WrapperConfig, module: ModuleC
       // Test all valid navigation requests
       results.setContinue = window.API_1484_11.lmsSetValue("adl.nav.request", "continue");
       results.getContinue = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getContinueError = window.API_1484_11.lmsGetLastError();
 
       results.setPrevious = window.API_1484_11.lmsSetValue("adl.nav.request", "previous");
       results.getPrevious = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getPreviousError = window.API_1484_11.lmsGetLastError();
 
       results.setExit = window.API_1484_11.lmsSetValue("adl.nav.request", "exit");
       results.getExit = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getExitError = window.API_1484_11.lmsGetLastError();
 
       results.setExitAll = window.API_1484_11.lmsSetValue("adl.nav.request", "exitAll");
       results.getExitAll = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getExitAllError = window.API_1484_11.lmsGetLastError();
 
       results.setAbandon = window.API_1484_11.lmsSetValue("adl.nav.request", "abandon");
       results.getAbandon = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getAbandonError = window.API_1484_11.lmsGetLastError();
 
       results.setAbandonAll = window.API_1484_11.lmsSetValue("adl.nav.request", "abandonAll");
       results.getAbandonAll = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getAbandonAllError = window.API_1484_11.lmsGetLastError();
 
       results.setSuspendAll = window.API_1484_11.lmsSetValue("adl.nav.request", "suspendAll");
       results.getSuspendAll = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getSuspendAllError = window.API_1484_11.lmsGetLastError();
 
       results.setNone = window.API_1484_11.lmsSetValue("adl.nav.request", "_none_");
       results.getNone = window.API_1484_11.lmsGetValue("adl.nav.request");
+      results.getNoneError = window.API_1484_11.lmsGetLastError();
 
       return results;
     });
@@ -109,15 +115,22 @@ export function scorm2004NavigationTests(wrapper: WrapperConfig, module: ModuleC
     expect(navTests.setSuspendAll).toBe("true");
     expect(navTests.setNone).toBe("true");
 
-    // adl.nav.request is write-only - all GetValue calls return "" with error 405
-    expect(navTests.getContinue).toBe("");
-    expect(navTests.getPrevious).toBe("");
-    expect(navTests.getExit).toBe("");
-    expect(navTests.getExitAll).toBe("");
-    expect(navTests.getAbandon).toBe("");
-    expect(navTests.getAbandonAll).toBe("");
-    expect(navTests.getSuspendAll).toBe("");
-    expect(navTests.getNone).toBe("");
+    expect(navTests.getContinue).toBe("continue");
+    expect(navTests.getContinueError).toBe("0");
+    expect(navTests.getPrevious).toBe("previous");
+    expect(navTests.getPreviousError).toBe("0");
+    expect(navTests.getExit).toBe("exit");
+    expect(navTests.getExitError).toBe("0");
+    expect(navTests.getExitAll).toBe("exitAll");
+    expect(navTests.getExitAllError).toBe("0");
+    expect(navTests.getAbandon).toBe("abandon");
+    expect(navTests.getAbandonError).toBe("0");
+    expect(navTests.getAbandonAll).toBe("abandonAll");
+    expect(navTests.getAbandonAllError).toBe("0");
+    expect(navTests.getSuspendAll).toBe("suspendAll");
+    expect(navTests.getSuspendAllError).toBe("0");
+    expect(navTests.getNone).toBe("_none_");
+    expect(navTests.getNoneError).toBe("0");
   });
 
   test("should handle navigation button state", async ({ page }) => {

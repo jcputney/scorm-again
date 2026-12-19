@@ -202,16 +202,15 @@ wrappers.forEach((wrapper) => {
 
       expect(navResult).toBe("true");
 
-      // Get the navigation request value - should return "" with error 405 (write-only)
+      // Read back the navigation request.
       const navData = await page.evaluate(() => {
         const value = window.API_1484_11.lmsGetValue("adl.nav.request");
         const error = window.API_1484_11.lmsGetLastError();
         return { value, error };
       });
 
-      // adl.nav.request is write-only per SCORM 2004 spec
-      expect(navData.value).toBe("");
-      expect(navData.error).toBe("405");
+      expect(navData.value).toBe("continue");
+      expect(navData.error).toBe("0");
     });
 
     test("should load individual SCO content pages", async ({ page }) => {
