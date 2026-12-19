@@ -448,6 +448,10 @@ export class SequencingProcess {
     return this.traversalService;
   }
 
+  public getChoiceHandler(): ChoiceRequestHandler {
+    return this.choiceHandler;
+  }
+
   /** @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 / SM.7 - candidate evaluation uses a disposable objective view. */
   public setActivityEvaluationCallback(
     callback: (activity: Activity, target: Activity) => Activity,

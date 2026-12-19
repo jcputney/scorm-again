@@ -32,6 +32,7 @@ function activity(
 
 function session(children: ActivitySettings[], rootStop?: "always", selectCount?: number) {
   const delivered: string[] = [];
+  const choices: Record<string, string> = {};
   const root = activity("root", rootStop, children);
   if (selectCount) {
     root.sequencingControls = {
@@ -44,7 +45,10 @@ function session(children: ActivitySettings[], rootStop?: "always", selectCount?
     logLevel: 5,
     sequencing: {
       activityTree: root,
-      eventListeners: { onActivityDelivery: (item) => delivered.push(item.id) },
+      eventListeners: {
+        onActivityDelivery: (item) => delivered.push(item.id),
+        onNavigationValidityUpdate: ({ choice }) => Object.assign(choices, choice),
+      },
     },
   });
   function start(id: string) {
@@ -65,7 +69,7 @@ function session(children: ActivitySettings[], rootStop?: "always", selectCount?
     expect.soft(prediction).toBe(String(allowed));
     expect(delivered).toEqual(allowed ? [...before, id] : before);
   }
-  return { api, delivered, start, choose };
+  return { api, choices, delivered, start, choose };
 }
 
 describe("Choice stopForwardTraversal (SB.2.9, SB.2.4)", () => {
@@ -183,6 +187,40 @@ describe("Choice stopForwardTraversal (SB.2.9, SB.2.4)", () => {
     expect(api.GetValue("adl.nav.request_valid.continue")).toBe("true");
     expect(api.processNavigationRequest("continue")).toBe(true);
     expect(delivered).toEqual(["b", "c"]);
+  });
+
+  it.each([
+    { name: "a stopped sibling", children: [a, b, c], expected: "false" },
+    {
+      name: "a stopped cluster around the target",
+      children: [a, activity("group", "always", [c])],
+      expected: "false",
+    },
+    {
+      name: "an unconditional stop on the current SCO",
+      children: [activity("a", "always"), c],
+      expected: "false",
+    },
+    { name: "a stop on the target", children: [a, activity("c", "always")], expected: "true" },
+    { name: "a stop behind the current SCO", children: [b, a, c], expected: "true" },
+    {
+      name: "a stop that the current SCO can still open",
+      children: [activity("a", "incomplete"), c],
+      expected: "true",
+    },
+  ])("reports Choice $expected in the validity event for $name", ({ children, expected }) => {
+    const { api, choices, start } = session(children);
+    start("a");
+    expect(choices.c).toBe(expected);
+    expect(api.GetValue("adl.nav.request_valid.choice.{target=c}")).toBe(expected);
+  });
+
+  it("reports the closed stop in the validity event after the SCO ends", () => {
+    const { api, choices, start, choose } = session([activity("a", "incomplete"), b, c]);
+    start("a");
+    expect(api.SetValue("cmi.completion_status", "incomplete")).toBe("true");
+    choose("c", false);
+    expect(choices.c).toBe("false");
   });
 
   it("checks the root on first Choice but skips unrelated siblings", () => {

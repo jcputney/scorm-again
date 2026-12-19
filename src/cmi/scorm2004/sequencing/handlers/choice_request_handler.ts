@@ -3,7 +3,7 @@ import { ActivityTree } from "../activity_tree";
 import { ActivityTreeQueries } from "../utils/activity_tree_queries";
 import { ChoiceConstraintValidator } from "../validators/choice_constraint_validator";
 import { FlowTraversalService } from "../traversal/flow_traversal_service";
-import { RuleActionType } from "../sequencing_rules";
+import { RuleActionType, RuleConditionType } from "../sequencing_rules";
 import {
   SequencingResult,
   DeliveryRequestType,
@@ -130,13 +130,21 @@ export class ChoiceRequestHandler {
   }
 
   /** @spec SN SB.2.9 steps 7-11 and SB.2.4: only forward Choice tests stops. */
-  public stopsForwardTraversal(current: Activity | null, target: Activity): boolean {
+  public stopsForwardTraversal(
+    current: Activity | null,
+    target: Activity,
+    beforeEndAttempt = false,
+  ): boolean {
     if (current === target) return false;
 
     const stops = (activity: Activity) =>
       activity.sequencingRules.preConditionRules.some(
         (rule) =>
           rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL &&
+          // End Attempt can still change the other conditions of an active activity.
+          (!beforeEndAttempt ||
+            !activity.isActive ||
+            rule.conditions.every(({ condition }) => condition === RuleConditionType.ALWAYS)) &&
           rule.evaluate(
             this.traversalService.getActivityForEvaluation(activity, target),
             this.getNow?.() ?? (() => new Date()),
