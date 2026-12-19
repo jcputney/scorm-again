@@ -196,7 +196,7 @@ describe("SCORM 2004 jump validity", () => {
 
   it.each([
     ["course", "DB.1.1-1"],
-    ["unknown", "SB.2.13-1"],
+    ["unknown", "NB.2.1-11"],
   ])("preserves real jump exceptions for %s", (target, exception) => {
     const { process } = fixture();
     expect(process.processNavigationRequest(NavigationRequestType.JUMP, target).exception).toBe(

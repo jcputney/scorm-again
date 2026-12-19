@@ -380,7 +380,8 @@ The SCORM 2004 API supports the following navigation requests through `adl.nav.r
 - `continue` - Navigate to the next activity in the sequence
 - `previous` - Navigate to the previous activity in the sequence
 - `choice` - Navigate to a specific activity (with `{target=<activityId>}` syntax)
-- `jump` - Jump to a specific activity (with `{target=<activityId>}` syntax)
+- `jump` - Jump to a specific activity (with `{target=<activityId>}` syntax). The current attempt
+  ends first, so its results count and its post-condition rules run
 - `exit` - Exit the current activity
 - `exitAll` - Exit all activities and end the session
 - `abandon` - Abandon the current activity without recording results

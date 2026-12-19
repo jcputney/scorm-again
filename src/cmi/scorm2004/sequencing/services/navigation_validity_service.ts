@@ -161,7 +161,7 @@ export class NavigationValidityService {
         return this.validateChoiceRequest(currentActivity, targetActivityId);
 
       case NavigationRequestType.JUMP:
-        return this.validateJumpRequest(targetActivityId);
+        return this.validateJumpRequest(currentActivity, targetActivityId);
 
       case NavigationRequestType.EXIT:
         return this.validateExitRequest(currentActivity);
@@ -287,13 +287,28 @@ export class NavigationValidityService {
   }
 
   /**
-   * Validate JUMP request
+   * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
    */
-  private validateJumpRequest(targetActivityId: string | null): NavigationRequestResult {
+  private validateJumpRequest(
+    currentActivity: Activity | null,
+    targetActivityId: string | null,
+  ): NavigationRequestResult {
     if (!targetActivityId) {
       return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
     }
-    return new NavigationRequestResult(true, null, SequencingRequestType.JUMP, targetActivityId);
+    const target = this.activityTree.getActivity(targetActivityId);
+    if (
+      !target?.isAvailable ||
+      (target.parent && !target.parent.getAvailableChildren().includes(target))
+    ) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
+    }
+    return new NavigationRequestResult(
+      true,
+      currentActivity?.isActive ? SequencingRequestType.EXIT : null,
+      SequencingRequestType.JUMP,
+      targetActivityId,
+    );
   }
 
   /**
