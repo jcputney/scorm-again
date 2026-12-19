@@ -1,10 +1,5 @@
 import BaseAPI from "./BaseAPI";
-import {
-  ParsedNavigationRequest,
-  StringKeyMap,
-  flatten,
-  parseNavigationRequest,
-} from "./utilities";
+import { StringKeyMap, flatten, parseNavigationRequest } from "./utilities";
 import {
   collectionIndex,
   parseCMIPath,
@@ -130,6 +125,7 @@ class Scorm2004API extends BaseAPI {
   private _restoringFromJSON = false;
   // null while an LMS request runs. reset() and Initialize() set it to false.
   private _scoNavigatedAway: boolean | null = false;
+  private _lmsNavigation: { event: string; target: string | null; request: string } | null = null;
   private _runtimeSetCMIElements = new Set<string>();
   private _extractedScoItemIds: string[] = [];
   private _sequencingCollections: Record<string, SequencingCollectionSettings> = {};
@@ -274,6 +270,7 @@ class Scorm2004API extends BaseAPI {
    * @spec SN Book: NB.2.1 (Navigation Request Process) - refresh validity for the current sequencing activity after a SCO reset.
    */
   reset(settings?: Settings, options?: ResetOptions) {
+    this._lmsNavigation = null;
     this.commonReset(settings, options);
     this._dataSerializer.clearLoadedResult();
     this._scoNavigatedAway = false;
@@ -709,6 +706,7 @@ class Scorm2004API extends BaseAPI {
     );
 
     if (result === global_constants.SCORM_TRUE) {
+      this._lmsNavigation = null;
       this.adl.initialize();
     }
 
@@ -799,6 +797,8 @@ class Scorm2004API extends BaseAPI {
         : null;
 
     const result = this.terminate("Terminate", true);
+    const navigation = this._lmsNavigation;
+    if (result === global_constants.SCORM_TRUE) this._lmsNavigation = null;
 
     if (result !== global_constants.SCORM_TRUE && preparedNavigation && this._sequencingService) {
       this._sequencingService.cancelPreparedNavigation(preparedNavigation);
@@ -850,7 +850,10 @@ class Scorm2004API extends BaseAPI {
       }
 
       if (!navigationHandled && !sequencingAttempted) {
-        if (pendingNavRequest !== "_none_") {
+        // The LMS's answer counts only for the request that it answered.
+        if (navigation?.request === pendingNavRequest) {
+          this.processListeners(navigation.event, "adl.nav.request", navigation.target);
+        } else if (pendingNavRequest !== "_none_") {
           const navActions: { [key: string]: string } = {
             continue: "SequenceNext",
             previous: "SequencePrevious",
@@ -1462,15 +1465,7 @@ class Scorm2004API extends BaseAPI {
       }
     }
 
-    let navRequest = false;
-    if (
-      this.adl.nav.request !==
-        ((this.startingData?.adl as StringKeyMap)?.nav as StringKeyMap)?.request &&
-      this.adl.nav.request !== "_none_"
-    ) {
-      navRequest = true;
-    }
-
+    const request = this.adl.nav.request || "_none_";
     const commitObject = this.getCommitObject(terminateCommit);
     // RTE Commit persists the SCO data model but does not end the activity attempt. Sequencing
     // tracking and objective maps are updated only by the End Attempt Process prepared before a
@@ -1486,56 +1481,68 @@ class Scorm2004API extends BaseAPI {
 
       // @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All also overrides LMS navigation.
       if (
-        terminateCommit &&
-        (this._scoNavigatedAway ||
-          this._sequencingService?.isDeliveryInProgress() ||
-          this.shouldExitAll(this.cmi.getExitValueInternal()))
+        this._scoNavigatedAway ||
+        (terminateCommit &&
+          (this._sequencingService?.isDeliveryInProgress() ||
+            this.shouldExitAll(this.cmi.getExitValueInternal())))
       ) {
+        this._lmsNavigation = null;
         return result;
       }
 
-      if (
-        navRequest &&
-        result.navRequest !== undefined &&
-        result.navRequest !== "" &&
-        typeof result.navRequest === "string"
-      ) {
-        const parsed: ParsedNavigationRequest = parseNavigationRequest(result.navRequest);
+      const failed = (result.errorCode ?? 0) > 0 || String(result.result) === "false";
+      if (failed || trigger === "autocommit") return result;
+      // A final sendBeacon has no readable answer. Keep the last manual decision.
+      if (!terminateCommit) this._lmsNavigation = null;
+      const nav = result.navRequest;
+      if (!nav || nav === "_none_") return result;
 
-        if (!parsed.valid) {
-          this.apiLog(
-            "storeData",
-            `Invalid navigation request from LMS: ${parsed.error}`,
-            LogLevelEnum.WARN,
-          );
-        } else {
-          const navEventMap: { [key: string]: string } = {
-            start: "SequenceStart",
-            resumeAll: "SequenceResumeAll",
-            continue: "SequenceNext",
-            previous: "SequencePrevious",
-            choice: "SequenceChoice",
-            jump: "SequenceJump",
-            exit: "SequenceExit",
-            exitAll: "SequenceExitAll",
-            abandon: "SequenceAbandon",
-            abandonAll: "SequenceAbandonAll",
-            suspendAll: "SequenceSuspendAll",
-          };
+      if (this._sequencingService?.getSequencingState().isInitialized === true) {
+        this.apiLog(
+          "storeData",
+          "Ignoring LMS navRequest with an active activity tree. Use processNavigationRequest instead.",
+          LogLevelEnum.WARN,
+        );
+        return result;
+      }
 
-          const eventName = navEventMap[parsed.command];
-          if (eventName) {
-            this.processListeners(eventName, "adl.nav.request", parsed.targetActivityId);
-          }
-        }
-      } else if (result?.navRequest && !navRequest) {
-        if (
-          typeof result.navRequest === "object" &&
-          Object.hasOwnProperty.call(result.navRequest, "name") &&
-          result.navRequest.name
-        ) {
-          this.processListeners(result.navRequest.name as string, result.navRequest.data as string);
-        }
+      const navEventMap: { [key: string]: string } = {
+        start: "SequenceStart",
+        resumeAll: "SequenceResumeAll",
+        continue: "SequenceNext",
+        previous: "SequencePrevious",
+        choice: "SequenceChoice",
+        jump: "SequenceJump",
+        exit: "SequenceExit",
+        exitAll: "SequenceExitAll",
+        abandon: "SequenceAbandon",
+        abandonAll: "SequenceAbandonAll",
+        suspendAll: "SequenceSuspendAll",
+      };
+
+      let event: string | undefined;
+      let target: string | null = null;
+      if (typeof nav === "string") {
+        const parsed = parseNavigationRequest(nav);
+        if (parsed.valid) event = navEventMap[parsed.command];
+        target = parsed.targetActivityId;
+      } else {
+        event = Object.values(navEventMap).find((name) => name === nav?.name);
+        if (typeof nav?.data === "string") target = nav.data;
+      }
+      const needsTarget = event === "SequenceChoice" || event === "SequenceJump";
+      if (!needsTarget) target = null;
+
+      if (!event || (needsTarget && !target)) {
+        this.apiLog(
+          "storeData",
+          `Invalid navigation request from LMS: ${JSON.stringify(nav)}`,
+          LogLevelEnum.WARN,
+        );
+      } else if (terminateCommit || request !== "_none_") {
+        this._lmsNavigation = { event, target, request };
+      } else {
+        this.processListeners(event, "adl.nav.request", target);
       }
 
       return result;

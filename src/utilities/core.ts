@@ -1,3 +1,5 @@
+import { scorm2004_regex } from "../constants/regex";
+
 /**
  * Constants for time conversion calculations.
  * These are used throughout the codebase for converting between different time formats.
@@ -742,6 +744,16 @@ export function parseNavigationRequest(navRequest: string): ParsedNavigationRequ
     return {
       command: trimmed,
       targetActivityId: null,
+      valid: true,
+    };
+  }
+
+  const groups = trimmed.match(new RegExp(scorm2004_regex.NAVEvent))?.groups;
+  const target = groups?.choice_target || groups?.jump_target;
+  if (target) {
+    return {
+      command: groups?.choice_target ? "choice" : "jump",
+      targetActivityId: target,
       valid: true,
     };
   }

@@ -484,7 +484,7 @@ A `choice` or `jump` target ID must not be empty and must not contain whitespace
 
 ### Sequencing Events
 
-Without an activity tree, `Terminate` fires the event that matches the content's navigation request:
+Without an activity tree, `Terminate` fires the event that matches the content's navigation request, unless the LMS [replaces it](#navigation-in-the-lms-commit-response):
 
 - `SequenceNext` - Move to next activity
 - `SequencePrevious` - Move to previous activity
@@ -504,7 +504,38 @@ This applies while the sequencing service is running. If you stop it with `getSe
 
 `onSequencingSessionEnd` and the callbacks for other steps, such as errors, go in [`sequencing.eventListeners`](../lms-integration/api-events-reference.md#sequencing-events-scorm-2004-only).
 
-An LMS can also trigger `Sequence...` events with `navRequest` in its answer to a commit. This has known problems, so don't rely on it yet. See [issue #1907](https://github.com/jcputney/scorm-again/issues/1907).
+#### Navigation in the LMS commit response
+
+An LMS can move the learner by adding `navRequest` to its JSON answer to a `Commit`:
+
+```json
+{ "result": true, "navRequest": "choice.lesson_2" }
+```
+
+You can write the request in two ways:
+
+- As text: a command such as `"continue"`, `"previous"` or `"exitAll"`. Write a target as `"choice.lesson_2"` or `"{target=lesson_2}choice"`. `jump` works the same way.
+- As an object with the event name and the target: `{ "name": "SequenceChoice", "data": "lesson_2" }`. Only the `Sequence...` events for these commands are allowed.
+
+When the event fires depends on the SCO:
+
+- If the SCO has not set `adl.nav.request`, the event fires right after the commit. It fires again after each `Commit` whose answer has `navRequest`, so send it once.
+- If the SCO has set it, the LMS's request replaces it. One event fires, after `Terminate` succeeds.
+
+The LMS's request no longer replaces the SCO's in these cases:
+
+- The SCO changes its request after the LMS's answer. If the SCO then sets the earlier request again, the LMS's request counts again.
+- A later manual `Commit` succeeds, and its answer has no valid `navRequest`.
+
+Listeners get the target as their first argument, or `null` if there is none.
+
+scorm-again ignores `navRequest` in these cases:
+
+- The commit was automatic (`autocommit`), or commits are asynchronous (`useAsynchronousCommits`).
+- The commit failed.
+- The browser sent the final commit with `sendBeacon`, which is the default at `Terminate`. Its answer can't be read, so send `navRequest` in the answer to an earlier `Commit`.
+- The course has an activity tree, and the sequencing service is running. scorm-again then handles navigation itself and logs a warning. Call `processNavigationRequest()` instead.
+- You have already moved the learner away from the SCO with `processNavigationRequest()`.
 
 **Example:**
 

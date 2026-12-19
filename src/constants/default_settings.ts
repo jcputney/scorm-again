@@ -90,10 +90,17 @@ export const DefaultSettings: InternalSettings = {
           // Parsing failed, but status was success
         }
 
+        const navRequest = httpResult?.navRequest;
+        const navigation =
+          (typeof navRequest === "string" && navRequest !== "") ||
+          (navRequest !== null && typeof navRequest === "object" && !Array.isArray(navRequest))
+            ? { navRequest }
+            : {};
         if (httpResult === null || !{}.hasOwnProperty.call(httpResult, "result")) {
-          return { result: global_constants.SCORM_TRUE, errorCode: 0 };
+          return { result: global_constants.SCORM_TRUE, errorCode: 0, ...navigation };
         }
         return {
+          ...navigation,
           result: httpResult.result,
           errorCode:
             typeof httpResult.errorCode === "number"

@@ -152,7 +152,7 @@ The following events are available for SCORM 2004:
 
 **Navigation requests, without an activity tree:**
 
-`Terminate` fires the event that matches the content's `adl.nav.request`:
+`Terminate` fires the event that matches the content's `adl.nav.request`. The LMS can also fire these events, or replace the content's request, with [`navRequest`](../api-reference/scorm2004-api.md#navigation-in-the-lms-commit-response) in its answer to a commit:
 
 - `SequenceNext` - Navigate to the next activity
 - `SequencePrevious` - Navigate to the previous activity

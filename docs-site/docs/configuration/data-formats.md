@@ -361,7 +361,9 @@ interface ResultObject {
 
 **Default Behavior:**
 
-The default handler expects JSON in the format: `{ "result": true, "errorCode": 0 }`
+The default handler expects JSON in the format: `{ "result": true, "errorCode": 0 }`.
+
+The default handler also returns an optional [SCORM 2004 `navRequest`](../api-reference/scorm2004-api.md#navigation-in-the-lms-commit-response) when it is a non-empty string or a JSON object.
 
 **Example - Custom Response Format:**
 
