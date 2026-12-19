@@ -65,9 +65,11 @@ export class ObjectiveRollupProcessor {
       if (measureResult === null) {
         activity.objectiveSatisfiedStatusKnown = false;
         activity.successStatus = SuccessStatus.UNKNOWN;
+        activity.primaryObjective.progressStatus = false;
       } else {
         activity.objectiveSatisfiedStatus = measureResult;
       }
+      activity.primaryObjective?.markLocal("satisfiedStatus");
       this.syncPrimaryObjectiveFromActivity(activity);
       return;
     }
@@ -76,6 +78,7 @@ export class ObjectiveRollupProcessor {
     if (ruleResult !== null) {
       activity.objectiveSatisfiedStatus = ruleResult;
       // Rule-based rollup determines satisfaction only, not measure status.
+      activity.primaryObjective?.markLocal("satisfiedStatus");
       this.syncPrimaryObjectiveFromActivity(activity);
     }
 
@@ -103,6 +106,7 @@ export class ObjectiveRollupProcessor {
       activity.objectiveSatisfiedStatus = defaultResult;
       // Do NOT set objectiveMeasureStatus here - default rollup doesn't involve measures
       // Per SCORM 2004 SN Book RB.1.2.c, only satisfaction status is determined by default rollup
+      activity.primaryObjective?.markLocal("satisfiedStatus");
       this.syncPrimaryObjectiveFromActivity(activity);
     }
   }

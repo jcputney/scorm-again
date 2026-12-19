@@ -578,6 +578,8 @@ export class SequencingStateManager {
       if (state.activityTree && this.activityTree.root) {
         this.activityTree.root.restoreSuspensionState(state.activityTree);
         this.applyConfiguredAvailability();
+        // Tells copied shared values apart from the activities' own values.
+        this.globalObjectiveService.synchronize(this.activityTree.root, this.rollupProcess);
       }
 
       // Restore current and suspended activity references. Null is an explicit

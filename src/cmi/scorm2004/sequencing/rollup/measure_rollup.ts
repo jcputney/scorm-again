@@ -71,6 +71,7 @@ export class MeasureRollupProcessor {
       // The ADL SRTE sequencer has no such step and reports 0 here; we follow the spec text.
       activity.objectiveMeasureStatus = false;
     } else if (counted > 0) {
+      activity.primaryObjective?.markLocal("normalizedMeasure");
       activity.objectiveNormalizedMeasure = total / counted;
       activity.objectiveMeasureStatus = true;
     } else {

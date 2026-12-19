@@ -18,6 +18,7 @@ export interface CMIDataForTransfer {
     max?: string;
   };
   progress_measure?: string;
+  progress_measure_was_set?: boolean;
   objectives?: Array<{
     id: string;
     success_status?: string;
@@ -182,6 +183,8 @@ export class RteDataTransferService {
         activity.attemptCompletionAmountStatus = true;
 
         if (activity.primaryObjective) {
+          if (cmiData.progress_measure_was_set !== false)
+            activity.primaryObjective.markLocal("progressMeasure");
           activity.primaryObjective.progressMeasure = progressMeasure;
           activity.primaryObjective.progressMeasureStatus = true;
         }
@@ -266,9 +269,19 @@ export class RteDataTransferService {
       const finalMeasure = hasNormalizedMeasure
         ? normalizedScore
         : activity.primaryObjective.normalizedMeasure;
-      const measureStatus = hasNormalizedMeasure;
+      // A resumed attempt keeps a score that the SCO does not report again.
+      const measureStatus = hasNormalizedMeasure || activity.primaryObjective.measureStatus;
 
-      activity.primaryObjective.initializeFromCMI(finalStatus, finalMeasure, measureStatus);
+      activity.primaryObjective.initializeFromCMI(
+        finalStatus,
+        finalMeasure,
+        measureStatus,
+        hasSuccessStatus &&
+          (activity.primaryObjective.satisfiedByMeasure
+            ? cmiData.score_was_set
+            : cmiData.success_status_was_set) !== false,
+        hasNormalizedMeasure && cmiData.score_was_set !== false,
+      );
 
       if (hasSuccessStatus) {
         activity.primaryObjective.satisfiedStatusKnown = true; // Mark as known
@@ -420,8 +433,17 @@ export class RteDataTransferService {
         const finalMeasure = hasNormalizedMeasure
           ? normalizedScore
           : activityObjective.normalizedMeasure;
-        const measureStatus = hasNormalizedMeasure;
-        activityObjective.initializeFromCMI(finalStatus, finalMeasure, measureStatus);
+        const measureStatus = hasNormalizedMeasure || activityObjective.measureStatus;
+        activityObjective.initializeFromCMI(
+          finalStatus,
+          finalMeasure,
+          measureStatus,
+          hasSuccessStatus &&
+            (activityObjective.satisfiedByMeasure
+              ? cmiObjective.score_was_set
+              : cmiObjective.success_status_was_set) !== false,
+          hasNormalizedMeasure && cmiObjective.score_was_set !== false,
+        );
 
         if (hasSuccessStatus) {
           activityObjective.satisfiedStatusKnown = true;
@@ -443,6 +465,8 @@ export class RteDataTransferService {
       ) {
         const progressMeasure = parseFloat(cmiObjective.progress_measure);
         if (!isNaN(progressMeasure)) {
+          if (cmiObjective.progress_measure_was_set !== false)
+            activityObjective.markLocal("progressMeasure");
           activityObjective.progressMeasure = progressMeasure;
           activityObjective.progressMeasureStatus = true;
           hasProgressMeasure = true;

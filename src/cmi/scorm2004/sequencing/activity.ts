@@ -143,6 +143,11 @@ export class ActivityObjective {
   private _completionStatus: CompletionStatus = CompletionStatus.UNKNOWN;
   private _progressStatus: boolean = false;
 
+  // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
+  private _mappedSatisfaction = false;
+  private _mappedMeasure = false;
+  private _mappedProgress = false;
+
   // Dirty flags for tracking which properties have been modified locally
   private _satisfiedStatusDirty: boolean = false;
   private _normalizedMeasureDirty: boolean = false;
@@ -207,6 +212,7 @@ export class ActivityObjective {
 
   set satisfiedStatus(value: boolean) {
     if (this._satisfiedStatus !== value) {
+      this._mappedSatisfaction = false;
       this._satisfiedStatus = value;
       this._satisfiedStatusDirty = true;
       this._satisfiedStatusKnown = true;
@@ -219,6 +225,7 @@ export class ActivityObjective {
   }
 
   set satisfiedStatusKnown(value: boolean) {
+    if (this._satisfiedStatusKnown !== value) this._mappedSatisfaction = false;
     this._satisfiedStatusKnown = value;
   }
 
@@ -227,6 +234,7 @@ export class ActivityObjective {
   }
 
   set measureStatus(value: boolean) {
+    if (this._measureStatus !== value) this._mappedMeasure = false;
     this._measureStatus = value;
   }
 
@@ -236,6 +244,7 @@ export class ActivityObjective {
 
   set normalizedMeasure(value: number) {
     if (this._normalizedMeasure !== value) {
+      this._mappedMeasure = false;
       this._normalizedMeasure = value;
       this._normalizedMeasureDirty = true;
     }
@@ -367,6 +376,7 @@ export class ActivityObjective {
 
   set progressMeasure(value: number) {
     if (this._progressMeasure !== value) {
+      this._mappedProgress = false;
       this._progressMeasure = value;
       this._progressMeasureDirty = true;
     }
@@ -377,6 +387,7 @@ export class ActivityObjective {
   }
 
   set progressMeasureStatus(value: boolean) {
+    if (this._progressMeasureStatus !== value) this._mappedProgress = false;
     this._progressMeasureStatus = value;
   }
 
@@ -478,6 +489,8 @@ export class ActivityObjective {
    * @param satisfiedStatus - The satisfied status from CMI
    * @param normalizedMeasure - The normalized measure from CMI
    * @param measureStatus - Whether measure is valid
+   * @param wroteStatus - Whether content supplied the status or the score that determines it
+   * @param wroteMeasure - Whether content supplied the score
    *
    * @spec SCORM 2004 4th Ed. RTE-to-SN Data Transfer - objective satisfaction and measure transfer
    */
@@ -485,12 +498,23 @@ export class ActivityObjective {
     satisfiedStatus: boolean,
     normalizedMeasure: number,
     measureStatus: boolean,
+    wroteStatus = true,
+    wroteMeasure = true,
   ): void {
+    if (wroteStatus) this._mappedSatisfaction = false;
+    if (wroteMeasure) this._mappedMeasure = false;
     this._satisfiedStatus = satisfiedStatus;
     this._satisfiedStatusDirty = true;
     this._normalizedMeasure = normalizedMeasure;
     this._normalizedMeasureDirty = true;
     this._measureStatus = measureStatus;
+  }
+
+  // A local result can equal the last shared value.
+  markLocal(field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure"): void {
+    if (field === "satisfiedStatus") this._mappedSatisfaction = false;
+    if (field === "normalizedMeasure") this._mappedMeasure = false;
+    if (field === "progressMeasure") this._mappedProgress = false;
   }
 
   /**
@@ -501,6 +525,7 @@ export class ActivityObjective {
    *   satisfaction value replaces a previously known value.
    */
   public initializeUnknownSatisfiedStatusFromCMI(): void {
+    this._mappedSatisfaction = false;
     this._satisfiedStatus = false;
     this._satisfiedStatusKnown = false;
     this._progressStatus = false;
@@ -555,42 +580,44 @@ export class ActivityObjective {
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score read maps are access-only
    */
   public applyReadMappedState(state: ActivityObjectiveReadState): void {
-    if (state.satisfiedStatusKnown !== undefined) {
-      this._satisfiedStatusKnown = state.satisfiedStatusKnown;
-      this._progressStatus = state.satisfiedStatusKnown;
-      if (!state.satisfiedStatusKnown) {
-        this._satisfiedStatus = false;
-      }
-    }
-
     if (state.satisfiedStatus !== undefined) {
+      this._mappedSatisfaction = true;
       this._satisfiedStatus = state.satisfiedStatus;
       this._satisfiedStatusKnown = true;
       this._progressStatus = true;
-    }
-
-    if (state.normalizedMeasureKnown !== undefined) {
-      this._measureStatus = state.normalizedMeasureKnown;
-      if (!state.normalizedMeasureKnown) {
-        this._normalizedMeasure = 0;
-      }
+    } else if (
+      this._satisfiedByMeasure
+        ? state.normalizedMeasureKnown === false && this._mappedMeasure
+        : state.satisfiedStatusKnown === false && this._mappedSatisfaction
+    ) {
+      this._mappedSatisfaction = false;
+      this._satisfiedStatus = false;
+      this._satisfiedStatusKnown = false;
+      this._progressStatus = false;
     }
 
     if (state.normalizedMeasure !== undefined) {
+      this._mappedMeasure = true;
       this._normalizedMeasure = state.normalizedMeasure;
       this._measureStatus = true;
+    } else if (state.normalizedMeasureKnown === false && this._mappedMeasure) {
+      this._mappedMeasure = false;
+      this._normalizedMeasure = 0;
+      this._measureStatus = false;
     }
 
     if (state.completionStatus !== undefined) {
       this._completionStatus = state.completionStatus;
     }
 
-    if (state.progressMeasureKnown !== undefined) {
-      this._progressMeasureStatus = state.progressMeasureKnown;
-    }
     if (state.progressMeasure !== undefined) {
+      this._mappedProgress = true;
       this._progressMeasure = state.progressMeasure;
       this._progressMeasureStatus = true;
+    } else if (state.progressMeasureKnown === false && this._mappedProgress) {
+      this._mappedProgress = false;
+      this._progressMeasure = 0;
+      this._progressMeasureStatus = false;
     }
 
     if (state.rawScore !== undefined) {
@@ -616,6 +643,9 @@ export class ActivityObjective {
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score map fields are unknown until transferred or read
    */
   resetState(): void {
+    this._mappedSatisfaction = false;
+    this._mappedMeasure = false;
+    this._mappedProgress = false;
     this._satisfiedStatus = false;
     this._satisfiedStatusKnown = false;
     this._measureStatus = false;
@@ -640,20 +670,23 @@ export class ActivityObjective {
    */
   updateFromActivity(activity: Activity): void {
     if (this._satisfiedStatus !== activity.objectiveSatisfiedStatus) {
+      this._mappedSatisfaction = false;
       this._satisfiedStatus = activity.objectiveSatisfiedStatus;
       this._satisfiedStatusDirty = true;
     }
-    this._satisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
-    this._measureStatus = activity.objectiveMeasureStatus;
+    this.satisfiedStatusKnown = activity.objectiveSatisfiedStatusKnown;
+    this.measureStatus = activity.objectiveMeasureStatus;
     if (this._normalizedMeasure !== activity.objectiveNormalizedMeasure) {
+      this._mappedMeasure = false;
       this._normalizedMeasure = activity.objectiveNormalizedMeasure;
       this._normalizedMeasureDirty = true;
     }
     if (this._progressMeasure !== activity.progressMeasure) {
+      this._mappedProgress = false;
       this._progressMeasure = activity.progressMeasure;
       this._progressMeasureDirty = true;
     }
-    this._progressMeasureStatus = activity.progressMeasureStatus;
+    this.progressMeasureStatus = activity.progressMeasureStatus;
     if (this._completionStatus !== activity.completionStatus) {
       this._completionStatus = activity.completionStatus as CompletionStatus;
       this._completionStatusDirty = true;
