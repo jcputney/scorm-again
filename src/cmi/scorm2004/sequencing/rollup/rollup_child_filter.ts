@@ -27,6 +27,9 @@ export class RollupChildFilter {
    * Determines if a child activity contributes to rollup based on its individual consideration settings
    * This implements the full SCORM 2004 RB.1.4.2 specification
    *
+   * Activity Progress Status is true once the first attempt begins (SN 4.2.1.3), so
+   * `attemptCount` stands for it here. `attemptProgressStatus` is a different element.
+   *
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
    * @param child - The child activity to check
    * @param rollupType - Type of rollup ("objective", "progress")
@@ -65,7 +68,7 @@ export class RollupChildFilter {
         (rollupAction === "notSatisfied" && requiredForNotSatisfied === "ifNotSuspended")
       ) {
         // Step 2.1.2.1: Exclude if not attempted or if attempted and suspended
-        if (!child.attemptProgressStatus || (child.attemptCount > 0 && child.isSuspended)) {
+        if (child.attemptCount === 0 || child.isSuspended) {
           included = false;
         }
       }
@@ -75,7 +78,7 @@ export class RollupChildFilter {
         (rollupAction === "notSatisfied" && requiredForNotSatisfied === "ifAttempted")
       ) {
         // Step 2.1.3.1.1: Exclude if not attempted
-        if (!child.attemptProgressStatus || child.attemptCount === 0) {
+        if (child.attemptCount === 0) {
           included = false;
         }
       }
@@ -112,7 +115,7 @@ export class RollupChildFilter {
         (rollupAction === "incomplete" && requiredForIncomplete === "ifNotSuspended")
       ) {
         // Step 3.1.2.1: Exclude if not attempted or if attempted and suspended
-        if (!child.attemptProgressStatus || (child.attemptCount > 0 && child.isSuspended)) {
+        if (child.attemptCount === 0 || child.isSuspended) {
           included = false;
         }
       }
@@ -122,7 +125,7 @@ export class RollupChildFilter {
         (rollupAction === "incomplete" && requiredForIncomplete === "ifAttempted")
       ) {
         // Step 3.1.3.1.1: Exclude if not attempted
-        if (!child.attemptProgressStatus || child.attemptCount === 0) {
+        if (child.attemptCount === 0) {
           included = false;
         }
       }

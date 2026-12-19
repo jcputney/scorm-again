@@ -63,7 +63,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for satisfied action", () => {
           const child = createMockActivity({
             requiredForSatisfied: "ifNotSuspended",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "objective", "satisfied")).toBe(false);
@@ -94,7 +94,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for notSatisfied action", () => {
           const child = createMockActivity({
             requiredForNotSatisfied: "ifNotSuspended",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "objective", "notSatisfied")).toBe(
@@ -120,7 +120,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for satisfied action", () => {
           const child = createMockActivity({
             requiredForSatisfied: "ifAttempted",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "objective", "satisfied")).toBe(false);
@@ -149,7 +149,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for notSatisfied action", () => {
           const child = createMockActivity({
             requiredForNotSatisfied: "ifAttempted",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "objective", "notSatisfied")).toBe(
@@ -234,7 +234,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for completed action", () => {
           const child = createMockActivity({
             requiredForCompleted: "ifNotSuspended",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "progress", "completed")).toBe(false);
@@ -265,7 +265,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for incomplete action", () => {
           const child = createMockActivity({
             requiredForIncomplete: "ifNotSuspended",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "progress", "incomplete")).toBe(false);
@@ -287,7 +287,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for completed action", () => {
           const child = createMockActivity({
             requiredForCompleted: "ifAttempted",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "progress", "completed")).toBe(false);
@@ -316,7 +316,7 @@ describe("RollupChildFilter", () => {
         it("should exclude if not attempted for incomplete action", () => {
           const child = createMockActivity({
             requiredForIncomplete: "ifAttempted",
-            attemptProgressStatus: false,
+            attemptCount: 0,
           });
 
           expect(filter.checkChildForRollupSubprocess(child, "progress", "incomplete")).toBe(false);

@@ -240,6 +240,10 @@ together, and do the same for the two completion settings. For example, if a sus
 a result has only `requiredForNotSatisfied: "ifNotSuspended"`, the course is `failed` even if all
 other children passed.
 
+With `ifAttempted`, a child counts as soon as its first attempt starts. A SCO that has not reported
+completion or success yet can therefore keep the status of the course unknown. `ifNotSuspended` works
+in the same way, but leaves out suspended children.
+
 ```javascript
 sequencing: {
    rollupRules: {
