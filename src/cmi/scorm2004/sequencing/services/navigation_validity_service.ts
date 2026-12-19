@@ -554,8 +554,7 @@ export class NavigationValidityService {
 
     return (
       preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE ||
-      preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL
+      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
     );
   }
 
@@ -704,8 +703,7 @@ export class NavigationValidityService {
     if (
       preConditionResult === RuleActionType.SKIP ||
       preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE ||
-      preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL
+      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
     ) {
       return false;
     }
@@ -727,8 +725,7 @@ export class NavigationValidityService {
     if (
       preConditionResult === RuleActionType.SKIP ||
       preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE ||
-      preConditionResult === RuleActionType.STOP_FORWARD_TRAVERSAL
+      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
     ) {
       return true;
     }
@@ -754,16 +751,13 @@ export class NavigationValidityService {
       return null;
     }
 
-    const action = activity.sequencingRules.evaluatePreConditionRules(
+    // @spec SN SB.2.9 - a stop limits what lies past the activity and must not mask its other rules.
+    return this.sequencingProcess.getRuleEngine().checkSequencingRules(
       activity,
-      this.sequencingProcess.now,
-      this.sequencingProcess.getAttemptElapsedSecondsHook,
+      activity.sequencingRules.preConditionRules.filter(
+        (rule) => rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL,
+      ),
     );
-    if (action) {
-      return action;
-    }
-
-    return null;
   }
 
   /**
@@ -796,11 +790,14 @@ export class NavigationValidityService {
 
     // Compute per-target choice/jump validity and emit an event snapshot
     const allActivities = this.activityTree.getAllActivities();
+    const { currentActivity } = this.activityTree;
+    const choiceHandler = this.sequencingProcess.getChoiceHandler();
     const choiceMap: Record<string, "true" | "false"> = {};
     const jumpMap: Record<string, "true" | "false"> = {};
     for (const act of allActivities) {
       const choiceRes = this.validateRequest(NavigationRequestType.CHOICE, act.id);
-      choiceMap[act.id] = choiceRes.valid ? "true" : "false";
+      const stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
+      choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
       jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     // Get effective hideLmsUi

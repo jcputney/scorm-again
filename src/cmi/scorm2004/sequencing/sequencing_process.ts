@@ -356,6 +356,9 @@ export class SequencingProcess {
         if (!choiceValidation.valid) {
           return choiceValidation;
         }
+        if (this.choiceHandler.stopsForwardTraversal(currentActivity, targetActivity)) {
+          return { valid: false, exception: "SB.2.4-1" };
+        }
         if (targetActivity.children.length > 0) {
           const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
           return {
@@ -455,6 +458,10 @@ export class SequencingProcess {
 
   public getTraversalService(): FlowTraversalService {
     return this.traversalService;
+  }
+
+  public getChoiceHandler(): ChoiceRequestHandler {
+    return this.choiceHandler;
   }
 
   /** @spec SCORM 2004 SN 4th Ed. SB.2.2 / SB.2.9 / SM.7 - candidate evaluation uses a disposable objective view. */

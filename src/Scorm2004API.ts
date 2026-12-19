@@ -912,7 +912,8 @@ class Scorm2004API extends BaseAPI {
 
       // Choice and jump have live sequencing predictors.
       if (overallProcess?.predictChoiceEnabled && request === "choice") {
-        return overallProcess.predictChoiceEnabled(target) ? "true" : "false";
+        const preview = this._sequencingService?.previewChoiceWithStops(target);
+        return String(preview ?? overallProcess.predictChoiceEnabled(target));
       }
 
       if (overallProcess?.predictJumpEnabled && request === "jump") {
