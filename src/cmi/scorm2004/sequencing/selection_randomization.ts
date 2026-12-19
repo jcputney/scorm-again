@@ -34,8 +34,8 @@ export class SelectionRandomization {
     }
 
     // A restored state can be older than the LMS's isAvailable settings.
-    for (const child of activity.children) {
-      if (!children.includes(child)) child.isAvailable = false;
+    if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
+      for (const child of activity.children) child.isAvailable = child.configuredAvailable;
     }
 
     // Check if we need to select children

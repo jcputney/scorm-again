@@ -277,6 +277,42 @@ describe("question bank attempts", () => {
     expect(questions(restored)).toEqual(["a", "b"]);
   });
 
+  it.each(["before", "after"])(
+    "can draw a question that the LMS switched on after a state was saved %s a draw",
+    async (saved) => {
+      const random = vi.spyOn(Math, "random").mockReturnValue(0);
+      const saveState = vi.fn().mockResolvedValue(true);
+      const loadState = vi.fn();
+      const settings: Settings = {
+        sequencingStatePersistence: {
+          persistence: { saveState, loadState },
+          autoSaveOn: "never",
+          autoLoadOnInitialize: false,
+          compress: false,
+        },
+      };
+      const api = course(true, false, false, settings);
+      Object.assign(api.adl.sequencing.activityTree.getActivity("c")!, {
+        isAvailable: false,
+        configuredAvailable: false,
+      });
+      start(api);
+      if (saved === "after") {
+        expect(questions(api)).toEqual(["a", "b"]);
+        expect(api.processNavigationRequest("choice", "intro")).toBe(true);
+      }
+      expect(api.processNavigationRequest("suspendAll")).toBe(true);
+      expect(await api.saveSequencingState()).toBe(true);
+      loadState.mockResolvedValue(saveState.mock.calls[0]![0]);
+      const restored = course(true, false, false, settings);
+      expect(await restored.loadSequencingState()).toBe(true);
+      expect(restored.processNavigationRequest("resumeAll")).toBe(true);
+      expect(restored.Initialize("")).toBe("true");
+      random.mockReturnValue(0.99);
+      expect(questions(restored)).toEqual(["c", "d"]);
+    },
+  );
+
   it("delivers each selected question exactly once across seeded draws", () => {
     let seed = 123;
     vi.spyOn(Math, "random").mockImplementation(
