@@ -301,6 +301,7 @@ export declare class Activity extends BaseCMI {
     set activityAttemptActive(activityAttemptActive: boolean);
     get isHiddenFromChoice(): boolean;
     set isHiddenFromChoice(isHiddenFromChoice: boolean);
+    get isSwitchedOff(): boolean;
     get isAvailable(): boolean;
     set isAvailable(isAvailable: boolean);
     get attemptLimit(): number | null;

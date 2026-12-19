@@ -95,6 +95,7 @@ export declare class SequencingStateManager {
     restoreState(state: SequencingState): boolean;
     private serializeActivities;
     private deserializeActivities;
+    private applyConfiguredAvailability;
     private getNavigationState;
     private restoreNavigationState;
     getSuspensionState(): SuspensionState;

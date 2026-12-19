@@ -19,6 +19,7 @@ export declare class FlowTraversalService {
     getActivityForEvaluation(activity: Activity, target?: Activity): Activity;
     flowSubprocess(fromActivity: Activity, direction: FlowSubprocessMode): FlowSubprocessResult;
     flowTreeTraversalSubprocess(fromActivity: Activity, direction: FlowSubprocessMode, skipChildren?: boolean, forwardTraversalBoundary?: Activity | null): FlowTreeTraversalResult;
+    private flowChildren;
     private traverseForward;
     private traverseBackward;
     private getBackwardTraversalEntry;

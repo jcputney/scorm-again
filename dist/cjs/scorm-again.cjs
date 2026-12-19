@@ -3723,7 +3723,9 @@ function validateConstrainedChoice(current, target) {
   const forward = common.children.indexOf(branch(target)) > common.children.indexOf(branch(current));
   node = constrained;
   while (node?.parent) {
-    const siblings = node.parent.children;
+    const siblings = node.parent.children.filter(
+      (sibling) => sibling === node || !sibling.isSwitchedOff
+    );
     const neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
     if (neighbour) return contains(neighbour, target);
     node = node.parent;
@@ -5984,6 +5986,10 @@ class Activity extends BaseCMI {
   set isHiddenFromChoice(isHiddenFromChoice) {
     this._isHiddenFromChoice = isHiddenFromChoice;
   }
+  /** True if the LMS switched off this activity or a cluster around it. */
+  get isSwitchedOff() {
+    return !this.configuredAvailable || (this.parent?.isSwitchedOff ?? false);
+  }
   /**
    * Getter for isAvailable
    * @return {boolean}
@@ -8139,6 +8145,10 @@ class FlowTraversalService {
       return this.traverseBackward(fromActivity, skipChildren);
     }
   }
+  /** @spec SN SB.2.1 - exclude branches switched off by the LMS without changing the SR.1/SR.2 list. */
+  flowChildren(activity) {
+    return activity.getAvailableChildren().filter((child) => child.configuredAvailable);
+  }
   /**
    * Traverse forward in the activity tree
    * @param {Activity} fromActivity - Starting activity
@@ -8160,19 +8170,19 @@ class FlowTraversalService {
     }
     if (!skipChildren) {
       this.ensureSelectionAndRandomization(fromActivity);
-      const children = fromActivity.getAvailableChildren();
+      const children = this.flowChildren(fromActivity);
       if (children.length > 0) {
         return { activity: children[0] || null, endSequencingSession: false };
       }
     }
     let current = fromActivity;
     while (current) {
+      if (current === forwardTraversalBoundary) {
+        return { activity: null, endSequencingSession: false };
+      }
       const nextSibling = this.activityTree.getNextSibling(current);
       if (nextSibling) {
         return { activity: nextSibling, endSequencingSession: false };
-      }
-      if (forwardTraversalBoundary && (current === forwardTraversalBoundary || current.parent === forwardTraversalBoundary)) {
-        return { activity: null, endSequencingSession: false };
       }
       current = current.parent;
     }
@@ -8195,7 +8205,7 @@ class FlowTraversalService {
     }
     if (!skipChildren) {
       this.ensureSelectionAndRandomization(fromActivity);
-      const children = fromActivity.getAvailableChildren();
+      const children = this.flowChildren(fromActivity);
       if (children.length > 0) {
         if (fromActivity.sequencingControls.forwardOnly) {
           return {
@@ -8239,7 +8249,7 @@ class FlowTraversalService {
    */
   getBackwardTraversalEntry(activity) {
     this.ensureSelectionAndRandomization(activity);
-    const children = activity.getAvailableChildren();
+    const children = this.flowChildren(activity);
     if (children.length > 0 && activity.sequencingControls.forwardOnly) {
       return {
         activity: children[0] || null,
@@ -8335,7 +8345,7 @@ class FlowTraversalService {
    * @spec SN Book: SB.2.1 step 3.1 - preserve session end on genuine tree exhaustion.
    */
   continueFlowActivityTraversal(fromActivity, mode, skipChildren, forwardTraversalBoundary, enteredBackward = false) {
-    const boundaryChildren = forwardTraversalBoundary?.getAvailableChildren() ?? [];
+    const boundaryChildren = forwardTraversalBoundary ? this.flowChildren(forwardTraversalBoundary) : [];
     if (enteredBackward && skipChildren && forwardTraversalBoundary && fromActivity.parent === forwardTraversalBoundary && fromActivity === boundaryChildren[boundaryChildren.length - 1]) {
       fromActivity = forwardTraversalBoundary;
       mode = FlowSubprocessMode.BACKWARD;
@@ -8349,7 +8359,7 @@ class FlowTraversalService {
       forwardTraversalBoundary
     );
     if (!traversalResult.activity) {
-      const exception = traversalResult.exception || (mode === FlowSubprocessMode.BACKWARD ? "SB.2.1-3" : fromActivity.children.length > 0 && fromActivity.getAvailableChildren().length === 0 ? "SB.2.1-2" : null);
+      const exception = traversalResult.exception || (mode === FlowSubprocessMode.BACKWARD ? "SB.2.1-3" : fromActivity.children.length > 0 && this.flowChildren(fromActivity).length === 0 ? "SB.2.1-2" : null);
       return new FlowSubprocessResult(
         fromActivity,
         false,
@@ -8741,7 +8751,7 @@ class ChoiceRequestHandler {
   /** @spec SN SB.2.9 steps 7-11 and SB.2.4: only forward Choice tests stops. */
   stopsForwardTraversal(current, target, beforeEndAttempt = false) {
     if (current === target) return false;
-    const stops = (activity) => activity.sequencingRules.preConditionRules.some(
+    const stops = (activity) => activity.configuredAvailable && activity.sequencingRules.preConditionRules.some(
       (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && // End Attempt can still change the other conditions of an active activity.
       (!beforeEndAttempt || !activity.isActive || rule.conditions.every(({ condition }) => condition === RuleConditionType.ALWAYS)) && rule.evaluate(
         this.traversalService.getActivityForEvaluation(activity, target),
@@ -11448,18 +11458,15 @@ class RollupChildFilter {
    * `Activity.objectiveSatisfiedStatus` is a plain boolean that defaults to
    * `false`, so an untouched child and a child that has genuinely failed both
    * read as `false` from {@link isChildSatisfiedForRollup}. The default objective
-   * rollup subprocess (RB.1.2.c) must not treat those two cases the same way -
-   * an unknown child contributes no information, while a known-not-satisfied
-   * child forces the parent to "not satisfied". `objectiveSatisfiedStatusKnown`
+   * rollup subprocess (RB.1.2.b) requires known status for every contributor
+   * to "not satisfied". `objectiveSatisfiedStatusKnown`
    * is the flag the rest of the codebase already treats as authoritative for
    * that distinction (see the identical known/not-known guard in
    * `SequencingStateManager.deserializeActivities`), so it is used here rather
    * than the raw boolean.
    *
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
-   * @spec SN Book: RB.1.2.c (Objective Rollup Using Default) and RB.1.4 (Rollup
-   * Rule Check: an unknown status must not evaluate True for either the "any not
-   * satisfied" or "all satisfied" default checks)
+   * @spec SN Book: RB.1.2.b (Objective Rollup Using Default)
    * @param child - Child activity to check
    * @returns True if the child's objective satisfaction status is known for this parent attempt
    */
@@ -11490,19 +11497,12 @@ class RollupChildFilter {
    * defaulting to "incomplete" because the child was never attempted in this
    * parent attempt.
    *
-   * Unlike objective satisfaction, `Activity.completionStatus` already has a
-   * distinct `CompletionStatus.UNKNOWN` value, so "known" is simply "not
-   * unknown" here - but that distinction is lost by
-   * {@link isChildCompletedForRollup}, which folds "unknown" and "incomplete"
-   * together into `false`. The default progress rollup subprocess (RB.1.3) must
-   * not let an untouched sibling's unknown completion status masquerade as a
-   * known "incomplete" that forces the parent incomplete.
+   * {@link isChildCompletedForRollup} returns false for both unknown and
+   * incomplete. The default incomplete rule requires known progress for
+   * every contributing child.
    *
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
-   * @spec SN Book: RB.1.3 (Activity Progress Rollup Using Default: completed if
-   * all children completed, incomplete if any child incomplete - unknown does
-   * not count as either) and RB.1.4 (Rollup Rule Check: unknown does not
-   * evaluate True for "any")
+   * @spec SN Book: RB.1.3 (Activity Progress Rollup Using Default)
    * @param child - Child activity to check
    * @returns True if the child's completion status is known for this parent attempt
    */
@@ -11510,7 +11510,7 @@ class RollupChildFilter {
     if (child.progressInfoAvailableInCurrentParentAttempt === false) {
       return false;
     }
-    return child.completionStatus !== CompletionStatus.UNKNOWN;
+    return child.completionStatus !== CompletionStatus.UNKNOWN && child.completionStatus !== "not attempted";
   }
   /**
    * Get trackable children for rollup operations
@@ -11848,21 +11848,13 @@ class ObjectiveRollupProcessor {
    * children that pass requiredForNotSatisfied, and the "satisfied" check uses
    * the children that pass requiredForSatisfied.
    *
-   * A contributing child's objective status may itself be unknown (e.g. it has
-   * never been attempted in this parent attempt). Per RB.1.4 (Rollup Rule
-   * Check), an unknown status must not evaluate True for either the "any not
-   * satisfied" or the "all satisfied" check, so this returns `null` - "no
-   * information" - rather than collapsing an unknown child into "not
-   * satisfied".
-   *
-   * @spec SN Book: RB.1.2.c (Objective Rollup Using Default)
-   * @spec SN Book: RB.1.4 (Rollup Rule Check: unknown does not evaluate True for
-   * "any")
+   * @spec SN Book: RB.1.2.b - all contributing statuses must be known
+   * for not satisfied. Satisfied takes precedence when both rules fire.
    * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
    * @param activity - The parent activity
    * @returns True if every child included for "satisfied" is known-satisfied,
-   * otherwise false if any child included for "not satisfied" is
-   * known-not-satisfied, otherwise null (no information to roll up)
+   * otherwise false if all children included for "not satisfied" have
+   * known status, otherwise null
    */
   objectiveRollupUsingDefault(activity) {
     const children = activity.getAvailableChildren();
@@ -11883,8 +11875,8 @@ class ObjectiveRollupProcessor {
       return null;
     }
     let result = null;
-    if (notSatisfiedChildren.some(
-      (child) => this.childFilter.isChildObjectiveStatusKnownForRollup(child) && !this.childFilter.isChildSatisfiedForRollup(child)
+    if (notSatisfiedChildren.length > 0 && notSatisfiedChildren.every(
+      (child) => this.childFilter.isChildObjectiveStatusKnownForRollup(child)
     )) {
       result = false;
     }
@@ -11984,8 +11976,8 @@ class ProgressRollupProcessor {
       return;
     }
     let result = null;
-    if (incompleteChildren.some(
-      (child) => this.childFilter.isChildCompletionStatusKnownForRollup(child) && !this.childFilter.isChildCompletedForRollup(child)
+    if (incompleteChildren.length > 0 && incompleteChildren.every(
+      (child) => this.childFilter.isChildCompletionStatusKnownForRollup(child)
     )) {
       result = CompletionStatus.INCOMPLETE;
     }
@@ -13448,7 +13440,7 @@ class TerminationHandler {
       const hasSuspendedChildren = activity.children.some((child) => child.isSuspended);
       activity.isSuspended = hasSuspendedChildren;
     }
-    if (activity.completionStatus === "unknown") {
+    if (activity.children.length === 0 && activity.completionStatus === "unknown") {
       activity.completionStatus = "incomplete";
     }
     if (activity.successStatus === "unknown" && activity.objectiveSatisfiedStatus) {
@@ -15386,6 +15378,16 @@ class SequencingStateManager {
     };
     if (this.activityTree.root) {
       restoreActivity(this.activityTree.root);
+      this.applyConfiguredAvailability();
+    }
+  }
+  // Keep the saved draw, but apply current LMS settings to its members. A suspended
+  // activity keeps its saved value, so the learner can still resume it.
+  applyConfiguredAvailability() {
+    for (const parent of this.activityTree.getAllActivities()) {
+      for (const child of parent.getAvailableChildren()) {
+        if (!child.isSuspended) child.isAvailable = child.configuredAvailable;
+      }
     }
   }
   /**
@@ -15482,6 +15484,7 @@ class SequencingStateManager {
       }
       if (state.activityTree && this.activityTree.root) {
         this.activityTree.root.restoreSuspensionState(state.activityTree);
+        this.applyConfiguredAvailability();
       }
       if (state.currentActivityId !== void 0) {
         const currentActivity = state.currentActivityId ? this.activityTree.getActivity(state.currentActivityId) : null;
@@ -16340,6 +16343,9 @@ class ActivityTree extends BaseCMI {
     if (index === -1 || index === siblings.length - 1) {
       return null;
     }
+    while (useAvailableChildren && siblings[index + 1]?.isSwitchedOff) {
+      index++;
+    }
     return siblings[index + 1] ?? null;
   }
   /**
@@ -16360,6 +16366,9 @@ class ActivityTree extends BaseCMI {
     }
     if (index <= 0) {
       return null;
+    }
+    while (useAvailableChildren && siblings[index - 1]?.isSwitchedOff) {
+      index--;
     }
     return siblings[index - 1] ?? null;
   }

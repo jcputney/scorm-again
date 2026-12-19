@@ -5484,7 +5484,9 @@ this.Scorm2004API = (function () {
       var forward = common.children.indexOf(branch(target)) > common.children.indexOf(branch(current));
       node = constrained;
       while(node === null || node === void 0 ? void 0 : node.parent){
-          var siblings = node.parent.children;
+          var siblings = node.parent.children.filter(function(sibling) {
+              return sibling === node || !sibling.isSwitchedOff;
+          });
           var neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
           if (neighbour) return contains(neighbour, target);
           node = node.parent;
@@ -8427,6 +8429,14 @@ this.Scorm2004API = (function () {
      * @param {boolean} isHiddenFromChoice
      */ function set(isHiddenFromChoice) {
                   this._isHiddenFromChoice = isHiddenFromChoice;
+              }
+          },
+          {
+              key: "isSwitchedOff",
+              get: /** True if the LMS switched off this activity or a cluster around it. */ function get() {
+                  var _ref;
+                  var _this_parent;
+                  return !this.configuredAvailable || ((_ref = (_this_parent = this.parent) === null || _this_parent === void 0 ? void 0 : _this_parent.isSwitchedOff) !== null && _ref !== void 0 ? _ref : false);
               }
           },
           {
@@ -11406,6 +11416,14 @@ this.Scorm2004API = (function () {
               }
           },
           {
+              /** @spec SN SB.2.1 - exclude branches switched off by the LMS without changing the SR.1/SR.2 list. */ key: "flowChildren",
+              value: function flowChildren(activity) {
+                  return activity.getAvailableChildren().filter(function(child) {
+                      return child.configuredAvailable;
+                  });
+              }
+          },
+          {
               /**
      * Traverse forward in the activity tree
      * @param {Activity} fromActivity - Starting activity
@@ -11434,7 +11452,7 @@ this.Scorm2004API = (function () {
                   }
                   if (!skipChildren) {
                       this.ensureSelectionAndRandomization(fromActivity);
-                      var children = fromActivity.getAvailableChildren();
+                      var children = this.flowChildren(fromActivity);
                       if (children.length > 0) {
                           return {
                               activity: children[0] || null,
@@ -11444,16 +11462,16 @@ this.Scorm2004API = (function () {
                   }
                   var current = fromActivity;
                   while(current){
+                      if (current === forwardTraversalBoundary) {
+                          return {
+                              activity: null,
+                              endSequencingSession: false
+                          };
+                      }
                       var nextSibling = this.activityTree.getNextSibling(current);
                       if (nextSibling) {
                           return {
                               activity: nextSibling,
-                              endSequencingSession: false
-                          };
-                      }
-                      if (forwardTraversalBoundary && (current === forwardTraversalBoundary || current.parent === forwardTraversalBoundary)) {
-                          return {
-                              activity: null,
                               endSequencingSession: false
                           };
                       }
@@ -11487,7 +11505,7 @@ this.Scorm2004API = (function () {
                   }
                   if (!skipChildren) {
                       this.ensureSelectionAndRandomization(fromActivity);
-                      var children = fromActivity.getAvailableChildren();
+                      var children = this.flowChildren(fromActivity);
                       if (children.length > 0) {
                           if (fromActivity.sequencingControls.forwardOnly) {
                               return {
@@ -11536,7 +11554,7 @@ this.Scorm2004API = (function () {
      */ key: "getBackwardTraversalEntry",
               value: function getBackwardTraversalEntry(activity) {
                   this.ensureSelectionAndRandomization(activity);
-                  var children = activity.getAvailableChildren();
+                  var children = this.flowChildren(activity);
                   if (children.length > 0 && activity.sequencingControls.forwardOnly) {
                       return {
                           activity: children[0] || null,
@@ -11632,8 +11650,7 @@ this.Scorm2004API = (function () {
      */ key: "continueFlowActivityTraversal",
               value: function continueFlowActivityTraversal(fromActivity, mode, skipChildren, forwardTraversalBoundary) {
                   var enteredBackward = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : false;
-                  var _ref;
-                  var boundaryChildren = (_ref = forwardTraversalBoundary === null || forwardTraversalBoundary === void 0 ? void 0 : forwardTraversalBoundary.getAvailableChildren()) !== null && _ref !== void 0 ? _ref : [];
+                  var boundaryChildren = forwardTraversalBoundary ? this.flowChildren(forwardTraversalBoundary) : [];
                   if (enteredBackward && skipChildren && forwardTraversalBoundary && fromActivity.parent === forwardTraversalBoundary && fromActivity === boundaryChildren[boundaryChildren.length - 1]) {
                       fromActivity = forwardTraversalBoundary;
                       mode = FlowSubprocessMode.BACKWARD;
@@ -11642,7 +11659,7 @@ this.Scorm2004API = (function () {
                   }
                   var traversalResult = this.flowTreeTraversalSubprocess(fromActivity, mode, skipChildren, forwardTraversalBoundary);
                   if (!traversalResult.activity) {
-                      var exception = traversalResult.exception || (mode === FlowSubprocessMode.BACKWARD ? "SB.2.1-3" : fromActivity.children.length > 0 && fromActivity.getAvailableChildren().length === 0 ? "SB.2.1-2" : null);
+                      var exception = traversalResult.exception || (mode === FlowSubprocessMode.BACKWARD ? "SB.2.1-3" : fromActivity.children.length > 0 && this.flowChildren(fromActivity).length === 0 ? "SB.2.1-2" : null);
                       return new FlowSubprocessResult(fromActivity, false, exception, traversalResult.endSequencingSession);
                   }
                   return this.evaluateFlowActivity(traversalResult.activity, true, traversalResult.direction || mode, traversalResult.forwardOnlyCluster || forwardTraversalBoundary, !!traversalResult.forwardOnlyCluster || enteredBackward);
@@ -12238,7 +12255,7 @@ this.Scorm2004API = (function () {
                   var beforeEndAttempt = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
                   if (current === target) return false;
                   var stops = function stops(activity) {
-                      return activity.sequencingRules.preConditionRules.some(function(rule) {
+                      return activity.configuredAvailable && activity.sequencingRules.preConditionRules.some(function(rule) {
                           var _ref, _ref1;
                           var _this_getNow, _this1, _this_getElapsedSeconds, _this2;
                           return rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && // End Attempt can still change the other conditions of an active activity.
@@ -16513,18 +16530,15 @@ this.Scorm2004API = (function () {
      * `Activity.objectiveSatisfiedStatus` is a plain boolean that defaults to
      * `false`, so an untouched child and a child that has genuinely failed both
      * read as `false` from {@link isChildSatisfiedForRollup}. The default objective
-     * rollup subprocess (RB.1.2.c) must not treat those two cases the same way -
-     * an unknown child contributes no information, while a known-not-satisfied
-     * child forces the parent to "not satisfied". `objectiveSatisfiedStatusKnown`
+     * rollup subprocess (RB.1.2.b) requires known status for every contributor
+     * to "not satisfied". `objectiveSatisfiedStatusKnown`
      * is the flag the rest of the codebase already treats as authoritative for
      * that distinction (see the identical known/not-known guard in
      * `SequencingStateManager.deserializeActivities`), so it is used here rather
      * than the raw boolean.
      *
      * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
-     * @spec SN Book: RB.1.2.c (Objective Rollup Using Default) and RB.1.4 (Rollup
-     * Rule Check: an unknown status must not evaluate True for either the "any not
-     * satisfied" or "all satisfied" default checks)
+     * @spec SN Book: RB.1.2.b (Objective Rollup Using Default)
      * @param child - Child activity to check
      * @returns True if the child's objective satisfaction status is known for this parent attempt
      */ key: "isChildObjectiveStatusKnownForRollup",
@@ -16559,19 +16573,12 @@ this.Scorm2004API = (function () {
      * defaulting to "incomplete" because the child was never attempted in this
      * parent attempt.
      *
-     * Unlike objective satisfaction, `Activity.completionStatus` already has a
-     * distinct `CompletionStatus.UNKNOWN` value, so "known" is simply "not
-     * unknown" here - but that distinction is lost by
-     * {@link isChildCompletedForRollup}, which folds "unknown" and "incomplete"
-     * together into `false`. The default progress rollup subprocess (RB.1.3) must
-     * not let an untouched sibling's unknown completion status masquerade as a
-     * known "incomplete" that forces the parent incomplete.
+     * {@link isChildCompletedForRollup} returns false for both unknown and
+     * incomplete. The default incomplete rule requires known progress for
+     * every contributing child.
      *
      * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
-     * @spec SN Book: RB.1.3 (Activity Progress Rollup Using Default: completed if
-     * all children completed, incomplete if any child incomplete - unknown does
-     * not count as either) and RB.1.4 (Rollup Rule Check: unknown does not
-     * evaluate True for "any")
+     * @spec SN Book: RB.1.3 (Activity Progress Rollup Using Default)
      * @param child - Child activity to check
      * @returns True if the child's completion status is known for this parent attempt
      */ key: "isChildCompletionStatusKnownForRollup",
@@ -16579,7 +16586,7 @@ this.Scorm2004API = (function () {
                   if (child.progressInfoAvailableInCurrentParentAttempt === false) {
                       return false;
                   }
-                  return child.completionStatus !== CompletionStatus.UNKNOWN;
+                  return child.completionStatus !== CompletionStatus.UNKNOWN && child.completionStatus !== "not attempted";
               }
           },
           {
@@ -17112,21 +17119,13 @@ this.Scorm2004API = (function () {
      * children that pass requiredForNotSatisfied, and the "satisfied" check uses
      * the children that pass requiredForSatisfied.
      *
-     * A contributing child's objective status may itself be unknown (e.g. it has
-     * never been attempted in this parent attempt). Per RB.1.4 (Rollup Rule
-     * Check), an unknown status must not evaluate True for either the "any not
-     * satisfied" or the "all satisfied" check, so this returns `null` - "no
-     * information" - rather than collapsing an unknown child into "not
-     * satisfied".
-     *
-     * @spec SN Book: RB.1.2.c (Objective Rollup Using Default)
-     * @spec SN Book: RB.1.4 (Rollup Rule Check: unknown does not evaluate True for
-     * "any")
+     * @spec SN Book: RB.1.2.b - all contributing statuses must be known
+     * for not satisfied. Satisfied takes precedence when both rules fire.
      * @spec SN Book: RB.1.4.2 (Check Child For Rollup Subprocess)
      * @param activity - The parent activity
      * @returns True if every child included for "satisfied" is known-satisfied,
-     * otherwise false if any child included for "not satisfied" is
-     * known-not-satisfied, otherwise null (no information to roll up)
+     * otherwise false if all children included for "not satisfied" have
+     * known status, otherwise null
      */ key: "objectiveRollupUsingDefault",
               value: function objectiveRollupUsingDefault(activity) {
                   var _this = this;
@@ -17140,8 +17139,8 @@ this.Scorm2004API = (function () {
                       return null;
                   }
                   var result = null;
-                  if (notSatisfiedChildren.some(function(child) {
-                      return _this.childFilter.isChildObjectiveStatusKnownForRollup(child) && !_this.childFilter.isChildSatisfiedForRollup(child);
+                  if (notSatisfiedChildren.length > 0 && notSatisfiedChildren.every(function(child) {
+                      return _this.childFilter.isChildObjectiveStatusKnownForRollup(child);
                   })) {
                       result = false;
                   }
@@ -17308,8 +17307,8 @@ this.Scorm2004API = (function () {
                       return;
                   }
                   var result = null;
-                  if (incompleteChildren.some(function(child) {
-                      return _this.childFilter.isChildCompletionStatusKnownForRollup(child) && !_this.childFilter.isChildCompletedForRollup(child);
+                  if (incompleteChildren.length > 0 && incompleteChildren.every(function(child) {
+                      return _this.childFilter.isChildCompletionStatusKnownForRollup(child);
                   })) {
                       result = CompletionStatus.INCOMPLETE;
                   }
@@ -19304,7 +19303,7 @@ this.Scorm2004API = (function () {
                       });
                       activity.isSuspended = hasSuspendedChildren;
                   }
-                  if (activity.completionStatus === "unknown") {
+                  if (activity.children.length === 0 && activity.completionStatus === "unknown") {
                       activity.completionStatus = "incomplete";
                   }
                   if (activity.successStatus === "unknown" && activity.objectiveSatisfiedStatus) {
@@ -22212,6 +22211,53 @@ this.Scorm2004API = (function () {
                   };
                   if (this.activityTree.root) {
                       restoreActivity(this.activityTree.root);
+                      this.applyConfiguredAvailability();
+                  }
+              }
+          },
+          {
+              // Keep the saved draw, but apply current LMS settings to its members. A suspended
+              // activity keeps its saved value, so the learner can still resume it.
+              key: "applyConfiguredAvailability",
+              value: function applyConfiguredAvailability() {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this.activityTree.getAllActivities()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var parent = _step.value;
+                          var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                          try {
+                              for(var _iterator1 = parent.getAvailableChildren()[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                                  var child = _step1.value;
+                                  if (!child.isSuspended) child.isAvailable = child.configuredAvailable;
+                              }
+                          } catch (err) {
+                              _didIteratorError1 = true;
+                              _iteratorError1 = err;
+                          } finally{
+                              try {
+                                  if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                                      _iterator1.return();
+                                  }
+                              } finally{
+                                  if (_didIteratorError1) {
+                                      throw _iteratorError1;
+                                  }
+                              }
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
                   }
               }
           },
@@ -22318,6 +22364,7 @@ this.Scorm2004API = (function () {
                       }
                       if (state.activityTree && this.activityTree.root) {
                           this.activityTree.root.restoreSuspensionState(state.activityTree);
+                          this.applyConfiguredAvailability();
                       }
                       if (state.currentActivityId !== void 0) {
                           var currentActivity = state.currentActivityId ? this.activityTree.getActivity(state.currentActivityId) : null;
@@ -23374,6 +23421,7 @@ this.Scorm2004API = (function () {
               value: function getNextSibling(activity) {
                   var useAvailableChildren = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : true;
                   var _siblings_;
+                  var _siblings_1;
                   if (!activity.parent) {
                       return null;
                   }
@@ -23385,6 +23433,9 @@ this.Scorm2004API = (function () {
                   }
                   if (index === -1 || index === siblings.length - 1) {
                       return null;
+                  }
+                  while(useAvailableChildren && ((_siblings_1 = siblings[index + 1]) === null || _siblings_1 === void 0 ? void 0 : _siblings_1.isSwitchedOff)){
+                      index++;
                   }
                   return (_siblings_ = siblings[index + 1]) !== null && _siblings_ !== void 0 ? _siblings_ : null;
               }
@@ -23399,6 +23450,7 @@ this.Scorm2004API = (function () {
               value: function getPreviousSibling(activity) {
                   var useAvailableChildren = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : true;
                   var _siblings_;
+                  var _siblings_1;
                   if (!activity.parent) {
                       return null;
                   }
@@ -23410,6 +23462,9 @@ this.Scorm2004API = (function () {
                   }
                   if (index <= 0) {
                       return null;
+                  }
+                  while(useAvailableChildren && ((_siblings_1 = siblings[index - 1]) === null || _siblings_1 === void 0 ? void 0 : _siblings_1.isSwitchedOff)){
+                      index--;
                   }
                   return (_siblings_ = siblings[index - 1]) !== null && _siblings_ !== void 0 ? _siblings_ : null;
               }

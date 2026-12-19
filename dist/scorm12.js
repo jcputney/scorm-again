@@ -6221,6 +6221,14 @@ this.Scorm12API = (function () {
               }
           },
           {
+              key: "isSwitchedOff",
+              get: /** True if the LMS switched off this activity or a cluster around it. */ function get() {
+                  var _ref;
+                  var _this_parent;
+                  return !this.configuredAvailable || ((_ref = (_this_parent = this.parent) === null || _this_parent === void 0 ? void 0 : _this_parent.isSwitchedOff) !== null && _ref !== void 0 ? _ref : false);
+              }
+          },
+          {
               key: "isAvailable",
               get: /**
      * Getter for isAvailable
@@ -12061,6 +12069,7 @@ this.Scorm12API = (function () {
               value: function getNextSibling(activity) {
                   var useAvailableChildren = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : true;
                   var _siblings_;
+                  var _siblings_1;
                   if (!activity.parent) {
                       return null;
                   }
@@ -12072,6 +12081,9 @@ this.Scorm12API = (function () {
                   }
                   if (index === -1 || index === siblings.length - 1) {
                       return null;
+                  }
+                  while(useAvailableChildren && ((_siblings_1 = siblings[index + 1]) === null || _siblings_1 === void 0 ? void 0 : _siblings_1.isSwitchedOff)){
+                      index++;
                   }
                   return (_siblings_ = siblings[index + 1]) !== null && _siblings_ !== void 0 ? _siblings_ : null;
               }
@@ -12086,6 +12098,7 @@ this.Scorm12API = (function () {
               value: function getPreviousSibling(activity) {
                   var useAvailableChildren = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : true;
                   var _siblings_;
+                  var _siblings_1;
                   if (!activity.parent) {
                       return null;
                   }
@@ -12097,6 +12110,9 @@ this.Scorm12API = (function () {
                   }
                   if (index <= 0) {
                       return null;
+                  }
+                  while(useAvailableChildren && ((_siblings_1 = siblings[index - 1]) === null || _siblings_1 === void 0 ? void 0 : _siblings_1.isSwitchedOff)){
+                      index--;
                   }
                   return (_siblings_ = siblings[index - 1]) !== null && _siblings_ !== void 0 ? _siblings_ : null;
               }
