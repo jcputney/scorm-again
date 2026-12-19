@@ -18606,19 +18606,17 @@ class BaseAPI {
    */
   getFlattenedCMI() {
     const snapshot = flatten(this.renderCMIToJSONObject());
-    const addCounts = (model, prefix) => {
-      for (const [name, collection] of Object.entries(model)) {
-        if (!(collection instanceof CMIArray)) continue;
-        const path = `${prefix}.${name}`;
-        snapshot[`${path}._count`] = String(collection._count);
-        if (name === "interactions") {
-          collection.childArray.forEach((interaction, index) => {
-            if (interaction) addCounts(interaction, `${path}.${index}`);
-          });
+    const addKeywords = (model, path) => {
+      for (const keyword of ["_version", "_children", "_count"]) {
+        if (keyword in model) {
+          snapshot[`${path}.${keyword}`] = String(model[keyword]);
         }
       }
+      for (const [name, child] of Object.entries(model.toJSON?.() ?? {})) {
+        if (child instanceof BaseCMI) addKeywords(child, `${path}.${name}`);
+      }
     };
-    addCounts(this.cmi, "cmi");
+    addKeywords(this.cmi, "cmi");
     return snapshot;
   }
   /**

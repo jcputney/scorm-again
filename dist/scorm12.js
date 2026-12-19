@@ -13923,21 +13923,25 @@ this.Scorm12API = (function () {
      */ key: "getFlattenedCMI",
               value: function getFlattenedCMI() {
                   var snapshot = flatten(this.renderCMIToJSONObject());
-                  var addCounts = function addCounts1(model, prefix) {
+                  var addKeywords = function addKeywords1(model, path) {
+                      var _ref;
+                      var _model_toJSON;
+                      for(var _i = 0, _iter = [
+                          "_version",
+                          "_children",
+                          "_count"
+                      ]; _i < _iter.length; _i++){
+                          var keyword = _iter[_i];
+                          if (keyword in model) {
+                              snapshot["".concat(path, ".").concat(keyword)] = String(model[keyword]);
+                          }
+                      }
                       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                       try {
-                          var _loop = function() {
-                              var _step_value = _sliced_to_array$1(_step.value, 2), name = _step_value[0], collection = _step_value[1];
-                              if (!_instanceof(collection, CMIArray)) return "continue";
-                              var path = "".concat(prefix, ".").concat(name);
-                              snapshot["".concat(path, "._count")] = String(collection._count);
-                              if (name === "interactions") {
-                                  collection.childArray.forEach(function(interaction, index) {
-                                      if (interaction) addCounts(interaction, "".concat(path, ".").concat(index));
-                                  });
-                              }
-                          };
-                          for(var _iterator = Object.entries(model)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_loop();
+                          for(var _iterator = Object.entries((_ref = (_model_toJSON = model.toJSON) === null || _model_toJSON === void 0 ? void 0 : _model_toJSON.call(model)) !== null && _ref !== void 0 ? _ref : {})[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var _step_value = _sliced_to_array$1(_step.value, 2), name = _step_value[0], child = _step_value[1];
+                              if (_instanceof(child, BaseCMI)) addKeywords(child, "".concat(path, ".").concat(name));
+                          }
                       } catch (err) {
                           _didIteratorError = true;
                           _iteratorError = err;
@@ -13953,7 +13957,7 @@ this.Scorm12API = (function () {
                           }
                       }
                   };
-                  addCounts(this.cmi, "cmi");
+                  addKeywords(this.cmi, "cmi");
                   return snapshot;
               }
           },
