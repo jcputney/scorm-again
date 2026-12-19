@@ -95,6 +95,41 @@ describe("LMS navigation with an open SCO", () => {
     expect(api.getActivityTrackingData("a")).toMatchObject({ score: 0.4 });
   });
 
+  it.each([
+    ["missing", false],
+    ["b", true],
+  ])("keeps the score when a listener terminates a before choice of %s", (target, accepted) => {
+    const { api, delivered } = startCourse();
+    api.setSequencingEventListeners({
+      onNavigationRequest: (request) => {
+        if (request === "choice") expect(api.Terminate("")).toBe("true");
+      },
+      onActivityDelivery: (activity) => delivered.push(activity.id),
+    });
+    expect(api.SetValue("cmi.score.scaled", "0.7")).toBe("true");
+    expect(api.processNavigationRequest("choice", target)).toBe(accepted);
+    expect(api.getActivityTrackingData("a")).toMatchObject({ score: 0.7 });
+    expect(delivered).toEqual(accepted ? ["a", "b"] : ["a"]);
+  });
+
+  it("ignores navigation in the commit response when a terminates during delivery", () => {
+    const { api } = startCourse();
+    api.settings.lmsCommitUrl = "/commit";
+    const next = vi.fn();
+    api.on("SequenceNext", next);
+    vi.spyOn(api, "processHttpRequest").mockReturnValue({
+      result: "true",
+      errorCode: 0,
+      navRequest: { name: "SequenceNext", data: "adl.nav.request" },
+    });
+    api.setSequencingEventListeners({
+      onActivityDelivery: () => expect(api.Terminate("")).toBe("true"),
+    });
+    expect(api.processNavigationRequest("continue")).toBe(true);
+    expect(next).not.toHaveBeenCalled();
+    expect(api.getSequencingState().currentActivity).toMatchObject({ id: "b", isActive: true });
+  });
+
   it.each(["logout", "time-out"])("ends the session once for %s", (exit) => {
     const { api, requests, delivered, leaf } = startCourse();
     expect(api.SetValue("cmi.session_time", "PT42S")).toBe("true");

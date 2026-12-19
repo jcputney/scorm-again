@@ -128,7 +128,8 @@ class Scorm2004API extends BaseAPI {
   private readonly _sequencing: Sequencing;
   private _sequencingService: SequencingService | null = null;
   private _restoringFromJSON = false;
-  private _scoNavigatedAway = false;
+  // null while an LMS request runs. reset() and Initialize() set it to false.
+  private _scoNavigatedAway: boolean | null = false;
   private _runtimeSetCMIElements = new Set<string>();
   private _extractedScoItemIds: string[] = [];
   private _sequencingCollections: Record<string, SequencingCollectionSettings> = {};
@@ -1486,7 +1487,9 @@ class Scorm2004API extends BaseAPI {
       // @spec SCORM 2004 4th Ed. RTE 4.2.8 - Exit All also overrides LMS navigation.
       if (
         terminateCommit &&
-        (this._scoNavigatedAway || this.shouldExitAll(this.cmi.getExitValueInternal()))
+        (this._scoNavigatedAway ||
+          this._sequencingService?.isDeliveryInProgress() ||
+          this.shouldExitAll(this.cmi.getExitValueInternal()))
       ) {
         return result;
       }
@@ -1841,8 +1844,7 @@ class Scorm2004API extends BaseAPI {
     if (this._sequencingService) {
       const exit = this.openScoExit();
       const openActivity = this._sequencing.getCurrentActivity();
-      // Delivery listeners may reset and initialize the next SCO synchronously.
-      if (exit !== null) this._scoNavigatedAway = true;
+      if (exit !== null) this._scoNavigatedAway = null;
       const result =
         exit === "exitAll"
           ? this._sequencingService.processNavigationRequest("exitAll")
@@ -1851,9 +1853,12 @@ class Scorm2004API extends BaseAPI {
               targetActivityId,
               exit ?? undefined,
             );
-      // A refused request, or a choice of the open activity, leaves its SCO running.
-      if (openActivity?.isActive && this._sequencing.getCurrentActivity() === openActivity) {
-        this._scoNavigatedAway = false;
+      // Skip this if a listener has already reset or initialized the next SCO.
+      if (this._scoNavigatedAway === null) {
+        // A refused request, or a choice of the open activity, leaves its SCO running.
+        const stillOpen =
+          openActivity?.isActive && this._sequencing.getCurrentActivity() === openActivity;
+        this._scoNavigatedAway = this.isInitialized() && !stillOpen;
       }
       if (result && exit === "exitAll") {
         this._sequencingService.terminate();
