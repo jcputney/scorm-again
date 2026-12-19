@@ -260,7 +260,10 @@ export class DeliveryHandler {
    * @spec SN Book: DB.2 (Content Delivery Environment Process)
    * @param {Activity} activity - The activity to deliver
    */
-  public contentDeliveryEnvironmentProcess(activity: Activity): void {
+  public contentDeliveryEnvironmentProcess(
+    activity: Activity,
+    draws?: ReadonlyMap<Activity, Activity[]>,
+  ): void {
     // Mark that delivery is in progress to prevent re-entrant termination requests
     // This handles the case where the old content's unload handler fires during delivery
     // and calls Terminate, which would otherwise re-terminate the newly delivered activity
@@ -339,13 +342,16 @@ export class DeliveryHandler {
           }
           pathActivity.isActive = true;
 
-          // Step 3.1: Apply selection and randomization per SCORM 2004 3rd Edition DB.2
-          // (Randomization at specification-required process points)
-          // This occurs after activity.isActive is set and attempt count is incremented
-          SelectionRandomization.applySelectionAndRandomization(
-            pathActivity,
-            !isPathActivityResuming,
-          );
+          // @spec SN 4.7 - retain the list that identified the delivery target.
+          const drawn = draws?.get(pathActivity);
+          if (drawn) {
+            pathActivity.setProcessedChildren(drawn);
+          } else {
+            SelectionRandomization.applySelectionAndRandomization(
+              pathActivity,
+              !isPathActivityResuming,
+            );
+          }
         }
       }
 

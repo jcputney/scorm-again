@@ -115,6 +115,8 @@ export class ActivityTreeBuilder {
     if (activitySettings.isAvailable !== undefined) {
       activity.isAvailable = activitySettings.isAvailable;
     }
+    activity.configuredAvailable = activity.isAvailable;
+    activity.configuredHidden = activity.isHiddenFromChoice;
     if (activitySettings.attemptLimit !== undefined) {
       activity.attemptLimit = activitySettings.attemptLimit;
     }

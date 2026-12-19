@@ -211,6 +211,10 @@ sequencing: {
 }
 ```
 
+With `onEachNewAttempt`, the children are selected and shuffled before the first one is delivered, and
+the list stays the same for that attempt. This timing never selects children that have
+`isAvailable: false` in the activity tree settings.
+
 ### Rollup Rules
 
 Rollup rules define how the status of parent activities is determined based on the status of their

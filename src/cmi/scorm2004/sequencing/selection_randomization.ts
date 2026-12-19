@@ -13,7 +13,10 @@ export class SelectionRandomization {
    */
   public static selectChildrenProcess(activity: Activity): Activity[] {
     const controls = activity.sequencingControls;
-    const children = [...activity.children]; // Create a copy to avoid mutating original
+    const children =
+      controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT
+        ? activity.children.filter((child) => child.configuredAvailable)
+        : [...activity.children];
 
     // Check if selection should occur
     if (controls.selectionTiming === SelectionTiming.NEVER) {
@@ -167,7 +170,17 @@ export class SelectionRandomization {
     if (controls.selectionTiming === SelectionTiming.ON_EACH_NEW_ATTEMPT) {
       shouldApplySelection = isNewAttempt;
       if (isNewAttempt) {
-        controls.selectionCountStatus = true; // Enable selection for new attempt
+        // @spec SN 4.7 - include children excluded by the previous draw.
+        if (controls.selectionCountStatus) {
+          const previous = new Set(activity.getAvailableChildren());
+          for (const child of activity.children) {
+            if (!previous.has(child) && child.isHiddenFromChoice && !child.isAvailable) {
+              child.isHiddenFromChoice = child.configuredHidden;
+              child.isAvailable = child.configuredAvailable;
+            }
+          }
+        }
+        controls.selectionCountStatus = true;
       }
     } else if (controls.selectionTiming === SelectionTiming.ONCE) {
       shouldApplySelection = !controls.selectionCountStatus;
