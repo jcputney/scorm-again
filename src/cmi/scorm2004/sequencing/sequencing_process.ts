@@ -388,11 +388,23 @@ export class SequencingProcess {
         if (!this.treeQueries.isInTree(jumpTarget)) {
           return { valid: false, exception: "SB.2.13-2" };
         }
-        if (!jumpTarget.isAvailable) {
+        if (
+          !jumpTarget.isAvailable ||
+          (jumpTarget.parent && !jumpTarget.parent.getAvailableChildren().includes(jumpTarget))
+        ) {
           return { valid: false, exception: "SB.2.13-3" };
         }
         if (jumpTarget.children.length > 0) {
           return { valid: false, exception: "DB.1.1-1" };
+        }
+        // @spec SN NB.2.1 step 13: a self jump exits the active attempt before delivery.
+        if (
+          jumpTarget === currentActivity &&
+          jumpTarget.isActive &&
+          jumpTarget.sequencingControls.tracked &&
+          jumpTarget.hasAttemptLimitExceeded()
+        ) {
+          return { valid: false, exception: "DB.1.1-3" };
         }
         // Reuse delivery checks without firing limit-check events during prediction.
         const validator = new DeliveryValidator(
