@@ -159,7 +159,7 @@ export declare class ActivityObjective {
     clearDirty(property: ActivityObjectiveDirtyProperty): void;
     clearAllDirty(): void;
     initializeFromCMI(satisfiedStatus: boolean, normalizedMeasure: number, measureStatus: boolean, wroteStatus?: boolean, wroteMeasure?: boolean): void;
-    markLocal(field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure"): void;
+    markLocal(field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure" | "completionStatus"): void;
     initializeUnknownSatisfiedStatusFromCMI(): void;
     initializeUnknownCompletionStatusFromCMI(): void;
     initializeScoreFromCMI(score: ActivityObjectiveScoreState): void;
@@ -177,6 +177,7 @@ export declare class Activity extends BaseCMI {
     private _isActive;
     private _isSuspended;
     private _deliveryWasResumed;
+    private _statusHeldBack;
     private _isCompleted;
     private _completionStatus;
     private _successStatus;
@@ -263,6 +264,8 @@ export declare class Activity extends BaseCMI {
     set isSuspended(isSuspended: boolean);
     get deliveryWasResumed(): boolean;
     set deliveryWasResumed(deliveryWasResumed: boolean);
+    get statusHeldBack(): boolean;
+    set statusHeldBack(statusHeldBack: boolean);
     get isCompleted(): boolean;
     set isCompleted(isCompleted: boolean);
     get completionStatus(): CompletionStatus;

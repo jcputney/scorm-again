@@ -5233,21 +5233,16 @@ this.Scorm2004API = (function () {
           },
           {
               /**
-     * Check forwardOnly violation at ALL ancestor levels
-     * This is critical for Previous request validation
+     * Check whether Forward Only blocks a Previous request
      * @param {Activity} fromActivity - The activity to check from
      * @return {ConstraintValidationResult} - Violation info or valid result
      */ key: "checkForwardOnlyViolation",
               value: function checkForwardOnlyViolation(fromActivity) {
-                  var current = fromActivity.parent;
-                  while(current){
-                      if (current.sequencingControls.forwardOnly) {
-                          return {
-                              valid: false,
-                              exception: "SB.2.9-5"
-                          };
-                      }
-                      current = current.parent;
+                  if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-5"
+                      };
                   }
                   return {
                       valid: true,
@@ -7498,6 +7493,7 @@ this.Scorm2004API = (function () {
               // A local result can equal the last shared value.
               key: "markLocal",
               value: function markLocal(field) {
+                  if (field === "completionStatus") this._completionStatusDirty = true;
                   if (field === "satisfiedStatus") this._mappedSatisfaction = false;
                   if (field === "normalizedMeasure") this._mappedMeasure = false;
                   if (field === "progressMeasure") {
@@ -7710,6 +7706,7 @@ this.Scorm2004API = (function () {
           __publicField$U(_this, "_isSuspended", false);
           // Transient delivery context. This is deliberately excluded from persisted activity state.
           __publicField$U(_this, "_deliveryWasResumed", false);
+          __publicField$U(_this, "_statusHeldBack", false);
           __publicField$U(_this, "_isCompleted", false);
           __publicField$U(_this, "_completionStatus", CompletionStatus.UNKNOWN);
           __publicField$U(_this, "_successStatus", SuccessStatus.UNKNOWN);
@@ -7834,6 +7831,7 @@ this.Scorm2004API = (function () {
                   this._isActive = false;
                   this._isSuspended = false;
                   this._deliveryWasResumed = false;
+                  this._statusHeldBack = false;
                   this._isCompleted = false;
                   this._completionStatus = CompletionStatus.UNKNOWN;
                   this._successStatus = SuccessStatus.UNKNOWN;
@@ -8124,6 +8122,15 @@ this.Scorm2004API = (function () {
               },
               set: function set(deliveryWasResumed) {
                   this._deliveryWasResumed = deliveryWasResumed;
+              }
+          },
+          {
+              key: "statusHeldBack",
+              get: /** Whether Suspend All left a status that depends on the score unpublished until the attempt ends. */ function get() {
+                  return this._statusHeldBack;
+              },
+              set: function set(statusHeldBack) {
+                  this._statusHeldBack = statusHeldBack;
               }
           },
           {
@@ -10177,6 +10184,12 @@ this.Scorm2004API = (function () {
                   if (activity.isActive || !this.canWriteGlobalObjectives(activity)) {
                       return;
                   }
+                  this.writeDirtyObjectives(activity, globalObjectives);
+              }
+          },
+          {
+              key: "writeDirtyObjectives",
+              value: function writeDirtyObjectives(activity, globalObjectives) {
                   var objectives = activity.getAllObjectives();
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
@@ -10311,7 +10324,9 @@ this.Scorm2004API = (function () {
                       for(var _iterator = activity.getAllObjectives()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var objective = _step.value;
                           var known = this.hasKnownSatisfiedStatus(activity, objective);
-                          var writeStatus = known || isCluster || !objective.satisfiedByMeasure && objective.isDirty("satisfiedStatus");
+                          var heldBack = activity.statusHeldBack && objective.satisfiedByMeasure;
+                          var writeStatus = isCluster || known && (!activity.deliveryWasResumed || heldBack) || objective.isDirty("satisfiedStatus") && (known || !objective.satisfiedByMeasure);
+                          var writeMeasure = isCluster || objective.measureStatus && (!activity.deliveryWasResumed || objective.isDirty("normalizedMeasure"));
                           var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                           try {
                               for(var _iterator1 = objective.mapInfo[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
@@ -10329,7 +10344,7 @@ this.Scorm2004API = (function () {
                                       }
                                       objective.clearDirty("satisfiedStatus");
                                   }
-                                  if (mapInfo.writeNormalizedMeasure && (objective.measureStatus || isCluster)) {
+                                  if (mapInfo.writeNormalizedMeasure && writeMeasure) {
                                       writeTargets.normalizedMeasure.add(targetId);
                                       if (objective.measureStatus) {
                                           globalObjective.normalizedMeasure = objective.normalizedMeasure;
@@ -10369,6 +10384,9 @@ this.Scorm2004API = (function () {
                               throw _iteratorError;
                           }
                       }
+                  }
+                  if (!isCluster && activity.isActive) {
+                      this.writeDirtyObjectives(activity, globalObjectives);
                   }
                   return writeTargets;
               }
@@ -11633,8 +11651,16 @@ this.Scorm2004API = (function () {
                   var ancestorIterations = 0;
                   var maxIterations = 1e4;
                   while(current && current.parent){
+                      var _current_parent_parent;
                       if (++ancestorIterations > maxIterations) {
                           throw new Error("Infinite loop detected in backward traversal");
+                      }
+                      if ((_current_parent_parent = current.parent.parent) === null || _current_parent_parent === void 0 ? void 0 : _current_parent_parent.sequencingControls.forwardOnly) {
+                          return {
+                              activity: null,
+                              endSequencingSession: false,
+                              exception: "SB.2.1-4"
+                          };
                       }
                       var parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
                       if (parentPreviousSibling) {
@@ -12135,19 +12161,12 @@ this.Scorm2004API = (function () {
           },
           {
               /**
-     * Check forwardOnly violation at all ancestor levels
+     * Check whether Forward Only blocks a Previous request
      * @param {Activity} activity - The activity to check
      * @return {string | null} - Exception code or null
      */ key: "checkForwardOnlyViolation",
               value: function checkForwardOnlyViolation(activity) {
-                  var current = activity.parent;
-                  while(current){
-                      if (current.sequencingControls.forwardOnly) {
-                          return "SB.2.9-5";
-                      }
-                      current = current.parent;
-                  }
-                  return null;
+                  return this.activityTree.isPreviousBlockedByForwardOnly(activity) ? "SB.2.9-5" : null;
               }
           }
       ]);
@@ -18257,6 +18276,10 @@ this.Scorm2004API = (function () {
                       var validatedCompletionStatus = validateCompletionStatus(cmiData.completion_status);
                       if (validatedCompletionStatus && validatedCompletionStatus !== CompletionStatus.UNKNOWN) {
                           activity.completionStatus = validatedCompletionStatus;
+                          if (cmiData.completion_status_was_set) {
+                              var _activity_primaryObjective1;
+                              (_activity_primaryObjective1 = activity.primaryObjective) === null || _activity_primaryObjective1 === void 0 ? void 0 : _activity_primaryObjective1.markLocal("completionStatus");
+                          }
                           activity.attemptProgressStatus = true;
                       }
                   }
@@ -18273,12 +18296,12 @@ this.Scorm2004API = (function () {
                       activity.objectiveSatisfiedStatusKnown = true;
                       activity.successStatus = validatedSuccessStatus;
                   } else if (!satisfiedByMeasure && validatedSuccessStatus === SuccessStatus.UNKNOWN && cmiData.success_status_was_set && !activity.objectiveSatisfiedStatusKnown) {
-                      var _activity_primaryObjective1;
-                      (_activity_primaryObjective1 = activity.primaryObjective) === null || _activity_primaryObjective1 === void 0 ? void 0 : _activity_primaryObjective1.initializeUnknownSatisfiedStatusFromCMI();
+                      var _activity_primaryObjective2;
+                      (_activity_primaryObjective2 = activity.primaryObjective) === null || _activity_primaryObjective2 === void 0 ? void 0 : _activity_primaryObjective2.initializeUnknownSatisfiedStatusFromCMI();
                   }
                   if (cmiData.score) {
-                      var _activity_primaryObjective2;
-                      (_activity_primaryObjective2 = activity.primaryObjective) === null || _activity_primaryObjective2 === void 0 ? void 0 : _activity_primaryObjective2.initializeScoreFromCMI(this.getObjectiveScoreState(cmiData.score));
+                      var _activity_primaryObjective3;
+                      (_activity_primaryObjective3 = activity.primaryObjective) === null || _activity_primaryObjective3 === void 0 ? void 0 : _activity_primaryObjective3.initializeScoreFromCMI(this.getObjectiveScoreState(cmiData.score));
                       var normalized = this.normalizeScore(cmiData.score);
                       if (normalized !== null) {
                           normalizedScore = normalized;
@@ -18289,8 +18312,8 @@ this.Scorm2004API = (function () {
                   }
                   if (satisfiedByMeasure && hasNormalizedMeasure) {
                       var _ref;
-                      var _activity_primaryObjective3;
-                      successStatus = normalizedScore >= ((_ref = (_activity_primaryObjective3 = activity.primaryObjective) === null || _activity_primaryObjective3 === void 0 ? void 0 : _activity_primaryObjective3.minNormalizedMeasure) !== null && _ref !== void 0 ? _ref : 1);
+                      var _activity_primaryObjective4;
+                      successStatus = normalizedScore >= ((_ref = (_activity_primaryObjective4 = activity.primaryObjective) === null || _activity_primaryObjective4 === void 0 ? void 0 : _activity_primaryObjective4.minNormalizedMeasure) !== null && _ref !== void 0 ? _ref : 1);
                       hasSuccessStatus = true;
                       activity.objectiveSatisfiedStatus = successStatus;
                       activity.objectiveSatisfiedStatusKnown = true;
@@ -18367,6 +18390,7 @@ this.Scorm2004API = (function () {
                               }
                           } else if (validatedObjCompletionStatus !== null && (cmiObjective.completion_status_was_set !== false || !isPrimaryObjective || !topLevelPrimaryCompletionWasSet)) {
                               activityObjective.completionStatus = validatedObjCompletionStatus;
+                              if (cmiObjective.completion_status_was_set) activityObjective.markLocal("completionStatus");
                               hasCompletionStatus = true;
                           }
                           var objectiveScoreMayOverridePrimary = cmiObjective.score_was_set !== false || !isPrimaryObjective || !topLevelPrimaryScoreWasSet;
@@ -19874,6 +19898,7 @@ this.Scorm2004API = (function () {
                           return pathActivity.isSuspended;
                       }));
                       activity.deliveryWasResumed = isResuming;
+                      activity.statusHeldBack = isResuming && activity === this.activityTree.suspendedActivity && !activity.rollupConsiderations.measureSatisfactionIfActive;
                       if (this.activityTree.suspendedActivity) {
                           if (this.clearSuspendedActivityCallback) {
                               this.clearSuspendedActivityCallback();
@@ -21082,22 +21107,11 @@ this.Scorm2004API = (function () {
      * @return {{valid: boolean, exception: string | null}} - Validation result
      */ key: "validateForwardOnlyConstraints",
               value: function validateForwardOnlyConstraints(currentActivity) {
-                  var _currentActivity_parent, _currentActivity_parent1;
-                  if ((_currentActivity_parent = currentActivity.parent) === null || _currentActivity_parent === void 0 ? void 0 : _currentActivity_parent.sequencingControls.forwardOnly) {
+                  if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
                       return {
                           valid: false,
                           exception: "NB.2.1-8"
                       };
-                  }
-                  var ancestor = (_currentActivity_parent1 = currentActivity.parent) === null || _currentActivity_parent1 === void 0 ? void 0 : _currentActivity_parent1.parent;
-                  while(ancestor){
-                      if (ancestor.sequencingControls.forwardOnly) {
-                          return {
-                              valid: false,
-                              exception: "NB.2.1-8"
-                          };
-                      }
-                      ancestor = ancestor.parent;
                   }
                   return {
                       valid: true,
@@ -21706,12 +21720,12 @@ this.Scorm2004API = (function () {
                                           satisfiedStatusKnown: objective.satisfiedStatusKnown || objective.progressStatus,
                                           normalizedMeasure: objective.normalizedMeasure,
                                           normalizedMeasureKnown: objective.measureStatus,
-                                          rawScore: "",
-                                          rawScoreKnown: false,
-                                          minScore: "",
-                                          minScoreKnown: false,
-                                          maxScore: "",
-                                          maxScoreKnown: false,
+                                          rawScore: mapInfo.writeRawScore ? objective.rawScore : "",
+                                          rawScoreKnown: !!mapInfo.writeRawScore && objective.rawScoreKnown,
+                                          minScore: mapInfo.writeMinScore ? objective.minScore : "",
+                                          minScoreKnown: !!mapInfo.writeMinScore && objective.minScoreKnown,
+                                          maxScore: mapInfo.writeMaxScore ? objective.maxScore : "",
+                                          maxScoreKnown: !!mapInfo.writeMaxScore && objective.maxScoreKnown,
                                           progressMeasure: objective.progressMeasure,
                                           progressMeasureKnown: objective.progressMeasureStatus,
                                           completionStatus: objective.completionStatus,
@@ -23610,6 +23624,21 @@ this.Scorm2004API = (function () {
                       index--;
                   }
                   return (_siblings_ = siblings[index - 1]) !== null && _siblings_ !== void 0 ? _siblings_ : null;
+              }
+          },
+          {
+              /**
+     * Check Forward Only at each level that Previous climbs to before it finds an earlier sibling.
+     * @spec SN NB.2.1 step 4.2.1 and SB.2.1 step 4.2.1.1
+     */ key: "isPreviousBlockedByForwardOnly",
+              value: function isPreviousBlockedByForwardOnly(activity) {
+                  var current = activity;
+                  while(current.parent){
+                      if (current.parent.sequencingControls.forwardOnly) return true;
+                      if (this.getPreviousSibling(current)) return false;
+                      current = current.parent;
+                  }
+                  return false;
               }
           },
           {

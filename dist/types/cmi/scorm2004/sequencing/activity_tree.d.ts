@@ -23,6 +23,7 @@ export declare class ActivityTree extends BaseCMI {
     getSiblings(activity: Activity): Activity[];
     getNextSibling(activity: Activity, useAvailableChildren?: boolean): Activity | null;
     getPreviousSibling(activity: Activity, useAvailableChildren?: boolean): Activity | null;
+    isPreviousBlockedByForwardOnly(activity: Activity): boolean;
     getFirstChild(activity: Activity, useAvailableChildren?: boolean): Activity | null;
     getLastChild(activity: Activity, useAvailableChildren?: boolean): Activity | null;
     getCommonAncestor(activity1: Activity, activity2: Activity): Activity | null;

@@ -3236,18 +3236,13 @@ class ChoiceConstraintValidator {
     return { valid: true, exception: null };
   }
   /**
-   * Check forwardOnly violation at ALL ancestor levels
-   * This is critical for Previous request validation
+   * Check whether Forward Only blocks a Previous request
    * @param {Activity} fromActivity - The activity to check from
    * @return {ConstraintValidationResult} - Violation info or valid result
    */
   checkForwardOnlyViolation(fromActivity) {
-    let current = fromActivity.parent;
-    while (current) {
-      if (current.sequencingControls.forwardOnly) {
-        return { valid: false, exception: "SB.2.9-5" };
-      }
-      current = current.parent;
+    if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
+      return { valid: false, exception: "SB.2.9-5" };
     }
     return { valid: true, exception: null };
   }
@@ -4936,6 +4931,7 @@ class ActivityObjective {
   }
   // A local result can equal the last shared value.
   markLocal(field) {
+    if (field === "completionStatus") this._completionStatusDirty = true;
     if (field === "satisfiedStatus") this._mappedSatisfaction = false;
     if (field === "normalizedMeasure") this._mappedMeasure = false;
     if (field === "progressMeasure") {
@@ -5131,6 +5127,7 @@ class Activity extends BaseCMI {
   _isSuspended = false;
   // Transient delivery context. This is deliberately excluded from persisted activity state.
   _deliveryWasResumed = false;
+  _statusHeldBack = false;
   _isCompleted = false;
   _completionStatus = CompletionStatus.UNKNOWN;
   _successStatus = SuccessStatus.UNKNOWN;
@@ -5240,6 +5237,7 @@ class Activity extends BaseCMI {
     this._isActive = false;
     this._isSuspended = false;
     this._deliveryWasResumed = false;
+    this._statusHeldBack = false;
     this._isCompleted = false;
     this._completionStatus = CompletionStatus.UNKNOWN;
     this._successStatus = SuccessStatus.UNKNOWN;
@@ -5439,6 +5437,13 @@ class Activity extends BaseCMI {
   }
   set deliveryWasResumed(deliveryWasResumed) {
     this._deliveryWasResumed = deliveryWasResumed;
+  }
+  /** Whether Suspend All left a status that depends on the score unpublished until the attempt ends. */
+  get statusHeldBack() {
+    return this._statusHeldBack;
+  }
+  set statusHeldBack(statusHeldBack) {
+    this._statusHeldBack = statusHeldBack;
   }
   /**
    * Getter for isCompleted
@@ -7106,6 +7111,9 @@ class GlobalObjectiveSynchronizer {
     if (activity.isActive || !this.canWriteGlobalObjectives(activity)) {
       return;
     }
+    this.writeDirtyObjectives(activity, globalObjectives);
+  }
+  writeDirtyObjectives(activity, globalObjectives) {
     const objectives = activity.getAllObjectives();
     for (const objective of objectives) {
       const dirtyFieldsToClear = /* @__PURE__ */ new Set();
@@ -7187,7 +7195,9 @@ class GlobalObjectiveSynchronizer {
     const isCluster = activity.children.length > 0;
     for (const objective of activity.getAllObjectives()) {
       const known = this.hasKnownSatisfiedStatus(activity, objective);
-      const writeStatus = known || isCluster || !objective.satisfiedByMeasure && objective.isDirty("satisfiedStatus");
+      const heldBack = activity.statusHeldBack && objective.satisfiedByMeasure;
+      const writeStatus = isCluster || known && (!activity.deliveryWasResumed || heldBack) || objective.isDirty("satisfiedStatus") && (known || !objective.satisfiedByMeasure);
+      const writeMeasure = isCluster || objective.measureStatus && (!activity.deliveryWasResumed || objective.isDirty("normalizedMeasure"));
       for (const mapInfo of objective.mapInfo) {
         const targetId = mapInfo.targetObjectiveID || objective.id;
         const globalObjective = this.ensureGlobalObjectiveEntry(
@@ -7206,7 +7216,7 @@ class GlobalObjectiveSynchronizer {
           }
           objective.clearDirty("satisfiedStatus");
         }
-        if (mapInfo.writeNormalizedMeasure && (objective.measureStatus || isCluster)) {
+        if (mapInfo.writeNormalizedMeasure && writeMeasure) {
           writeTargets.normalizedMeasure.add(targetId);
           if (objective.measureStatus) {
             globalObjective.normalizedMeasure = objective.normalizedMeasure;
@@ -7218,6 +7228,9 @@ class GlobalObjectiveSynchronizer {
           objective.clearDirty("normalizedMeasure");
         }
       }
+    }
+    if (!isCluster && activity.isActive) {
+      this.writeDirtyObjectives(activity, globalObjectives);
     }
     return writeTargets;
   }
@@ -8045,6 +8058,9 @@ class FlowTraversalService {
       if (++ancestorIterations > maxIterations) {
         throw new Error("Infinite loop detected in backward traversal");
       }
+      if (current.parent.parent?.sequencingControls.forwardOnly) {
+        return { activity: null, endSequencingSession: false, exception: "SB.2.1-4" };
+      }
       const parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
       if (parentPreviousSibling) {
         return { activity: parentPreviousSibling, endSequencingSession: false };
@@ -8441,19 +8457,12 @@ class FlowRequestHandler {
     return result;
   }
   /**
-   * Check forwardOnly violation at all ancestor levels
+   * Check whether Forward Only blocks a Previous request
    * @param {Activity} activity - The activity to check
    * @return {string | null} - Exception code or null
    */
   checkForwardOnlyViolation(activity) {
-    let current = activity.parent;
-    while (current) {
-      if (current.sequencingControls.forwardOnly) {
-        return "SB.2.9-5";
-      }
-      current = current.parent;
-    }
-    return null;
+    return this.activityTree.isPreviousBlockedByForwardOnly(activity) ? "SB.2.9-5" : null;
   }
 }
 
@@ -12413,6 +12422,9 @@ class RteDataTransferService {
       const validatedCompletionStatus = validateCompletionStatus(cmiData.completion_status);
       if (validatedCompletionStatus && validatedCompletionStatus !== CompletionStatus.UNKNOWN) {
         activity.completionStatus = validatedCompletionStatus;
+        if (cmiData.completion_status_was_set) {
+          activity.primaryObjective?.markLocal("completionStatus");
+        }
         activity.attemptProgressStatus = true;
       }
     }
@@ -12520,6 +12532,7 @@ class RteDataTransferService {
         }
       } else if (validatedObjCompletionStatus !== null && (cmiObjective.completion_status_was_set !== false || !isPrimaryObjective || !topLevelPrimaryCompletionWasSet)) {
         activityObjective.completionStatus = validatedObjCompletionStatus;
+        if (cmiObjective.completion_status_was_set) activityObjective.markLocal("completionStatus");
         hasCompletionStatus = true;
       }
       const objectiveScoreMayOverridePrimary = cmiObjective.score_was_set !== false || !isPrimaryObjective || !topLevelPrimaryScoreWasSet;
@@ -13546,6 +13559,7 @@ class DeliveryHandler {
         activityPath.filter((pathActivity) => pathActivity.isSuspended)
       );
       activity.deliveryWasResumed = isResuming;
+      activity.statusHeldBack = isResuming && activity === this.activityTree.suspendedActivity && !activity.rollupConsiderations.measureSatisfactionIfActive;
       if (this.activityTree.suspendedActivity) {
         if (this.clearSuspendedActivityCallback) {
           this.clearSuspendedActivityCallback();
@@ -14408,15 +14422,8 @@ class NavigationValidityService {
    * @return {{valid: boolean, exception: string | null}} - Validation result
    */
   validateForwardOnlyConstraints(currentActivity) {
-    if (currentActivity.parent?.sequencingControls.forwardOnly) {
+    if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
       return { valid: false, exception: "NB.2.1-8" };
-    }
-    let ancestor = currentActivity.parent?.parent;
-    while (ancestor) {
-      if (ancestor.sequencingControls.forwardOnly) {
-        return { valid: false, exception: "NB.2.1-8" };
-      }
-      ancestor = ancestor.parent;
     }
     return { valid: true, exception: null };
   }
@@ -14773,12 +14780,12 @@ class GlobalObjectiveService {
             satisfiedStatusKnown: objective.satisfiedStatusKnown || objective.progressStatus,
             normalizedMeasure: objective.normalizedMeasure,
             normalizedMeasureKnown: objective.measureStatus,
-            rawScore: "",
-            rawScoreKnown: false,
-            minScore: "",
-            minScoreKnown: false,
-            maxScore: "",
-            maxScoreKnown: false,
+            rawScore: mapInfo.writeRawScore ? objective.rawScore : "",
+            rawScoreKnown: !!mapInfo.writeRawScore && objective.rawScoreKnown,
+            minScore: mapInfo.writeMinScore ? objective.minScore : "",
+            minScoreKnown: !!mapInfo.writeMinScore && objective.minScoreKnown,
+            maxScore: mapInfo.writeMaxScore ? objective.maxScore : "",
+            maxScoreKnown: !!mapInfo.writeMaxScore && objective.maxScoreKnown,
             progressMeasure: objective.progressMeasure,
             progressMeasureKnown: objective.progressMeasureStatus,
             completionStatus: objective.completionStatus,
@@ -16202,6 +16209,19 @@ class ActivityTree extends BaseCMI {
       index--;
     }
     return siblings[index - 1] ?? null;
+  }
+  /**
+   * Check Forward Only at each level that Previous climbs to before it finds an earlier sibling.
+   * @spec SN NB.2.1 step 4.2.1 and SB.2.1 step 4.2.1.1
+   */
+  isPreviousBlockedByForwardOnly(activity) {
+    let current = activity;
+    while (current.parent) {
+      if (current.parent.sequencingControls.forwardOnly) return true;
+      if (this.getPreviousSibling(current)) return false;
+      current = current.parent;
+    }
+    return false;
   }
   /**
    * Get the first child of an activity

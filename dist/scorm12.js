@@ -5277,6 +5277,7 @@ this.Scorm12API = (function () {
               // A local result can equal the last shared value.
               key: "markLocal",
               value: function markLocal(field) {
+                  if (field === "completionStatus") this._completionStatusDirty = true;
                   if (field === "satisfiedStatus") this._mappedSatisfaction = false;
                   if (field === "normalizedMeasure") this._mappedMeasure = false;
                   if (field === "progressMeasure") {
@@ -5489,6 +5490,7 @@ this.Scorm12API = (function () {
           __publicField$j(_this, "_isSuspended", false);
           // Transient delivery context. This is deliberately excluded from persisted activity state.
           __publicField$j(_this, "_deliveryWasResumed", false);
+          __publicField$j(_this, "_statusHeldBack", false);
           __publicField$j(_this, "_isCompleted", false);
           __publicField$j(_this, "_completionStatus", CompletionStatus.UNKNOWN);
           __publicField$j(_this, "_successStatus", SuccessStatus.UNKNOWN);
@@ -5613,6 +5615,7 @@ this.Scorm12API = (function () {
                   this._isActive = false;
                   this._isSuspended = false;
                   this._deliveryWasResumed = false;
+                  this._statusHeldBack = false;
                   this._isCompleted = false;
                   this._completionStatus = CompletionStatus.UNKNOWN;
                   this._successStatus = SuccessStatus.UNKNOWN;
@@ -5903,6 +5906,15 @@ this.Scorm12API = (function () {
               },
               set: function set(deliveryWasResumed) {
                   this._deliveryWasResumed = deliveryWasResumed;
+              }
+          },
+          {
+              key: "statusHeldBack",
+              get: /** Whether Suspend All left a status that depends on the score unpublished until the attempt ends. */ function get() {
+                  return this._statusHeldBack;
+              },
+              set: function set(statusHeldBack) {
+                  this._statusHeldBack = statusHeldBack;
               }
           },
           {
@@ -11388,6 +11400,7 @@ this.Scorm12API = (function () {
                           return pathActivity.isSuspended;
                       }));
                       activity.deliveryWasResumed = isResuming;
+                      activity.statusHeldBack = isResuming && activity === this.activityTree.suspendedActivity && !activity.rollupConsiderations.measureSatisfactionIfActive;
                       if (this.activityTree.suspendedActivity) {
                           if (this.clearSuspendedActivityCallback) {
                               this.clearSuspendedActivityCallback();
@@ -12201,6 +12214,21 @@ this.Scorm12API = (function () {
                       index--;
                   }
                   return (_siblings_ = siblings[index - 1]) !== null && _siblings_ !== void 0 ? _siblings_ : null;
+              }
+          },
+          {
+              /**
+     * Check Forward Only at each level that Previous climbs to before it finds an earlier sibling.
+     * @spec SN NB.2.1 step 4.2.1 and SB.2.1 step 4.2.1.1
+     */ key: "isPreviousBlockedByForwardOnly",
+              value: function isPreviousBlockedByForwardOnly(activity) {
+                  var current = activity;
+                  while(current.parent){
+                      if (current.parent.sequencingControls.forwardOnly) return true;
+                      if (this.getPreviousSibling(current)) return false;
+                      current = current.parent;
+                  }
+                  return false;
               }
           },
           {

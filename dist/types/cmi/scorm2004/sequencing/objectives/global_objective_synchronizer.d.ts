@@ -59,6 +59,7 @@ export declare class GlobalObjectiveSynchronizer {
     processGlobalObjectiveMapping(activity: Activity, globalObjectives: Map<string, GlobalObjective>): Activity[];
     collectActivitiesRecursive(activity: Activity, result: Activity[]): void;
     syncGlobalObjectivesWritePhase(activity: Activity, globalObjectives: Map<string, GlobalObjective>): void;
+    private writeDirtyObjectives;
     syncTerminatedActivityWritePhase(activity: Activity, globalObjectives: Map<string, GlobalObjective>): GlobalObjectiveWriteTargets;
     syncGlobalObjectivesReadPhase(activity: Activity, globalObjectives: Map<string, GlobalObjective>): boolean;
     syncGlobalObjectivesDeliveryReadPhase(activity: Activity, globalObjectives: Map<string, GlobalObjective>): boolean;
