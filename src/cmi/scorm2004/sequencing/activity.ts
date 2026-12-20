@@ -511,7 +511,10 @@ export class ActivityObjective {
   }
 
   // A local result can equal the last shared value.
-  markLocal(field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure"): void {
+  markLocal(
+    field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure" | "completionStatus",
+  ): void {
+    if (field === "completionStatus") this._completionStatusDirty = true;
     if (field === "satisfiedStatus") this._mappedSatisfaction = false;
     if (field === "normalizedMeasure") this._mappedMeasure = false;
     if (field === "progressMeasure") {
@@ -732,6 +735,7 @@ export class Activity extends BaseCMI {
   private _isSuspended: boolean = false;
   // Transient delivery context. This is deliberately excluded from persisted activity state.
   private _deliveryWasResumed: boolean = false;
+  private _statusHeldBack: boolean = false;
   private _isCompleted: boolean = false;
   private _completionStatus: CompletionStatus = CompletionStatus.UNKNOWN;
   private _successStatus: SuccessStatus = SuccessStatus.UNKNOWN;
@@ -848,6 +852,7 @@ export class Activity extends BaseCMI {
     this._isActive = false;
     this._isSuspended = false;
     this._deliveryWasResumed = false;
+    this._statusHeldBack = false;
     this._isCompleted = false;
     this._completionStatus = CompletionStatus.UNKNOWN;
     this._successStatus = SuccessStatus.UNKNOWN;
@@ -1076,6 +1081,15 @@ export class Activity extends BaseCMI {
 
   set deliveryWasResumed(deliveryWasResumed: boolean) {
     this._deliveryWasResumed = deliveryWasResumed;
+  }
+
+  /** Whether Suspend All left a status that depends on the score unpublished until the attempt ends. */
+  get statusHeldBack(): boolean {
+    return this._statusHeldBack;
+  }
+
+  set statusHeldBack(statusHeldBack: boolean) {
+    this._statusHeldBack = statusHeldBack;
   }
 
   /**
