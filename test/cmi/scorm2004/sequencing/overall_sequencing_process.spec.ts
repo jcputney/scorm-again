@@ -1575,7 +1575,7 @@ describe("Overall Sequencing Process (OP.1)", () => {
         expect(result.exception).toBe("NB.2.1-8");
       });
 
-      it("should block PREVIOUS when grandparent has forwardOnly", () => {
+      it("should allow PREVIOUS between siblings when grandparent has forwardOnly", () => {
         activityTree.currentActivity = grandchild2;
         child1.sequencingControls.flow = true;
         child1.sequencingControls.forwardOnly = false;
@@ -1583,8 +1583,8 @@ describe("Overall Sequencing Process (OP.1)", () => {
 
         const result = overallProcess.processNavigationRequest(NavigationRequestType.PREVIOUS);
 
-        expect(result.valid).toBe(false);
-        expect(result.exception).toBe("NB.2.1-8");
+        expect(result.valid).toBe(true);
+        expect(result.exception).toBeNull();
       });
 
       it("should allow PREVIOUS when no ancestor has forwardOnly", () => {

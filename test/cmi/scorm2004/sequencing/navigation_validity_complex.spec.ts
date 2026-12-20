@@ -383,7 +383,9 @@ describe("Navigation Validity - Complex Activity States", () => {
 
       const result = sequencingProcess.sequencingRequestProcess(SequencingRequestType.PREVIOUS);
 
-      expect(result.exception).toBe("SB.2.9-5");
+      expect(result.exception).toBeNull();
+      expect(result.deliveryRequest).toBe(DeliveryRequestType.DELIVER);
+      expect(result.targetActivity).toBe(l3a);
     });
 
     it("should handle choice to sibling of ancestor", () => {

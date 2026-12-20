@@ -215,6 +215,9 @@ sequencing: {
 }
 ```
 
+`forwardOnly` applies to a cluster's own children. In a forward-only course, Previous works
+inside an ordinary module, but learners cannot go back to an earlier module.
+
 With `onEachNewAttempt`, the children are selected and shuffled before the first one is delivered, and
 the list stays the same for that attempt. Selection never includes children that have
 `isAvailable: false` in the activity tree settings.

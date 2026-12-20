@@ -460,19 +460,8 @@ export class NavigationValidityService {
     valid: boolean;
     exception: string | null;
   } {
-    // Check forward-only constraint at immediate parent level
-    if (currentActivity.parent?.sequencingControls.forwardOnly) {
+    if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
       return { valid: false, exception: "NB.2.1-8" };
-    }
-
-    // Check forward-only constraints at higher cluster levels
-    let ancestor = currentActivity.parent?.parent;
-    while (ancestor) {
-      if (ancestor.sequencingControls.forwardOnly) {
-        // If any ancestor cluster has forwardOnly=true, previous navigation is blocked
-        return { valid: false, exception: "NB.2.1-8" };
-      }
-      ancestor = ancestor.parent;
     }
 
     return { valid: true, exception: null };
