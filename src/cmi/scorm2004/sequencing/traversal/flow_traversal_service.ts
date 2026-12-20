@@ -200,7 +200,8 @@ export class FlowTraversalService {
     // Try to get previous sibling
     const previousSibling = this.activityTree.getPreviousSibling(fromActivity);
     if (previousSibling) {
-      return this.getBackwardTraversalEntry(previousSibling);
+      // SB.2.2 checks the sibling's own rules before it enters a cluster.
+      return { activity: previousSibling, endSequencingSession: false };
     }
 
     // No previous sibling, try going up to parent
@@ -215,40 +216,13 @@ export class FlowTraversalService {
 
       const parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
       if (parentPreviousSibling) {
-        return this.getBackwardTraversalEntry(parentPreviousSibling);
+        return { activity: parentPreviousSibling, endSequencingSession: false };
       }
       current = current.parent;
     }
 
     // Reached beginning of tree
     return { activity: null, endSequencingSession: false };
-  }
-
-  /**
-   * Get the activity entered by backward traversal.
-   * @param {Activity} activity - The activity
-   * @return {FlowTreeTraversalResult} - The entered activity and effective direction
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal selects the previous sibling candidate before SB.2.2 evaluates cluster traversal rules.
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - entering a forwardOnly cluster while moving Backward uses the first available child and changes direction to Forward.
-   */
-  private getBackwardTraversalEntry(activity: Activity): FlowTreeTraversalResult {
-    this.ensureSelectionAndRandomization(activity);
-    const children = this.flowChildren(activity);
-
-    if (children.length > 0 && activity.sequencingControls.forwardOnly) {
-      // @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - a Backward traversal entering a forwardOnly cluster starts at the first available child and reverses direction.
-      return {
-        activity: children[0] || null,
-        endSequencingSession: false,
-        direction: FlowSubprocessMode.FORWARD,
-        forwardOnlyCluster: activity,
-      };
-    }
-
-    return {
-      activity,
-      endSequencingSession: false,
-    };
   }
 
   /**

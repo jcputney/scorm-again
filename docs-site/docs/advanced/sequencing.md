@@ -441,7 +441,8 @@ The SCORM 2004 API supports the following navigation requests through `adl.nav.r
   SCO, that SCO starts even when `flow` is `false`
 - `resumeAll` - Resume a suspended session
 - `continue` - Navigate to the next activity in the sequence
-- `previous` - Navigate to the previous activity in the sequence
+- `previous` - Navigate to the previous activity in the sequence. It passes over a cluster whose
+  `skip` rule applies, even if the cluster has `forwardOnly: true`
 - `choice` - Navigate to a specific activity (with `{target=<activityId>}` syntax)
 - `jump` - Jump to a specific activity (with `{target=<activityId>}` syntax). The current attempt
   ends first, so its results count and its post-condition rules run

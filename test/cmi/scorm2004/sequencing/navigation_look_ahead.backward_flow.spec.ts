@@ -50,13 +50,15 @@ describe("look-ahead for backward flow", () => {
   it("can predict backward entry into a forward-only cluster without an LMS limits hook", () => {
     const { earlier, cluster, entry, lookAhead } = fixture();
     earlier.isAvailable = false;
+
+    expect(lookAhead.predictPreviousEnabled()).toBe(true);
+    expect(entry.isActive).toBe(false);
+
     const skipped = new SequencingRule(RuleActionType.SKIP);
     skipped.addCondition(new RuleCondition(RuleConditionType.ALWAYS));
     cluster.sequencingRules.addPreConditionRule(skipped);
-
-    expect(lookAhead.predictPreviousEnabled()).toBe(true);
+    expect(lookAhead.predictPreviousEnabled()).toBe(false);
     expect(cluster.wasSkipped).toBe(false);
-    expect(entry.isActive).toBe(false);
   });
 
   it("keeps looking for a previous lesson when the neighboring activity is unavailable", () => {
