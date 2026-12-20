@@ -193,6 +193,13 @@ export class GlobalObjectiveSynchronizer {
       return;
     }
 
+    this.writeDirtyObjectives(activity, globalObjectives);
+  }
+
+  private writeDirtyObjectives(
+    activity: Activity,
+    globalObjectives: Map<string, GlobalObjective>,
+  ): void {
     const objectives = activity.getAllObjectives();
 
     for (const objective of objectives) {
@@ -323,10 +330,15 @@ export class GlobalObjectiveSynchronizer {
     const isCluster = activity.children.length > 0;
     for (const objective of activity.getAllObjectives()) {
       const known = this.hasKnownSatisfiedStatus(activity, objective);
+      // @spec SM.7: suspension already published the previous delivery's results.
       const writeStatus =
-        known ||
         isCluster ||
-        (!objective.satisfiedByMeasure && objective.isDirty("satisfiedStatus"));
+        (known && (!activity.deliveryWasResumed || objective.statusHeldBack)) ||
+        (objective.isDirty("satisfiedStatus") && (known || !objective.satisfiedByMeasure));
+      const writeMeasure =
+        isCluster ||
+        (objective.measureStatus &&
+          (!activity.deliveryWasResumed || objective.isDirty("normalizedMeasure")));
       for (const mapInfo of objective.mapInfo) {
         const targetId = mapInfo.targetObjectiveID || objective.id;
         const globalObjective = this.ensureGlobalObjectiveEntry(
@@ -349,9 +361,10 @@ export class GlobalObjectiveSynchronizer {
             globalObjective.satisfiedStatusKnown = false;
           }
           objective.clearDirty("satisfiedStatus");
+          objective.statusHeldBack = false;
         }
 
-        if (mapInfo.writeNormalizedMeasure && (objective.measureStatus || isCluster)) {
+        if (mapInfo.writeNormalizedMeasure && writeMeasure) {
           writeTargets.normalizedMeasure.add(targetId);
           if (objective.measureStatus) {
             globalObjective.normalizedMeasure = objective.normalizedMeasure;
@@ -363,6 +376,11 @@ export class GlobalObjectiveSynchronizer {
           objective.clearDirty("normalizedMeasure");
         }
       }
+    }
+
+    // @spec TB.2.3: Suspend All rolls up while the SCO is still active.
+    if (!isCluster && activity.isActive) {
+      this.writeDirtyObjectives(activity, globalObjectives);
     }
 
     return writeTargets;

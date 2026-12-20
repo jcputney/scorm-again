@@ -209,6 +209,9 @@ export class RteDataTransferService {
       const validatedCompletionStatus = validateCompletionStatus(cmiData.completion_status);
       if (validatedCompletionStatus && validatedCompletionStatus !== CompletionStatus.UNKNOWN) {
         activity.completionStatus = validatedCompletionStatus;
+        if (cmiData.completion_status_was_set) {
+          activity.primaryObjective?.markLocal("completionStatus");
+        }
         activity.attemptProgressStatus = true;
       }
     }
@@ -408,6 +411,7 @@ export class RteDataTransferService {
         // A launch-seeded primary objective row likewise cannot replace a later
         // content write to the top-level primary completion status.
         activityObjective.completionStatus = validatedObjCompletionStatus;
+        if (cmiObjective.completion_status_was_set) activityObjective.markLocal("completionStatus");
         hasCompletionStatus = true;
       }
 

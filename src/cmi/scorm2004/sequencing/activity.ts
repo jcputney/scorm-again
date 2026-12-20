@@ -156,6 +156,8 @@ export class ActivityObjective {
   private _rawScoreDirty: boolean = false;
   private _minScoreDirty: boolean = false;
   private _maxScoreDirty: boolean = false;
+  /** Set on restore: Suspend All left this status unpublished until the attempt ends. */
+  public statusHeldBack: boolean = false;
 
   constructor(id: string, options: ActivityObjectiveOptions = {}) {
     this._id = id;
@@ -511,7 +513,10 @@ export class ActivityObjective {
   }
 
   // A local result can equal the last shared value.
-  markLocal(field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure"): void {
+  markLocal(
+    field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure" | "completionStatus",
+  ): void {
+    if (field === "completionStatus") this._completionStatusDirty = true;
     if (field === "satisfiedStatus") this._mappedSatisfaction = false;
     if (field === "normalizedMeasure") this._mappedMeasure = false;
     if (field === "progressMeasure") {

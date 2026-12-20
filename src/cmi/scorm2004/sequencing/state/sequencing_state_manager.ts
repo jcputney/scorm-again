@@ -597,6 +597,15 @@ export class SequencingStateManager {
           ? this.activityTree.getActivity(state.suspendedActivityId)
           : null;
         this.activityTree.suspendedActivity = suspendedActivity ?? null;
+        // @spec RB.1.2.a step 3.1.2.1: Suspend All held these statuses back.
+        if (
+          suspendedActivity &&
+          !suspendedActivity.rollupConsiderations.measureSatisfactionIfActive
+        ) {
+          for (const objective of suspendedActivity.getAllObjectives()) {
+            objective.statusHeldBack = objective.satisfiedByMeasure;
+          }
+        }
       }
 
       this.fireEvent("onSuspensionStateRestored", {
