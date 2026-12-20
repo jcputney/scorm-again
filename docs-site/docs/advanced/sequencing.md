@@ -994,6 +994,7 @@ The single-instance `reset()` flow is usually simpler for a sequenced player.
 - Per-target request validity:
   - The library computes per-target maps for `choice` and `jump` and emits `onNavigationValidityUpdate` with `{ continue, previous, choice, jump, hideLmsUi, auxiliaryResources }`.
   - It attempts to set `adl.nav.request_valid.choice`/`jump` maps when writable; prefer the event payload for UI updates.
+  - `previous` is `true` when Previous would open an earlier activity. The search passes over skipped activities and climbs through the clusters. The value is `false` if the next earlier activity is disabled, cannot start another attempt, or is in a cluster with `flow` off. It is also `false` if the search would go back between the children of a `forwardOnly` cluster.
 - New sequencing control:
   - `stopForwardTraversal` is honored when set (e.g., via a post-condition rule) to halt forward traversal through a cluster.
   - As a pre-condition rule action, `stopForwardTraversal` limits `choice` only. Learners cannot choose an activity past the stop. `continue` and `previous` ignore the rule.
