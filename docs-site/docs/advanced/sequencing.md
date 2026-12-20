@@ -187,7 +187,7 @@ array of `conditions`. Each condition has a `condition` type, an optional `opera
 `not`), and optional `parameters`.
 
 When an `exitParent` rule applies to an activity directly below the root, the session ends, unless a
-post-condition rule on the root says `retry`.
+post-condition rule on the root says `retry` or `retryAll`.
 
 ### Sequencing Controls
 
