@@ -25121,7 +25121,7 @@ class Scorm2004API extends BaseAPI {
       return;
     }
     this.adl.configureSharedDataMaps(currentActivity.sharedDataMaps);
-    this.applyActivityLaunchData(currentActivity);
+    this.applyActivityLaunchData(currentActivity, currentActivity.isActive);
   }
   /**
    * Apply launch-static CMI data when sequencing delivers a new activity before SCO Initialize.
@@ -25143,14 +25143,16 @@ class Scorm2004API extends BaseAPI {
    * @spec SCORM 2004 4th Ed. RTE 4.2.5, Table 4.2.5a - cmi.completion_threshold
    * @spec SCORM 2004 4th Ed. RTE 4.2.17, Table 4.2.17a - cmi.objectives
    */
-  applyActivityLaunchData(currentActivity) {
+  applyActivityLaunchData(currentActivity, seedObjectives = true) {
     if (!this.cmi) {
       return;
     }
     const contentActivityData = this._sequencing.overallSequencingProcess?.getContentActivityData(currentActivity);
     const completionThreshold = contentActivityData?.completionThreshold ?? currentActivity.completionThreshold?.toString() ?? "";
     this.cmi.completion_threshold = completionThreshold;
-    this.seedCurrentActivityObjectives(currentActivity);
+    if (seedObjectives) {
+      this.seedCurrentActivityObjectives(currentActivity);
+    }
   }
   /**
    * Seed CMI objective ids after Initialize when automatic sequencing starts during Initialize.

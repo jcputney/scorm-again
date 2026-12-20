@@ -39748,7 +39748,7 @@
                       return;
                   }
                   this.adl.configureSharedDataMaps(currentActivity.sharedDataMaps);
-                  this.applyActivityLaunchData(currentActivity);
+                  this.applyActivityLaunchData(currentActivity, currentActivity.isActive);
               }
           },
           {
@@ -39775,6 +39775,7 @@
      * @spec SCORM 2004 4th Ed. RTE 4.2.17, Table 4.2.17a - cmi.objectives
      */ key: "applyActivityLaunchData",
               value: function applyActivityLaunchData(currentActivity) {
+                  var seedObjectives = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : true;
                   var _ref, _ref1;
                   var _this__sequencing_overallSequencingProcess, _currentActivity_completionThreshold;
                   if (!this.cmi) {
@@ -39783,7 +39784,9 @@
                   var contentActivityData = (_this__sequencing_overallSequencingProcess = this._sequencing.overallSequencingProcess) === null || _this__sequencing_overallSequencingProcess === void 0 ? void 0 : _this__sequencing_overallSequencingProcess.getContentActivityData(currentActivity);
                   var completionThreshold = (_ref = (_ref1 = contentActivityData === null || contentActivityData === void 0 ? void 0 : contentActivityData.completionThreshold) !== null && _ref1 !== void 0 ? _ref1 : (_currentActivity_completionThreshold = currentActivity.completionThreshold) === null || _currentActivity_completionThreshold === void 0 ? void 0 : _currentActivity_completionThreshold.toString()) !== null && _ref !== void 0 ? _ref : "";
                   this.cmi.completion_threshold = completionThreshold;
-                  this.seedCurrentActivityObjectives(currentActivity);
+                  if (seedObjectives) {
+                      this.seedCurrentActivityObjectives(currentActivity);
+                  }
               }
           },
           {
