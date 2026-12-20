@@ -20643,9 +20643,6 @@
                   if (!currentActivity.parent.sequencingControls.flow) {
                       return false;
                   }
-                  if (currentActivity.parent.sequencingControls.forwardOnly) {
-                      return false;
-                  }
                   return this.hasAvailablePreviousActivity(currentActivity);
               }
           },
@@ -20658,7 +20655,7 @@
      */ key: "hasAvailablePreviousActivity",
               value: function hasAvailablePreviousActivity(currentActivity) {
                   var parent = currentActivity.parent;
-                  if (!parent) {
+                  if (!parent || parent.sequencingControls.forwardOnly) {
                       return false;
                   }
                   var siblings = parent.children;
@@ -20676,10 +20673,7 @@
                           }
                       }
                   }
-                  if (parent.parent && parent.sequencingControls.flow && !parent.sequencingControls.forwardOnly) {
-                      return this.hasAvailablePreviousActivity(parent);
-                  }
-                  return false;
+                  return this.hasAvailablePreviousActivity(parent);
               }
           },
           {
@@ -20774,7 +20768,7 @@
                   if (matches(RuleActionType.SKIP)) return false;
                   if (forward && activity.sequencingControls.stopForwardTraversal) return null;
                   if (matches(RuleActionType.DISABLED)) return null;
-                  if (reversesDirection && !this.checkDeliveryLimits(activity)) return null;
+                  if (!this.checkDeliveryLimits(activity)) return null;
                   if (activity.children.length === 0) {
                       return true;
                   }

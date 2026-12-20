@@ -13922,9 +13922,6 @@ class NavigationLookAhead {
     if (!currentActivity.parent.sequencingControls.flow) {
       return false;
     }
-    if (currentActivity.parent.sequencingControls.forwardOnly) {
-      return false;
-    }
     return this.hasAvailablePreviousActivity(currentActivity);
   }
   /**
@@ -13935,7 +13932,7 @@ class NavigationLookAhead {
    */
   hasAvailablePreviousActivity(currentActivity) {
     const parent = currentActivity.parent;
-    if (!parent) {
+    if (!parent || parent.sequencingControls.forwardOnly) {
       return false;
     }
     const siblings = parent.children;
@@ -13953,10 +13950,7 @@ class NavigationLookAhead {
         }
       }
     }
-    if (parent.parent && parent.sequencingControls.flow && !parent.sequencingControls.forwardOnly) {
-      return this.hasAvailablePreviousActivity(parent);
-    }
-    return false;
+    return this.hasAvailablePreviousActivity(parent);
   }
   /**
    * Calculate available choices from root (when no current activity)
@@ -14031,7 +14025,7 @@ class NavigationLookAhead {
     if (matches(RuleActionType.SKIP)) return false;
     if (forward && activity.sequencingControls.stopForwardTraversal) return null;
     if (matches(RuleActionType.DISABLED)) return null;
-    if (reversesDirection && !this.checkDeliveryLimits(activity)) return null;
+    if (!this.checkDeliveryLimits(activity)) return null;
     if (activity.children.length === 0) {
       return true;
     }

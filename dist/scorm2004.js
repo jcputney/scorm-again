@@ -20477,9 +20477,6 @@ this.Scorm2004API = (function () {
                   if (!currentActivity.parent.sequencingControls.flow) {
                       return false;
                   }
-                  if (currentActivity.parent.sequencingControls.forwardOnly) {
-                      return false;
-                  }
                   return this.hasAvailablePreviousActivity(currentActivity);
               }
           },
@@ -20492,7 +20489,7 @@ this.Scorm2004API = (function () {
      */ key: "hasAvailablePreviousActivity",
               value: function hasAvailablePreviousActivity(currentActivity) {
                   var parent = currentActivity.parent;
-                  if (!parent) {
+                  if (!parent || parent.sequencingControls.forwardOnly) {
                       return false;
                   }
                   var siblings = parent.children;
@@ -20510,10 +20507,7 @@ this.Scorm2004API = (function () {
                           }
                       }
                   }
-                  if (parent.parent && parent.sequencingControls.flow && !parent.sequencingControls.forwardOnly) {
-                      return this.hasAvailablePreviousActivity(parent);
-                  }
-                  return false;
+                  return this.hasAvailablePreviousActivity(parent);
               }
           },
           {
@@ -20608,7 +20602,7 @@ this.Scorm2004API = (function () {
                   if (matches(RuleActionType.SKIP)) return false;
                   if (forward && activity.sequencingControls.stopForwardTraversal) return null;
                   if (matches(RuleActionType.DISABLED)) return null;
-                  if (reversesDirection && !this.checkDeliveryLimits(activity)) return null;
+                  if (!this.checkDeliveryLimits(activity)) return null;
                   if (activity.children.length === 0) {
                       return true;
                   }
