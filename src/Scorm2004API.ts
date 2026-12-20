@@ -303,7 +303,9 @@ class Scorm2004API extends BaseAPI {
     }
 
     this.adl.configureSharedDataMaps(currentActivity.sharedDataMaps);
-    this.applyActivityLaunchData(currentActivity);
+    // An ended SCO stays the current activity until the next delivery. Its objectives
+    // must not reach the next SCO.
+    this.applyActivityLaunchData(currentActivity, currentActivity.isActive);
   }
 
   /**
@@ -330,7 +332,7 @@ class Scorm2004API extends BaseAPI {
    * @spec SCORM 2004 4th Ed. RTE 4.2.5, Table 4.2.5a - cmi.completion_threshold
    * @spec SCORM 2004 4th Ed. RTE 4.2.17, Table 4.2.17a - cmi.objectives
    */
-  private applyActivityLaunchData(currentActivity: Activity): void {
+  private applyActivityLaunchData(currentActivity: Activity, seedObjectives = true): void {
     if (!this.cmi) {
       return;
     }
@@ -343,7 +345,9 @@ class Scorm2004API extends BaseAPI {
       "";
 
     this.cmi.completion_threshold = completionThreshold;
-    this.seedCurrentActivityObjectives(currentActivity);
+    if (seedObjectives) {
+      this.seedCurrentActivityObjectives(currentActivity);
+    }
   }
 
   /**

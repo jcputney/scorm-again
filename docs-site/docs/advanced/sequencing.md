@@ -913,6 +913,9 @@ navigate after a load, call `api.processNavigationRequest(request, targetActivit
 
 ### API Reset Between SCOs
 
+After the SCO has terminated, you can call `reset()` before or after the navigation request that opens
+the next SCO. Load data for the next SCO after both calls.
+
 #### When to Reset the API
 
 Each SCO needs a fresh SCORM communication session and SCO-local CMI model. A sequenced player may
