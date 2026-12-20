@@ -209,11 +209,6 @@ export class NavigationLookAhead {
       return false;
     }
 
-    // forwardOnly blocks Previous navigation
-    if (currentActivity.parent.sequencingControls.forwardOnly) {
-      return false;
-    }
-
     // Check if there's a potential previous activity
     return this.hasAvailablePreviousActivity(currentActivity);
   }
@@ -226,7 +221,8 @@ export class NavigationLookAhead {
    */
   private hasAvailablePreviousActivity(currentActivity: Activity): boolean {
     const parent = currentActivity.parent;
-    if (!parent) {
+    // @spec SN Book: SB.2.1 step 4.2.1.1 - check Forward Only at each level.
+    if (!parent || parent.sequencingControls.forwardOnly) {
       return false;
     }
 
@@ -253,12 +249,8 @@ export class NavigationLookAhead {
       }
     }
 
-    // Check if we can go to parent's previous sibling
-    if (parent.parent && parent.sequencingControls.flow && !parent.sequencingControls.forwardOnly) {
-      return this.hasAvailablePreviousActivity(parent);
-    }
-
-    return false;
+    // @spec SN Book: SB.2.1 step 4.2.2.1 - climb regardless of Flow.
+    return this.hasAvailablePreviousActivity(parent);
   }
 
   /**
@@ -367,7 +359,8 @@ export class NavigationLookAhead {
     if (matches(RuleActionType.SKIP)) return false;
     if (forward && activity.sequencingControls.stopForwardTraversal) return null;
     if (matches(RuleActionType.DISABLED)) return null;
-    if (reversesDirection && !this.checkDeliveryLimits(activity)) return null;
+    // @spec SN Book: SB.2.2 - delivery limits block traversal after Skip.
+    if (!this.checkDeliveryLimits(activity)) return null;
 
     if (activity.children.length === 0) {
       return true;
