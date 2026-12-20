@@ -242,20 +242,13 @@ export class ChoiceConstraintValidator {
   }
 
   /**
-   * Check forwardOnly violation at ALL ancestor levels
-   * This is critical for Previous request validation
+   * Check whether Forward Only blocks a Previous request
    * @param {Activity} fromActivity - The activity to check from
    * @return {ConstraintValidationResult} - Violation info or valid result
    */
   public checkForwardOnlyViolation(fromActivity: Activity): ConstraintValidationResult {
-    // Walk up the ancestor chain checking forwardOnly at each level
-    let current: Activity | null = fromActivity.parent;
-
-    while (current) {
-      if (current.sequencingControls.forwardOnly) {
-        return { valid: false, exception: "SB.2.9-5" };
-      }
-      current = current.parent;
+    if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
+      return { valid: false, exception: "SB.2.9-5" };
     }
 
     return { valid: true, exception: null };

@@ -336,6 +336,20 @@ export class ActivityTree extends BaseCMI {
   }
 
   /**
+   * Check Forward Only at each level that Previous climbs to before it finds an earlier sibling.
+   * @spec SN NB.2.1 step 4.2.1 and SB.2.1 step 4.2.1.1
+   */
+  isPreviousBlockedByForwardOnly(activity: Activity): boolean {
+    let current = activity;
+    while (current.parent) {
+      if (current.parent.sequencingControls.forwardOnly) return true;
+      if (this.getPreviousSibling(current)) return false;
+      current = current.parent;
+    }
+    return false;
+  }
+
+  /**
    * Get the first child of an activity
    * @param {Activity} activity - The activity to get the first child of
    * @param {boolean} useAvailableChildren - Whether to use available children (with selection/randomization)

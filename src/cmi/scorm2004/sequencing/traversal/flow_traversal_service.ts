@@ -214,6 +214,10 @@ export class FlowTraversalService {
         throw new Error("Infinite loop detected in backward traversal");
       }
 
+      // @spec SN SB.2.1 step 4.2.1.1 - recheck on each climb, including after Skip.
+      if (current.parent.parent?.sequencingControls.forwardOnly) {
+        return { activity: null, endSequencingSession: false, exception: "SB.2.1-4" };
+      }
       const parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
       if (parentPreviousSibling) {
         return { activity: parentPreviousSibling, endSequencingSession: false };

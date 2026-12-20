@@ -161,7 +161,6 @@ export class FlowRequestHandler {
       return result;
     }
 
-    // Check forwardOnly at all ancestor levels
     const forwardOnlyViolation = this.checkForwardOnlyViolation(currentActivity);
     if (forwardOnlyViolation) {
       result.exception = forwardOnlyViolation;
@@ -186,20 +185,11 @@ export class FlowRequestHandler {
   }
 
   /**
-   * Check forwardOnly violation at all ancestor levels
+   * Check whether Forward Only blocks a Previous request
    * @param {Activity} activity - The activity to check
    * @return {string | null} - Exception code or null
    */
   private checkForwardOnlyViolation(activity: Activity): string | null {
-    let current: Activity | null = activity.parent;
-
-    while (current) {
-      if (current.sequencingControls.forwardOnly) {
-        return "SB.2.9-5";
-      }
-      current = current.parent;
-    }
-
-    return null;
+    return this.activityTree.isPreviousBlockedByForwardOnly(activity) ? "SB.2.9-5" : null;
   }
 }
