@@ -510,6 +510,7 @@ export class TerminationHandler {
       // @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map write timing
       // Publish the terminating SCO's objective values before ancestor rollup reads them.
       this.rollupProcess.syncTerminatedActivityObjectives(currentActivity, this.globalObjectiveMap);
+      this.clearSharedCompletionIfReportedUnknown(currentActivity);
     }
 
     // @spec SN Book: TB.2.3 (Termination Request Process) step 5.1.1
@@ -971,6 +972,12 @@ export class TerminationHandler {
     // @spec SN Book: UP.4 step 2 (End Attempt Process)
     if (activity.children.length === 0 && activity.completionStatus === "unknown") {
       activity.completionStatus = "incomplete";
+      // Nobody reported this value, so a write map must not publish it.
+      activity.primaryObjective?.clearDirty("completionStatus");
+    }
+
+    if (activity.children.length === 0) {
+      this.clearSharedCompletionIfReportedUnknown(activity);
     }
 
     // Update success status if needed
@@ -986,7 +993,7 @@ export class TerminationHandler {
     }
 
     // A write map transfers the terminating attempt's final status, including
-    // unknown status, before other activities read the shared objective.
+    // explicitly reported unknown status, before other activities read the shared objective.
     const writeTargets = this.rollupProcess.syncTerminatedActivityObjectives(
       activity,
       this.globalObjectiveMap,
@@ -1086,6 +1093,42 @@ export class TerminationHandler {
           objective.id === primaryObjectiveId && objective.success_status_was_set === true,
       ),
     );
+  }
+
+  /**
+   * Clear the mapped completion status if the delivered SCO reported it as unknown and no
+   * completion is known. The SCO keeps its own status.
+   *
+   * @spec SCORM 2004 4th Ed. SN-4-19 ADL Note on write objective maps
+   */
+  private clearSharedCompletionIfReportedUnknown(activity: Activity): void {
+    const cmiData = this.getCMIData?.();
+    const primary = activity.primaryObjective;
+    if (
+      !cmiData ||
+      !primary ||
+      // @spec SN-4-10: write maps are honored only for tracked activities.
+      activity.sequencingControls.tracked === false ||
+      activity.completedByMeasure ||
+      activity.attemptProgressStatus ||
+      activity.completionStatus === "completed"
+    ) {
+      return;
+    }
+
+    const primaryRow = cmiData.objectives?.find((objective) => objective.id === primary.id);
+    const reportedUnknown = [cmiData, primaryRow].some(
+      (data) => data?.completion_status_was_set === true && data.completion_status === "unknown",
+    );
+    if (!reportedUnknown) return;
+
+    for (const map of primary.mapInfo) {
+      const shared = this.globalObjectiveMap.get(map.targetObjectiveID || primary.id);
+      if (map.writeCompletionStatus && shared) {
+        shared.completionStatus = "unknown";
+        shared.completionStatusKnown = false;
+      }
+    }
   }
 
   /**

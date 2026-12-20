@@ -632,7 +632,11 @@ describe("completedByMeasure End Attempt defaults with objective maps", () => {
             if (variant === "write") {
               api.reset();
               expect(api.Initialize("")).toBe("true");
-              expect(api.GetValue("cmi.objectives.0.completion_status")).toBe(expected);
+              // SN-4-19: a SCO that reports nothing keeps the shared status.
+              const silent = measure === undefined && completionSetByContent;
+              expect(api.GetValue("cmi.objectives.0.completion_status")).toBe(
+                silent ? precedingStatus : expected,
+              );
             }
           });
         }

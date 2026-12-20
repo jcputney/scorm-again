@@ -465,7 +465,7 @@ describe("GlobalObjectiveSynchronizer", () => {
     /**
      * @spec SCORM 2004 SN 4th Ed. SM.7 and TM.1.1
      */
-    it("clears prior global state when the terminating attempt has unknown state", () => {
+    it("preserves prior global state when the terminating SCO reports nothing", () => {
       const objective = new ActivityObjective("obj1", {
         satisfiedByMeasure: true,
       });
@@ -489,10 +489,47 @@ describe("GlobalObjectiveSynchronizer", () => {
 
       const writeTargets = synchronizer.syncTerminatedActivityWritePhase(child1, globalObjectives);
 
-      expect(globalObjectives.get("global-obj-1")?.satisfiedStatusKnown).toBe(false);
-      expect(globalObjectives.get("global-obj-1")?.normalizedMeasureKnown).toBe(false);
-      expect(writeTargets.satisfiedStatus).toEqual(new Set(["global-obj-1"]));
-      expect(writeTargets.normalizedMeasure).toEqual(new Set(["global-obj-1"]));
+      expect(globalObjectives.get("global-obj-1")).toMatchObject({
+        satisfiedStatusKnown: true,
+        satisfiedStatus: true,
+        normalizedMeasureKnown: true,
+        normalizedMeasure: 1,
+      });
+      expect(writeTargets.satisfiedStatus.size).toBe(0);
+      expect(writeTargets.normalizedMeasure.size).toBe(0);
+    });
+
+    it("clears explicitly unknown satisfaction on every map and retains the unreported measure", () => {
+      const objective = new ActivityObjective("obj1");
+      const targets = ["first", "second"];
+      objective.mapInfo = targets.map((targetObjectiveID) => ({
+        targetObjectiveID,
+        writeSatisfiedStatus: true,
+        writeNormalizedMeasure: true,
+      }));
+      for (const id of targets) {
+        globalObjectives.set(
+          id,
+          createGlobalObjective({
+            satisfiedStatus: true,
+            satisfiedStatusKnown: true,
+            normalizedMeasure: 1,
+            normalizedMeasureKnown: true,
+          }),
+        );
+      }
+      objective.initializeUnknownSatisfiedStatusFromCMI();
+      vi.spyOn(child1, "getAllObjectives").mockReturnValue([objective]);
+      const writes = synchronizer.syncTerminatedActivityWritePhase(child1, globalObjectives);
+      for (const id of targets) {
+        expect(globalObjectives.get(id)).toMatchObject({
+          satisfiedStatusKnown: false,
+          normalizedMeasureKnown: true,
+          normalizedMeasure: 1,
+        });
+      }
+      expect(writes.satisfiedStatus).toEqual(new Set(targets));
+      expect(writes.normalizedMeasure.size).toBe(0);
     });
 
     /**

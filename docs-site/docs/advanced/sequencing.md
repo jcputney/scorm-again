@@ -747,6 +747,8 @@ SCORM 2004 introduces the concept of **global objectives** - objectives that are
    - Map targets are discovered from `primaryObjective` and `objectives` in the activity tree
    - `globalObjectiveIds` is only for host-defined rows exposed directly to CMI outside manifest maps
    - When a SCO sets data for a global objective, it affects all SCOs that reference it
+   - A write map changes a shared value only if the SCO reported that value, or if the LMS set it by default at the end of the attempt. A SCO that reports success or completion as `unknown` clears the shared status, unless it already has a known result
+   - A cluster always writes its rollup result, including unknown
    - A read map uses the shared value when it is known. Otherwise, the SCO's own value counts
 
 2. **Storage Requirements**:

@@ -483,7 +483,7 @@ export class ActivityObjective {
 
   /**
    * Initialize objective values from CMI data transfer
-   * This method always marks values as dirty since CMI data should be written to global objectives,
+   * Mark reported values dirty so they are written to global objectives,
    * even if the values match the current defaults (e.g., satisfiedStatus = false, normalizedMeasure = 0)
    * Note: Callers must separately set satisfiedStatusKnown based on CMI data availability.
    * @param satisfiedStatus - The satisfied status from CMI
@@ -504,9 +504,9 @@ export class ActivityObjective {
     if (wroteStatus) this._mappedSatisfaction = false;
     if (wroteMeasure) this._mappedMeasure = false;
     this._satisfiedStatus = satisfiedStatus;
-    this._satisfiedStatusDirty = true;
+    if (wroteStatus) this._satisfiedStatusDirty = true;
     this._normalizedMeasure = normalizedMeasure;
-    this._normalizedMeasureDirty = true;
+    if (wroteMeasure) this._normalizedMeasureDirty = true;
     this._measureStatus = measureStatus;
   }
 
@@ -514,7 +514,10 @@ export class ActivityObjective {
   markLocal(field: "satisfiedStatus" | "normalizedMeasure" | "progressMeasure"): void {
     if (field === "satisfiedStatus") this._mappedSatisfaction = false;
     if (field === "normalizedMeasure") this._mappedMeasure = false;
-    if (field === "progressMeasure") this._mappedProgress = false;
+    if (field === "progressMeasure") {
+      this._mappedProgress = false;
+      this._progressMeasureDirty = true;
+    }
   }
 
   /**
@@ -689,7 +692,8 @@ export class ActivityObjective {
     this.progressMeasureStatus = activity.progressMeasureStatus;
     if (this._completionStatus !== activity.completionStatus) {
       this._completionStatus = activity.completionStatus as CompletionStatus;
-      this._completionStatusDirty = true;
+      // @spec SN-4-19: the delivery placeholder is not a completion report.
+      if (activity.completionStatus !== "not attempted") this._completionStatusDirty = true;
     }
   }
 
