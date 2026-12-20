@@ -293,6 +293,11 @@ export class DeliveryHandler {
       // whether to restore the delivered SCO's suspended local RTE data after DB.2.1
       // clears the sequencing suspension flag.
       activity.deliveryWasResumed = isResuming;
+      // @spec RB.1.2.a step 3.1.2.1
+      activity.statusHeldBack =
+        isResuming &&
+        activity === this.activityTree.suspendedActivity &&
+        !activity.rollupConsiderations.measureSatisfactionIfActive;
 
       // Step 2: Clear Suspended Activity Subprocess (DB.2.1) if needed
       // Clear suspended state whether we're resuming the suspended activity

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Scorm2004API from "../../src/Scorm2004API";
 import { LogLevelEnum } from "../../src/constants/enums";
 
@@ -269,6 +269,32 @@ describe("shared results on a resumed attempt", () => {
     finish(api);
     expect(shared(api)).toMatchObject({ satisfiedStatusKnown: true, satisfiedStatus: true });
   });
+  it.each(["sequencing state only", "complete state"])(
+    "publishes a held back status when the final commit fails once (%s)",
+    (kind) => {
+      const options = { byMeasure: true, statusAtEnd: true };
+      const suspended = start(options);
+      set(suspended, "cmi.score.scaled", "0.9");
+      finish(suspended, "suspendAll");
+      const api = create(options);
+      if (kind === "complete state") {
+        const saved = suspended.serializeSequencingState();
+        expect(api.deserializeSequencingState(saved)).toBe(true);
+      } else {
+        const saved = suspended.adl.sequencing.overallSequencingProcess!.getSequencingState();
+        const process = api.adl.sequencing.overallSequencingProcess!;
+        expect(process.restoreSequencingState(JSON.parse(JSON.stringify(saved)))).toBe(true);
+      }
+      expect(api.processNavigationRequest("resumeAll")).toBe(true);
+      launch(api, "a");
+      vi.spyOn(api, "storeData").mockReturnValueOnce({ result: "false", errorCode: 391 });
+      set(api, "adl.nav.request", "{target=end}choice");
+      expect(api.Terminate("")).toBe("false");
+      expect(shared(api)?.satisfiedStatusKnown).toBe(false);
+      finish(api);
+      expect(shared(api)).toMatchObject({ satisfiedStatusKnown: true, satisfiedStatus: true });
+    },
+  );
   it("ignores untracked results at Suspend All", () => {
     const api = start({ tracked: false });
     report(api, first);

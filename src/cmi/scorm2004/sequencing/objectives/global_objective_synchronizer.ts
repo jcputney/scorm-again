@@ -331,9 +331,10 @@ export class GlobalObjectiveSynchronizer {
     for (const objective of activity.getAllObjectives()) {
       const known = this.hasKnownSatisfiedStatus(activity, objective);
       // @spec SM.7: suspension already published the previous delivery's results.
+      const heldBack = activity.statusHeldBack && objective.satisfiedByMeasure;
       const writeStatus =
         isCluster ||
-        (known && (!activity.deliveryWasResumed || objective.statusHeldBack)) ||
+        (known && (!activity.deliveryWasResumed || heldBack)) ||
         (objective.isDirty("satisfiedStatus") && (known || !objective.satisfiedByMeasure));
       const writeMeasure =
         isCluster ||
@@ -361,7 +362,6 @@ export class GlobalObjectiveSynchronizer {
             globalObjective.satisfiedStatusKnown = false;
           }
           objective.clearDirty("satisfiedStatus");
-          objective.statusHeldBack = false;
         }
 
         if (mapInfo.writeNormalizedMeasure && writeMeasure) {

@@ -156,8 +156,6 @@ export class ActivityObjective {
   private _rawScoreDirty: boolean = false;
   private _minScoreDirty: boolean = false;
   private _maxScoreDirty: boolean = false;
-  /** Set on restore: Suspend All left this status unpublished until the attempt ends. */
-  public statusHeldBack: boolean = false;
 
   constructor(id: string, options: ActivityObjectiveOptions = {}) {
     this._id = id;
@@ -737,6 +735,8 @@ export class Activity extends BaseCMI {
   private _isSuspended: boolean = false;
   // Transient delivery context. This is deliberately excluded from persisted activity state.
   private _deliveryWasResumed: boolean = false;
+  /** Suspend All left a status that depends on the score unpublished until the attempt ends. */
+  public statusHeldBack: boolean = false;
   private _isCompleted: boolean = false;
   private _completionStatus: CompletionStatus = CompletionStatus.UNKNOWN;
   private _successStatus: SuccessStatus = SuccessStatus.UNKNOWN;
