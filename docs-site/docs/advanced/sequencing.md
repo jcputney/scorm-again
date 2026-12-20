@@ -186,6 +186,9 @@ Each rule has an `action`, an optional `conditionCombination` (which can be `all
 array of `conditions`. Each condition has a `condition` type, an optional `operator` (which can be
 `not`), and optional `parameters`.
 
+When an `exitParent` rule applies to an activity directly below the root, the session ends, unless a
+post-condition rule on the root says `retry` or `retryAll`.
+
 ### Sequencing Controls
 
 Sequencing controls define general behavior for sequencing. These can be set globally or per-activity.
