@@ -4914,7 +4914,7 @@ class ActivityObjective {
   }
   /**
    * Initialize objective values from CMI data transfer
-   * This method always marks values as dirty since CMI data should be written to global objectives,
+   * Mark reported values dirty so they are written to global objectives,
    * even if the values match the current defaults (e.g., satisfiedStatus = false, normalizedMeasure = 0)
    * Note: Callers must separately set satisfiedStatusKnown based on CMI data availability.
    * @param satisfiedStatus - The satisfied status from CMI
@@ -4929,16 +4929,19 @@ class ActivityObjective {
     if (wroteStatus) this._mappedSatisfaction = false;
     if (wroteMeasure) this._mappedMeasure = false;
     this._satisfiedStatus = satisfiedStatus;
-    this._satisfiedStatusDirty = true;
+    if (wroteStatus) this._satisfiedStatusDirty = true;
     this._normalizedMeasure = normalizedMeasure;
-    this._normalizedMeasureDirty = true;
+    if (wroteMeasure) this._normalizedMeasureDirty = true;
     this._measureStatus = measureStatus;
   }
   // A local result can equal the last shared value.
   markLocal(field) {
     if (field === "satisfiedStatus") this._mappedSatisfaction = false;
     if (field === "normalizedMeasure") this._mappedMeasure = false;
-    if (field === "progressMeasure") this._mappedProgress = false;
+    if (field === "progressMeasure") {
+      this._mappedProgress = false;
+      this._progressMeasureDirty = true;
+    }
   }
   /**
    * Record a content-written unknown satisfied status for objective-map transfer.
@@ -5095,7 +5098,7 @@ class ActivityObjective {
     this.progressMeasureStatus = activity.progressMeasureStatus;
     if (this._completionStatus !== activity.completionStatus) {
       this._completionStatus = activity.completionStatus;
-      this._completionStatusDirty = true;
+      if (activity.completionStatus !== "not attempted") this._completionStatusDirty = true;
     }
   }
   /**
@@ -7165,8 +7168,10 @@ class GlobalObjectiveSynchronizer {
   }
   /**
    * Transfer the terminating activity's final local objective state to its
-   * write-mapped globals. Unknown local state clears the corresponding global
-   * status instead of leaving a value from the prior attempt visible.
+   * write-mapped globals. Skip unreported SCO fields, but publish explicit
+   * unknowns and cluster rollup results, including unknown.
+   *
+   * @spec SCORM 2004 4th Ed. SN-4-19 ADL Note on write objective maps
    *
    * @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map
    * @spec SCORM 2004 SN 4th Ed. TM.1.1 Objective Progress Information
@@ -7179,7 +7184,10 @@ class GlobalObjectiveSynchronizer {
     if (!this.canWriteGlobalObjectives(activity)) {
       return writeTargets;
     }
+    const isCluster = activity.children.length > 0;
     for (const objective of activity.getAllObjectives()) {
+      const known = this.hasKnownSatisfiedStatus(activity, objective);
+      const writeStatus = known || isCluster || !objective.satisfiedByMeasure && objective.isDirty("satisfiedStatus");
       for (const mapInfo of objective.mapInfo) {
         const targetId = mapInfo.targetObjectiveID || objective.id;
         const globalObjective = this.ensureGlobalObjectiveEntry(
@@ -7187,9 +7195,9 @@ class GlobalObjectiveSynchronizer {
           targetId,
           objective
         );
-        if (mapInfo.writeSatisfiedStatus && !this.isMeasureSatisfactionDeferred(activity, objective)) {
+        if (mapInfo.writeSatisfiedStatus && writeStatus && !this.isMeasureSatisfactionDeferred(activity, objective)) {
           writeTargets.satisfiedStatus.add(targetId);
-          if (this.hasKnownSatisfiedStatus(activity, objective)) {
+          if (known) {
             globalObjective.satisfiedStatus = objective.satisfiedStatus;
             globalObjective.satisfiedStatusKnown = true;
           } else {
@@ -7198,7 +7206,7 @@ class GlobalObjectiveSynchronizer {
           }
           objective.clearDirty("satisfiedStatus");
         }
-        if (mapInfo.writeNormalizedMeasure) {
+        if (mapInfo.writeNormalizedMeasure && (objective.measureStatus || isCluster)) {
           writeTargets.normalizedMeasure.add(targetId);
           if (objective.measureStatus) {
             globalObjective.normalizedMeasure = objective.normalizedMeasure;
@@ -8028,7 +8036,7 @@ class FlowTraversalService {
     }
     const previousSibling = this.activityTree.getPreviousSibling(fromActivity);
     if (previousSibling) {
-      return this.getBackwardTraversalEntry(previousSibling);
+      return { activity: previousSibling, endSequencingSession: false };
     }
     let current = fromActivity;
     let ancestorIterations = 0;
@@ -8039,34 +8047,11 @@ class FlowTraversalService {
       }
       const parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
       if (parentPreviousSibling) {
-        return this.getBackwardTraversalEntry(parentPreviousSibling);
+        return { activity: parentPreviousSibling, endSequencingSession: false };
       }
       current = current.parent;
     }
     return { activity: null, endSequencingSession: false };
-  }
-  /**
-   * Get the activity entered by backward traversal.
-   * @param {Activity} activity - The activity
-   * @return {FlowTreeTraversalResult} - The entered activity and effective direction
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal selects the previous sibling candidate before SB.2.2 evaluates cluster traversal rules.
-   * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - entering a forwardOnly cluster while moving Backward uses the first available child and changes direction to Forward.
-   */
-  getBackwardTraversalEntry(activity) {
-    this.ensureSelectionAndRandomization(activity);
-    const children = this.flowChildren(activity);
-    if (children.length > 0 && activity.sequencingControls.forwardOnly) {
-      return {
-        activity: children[0] || null,
-        endSequencingSession: false,
-        direction: FlowSubprocessMode.FORWARD,
-        forwardOnlyCluster: activity
-      };
-    }
-    return {
-      activity,
-      endSequencingSession: false
-    };
   }
   /**
    * Check whether an activity is the same as or beneath an ancestor.
@@ -12443,6 +12428,8 @@ class RteDataTransferService {
       activity.objectiveSatisfiedStatus = successStatus;
       activity.objectiveSatisfiedStatusKnown = true;
       activity.successStatus = validatedSuccessStatus;
+    } else if (!satisfiedByMeasure && validatedSuccessStatus === SuccessStatus.UNKNOWN && cmiData.success_status_was_set && !activity.objectiveSatisfiedStatusKnown) {
+      activity.primaryObjective?.initializeUnknownSatisfiedStatusFromCMI();
     }
     if (cmiData.score) {
       activity.primaryObjective?.initializeScoreFromCMI(this.getObjectiveScoreState(cmiData.score));
@@ -12959,6 +12946,7 @@ class TerminationHandler {
     if (currentActivity.isActive && currentActivity.children.length === 0 && this.getCMIData?.()) {
       this._rteDataTransferService.transferRteData(currentActivity);
       this.rollupProcess.syncTerminatedActivityObjectives(currentActivity, this.globalObjectiveMap);
+      this.clearSharedCompletionIfReportedUnknown(currentActivity);
     }
     if (currentActivity.isActive || currentActivity.isSuspended) {
       this.rollupProcess.overallRollupProcess(currentActivity, this.globalObjectiveMap);
@@ -13271,6 +13259,10 @@ class TerminationHandler {
     }
     if (activity.children.length === 0 && activity.completionStatus === "unknown") {
       activity.completionStatus = "incomplete";
+      activity.primaryObjective?.clearDirty("completionStatus");
+    }
+    if (activity.children.length === 0) {
+      this.clearSharedCompletionIfReportedUnknown(activity);
     }
     if (activity.successStatus === "unknown" && activity.objectiveSatisfiedStatus) {
       activity.successStatus = activity.objectiveSatisfiedStatus ? "passed" : "failed";
@@ -13339,6 +13331,32 @@ class TerminationHandler {
         (objective) => objective.id === primaryObjectiveId && objective.success_status_was_set === true
       )
     );
+  }
+  /**
+   * Clear the mapped completion status if the delivered SCO reported it as unknown and no
+   * completion is known. The SCO keeps its own status.
+   *
+   * @spec SCORM 2004 4th Ed. SN-4-19 ADL Note on write objective maps
+   */
+  clearSharedCompletionIfReportedUnknown(activity) {
+    const cmiData = this.getCMIData?.();
+    const primary = activity.primaryObjective;
+    if (!cmiData || !primary || // @spec SN-4-10: write maps are honored only for tracked activities.
+    activity.sequencingControls.tracked === false || activity.completedByMeasure || activity.attemptProgressStatus || activity.completionStatus === "completed") {
+      return;
+    }
+    const primaryRow = cmiData.objectives?.find((objective) => objective.id === primary.id);
+    const reportedUnknown = [cmiData, primaryRow].some(
+      (data) => data?.completion_status_was_set === true && data.completion_status === "unknown"
+    );
+    if (!reportedUnknown) return;
+    for (const map of primary.mapInfo) {
+      const shared = this.globalObjectiveMap.get(map.targetObjectiveID || primary.id);
+      if (map.writeCompletionStatus && shared) {
+        shared.completionStatus = "unknown";
+        shared.completionStatusKnown = false;
+      }
+    }
   }
   /**
    * Fire a sequencing event
@@ -13929,7 +13947,7 @@ class NavigationLookAhead {
       for (let i = currentIndex - 1; i >= 0; i--) {
         const sibling = siblings[i];
         if (sibling) {
-          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false, true);
+          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
           if (deliverable === null) return false;
           if (deliverable) return true;
         }
@@ -13994,7 +14012,7 @@ class NavigationLookAhead {
    * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
    * @private
    */
-  isActivityPotentiallyDeliverableBackward(activity, forward, fromPreviousSibling = false) {
+  isActivityPotentiallyDeliverableBackward(activity, forward) {
     if (activity.parent && !activity.parent.sequencingControls.flow) {
       return null;
     }
@@ -14003,7 +14021,6 @@ class NavigationLookAhead {
     }
     const children = activity.getAvailableChildren();
     const reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
-    const entersAtChild = fromPreviousSibling && reversesDirection;
     const matches = (action) => activity.sequencingRules.preConditionRules.some(
       (rule) => rule.action === action && rule.evaluate(
         activity,
@@ -14011,11 +14028,10 @@ class NavigationLookAhead {
         this.sequencingProcess.getAttemptElapsedSecondsHook
       )
     );
-    if (!entersAtChild) {
-      if (matches(RuleActionType.SKIP)) return false;
-      if (forward && activity.sequencingControls.stopForwardTraversal) return null;
-      if (matches(RuleActionType.DISABLED)) return null;
-    }
+    if (matches(RuleActionType.SKIP)) return false;
+    if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+    if (matches(RuleActionType.DISABLED)) return null;
+    if (reversesDirection && !this.checkDeliveryLimits(activity)) return null;
     if (activity.children.length === 0) {
       return true;
     }
@@ -14023,19 +14039,9 @@ class NavigationLookAhead {
     for (let i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1) {
       const child = children[i];
       if (!child) continue;
-      const fromPreviousSibling2 = !childForward && i < children.length - 1;
-      const deliverable = this.isActivityPotentiallyDeliverableBackward(
-        child,
-        childForward,
-        fromPreviousSibling2
-      );
+      const deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
       if (deliverable === null) return null;
-      if (deliverable) {
-        if (entersAtChild && (matches(RuleActionType.DISABLED) || !this.checkDeliveryLimits(activity))) {
-          return null;
-        }
-        return true;
-      }
+      if (deliverable) return true;
     }
     return false;
   }
@@ -15557,7 +15563,8 @@ class OverallSequencingProcess {
           navResult.sequencingRequest = termResult.sequencingRequest;
         }
       }
-      if (termResult.terminationRequest === SequencingRequestType.EXIT_ALL && termResult.sequencingRequest === SequencingRequestType.EXIT) {
+      if ((termResult.terminationRequest === SequencingRequestType.EXIT_ALL || termResult.terminationRequest === SequencingRequestType.EXIT) && termResult.sequencingRequest === SequencingRequestType.EXIT) {
+        this.activityTree.setCurrentActivityWithoutActivation(null);
         navResult.sequencingRequest = null;
         return {
           navigationRequest,

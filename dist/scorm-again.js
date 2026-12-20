@@ -7638,7 +7638,7 @@
           {
               /**
      * Initialize objective values from CMI data transfer
-     * This method always marks values as dirty since CMI data should be written to global objectives,
+     * Mark reported values dirty so they are written to global objectives,
      * even if the values match the current defaults (e.g., satisfiedStatus = false, normalizedMeasure = 0)
      * Note: Callers must separately set satisfiedStatusKnown based on CMI data availability.
      * @param satisfiedStatus - The satisfied status from CMI
@@ -7654,9 +7654,9 @@
                   if (wroteStatus) this._mappedSatisfaction = false;
                   if (wroteMeasure) this._mappedMeasure = false;
                   this._satisfiedStatus = satisfiedStatus;
-                  this._satisfiedStatusDirty = true;
+                  if (wroteStatus) this._satisfiedStatusDirty = true;
                   this._normalizedMeasure = normalizedMeasure;
-                  this._normalizedMeasureDirty = true;
+                  if (wroteMeasure) this._normalizedMeasureDirty = true;
                   this._measureStatus = measureStatus;
               }
           },
@@ -7666,7 +7666,10 @@
               value: function markLocal(field) {
                   if (field === "satisfiedStatus") this._mappedSatisfaction = false;
                   if (field === "normalizedMeasure") this._mappedMeasure = false;
-                  if (field === "progressMeasure") this._mappedProgress = false;
+                  if (field === "progressMeasure") {
+                      this._mappedProgress = false;
+                      this._progressMeasureDirty = true;
+                  }
               }
           },
           {
@@ -7835,7 +7838,7 @@
                   this.progressMeasureStatus = activity.progressMeasureStatus;
                   if (this._completionStatus !== activity.completionStatus) {
                       this._completionStatus = activity.completionStatus;
-                      this._completionStatusDirty = true;
+                      if (activity.completionStatus !== "not attempted") this._completionStatusDirty = true;
                   }
               }
           },
@@ -10452,8 +10455,10 @@
           {
               /**
      * Transfer the terminating activity's final local objective state to its
-     * write-mapped globals. Unknown local state clears the corresponding global
-     * status instead of leaving a value from the prior attempt visible.
+     * write-mapped globals. Skip unreported SCO fields, but publish explicit
+     * unknowns and cluster rollup results, including unknown.
+     *
+     * @spec SCORM 2004 4th Ed. SN-4-19 ADL Note on write objective maps
      *
      * @spec SCORM 2004 SN 4th Ed. SM.7 Objective Map
      * @spec SCORM 2004 SN 4th Ed. TM.1.1 Objective Progress Information
@@ -10466,19 +10471,22 @@
                   if (!this.canWriteGlobalObjectives(activity)) {
                       return writeTargets;
                   }
+                  var isCluster = activity.children.length > 0;
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       for(var _iterator = activity.getAllObjectives()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var objective = _step.value;
+                          var known = this.hasKnownSatisfiedStatus(activity, objective);
+                          var writeStatus = known || isCluster || !objective.satisfiedByMeasure && objective.isDirty("satisfiedStatus");
                           var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                           try {
                               for(var _iterator1 = objective.mapInfo[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
                                   var mapInfo = _step1.value;
                                   var targetId = mapInfo.targetObjectiveID || objective.id;
                                   var globalObjective = this.ensureGlobalObjectiveEntry(globalObjectives, targetId, objective);
-                                  if (mapInfo.writeSatisfiedStatus && !this.isMeasureSatisfactionDeferred(activity, objective)) {
+                                  if (mapInfo.writeSatisfiedStatus && writeStatus && !this.isMeasureSatisfactionDeferred(activity, objective)) {
                                       writeTargets.satisfiedStatus.add(targetId);
-                                      if (this.hasKnownSatisfiedStatus(activity, objective)) {
+                                      if (known) {
                                           globalObjective.satisfiedStatus = objective.satisfiedStatus;
                                           globalObjective.satisfiedStatusKnown = true;
                                       } else {
@@ -10487,7 +10495,7 @@
                                       }
                                       objective.clearDirty("satisfiedStatus");
                                   }
-                                  if (mapInfo.writeNormalizedMeasure) {
+                                  if (mapInfo.writeNormalizedMeasure && (objective.measureStatus || isCluster)) {
                                       writeTargets.normalizedMeasure.add(targetId);
                                       if (objective.measureStatus) {
                                           globalObjective.normalizedMeasure = objective.normalizedMeasure;
@@ -11782,7 +11790,10 @@
                   }
                   var previousSibling = this.activityTree.getPreviousSibling(fromActivity);
                   if (previousSibling) {
-                      return this.getBackwardTraversalEntry(previousSibling);
+                      return {
+                          activity: previousSibling,
+                          endSequencingSession: false
+                      };
                   }
                   var current = fromActivity;
                   var ancestorIterations = 0;
@@ -11793,37 +11804,15 @@
                       }
                       var parentPreviousSibling = this.activityTree.getPreviousSibling(current.parent);
                       if (parentPreviousSibling) {
-                          return this.getBackwardTraversalEntry(parentPreviousSibling);
+                          return {
+                              activity: parentPreviousSibling,
+                              endSequencingSession: false
+                          };
                       }
                       current = current.parent;
                   }
                   return {
                       activity: null,
-                      endSequencingSession: false
-                  };
-              }
-          },
-          {
-              /**
-     * Get the activity entered by backward traversal.
-     * @param {Activity} activity - The activity
-     * @return {FlowTreeTraversalResult} - The entered activity and effective direction
-     * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - backward traversal selects the previous sibling candidate before SB.2.2 evaluates cluster traversal rules.
-     * @spec SN Book: SB.2.1 (Flow Tree Traversal Subprocess) - entering a forwardOnly cluster while moving Backward uses the first available child and changes direction to Forward.
-     */ key: "getBackwardTraversalEntry",
-              value: function getBackwardTraversalEntry(activity) {
-                  this.ensureSelectionAndRandomization(activity);
-                  var children = this.flowChildren(activity);
-                  if (children.length > 0 && activity.sequencingControls.forwardOnly) {
-                      return {
-                          activity: children[0] || null,
-                          endSequencingSession: false,
-                          direction: FlowSubprocessMode.FORWARD,
-                          forwardOnlyCluster: activity
-                      };
-                  }
-                  return {
-                      activity: activity,
                       endSequencingSession: false
                   };
               }
@@ -18449,10 +18438,13 @@
                       activity.objectiveSatisfiedStatus = successStatus;
                       activity.objectiveSatisfiedStatusKnown = true;
                       activity.successStatus = validatedSuccessStatus;
+                  } else if (!satisfiedByMeasure && validatedSuccessStatus === SuccessStatus.UNKNOWN && cmiData.success_status_was_set && !activity.objectiveSatisfiedStatusKnown) {
+                      var _activity_primaryObjective1;
+                      (_activity_primaryObjective1 = activity.primaryObjective) === null || _activity_primaryObjective1 === void 0 ? void 0 : _activity_primaryObjective1.initializeUnknownSatisfiedStatusFromCMI();
                   }
                   if (cmiData.score) {
-                      var _activity_primaryObjective1;
-                      (_activity_primaryObjective1 = activity.primaryObjective) === null || _activity_primaryObjective1 === void 0 ? void 0 : _activity_primaryObjective1.initializeScoreFromCMI(this.getObjectiveScoreState(cmiData.score));
+                      var _activity_primaryObjective2;
+                      (_activity_primaryObjective2 = activity.primaryObjective) === null || _activity_primaryObjective2 === void 0 ? void 0 : _activity_primaryObjective2.initializeScoreFromCMI(this.getObjectiveScoreState(cmiData.score));
                       var normalized = this.normalizeScore(cmiData.score);
                       if (normalized !== null) {
                           normalizedScore = normalized;
@@ -18463,8 +18455,8 @@
                   }
                   if (satisfiedByMeasure && hasNormalizedMeasure) {
                       var _ref;
-                      var _activity_primaryObjective2;
-                      successStatus = normalizedScore >= ((_ref = (_activity_primaryObjective2 = activity.primaryObjective) === null || _activity_primaryObjective2 === void 0 ? void 0 : _activity_primaryObjective2.minNormalizedMeasure) !== null && _ref !== void 0 ? _ref : 1);
+                      var _activity_primaryObjective3;
+                      successStatus = normalizedScore >= ((_ref = (_activity_primaryObjective3 = activity.primaryObjective) === null || _activity_primaryObjective3 === void 0 ? void 0 : _activity_primaryObjective3.minNormalizedMeasure) !== null && _ref !== void 0 ? _ref : 1);
                       hasSuccessStatus = true;
                       activity.objectiveSatisfiedStatus = successStatus;
                       activity.objectiveSatisfiedStatusKnown = true;
@@ -19097,6 +19089,7 @@
                   if (currentActivity.isActive && currentActivity.children.length === 0 && ((_this_getCMIData = (_this = this).getCMIData) === null || _this_getCMIData === void 0 ? void 0 : _this_getCMIData.call(_this))) {
                       this._rteDataTransferService.transferRteData(currentActivity);
                       this.rollupProcess.syncTerminatedActivityObjectives(currentActivity, this.globalObjectiveMap);
+                      this.clearSharedCompletionIfReportedUnknown(currentActivity);
                   }
                   if (currentActivity.isActive || currentActivity.isSuspended) {
                       this.rollupProcess.overallRollupProcess(currentActivity, this.globalObjectiveMap);
@@ -19577,7 +19570,12 @@
                       activity.isSuspended = hasSuspendedChildren;
                   }
                   if (activity.children.length === 0 && activity.completionStatus === "unknown") {
+                      var _activity_primaryObjective;
                       activity.completionStatus = "incomplete";
+                      (_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.clearDirty("completionStatus");
+                  }
+                  if (activity.children.length === 0) {
+                      this.clearSharedCompletionIfReportedUnknown(activity);
                   }
                   if (activity.successStatus === "unknown" && activity.objectiveSatisfiedStatus) {
                       activity.successStatus = activity.objectiveSatisfiedStatus ? "passed" : "failed";
@@ -19632,6 +19630,57 @@
                   return Boolean(primaryObjectiveId && ((_cmiData_objectives = cmiData.objectives) === null || _cmiData_objectives === void 0 ? void 0 : _cmiData_objectives.some(function(objective) {
                       return objective.id === primaryObjectiveId && objective.success_status_was_set === true;
                   })));
+              }
+          },
+          {
+              /**
+     * Clear the mapped completion status if the delivered SCO reported it as unknown and no
+     * completion is known. The SCO keeps its own status.
+     *
+     * @spec SCORM 2004 4th Ed. SN-4-19 ADL Note on write objective maps
+     */ key: "clearSharedCompletionIfReportedUnknown",
+              value: function clearSharedCompletionIfReportedUnknown(activity) {
+                  var _this_getCMIData, _this, _cmiData_objectives;
+                  var cmiData = (_this_getCMIData = (_this = this).getCMIData) === null || _this_getCMIData === void 0 ? void 0 : _this_getCMIData.call(_this);
+                  var primary = activity.primaryObjective;
+                  if (!cmiData || !primary || // @spec SN-4-10: write maps are honored only for tracked activities.
+                  activity.sequencingControls.tracked === false || activity.completedByMeasure || activity.attemptProgressStatus || activity.completionStatus === "completed") {
+                      return;
+                  }
+                  var primaryRow = (_cmiData_objectives = cmiData.objectives) === null || _cmiData_objectives === void 0 ? void 0 : _cmiData_objectives.find(function(objective) {
+                      return objective.id === primary.id;
+                  });
+                  var reportedUnknown = [
+                      cmiData,
+                      primaryRow
+                  ].some(function(data) {
+                      return (data === null || data === void 0 ? void 0 : data.completion_status_was_set) === true && data.completion_status === "unknown";
+                  });
+                  if (!reportedUnknown) return;
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = primary.mapInfo[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var map = _step.value;
+                          var shared = this.globalObjectiveMap.get(map.targetObjectiveID || primary.id);
+                          if (map.writeCompletionStatus && shared) {
+                              shared.completionStatus = "unknown";
+                              shared.completionStatusKnown = false;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
               }
           },
           {
@@ -20621,7 +20670,7 @@
                       for(var i = currentIndex - 1; i >= 0; i--){
                           var sibling = siblings[i];
                           if (sibling) {
-                              var deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false, true);
+                              var deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
                               if (deliverable === null) return false;
                               if (deliverable) return true;
                           }
@@ -20709,7 +20758,6 @@
      */ key: "isActivityPotentiallyDeliverableBackward",
               value: function isActivityPotentiallyDeliverableBackward(activity, forward) {
                   var _this = this;
-                  var fromPreviousSibling = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
                   if (activity.parent && !activity.parent.sequencingControls.flow) {
                       return null;
                   }
@@ -20718,17 +20766,15 @@
                   }
                   var children = activity.getAvailableChildren();
                   var reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
-                  var entersAtChild = fromPreviousSibling && reversesDirection;
                   var matches = function matches(action) {
                       return activity.sequencingRules.preConditionRules.some(function(rule) {
                           return rule.action === action && rule.evaluate(activity, _this.sequencingProcess.now, _this.sequencingProcess.getAttemptElapsedSecondsHook);
                       });
                   };
-                  if (!entersAtChild) {
-                      if (matches(RuleActionType.SKIP)) return false;
-                      if (forward && activity.sequencingControls.stopForwardTraversal) return null;
-                      if (matches(RuleActionType.DISABLED)) return null;
-                  }
+                  if (matches(RuleActionType.SKIP)) return false;
+                  if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+                  if (matches(RuleActionType.DISABLED)) return null;
+                  if (reversesDirection && !this.checkDeliveryLimits(activity)) return null;
                   if (activity.children.length === 0) {
                       return true;
                   }
@@ -20736,15 +20782,9 @@
                   for(var i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1){
                       var child = children[i];
                       if (!child) continue;
-                      var fromPreviousSibling2 = !childForward && i < children.length - 1;
-                      var deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward, fromPreviousSibling2);
+                      var deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
                       if (deliverable === null) return null;
-                      if (deliverable) {
-                          if (entersAtChild && (matches(RuleActionType.DISABLED) || !this.checkDeliveryLimits(activity))) {
-                              return null;
-                          }
-                          return true;
-                      }
+                      if (deliverable) return true;
                   }
                   return false;
               }
@@ -22894,7 +22934,8 @@
                               navResult.sequencingRequest = termResult.sequencingRequest;
                           }
                       }
-                      if (termResult.terminationRequest === SequencingRequestType.EXIT_ALL && termResult.sequencingRequest === SequencingRequestType.EXIT) {
+                      if ((termResult.terminationRequest === SequencingRequestType.EXIT_ALL || termResult.terminationRequest === SequencingRequestType.EXIT) && termResult.sequencingRequest === SequencingRequestType.EXIT) {
+                          this.activityTree.setCurrentActivityWithoutActivation(null);
                           navResult.sequencingRequest = null;
                           return {
                               navigationRequest: navigationRequest,

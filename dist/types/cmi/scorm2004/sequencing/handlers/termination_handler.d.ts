@@ -49,6 +49,7 @@ export declare class TerminationHandler {
     clearSuspendedActivity(): void;
     endAttempt(activity: Activity): void;
     private contentCommunicatedObjectiveStatus;
+    private clearSharedCompletionIfReportedUnknown;
     private fireEvent;
 }
 //# sourceMappingURL=termination_handler.d.ts.map

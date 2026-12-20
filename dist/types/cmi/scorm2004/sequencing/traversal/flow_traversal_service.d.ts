@@ -22,7 +22,6 @@ export declare class FlowTraversalService {
     private flowChildren;
     private traverseForward;
     private traverseBackward;
-    private getBackwardTraversalEntry;
     private isDescendantOfOrSelf;
     flowActivityTraversalSubprocess(activity: Activity, _direction: boolean, considerChildren: boolean, mode: FlowSubprocessMode, forwardTraversalBoundary?: Activity | null): Activity | null;
     private evaluateFlowActivity;
