@@ -3218,6 +3218,9 @@ this.Scorm2004API = (function () {
       "progressKnown" /* PROGRESS_KNOWN */ ,
       "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ 
   ]);
+  function isProgressKnown(status) {
+      return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
+  }
   function kleeneNot(value) {
       if (value === "unknown") {
           return "unknown";
@@ -3459,22 +3462,17 @@ this.Scorm2004API = (function () {
                       case "activityCompleted" /* ACTIVITY_COMPLETED */ :
                           if (hasReferencedObjective && !referencedObjective) {
                               result = false;
-                          } else if (referencedObjective) {
-                              result = referencedObjective.completionStatus === CompletionStatus.UNKNOWN ? "unknown" : referencedObjective.completionStatus === CompletionStatus.COMPLETED;
-                          } else if (activity.completionStatus === CompletionStatus.UNKNOWN) {
-                              result = "unknown";
                           } else {
-                              result = activity.completionStatus === CompletionStatus.COMPLETED;
+                              var status = (referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus;
+                              result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
                           }
                           break;
                       case "progressKnown" /* PROGRESS_KNOWN */ :
                       case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ :
                           if (hasReferencedObjective && !referencedObjective) {
                               result = false;
-                          } else if (referencedObjective) {
-                              result = referencedObjective.completionStatus !== CompletionStatus.UNKNOWN;
                           } else {
-                              result = activity.completionStatus !== "unknown";
+                              result = isProgressKnown((referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus);
                           }
                           break;
                       case "attempted" /* ATTEMPTED */ :
@@ -7656,11 +7654,11 @@ this.Scorm2004API = (function () {
                               break;
                           }
                       case "completed" /* COMPLETED */ :
-                          result = progressInfoAvailable && activity.completionStatus !== CompletionStatus.UNKNOWN ? activity.isCompleted : "unknown";
+                          result = progressInfoAvailable && isProgressKnown(activity.completionStatus) ? activity.isCompleted : "unknown";
                           break;
                       case "progressKnown" /* PROGRESS_KNOWN */ :
                       case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ :
-                          result = progressInfoAvailable && activity.completionStatus !== CompletionStatus.UNKNOWN;
+                          result = progressInfoAvailable && isProgressKnown(activity.completionStatus);
                           break;
                       case "attempted" /* ATTEMPTED */ :
                           result = progressInfoAvailable && activity.attemptCount > 0;
