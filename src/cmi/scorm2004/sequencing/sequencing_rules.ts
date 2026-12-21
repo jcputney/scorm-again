@@ -72,6 +72,11 @@ const TRACKING_CONDITIONS = new Set<RuleConditionType>([
   RuleConditionType.ACTIVITY_PROGRESS_KNOWN,
 ]);
 
+// Delivery sets "not attempted" until the SCO reports progress (SN RB.1.4.1 / UP.1).
+export function isProgressKnown(status: CompletionStatus): boolean {
+  return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
+}
+
 export function kleeneNot(value: RuleConditionEvaluation): RuleConditionEvaluation {
   if (value === "unknown") {
     return "unknown";
@@ -355,15 +360,9 @@ export class RuleCondition extends BaseCMI {
           // check the objective's completion status instead of the activity's
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
-          } else if (referencedObjective) {
-            result =
-              referencedObjective.completionStatus === CompletionStatus.UNKNOWN
-                ? "unknown"
-                : referencedObjective.completionStatus === CompletionStatus.COMPLETED;
-          } else if (activity.completionStatus === CompletionStatus.UNKNOWN) {
-            result = "unknown";
           } else {
-            result = activity.completionStatus === CompletionStatus.COMPLETED;
+            const status = (referencedObjective ?? activity).completionStatus;
+            result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
           }
           break;
         case RuleConditionType.PROGRESS_KNOWN:
@@ -372,10 +371,8 @@ export class RuleCondition extends BaseCMI {
           // check the objective's completion status instead of the activity's
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
-          } else if (referencedObjective) {
-            result = referencedObjective.completionStatus !== CompletionStatus.UNKNOWN;
           } else {
-            result = activity.completionStatus !== "unknown";
+            result = isProgressKnown((referencedObjective ?? activity).completionStatus);
           }
           break;
         case RuleConditionType.ATTEMPTED:
