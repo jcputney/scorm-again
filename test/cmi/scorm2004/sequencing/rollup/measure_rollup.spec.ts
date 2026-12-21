@@ -156,4 +156,16 @@ describe("Measure rollup (RB.1.1)", () => {
     expect(parent.attemptCompletionAmountStatus).toBe(true);
     expect(parent.attemptCompletionAmount).toBe(0.25);
   });
+
+  it("clears both measures when every child is switched off", () => {
+    parent.objectiveMeasureStatus = true;
+    parent.attemptCompletionAmountStatus = true;
+    parent.attemptCompletionAmount = 0.5;
+    x.isAvailable = false;
+    y.isAvailable = false;
+    rollup.measureRollupProcess(parent);
+    rollup.completionMeasureRollupProcess(parent);
+    expect(parent.objectiveMeasureStatus).toBe(false);
+    expect(parent.attemptCompletionAmountStatus).toBe(false);
+  });
 });

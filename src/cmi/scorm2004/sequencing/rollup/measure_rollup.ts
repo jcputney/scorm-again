@@ -1,5 +1,5 @@
 import { Activity } from "../activity";
-import { RollupChildFilter } from "./rollup_child_filter";
+import { isAvailableForRollup, RollupChildFilter } from "./rollup_child_filter";
 
 /**
  * Event callback function type
@@ -34,7 +34,8 @@ export class MeasureRollupProcessor {
    * @param activity - The parent activity
    */
   public measureRollupProcess(activity: Activity): void {
-    const children = activity.getAvailableChildren();
+    // Switched-off activities are left out, as in status rollup and in a selected child list.
+    const children = activity.getAvailableChildren().filter(isAvailableForRollup);
     if (children.length === 0) {
       // No available child means no valid data, so the parent's measure is unknown.
       activity.objectiveMeasureStatus = false;
@@ -88,8 +89,11 @@ export class MeasureRollupProcessor {
    * @param activity - The parent activity
    */
   public completionMeasureRollupProcess(activity: Activity): void {
-    const children = activity.getAvailableChildren();
+    // Switched-off activities are left out, as in status rollup and in a selected child list.
+    const children = activity.getAvailableChildren().filter(isAvailableForRollup);
     if (children.length === 0) {
+      // As in measureRollupProcess: no counted child means the amount is unknown.
+      activity.attemptCompletionAmountStatus = false;
       return;
     }
 
