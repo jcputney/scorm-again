@@ -395,11 +395,11 @@ describe("attempt progress in saved sequencing state", () => {
 
   it("keeps a reported incomplete after restoreSequencingState and a silent resume", () => {
     const first = make();
-    first.processNavigationRequest("start");
-    first.Initialize("");
-    first.SetValue("cmi.completion_status", "incomplete");
-    first.SetValue("adl.nav.request", "suspendAll");
-    first.Terminate("");
+    expect(first.processNavigationRequest("start")).toBe(true);
+    expect(first.Initialize("")).toBe("true");
+    expect(first.SetValue("cmi.completion_status", "incomplete")).toBe("true");
+    expect(first.SetValue("adl.nav.request", "suspendAll")).toBe("true");
+    expect(first.Terminate("")).toBe("true");
     const saved = first.getSequencingService().getOverallSequencingProcess()!.getSequencingState();
 
     const next = make();
@@ -409,10 +409,12 @@ describe("attempt progress in saved sequencing state", () => {
         .getOverallSequencingProcess()!
         .restoreSequencingState(JSON.parse(JSON.stringify(saved))),
     ).toBe(true);
-    next.processNavigationRequest("resumeAll");
-    next.Initialize("");
-    next.SetValue("adl.nav.request", "continue");
-    next.Terminate("");
+    expect(next.processNavigationRequest("resumeAll")).toBe(true);
+    expect(next.getSequencingState().currentActivity?.id).toBe("a");
+    expect(next.Initialize("")).toBe("true");
+    expect(next.SetValue("adl.nav.request", "continue")).toBe("true");
+    expect(next.Terminate("")).toBe("true");
+    expect(next.getSequencingState().currentActivity?.id).toBe("b");
     expect(next.adl.sequencing.activityTree.getActivity("a")!.completionStatus).toBe("incomplete");
   });
 });

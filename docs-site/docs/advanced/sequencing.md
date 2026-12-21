@@ -865,7 +865,7 @@ With `renderCommonCommitFields: true`, scorm-again sends a structured `CommitObj
 The commit object does not contain the complete activity tracking tree. Persist that through
 `sequencingStatePersistence` or explicit `saveSequencingState()` calls. The sequencing snapshot includes:
 - Current activity ID
-- Activity states (suspended, attempted, whether the SCO reported its completion, etc.)
+- Activity states (suspended, attempted, whether attempt completion is known, etc.)
 - Sequencing request results
 - Navigation history
 
