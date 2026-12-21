@@ -155,6 +155,12 @@ export class RteDataTransferService {
     // Transfer non-primary objectives (cmi.objectives[n])
     this.transferNonPrimaryObjectives(activity, cmiData);
 
+    // A measure SCO's completion comes from its progress amount. Without one, nobody
+    // reported a completion, so a write map must not publish it.
+    if (activity.completedByMeasure && activity.completionStatus === CompletionStatus.UNKNOWN) {
+      activity.primaryObjective?.clearDirty("completionStatus");
+    }
+
     this.context.fireEvent("onRteDataTransfer", {
       activityId: activity.id,
       timestamp: new Date().toISOString(),
