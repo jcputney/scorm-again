@@ -12380,6 +12380,9 @@ class RteDataTransferService {
     }
     this.transferPrimaryObjective(activity, cmiData);
     this.transferNonPrimaryObjectives(activity, cmiData);
+    if (activity.completedByMeasure && activity.completionStatus === CompletionStatus.UNKNOWN) {
+      activity.primaryObjective?.clearDirty("completionStatus");
+    }
     this.context.fireEvent("onRteDataTransfer", {
       activityId: activity.id,
       timestamp: (/* @__PURE__ */ new Date()).toISOString()
@@ -13275,7 +13278,6 @@ class TerminationHandler {
       activity.isSuspended = hasSuspendedChildren;
     }
     if (activity.children.length === 0 && activity.completionStatus === "unknown") {
-      activity.completionStatus = "incomplete";
       activity.primaryObjective?.clearDirty("completionStatus");
     }
     if (activity.children.length === 0) {

@@ -18228,6 +18228,10 @@ this.Scorm2004API = (function () {
                   }
                   this.transferPrimaryObjective(activity, cmiData);
                   this.transferNonPrimaryObjectives(activity, cmiData);
+                  if (activity.completedByMeasure && activity.completionStatus === CompletionStatus.UNKNOWN) {
+                      var _activity_primaryObjective;
+                      (_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.clearDirty("completionStatus");
+                  }
                   this.context.fireEvent("onRteDataTransfer", {
                       activityId: activity.id,
                       timestamp: (/* @__PURE__ */ new Date()).toISOString()
@@ -19429,7 +19433,6 @@ this.Scorm2004API = (function () {
                   }
                   if (activity.children.length === 0 && activity.completionStatus === "unknown") {
                       var _activity_primaryObjective;
-                      activity.completionStatus = "incomplete";
                       (_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.clearDirty("completionStatus");
                   }
                   if (activity.children.length === 0) {
