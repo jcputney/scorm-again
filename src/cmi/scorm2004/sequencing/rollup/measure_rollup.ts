@@ -128,6 +128,9 @@ export class MeasureRollupProcessor {
     if (totalWeight > 0) {
       activity.attemptCompletionAmount = totalWeightedMeasure / totalWeight;
       activity.attemptCompletionAmountStatus = true;
+    } else {
+      // No counted weight: the amount is unknown, as with no counted child.
+      activity.attemptCompletionAmountStatus = false;
     }
   }
 }

@@ -168,4 +168,15 @@ describe("Measure rollup (RB.1.1)", () => {
     expect(parent.objectiveMeasureStatus).toBe(false);
     expect(parent.attemptCompletionAmountStatus).toBe(false);
   });
+
+  it("makes the completion amount unknown when no counted child has progress weight", () => {
+    parent.attemptCompletionAmountStatus = true;
+    parent.attemptCompletionAmount = 0.5;
+    x.progressWeight = 0;
+    x.attemptCompletionAmountStatus = true;
+    x.attemptCompletionAmount = 1;
+    y.isAvailable = false;
+    rollup.completionMeasureRollupProcess(parent);
+    expect(parent.attemptCompletionAmountStatus).toBe(false);
+  });
 });
