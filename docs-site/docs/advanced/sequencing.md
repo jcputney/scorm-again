@@ -229,6 +229,10 @@ off an activity after the learner suspended in it, the learner can still resume 
 If a learner opens one question directly with Choice or Jump, the new list always includes that
 question. The other places are filled at random.
 
+If a cluster around the current activity has `constrainChoice`, Choice can leave that cluster only
+for the activity just before or just after it. When the parent selects activities, before and after
+follow the list that was drawn, in its order. Activities the draw left out do not count.
+
 ### Rollup Rules
 
 Rollup rules define how the status of parent activities is determined based on the status of their

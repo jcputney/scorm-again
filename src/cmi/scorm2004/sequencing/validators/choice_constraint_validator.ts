@@ -602,14 +602,14 @@ export function validateConstrainedChoice(current: Activity, target: Activity): 
     while (activity.parent && activity.parent !== common) activity = activity.parent;
     return activity;
   };
-  const forward =
-    common.children.indexOf(branch(target)) > common.children.indexOf(branch(current));
+  const order = common.getAvailableChildren();
+  const forward = order.indexOf(branch(target)) > order.indexOf(branch(current));
   node = constrained;
   while (node?.parent) {
-    // @spec SN Book: SB.2.9.2 - activities switched off by the LMS are not neighbours.
-    const siblings = node.parent.children.filter(
-      (sibling) => sibling === node || !sibling.isSwitchedOff,
-    );
+    // @spec SN Book: SB.2.9.2 - neighbours come from the available children, in their order.
+    const siblings = node.parent
+      .getAvailableChildren()
+      .filter((sibling) => sibling === node || !sibling.isSwitchedOff);
     const neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
     if (neighbour) return contains(neighbour, target);
     node = node.parent;
