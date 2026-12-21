@@ -39,7 +39,7 @@ export declare class SequencingProcess {
     sequencingRequestProcess(request: SequencingRequestType, targetActivityId?: string | null): SequencingResult;
     evaluatePostConditionRules(activity: Activity): PostConditionResult;
     canActivityBeDelivered(activity: Activity): boolean;
-    validateNavigationRequest(request: SequencingRequestType, targetActivityId?: string | null, currentActivity?: Activity | null): {
+    validateNavigationRequest(request: SequencingRequestType, targetActivityId?: string | null, currentActivity?: Activity | null, deferActiveStops?: boolean): {
         valid: boolean;
         exception: string | null;
     };

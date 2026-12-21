@@ -16,7 +16,7 @@ export declare class NavigationLookAhead {
     setCheckDeliveryLimitsCallback(check: (activity: Activity) => boolean): void;
     predictContinueEnabled(): boolean;
     predictPreviousEnabled(): boolean;
-    predictChoiceEnabled(activityId: string): boolean;
+    predictChoiceEnabled(activityId: string, deferActiveStops?: boolean): boolean;
     predictJumpEnabled(activityId: string): boolean;
     getAvailableChoices(): string[];
     getAllPredictions(): NavigationPredictions;

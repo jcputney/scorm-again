@@ -2222,85 +2222,6 @@ this.Scorm12API = (function () {
       deliveryGenerations.set(activity, getDeliveryGeneration(activity) + 1);
   }
 
-  function compareMeasure(measure, threshold) {
-      var difference = measure - threshold;
-      return Math.abs(difference) <= 1e-9 ? 0 : Math.sign(difference);
-  }
-
-  function isTimeLimitExceeded(activity, now, getElapsedSeconds) {
-      var limit = activity.timeLimitDuration;
-      if (!limit && activity.attemptAbsoluteDurationLimit) {
-          limit = activity.attemptAbsoluteDurationLimit;
-      }
-      if (!limit) {
-          return false;
-      }
-      var limitSeconds = getDurationAsSeconds(limit, scorm2004_regex.CMITimespan);
-      if (limitSeconds <= 0) {
-          return false;
-      }
-      var elapsedSeconds = 0;
-      var hasHookValue = false;
-      if (getElapsedSeconds) {
-          try {
-              var hookResult = getElapsedSeconds(activity);
-              if (typeof hookResult === "number" && !Number.isNaN(hookResult) && hookResult >= 0) {
-                  elapsedSeconds = hookResult;
-                  hasHookValue = true;
-              }
-          } catch (unused) {
-              elapsedSeconds = 0;
-          }
-      }
-      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptExperiencedDuration) {
-          var attemptDurationSeconds = getDurationAsSeconds(activity.attemptExperiencedDuration, scorm2004_regex.CMITimespan);
-          if (attemptDurationSeconds > 0) {
-              elapsedSeconds = attemptDurationSeconds;
-          }
-      }
-      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptAbsoluteStartTime) {
-          try {
-              var start = new Date(activity.attemptAbsoluteStartTime).getTime();
-              var nowMs = now().getTime();
-              if (!Number.isNaN(start) && !Number.isNaN(nowMs) && nowMs >= start) {
-                  elapsedSeconds = (nowMs - start) / 1e3;
-              }
-          } catch (unused) {
-              elapsedSeconds = 0;
-          }
-      }
-      return elapsedSeconds > limitSeconds;
-  }
-  function isOutsideAvailableTimeRange(activity, clock) {
-      var beginTime = activity.beginTimeLimit;
-      var endTime = activity.endTimeLimit;
-      if (!beginTime && !endTime) {
-          return false;
-      }
-      var now = clock();
-      if (beginTime) {
-          var beginDate = new Date(beginTime);
-          if (now < beginDate) {
-              return true;
-          }
-      }
-      if (endTime) {
-          var endDate = new Date(endTime);
-          if (now > endDate) {
-              return true;
-          }
-      }
-      return false;
-  }
-
-  function _assert_this_initialized$d(self) {
-      if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
-      return self;
-  }
-  function _call_super$d(_this, derived, args) {
-      derived = _get_prototype_of$d(derived);
-      return _possible_constructor_return$d(_this, _is_native_reflect_construct$d() ? Reflect.construct(derived, args || [], _get_prototype_of$d(_this).constructor) : derived.apply(_this, args));
-  }
   function _class_call_check$q(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
@@ -2315,52 +2236,7 @@ this.Scorm12API = (function () {
   }
   function _create_class$q(Constructor, protoProps, staticProps) {
       if (protoProps) _defineProperties$q(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$q(Constructor, staticProps);
       return Constructor;
-  }
-  function _get_prototype_of$d(o) {
-      _get_prototype_of$d = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
-          return o.__proto__ || Object.getPrototypeOf(o);
-      };
-      return _get_prototype_of$d(o);
-  }
-  function _inherits$d(subClass, superClass) {
-      if (typeof superClass !== "function" && superClass !== null) {
-          throw new TypeError("Super expression must either be null or a function");
-      }
-      subClass.prototype = Object.create(superClass && superClass.prototype, {
-          constructor: {
-              value: subClass,
-              writable: true,
-              configurable: true
-          }
-      });
-      if (superClass) _set_prototype_of$d(subClass, superClass);
-  }
-  function _instanceof$9(left, right) {
-      "@swc/helpers - instanceof";
-      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
-          return !!right[Symbol.hasInstance](left);
-      } else return left instanceof right;
-  }
-  function _is_native_reflect_construct$d() {
-      try {
-          var result = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function() {}));
-      } catch (_) {}
-      return (_is_native_reflect_construct$d = function() {
-          return !!result;
-      })();
-  }
-  function _possible_constructor_return$d(self, call) {
-      if (call && (_type_of$o(call) === "object" || typeof call === "function")) return call;
-      return _assert_this_initialized$d(self);
-  }
-  function _set_prototype_of$d(o, p) {
-      _set_prototype_of$d = Object.setPrototypeOf || function setPrototypeOf(o, p) {
-          o.__proto__ = p;
-          return o;
-      };
-      return _set_prototype_of$d(o, p);
   }
   function _type_of$o(obj) {
       "@swc/helpers - typeof";
@@ -2376,750 +2252,14 @@ this.Scorm12API = (function () {
       }) : obj[key] = value;
   };
   var __publicField$n = function __publicField(obj, key, value) {
-      return __defNormalProp$n(obj, (typeof key === "undefined" ? "undefined" : _type_of$o(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var TRACKING_CONDITIONS = /* @__PURE__ */ new Set([
-      "satisfied" /* SATISFIED */ ,
-      "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ ,
-      "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ ,
-      "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ ,
-      "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ ,
-      "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ ,
-      "completed" /* COMPLETED */ ,
-      "activityCompleted" /* ACTIVITY_COMPLETED */ ,
-      "progressKnown" /* PROGRESS_KNOWN */ ,
-      "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ 
-  ]);
-  function isProgressKnown(status) {
-      return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
-  }
-  function deferMeasureStatus(activity) {
-      return activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
-  }
-  function deferCompletion(activity) {
-      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-      return activity.completedByMeasure && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
-  }
-  function deferSatisfaction(activity) {
-      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-      var _activity_primaryObjective;
-      return ((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.satisfiedByMeasure) === true && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
-  }
-  function kleeneNot(value) {
-      if (value === "unknown") {
-          return "unknown";
-      }
-      return !value;
-  }
-  function kleeneAnd(values) {
-      var hasUnknown = false;
-      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-      try {
-          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-              var value = _step.value;
-              if (value === false) {
-                  return false;
-              }
-              if (value === "unknown") {
-                  hasUnknown = true;
-              }
-          }
-      } catch (err) {
-          _didIteratorError = true;
-          _iteratorError = err;
-      } finally{
-          try {
-              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                  _iterator.return();
-              }
-          } finally{
-              if (_didIteratorError) {
-                  throw _iteratorError;
-              }
-          }
-      }
-      return hasUnknown ? "unknown" : true;
-  }
-  function kleeneOr(values) {
-      var hasUnknown = false;
-      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-      try {
-          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-              var value = _step.value;
-              if (value === true) {
-                  return true;
-              }
-              if (value === "unknown") {
-                  hasUnknown = true;
-              }
-          }
-      } catch (err) {
-          _didIteratorError = true;
-          _iteratorError = err;
-      } finally{
-          try {
-              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                  _iterator.return();
-              }
-          } finally{
-              if (_didIteratorError) {
-                  throw _iteratorError;
-              }
-          }
-      }
-      return hasUnknown ? "unknown" : false;
-  }
-  function combineRuleConditionResults(values, conditionCombination) {
-      if (values.length === 0) {
-          return false;
-      }
-      if (conditionCombination === "all" || conditionCombination === "and" /* AND */ ) {
-          return kleeneAnd(values);
-      }
-      if (conditionCombination === "any" || conditionCombination === "or" /* OR */ ) {
-          return kleeneOr(values);
-      }
-      return false;
-  }
-  var _RuleCondition = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$d(_RuleCondition, BaseCMI);
-      function _RuleCondition() {
-          var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", operator = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, parameters = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : /* @__PURE__ */ new Map();
-          _class_call_check$q(this, _RuleCondition);
-          var _this;
-          _this = _call_super$d(this, _RuleCondition, [
-              "ruleCondition"
-          ]);
-          __publicField$n(_this, "_condition", "always" /* ALWAYS */ );
-          __publicField$n(_this, "_operator", null);
-          __publicField$n(_this, "_parameters", /* @__PURE__ */ new Map());
-          __publicField$n(_this, "_referencedObjective", null);
-          _this._condition = condition;
-          _this._operator = operator;
-          _this._parameters = parameters;
-          return _this;
-      }
-      _create_class$q(_RuleCondition, [
-          {
-              /**
-     * Called when the API needs to be reset
-     */ key: "reset",
-              value: function reset() {
-                  this._initialized = false;
-                  this._condition = "always" /* ALWAYS */ ;
-                  this._operator = null;
-                  this._parameters = /* @__PURE__ */ new Map();
-              }
-          },
-          {
-              key: "condition",
-              get: /**
-     * Getter for condition
-     * @return {RuleConditionType}
-     */ function get() {
-                  return this._condition;
-              },
-              set: /**
-     * Setter for condition
-     * @param {RuleConditionType} condition
-     */ function set(condition) {
-                  this._condition = condition;
-              }
-          },
-          {
-              key: "operator",
-              get: /**
-     * Getter for operator
-     * @return {RuleConditionOperator | null}
-     */ function get() {
-                  return this._operator;
-              },
-              set: /**
-     * Setter for operator
-     * @param {RuleConditionOperator | null} operator
-     */ function set(operator) {
-                  this._operator = operator;
-              }
-          },
-          {
-              key: "parameters",
-              get: /**
-     * Getter for parameters
-     * @return {Map<string, any>}
-     */ function get() {
-                  return this._parameters;
-              },
-              set: /**
-     * Setter for parameters
-     * @param {Map<string, any>} parameters
-     */ function set(parameters) {
-                  this._parameters = parameters;
-              }
-          },
-          {
-              key: "referencedObjective",
-              get: function get() {
-                  return this._referencedObjective;
-              },
-              set: function set(objectiveId) {
-                  this._referencedObjective = objectiveId;
-              }
-          },
-          {
-              key: "resolveReferencedObjective",
-              value: function resolveReferencedObjective(activity) {
-                  var _this = this;
-                  var _activity_primaryObjective;
-                  if (!this._referencedObjective) {
-                      return null;
-                  }
-                  if (((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.id) === this._referencedObjective) {
-                      return activity.primaryObjective;
-                  }
-                  var objectives = activity.objectives || [];
-                  return objectives.find(function(obj) {
-                      return obj.id === _this._referencedObjective;
-                  }) || null;
-              }
-          },
-          {
-              /**
-     * Evaluate the condition for an activity
-     * @param {Activity} activity - The activity to evaluate the condition for
-     * @return {RuleConditionEvaluation} - True, false, or unknown per SCORM 2004 4th Ed.
-     */ // Explicit null suppresses the legacy static hook for per-process evaluation.
-              key: "evaluate",
-              value: function evaluate(activity) {
-                  var now = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : _RuleCondition._now, getElapsedSeconds = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : _RuleCondition._getElapsedSecondsHook;
-                  var _activity_sequencingControls;
-                  var result;
-                  var hasReferencedObjective = this._referencedObjective !== null;
-                  var referencedObjective = this.resolveReferencedObjective(activity);
-                  if (((_activity_sequencingControls = activity.sequencingControls) === null || _activity_sequencingControls === void 0 ? void 0 : _activity_sequencingControls.tracked) === false && TRACKING_CONDITIONS.has(this._condition)) {
-                      result = "unknown";
-                  } else switch(this._condition){
-                      case "satisfied" /* SATISFIED */ :
-                      case "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ :
-                          if (hasReferencedObjective && !referencedObjective) {
-                              result = false;
-                          } else if (deferSatisfaction(activity, referencedObjective)) {
-                              result = "unknown";
-                          } else if (referencedObjective) {
-                              result = referencedObjective.satisfiedStatusKnown || referencedObjective.progressStatus ? referencedObjective.satisfiedStatus === true : "unknown";
-                          } else if (activity.objectiveSatisfiedStatusKnown) {
-                              result = activity.objectiveSatisfiedStatus === true;
-                          } else if (!activity.primaryObjective && activity.successStatus !== SuccessStatus.UNKNOWN) {
-                              result = activity.successStatus === SuccessStatus.PASSED;
-                          } else {
-                              result = "unknown";
-                          }
-                          break;
-                      case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ :
-                          result = hasReferencedObjective && !referencedObjective || deferSatisfaction(activity, referencedObjective) ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
-                          break;
-                      case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ :
-                          result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.measureStatus : !!activity.objectiveMeasureStatus;
-                          break;
-                      case "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ :
-                          {
-                              if (hasReferencedObjective && !referencedObjective) {
-                                  result = false;
-                                  break;
-                              }
-                              var greaterThanValue = this._parameters.get("threshold") || 0;
-                              var measureStatus = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
-                              var measureValue = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-                              result = measureStatus ? compareMeasure(measureValue, greaterThanValue) > 0 : "unknown";
-                              break;
-                          }
-                      case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ :
-                          {
-                              if (hasReferencedObjective && !referencedObjective) {
-                                  result = false;
-                                  break;
-                              }
-                              var lessThanValue = this._parameters.get("threshold") || 0;
-                              var measureStatus1 = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
-                              var measureValue1 = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-                              result = measureStatus1 ? compareMeasure(measureValue1, lessThanValue) < 0 : "unknown";
-                              break;
-                          }
-                      case "completed" /* COMPLETED */ :
-                      case "activityCompleted" /* ACTIVITY_COMPLETED */ :
-                          if (hasReferencedObjective && !referencedObjective) {
-                              result = false;
-                          } else {
-                              var status = deferCompletion(activity, referencedObjective) ? CompletionStatus.UNKNOWN : (referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus;
-                              result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
-                          }
-                          break;
-                      case "progressKnown" /* PROGRESS_KNOWN */ :
-                      case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ :
-                          if (hasReferencedObjective && !referencedObjective) {
-                              result = false;
-                          } else {
-                              result = !deferCompletion(activity, referencedObjective) && isProgressKnown((referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus);
-                          }
-                          break;
-                      case "attempted" /* ATTEMPTED */ :
-                          result = activity.attemptCount > 0;
-                          break;
-                      case "attemptLimitExceeded" /* ATTEMPT_LIMIT_EXCEEDED */ :
-                          result = activity.hasAttemptLimitExceeded();
-                          break;
-                      case "timeLimitExceeded" /* TIME_LIMIT_EXCEEDED */ :
-                          result = isTimeLimitExceeded(activity, now, getElapsedSeconds);
-                          break;
-                      case "outsideAvailableTimeRange" /* OUTSIDE_AVAILABLE_TIME_RANGE */ :
-                          result = isOutsideAvailableTimeRange(activity, now);
-                          break;
-                      case "always" /* ALWAYS */ :
-                          result = true;
-                          break;
-                      case "never" /* NEVER */ :
-                          result = false;
-                          break;
-                      default:
-                          result = false;
-                          break;
-                  }
-                  if (this._operator === "not" /* NOT */ ) {
-                      result = kleeneNot(result);
-                  }
-                  return result;
-              }
-          },
-          {
-              /**
-     * Parse ISO 8601 duration to milliseconds
-     * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-     * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-     * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-     * @return {number} - Duration in milliseconds
-     * @private
-     */ key: "parseISO8601Duration",
-              value: function parseISO8601Duration(duration) {
-                  var seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-                  return seconds * 1e3;
-              }
-          },
-          {
-              /**
-     * toJSON for RuleCondition
-     * @return {object}
-     */ key: "toJSON",
-              value: function toJSON() {
-                  this.jsonString = true;
-                  var result = {
-                      condition: this._condition,
-                      operator: this._operator,
-                      parameters: Object.fromEntries(this._parameters)
-                  };
-                  this.jsonString = false;
-                  return result;
-              }
-          }
-      ], [
-          {
-              key: "setNowProvider",
-              value: /**
-     * Allow integrators to override the clock used for time-based rules.
-     */ function setNowProvider(now) {
-                  if (typeof now === "function") {
-                      _RuleCondition._now = now;
-                  }
-              }
-          },
-          {
-              key: "setElapsedSecondsHook",
-              value: /**
-     * Allow integrators to set an elapsed seconds hook for time limit calculations
-     */ function setElapsedSecondsHook(hook) {
-                  _RuleCondition._getElapsedSecondsHook = hook;
-              }
-          }
-      ]);
-      return _RuleCondition;
-  }(BaseCMI);
-  // Optional, overridable provider for current time (LMS may set via SequencingService)
-  __publicField$n(_RuleCondition, "_now", function() {
-      return /* @__PURE__ */ new Date();
-  });
-  // Optional, overridable hook for getting elapsed seconds
-  __publicField$n(_RuleCondition, "_getElapsedSecondsHook");
-  var RuleCondition = _RuleCondition;
-  var SequencingRule = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$d(SequencingRule, BaseCMI);
-      function SequencingRule() {
-          var action = arguments.length > 0 && arguments[0] !== void 0 /* SKIP */  ? arguments[0] : "skip", conditionCombination = arguments.length > 1 && arguments[1] !== void 0 /* AND */  ? arguments[1] : "and";
-          _class_call_check$q(this, SequencingRule);
-          var _this;
-          _this = _call_super$d(this, SequencingRule, [
-              "sequencingRule"
-          ]);
-          __publicField$n(_this, "_conditions", []);
-          __publicField$n(_this, "_action", "skip" /* SKIP */ );
-          __publicField$n(_this, "_conditionCombination", "and" /* AND */ );
-          _this._action = action;
-          _this._conditionCombination = conditionCombination;
-          return _this;
-      }
-      _create_class$q(SequencingRule, [
-          {
-              /**
-     * Called when the API needs to be reset
-     */ key: "reset",
-              value: function reset() {
-                  this._initialized = false;
-                  this._conditions = [];
-                  this._action = "skip" /* SKIP */ ;
-                  this._conditionCombination = "and" /* AND */ ;
-              }
-          },
-          {
-              key: "conditions",
-              get: /**
-     * Getter for conditions
-     * @return {RuleCondition[]}
-     */ function get() {
-                  return this._conditions;
-              }
-          },
-          {
-              /**
-     * Add a condition to the rule
-     * @param {RuleCondition} condition - The condition to add
-     */ key: "addCondition",
-              value: function addCondition(condition) {
-                  if (!_instanceof$9(condition, RuleCondition)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  if (!this._conditions.includes(condition)) {
-                      this._conditions.push(condition);
-                  }
-              }
-          },
-          {
-              /**
-     * Remove a condition from the rule
-     * @param {RuleCondition} condition - The condition to remove
-     * @return {boolean} - True if the condition was removed, false otherwise
-     */ key: "removeCondition",
-              value: function removeCondition(condition) {
-                  if (!_instanceof$9(condition, RuleCondition)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  var index = this._conditions.indexOf(condition);
-                  if (index !== -1) {
-                      this._conditions.splice(index, 1);
-                      return true;
-                  }
-                  return false;
-              }
-          },
-          {
-              key: "action",
-              get: /**
-     * Getter for action
-     * @return {RuleActionType}
-     */ function get() {
-                  return this._action;
-              },
-              set: /**
-     * Setter for action
-     * @param {RuleActionType} action
-     */ function set(action) {
-                  this._action = action;
-              }
-          },
-          {
-              key: "conditionCombination",
-              get: /**
-     * Getter for conditionCombination
-     * @return {string | RuleConditionOperator}
-     */ function get() {
-                  return this._conditionCombination;
-              },
-              set: /**
-     * Setter for conditionCombination
-     * @param {string | RuleConditionOperator} conditionCombination
-     */ function set(conditionCombination) {
-                  this._conditionCombination = conditionCombination;
-              }
-          },
-          {
-              /**
-     * Evaluate the rule for an activity
-     * @param {Activity} activity - The activity to evaluate the rule for
-     * @return {boolean} - True if the rule conditions are met, false otherwise
-     */ key: "evaluate",
-              value: function evaluate(activity, now, getElapsedSeconds) {
-                  return combineRuleConditionResults(this._conditions.map(function(condition) {
-                      return condition.evaluate(activity, now, getElapsedSeconds);
-                  }), this._conditionCombination) === true;
-              }
-          },
-          {
-              /**
-     * toJSON for SequencingRule
-     * @return {object}
-     */ key: "toJSON",
-              value: function toJSON() {
-                  this.jsonString = true;
-                  var result = {
-                      conditions: this._conditions,
-                      action: this._action,
-                      conditionCombination: this._conditionCombination
-                  };
-                  this.jsonString = false;
-                  return result;
-              }
-          }
-      ]);
-      return SequencingRule;
-  }(BaseCMI);
-  var SequencingRules = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$d(SequencingRules, BaseCMI);
-      function SequencingRules() {
-          _class_call_check$q(this, SequencingRules);
-          var _this;
-          _this = _call_super$d(this, SequencingRules, [
-              "sequencingRules"
-          ]);
-          __publicField$n(_this, "_preConditionRules", []);
-          __publicField$n(_this, "_exitConditionRules", []);
-          __publicField$n(_this, "_postConditionRules", []);
-          return _this;
-      }
-      _create_class$q(SequencingRules, [
-          {
-              /**
-     * Called when the API needs to be reset
-     */ key: "reset",
-              value: function reset() {
-                  this._initialized = false;
-                  this._preConditionRules = [];
-                  this._exitConditionRules = [];
-                  this._postConditionRules = [];
-              }
-          },
-          {
-              key: "preConditionRules",
-              get: /**
-     * Getter for preConditionRules
-     * @return {SequencingRule[]}
-     */ function get() {
-                  return this._preConditionRules;
-              }
-          },
-          {
-              /**
-     * Add a pre-condition rule
-     * @param {SequencingRule} rule - The rule to add
-     */ key: "addPreConditionRule",
-              value: function addPreConditionRule(rule) {
-                  if (!_instanceof$9(rule, SequencingRule)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".preConditionRules", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  this._preConditionRules.push(rule);
-              }
-          },
-          {
-              key: "exitConditionRules",
-              get: /**
-     * Getter for exitConditionRules
-     * @return {SequencingRule[]}
-     */ function get() {
-                  return this._exitConditionRules;
-              }
-          },
-          {
-              /**
-     * Add an exit condition rule
-     * @param {SequencingRule} rule - The rule to add
-     */ key: "addExitConditionRule",
-              value: function addExitConditionRule(rule) {
-                  if (!_instanceof$9(rule, SequencingRule)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".exitConditionRules", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  this._exitConditionRules.push(rule);
-              }
-          },
-          {
-              key: "postConditionRules",
-              get: /**
-     * Getter for postConditionRules
-     * @return {SequencingRule[]}
-     */ function get() {
-                  return this._postConditionRules;
-              }
-          },
-          {
-              /**
-     * Add a post-condition rule
-     * @param {SequencingRule} rule - The rule to add
-     */ key: "addPostConditionRule",
-              value: function addPostConditionRule(rule) {
-                  if (!_instanceof$9(rule, SequencingRule)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".postConditionRules", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  this._postConditionRules.push(rule);
-              }
-          },
-          {
-              /**
-     * Evaluate pre-condition rules for an activity
-     * @param {Activity} activity - The activity to evaluate the rules for
-     * @return {RuleActionType | null} - The action to take, or null if no rules are met
-     */ key: "evaluatePreConditionRules",
-              value: function evaluatePreConditionRules(activity, now, getElapsedSeconds) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = this._preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var rule = _step.value;
-                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
-                              return rule.action;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Evaluate exit condition rules for an activity
-     * @param {Activity} activity - The activity to evaluate the rules for
-     * @return {RuleActionType | null} - The action to take, or null if no rules are met
-     */ key: "evaluateExitConditionRules",
-              value: function evaluateExitConditionRules(activity, now, getElapsedSeconds) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = this._exitConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var rule = _step.value;
-                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
-                              return rule.action;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Evaluate post-condition rules for an activity
-     * @param {Activity} activity - The activity to evaluate the rules for
-     * @return {RuleActionType | null} - The action to take, or null if no rules are met
-     */ key: "evaluatePostConditionRules",
-              value: function evaluatePostConditionRules(activity, now, getElapsedSeconds) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = this._postConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var rule = _step.value;
-                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
-                              return rule.action;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * toJSON for SequencingRules
-     * @return {object}
-     */ key: "toJSON",
-              value: function toJSON() {
-                  this.jsonString = true;
-                  var result = {
-                      preConditionRules: this._preConditionRules,
-                      exitConditionRules: this._exitConditionRules,
-                      postConditionRules: this._postConditionRules
-                  };
-                  this.jsonString = false;
-                  return result;
-              }
-          }
-      ]);
-      return SequencingRules;
-  }(BaseCMI);
-
-  function _class_call_check$p(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$p(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$p(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$p(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$n(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$m = Object.defineProperty;
-  var __defNormalProp$m = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$m(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$m = function __publicField(obj, key, value) {
-      return __defNormalProp$m(obj, (_type_of$n(key)) !== "symbol" ? key + "" : key, value);
+      return __defNormalProp$n(obj, (_type_of$o(key)) !== "symbol" ? key + "" : key, value);
   };
   var ActivityTreeQueries = /*#__PURE__*/ function() {
       function ActivityTreeQueries(activityTree) {
-          _class_call_check$p(this, ActivityTreeQueries);
-          __publicField$m(this, "activityTree", activityTree);
+          _class_call_check$q(this, ActivityTreeQueries);
+          __publicField$n(this, "activityTree", activityTree);
       }
-      _create_class$p(ActivityTreeQueries, [
+      _create_class$q(ActivityTreeQueries, [
           {
               /**
      * Check if activity is in the activity tree
@@ -3380,7 +2520,12 @@ this.Scorm12API = (function () {
       return ActivityTreeQueries;
   }();
 
-  function _type_of$m(obj) {
+  function compareMeasure(measure, threshold) {
+      var difference = measure - threshold;
+      return Math.abs(difference) <= 1e-9 ? 0 : Math.sign(difference);
+  }
+
+  function _type_of$n(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
@@ -3400,7 +2545,7 @@ this.Scorm12API = (function () {
   }, // Custom key function that excludes the error class from the cache key
   // since it can't be stringified and doesn't affect the validation result
   function(CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) {
-      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$m(value), "]");
+      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$n(value), "]");
       return "".concat(CMIElement, ":").concat(valueKey, ":").concat(regexPattern, ":").concat(errorCode, ":").concat(allowEmptyString || false);
   }, // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
   {
@@ -3436,18 +2581,18 @@ this.Scorm12API = (function () {
       return checkValidFormat(CMIElement, value, regexPattern, scorm2004_errors.TYPE_MISMATCH, Scorm2004ValidationError, allowEmptyString);
   }
 
-  function _assert_this_initialized$c(self) {
+  function _assert_this_initialized$d(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
       return self;
   }
-  function _call_super$c(_this, derived, args) {
-      derived = _get_prototype_of$c(derived);
-      return _possible_constructor_return$c(_this, _is_native_reflect_construct$c() ? Reflect.construct(derived, args || [], _get_prototype_of$c(_this).constructor) : derived.apply(_this, args));
+  function _call_super$d(_this, derived, args) {
+      derived = _get_prototype_of$d(derived);
+      return _possible_constructor_return$d(_this, _is_native_reflect_construct$d() ? Reflect.construct(derived, args || [], _get_prototype_of$d(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$o(instance, Constructor) {
+  function _class_call_check$p(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$o(target, props) {
+  function _defineProperties$p(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -3456,17 +2601,17 @@ this.Scorm12API = (function () {
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$o(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$o(Constructor.prototype, protoProps);
+  function _create_class$p(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$p(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get_prototype_of$c(o) {
-      _get_prototype_of$c = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
+  function _get_prototype_of$d(o) {
+      _get_prototype_of$d = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
           return o.__proto__ || Object.getPrototypeOf(o);
       };
-      return _get_prototype_of$c(o);
+      return _get_prototype_of$d(o);
   }
-  function _inherits$c(subClass, superClass) {
+  function _inherits$d(subClass, superClass) {
       if (typeof superClass !== "function" && superClass !== null) {
           throw new TypeError("Super expression must either be null or a function");
       }
@@ -3477,42 +2622,42 @@ this.Scorm12API = (function () {
               configurable: true
           }
       });
-      if (superClass) _set_prototype_of$c(subClass, superClass);
+      if (superClass) _set_prototype_of$d(subClass, superClass);
   }
-  function _is_native_reflect_construct$c() {
+  function _is_native_reflect_construct$d() {
       try {
           var result = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function() {}));
       } catch (_) {}
-      return (_is_native_reflect_construct$c = function() {
+      return (_is_native_reflect_construct$d = function() {
           return !!result;
       })();
   }
-  function _possible_constructor_return$c(self, call) {
-      if (call && (_type_of$l(call) === "object" || typeof call === "function")) return call;
-      return _assert_this_initialized$c(self);
+  function _possible_constructor_return$d(self, call) {
+      if (call && (_type_of$m(call) === "object" || typeof call === "function")) return call;
+      return _assert_this_initialized$d(self);
   }
-  function _set_prototype_of$c(o, p) {
-      _set_prototype_of$c = Object.setPrototypeOf || function setPrototypeOf(o, p) {
+  function _set_prototype_of$d(o, p) {
+      _set_prototype_of$d = Object.setPrototypeOf || function setPrototypeOf(o, p) {
           o.__proto__ = p;
           return o;
       };
-      return _set_prototype_of$c(o, p);
+      return _set_prototype_of$d(o, p);
   }
-  function _type_of$l(obj) {
+  function _type_of$m(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$l = Object.defineProperty;
-  var __defNormalProp$l = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$l(obj, key, {
+  var __defProp$m = Object.defineProperty;
+  var __defNormalProp$m = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$m(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$l = function __publicField(obj, key, value) {
-      return __defNormalProp$l(obj, (typeof key === "undefined" ? "undefined" : _type_of$l(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$m = function __publicField(obj, key, value) {
+      return __defNormalProp$m(obj, (typeof key === "undefined" ? "undefined" : _type_of$m(key)) !== "symbol" ? key + "" : key, value);
   };
   var SelectionTiming = /* @__PURE__ */ function(SelectionTiming2) {
       SelectionTiming2["NEVER"] = "never";
@@ -3527,47 +2672,47 @@ this.Scorm12API = (function () {
       return RandomizationTiming2;
   }(RandomizationTiming || {});
   var SequencingControls = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$c(SequencingControls, BaseCMI);
+      _inherits$d(SequencingControls, BaseCMI);
       function SequencingControls() {
-          _class_call_check$o(this, SequencingControls);
+          _class_call_check$p(this, SequencingControls);
           var _this;
-          _this = _call_super$c(this, SequencingControls, [
+          _this = _call_super$d(this, SequencingControls, [
               "sequencingControls"
           ]);
           // Sequencing Control Modes
-          __publicField$l(_this, "_enabled", true);
-          __publicField$l(_this, "_choice", true);
-          __publicField$l(_this, "_choiceExit", true);
+          __publicField$m(_this, "_enabled", true);
+          __publicField$m(_this, "_choice", true);
+          __publicField$m(_this, "_choiceExit", true);
           // Per SCORM 2004 Sequencing & Navigation, flow defaults to true
-          __publicField$l(_this, "_flow", true);
-          __publicField$l(_this, "_forwardOnly", false);
-          __publicField$l(_this, "_useCurrentAttemptObjectiveInfo", true);
-          __publicField$l(_this, "_useCurrentAttemptProgressInfo", true);
+          __publicField$m(_this, "_flow", true);
+          __publicField$m(_this, "_forwardOnly", false);
+          __publicField$m(_this, "_useCurrentAttemptObjectiveInfo", true);
+          __publicField$m(_this, "_useCurrentAttemptProgressInfo", true);
           // Constrain Choice Controls
-          __publicField$l(_this, "_preventActivation", false);
-          __publicField$l(_this, "_constrainChoice", false);
+          __publicField$m(_this, "_preventActivation", false);
+          __publicField$m(_this, "_constrainChoice", false);
           // Rule-driven traversal limiter (e.g., post-condition stopForwardTraversal)
-          __publicField$l(_this, "_stopForwardTraversal", false);
+          __publicField$m(_this, "_stopForwardTraversal", false);
           // Rollup Controls
-          __publicField$l(_this, "_rollupObjectiveSatisfied", true);
-          __publicField$l(_this, "_rollupProgressCompletion", true);
-          __publicField$l(_this, "_objectiveMeasureWeight", 1);
+          __publicField$m(_this, "_rollupObjectiveSatisfied", true);
+          __publicField$m(_this, "_rollupProgressCompletion", true);
+          __publicField$m(_this, "_objectiveMeasureWeight", 1);
           // Selection Controls
-          __publicField$l(_this, "_selectionTiming", "never" /* NEVER */ );
-          __publicField$l(_this, "_selectCount", null);
-          __publicField$l(_this, "_selectionCountStatus", false);
-          __publicField$l(_this, "_randomizeChildren", false);
+          __publicField$m(_this, "_selectionTiming", "never" /* NEVER */ );
+          __publicField$m(_this, "_selectCount", null);
+          __publicField$m(_this, "_selectionCountStatus", false);
+          __publicField$m(_this, "_randomizeChildren", false);
           // Randomization Controls
-          __publicField$l(_this, "_randomizationTiming", "never" /* NEVER */ );
-          __publicField$l(_this, "_reorderChildren", false);
+          __publicField$m(_this, "_randomizationTiming", "never" /* NEVER */ );
+          __publicField$m(_this, "_reorderChildren", false);
           // Auto-completion/satisfaction controls
-          __publicField$l(_this, "_completionSetByContent", false);
-          __publicField$l(_this, "_objectiveSetByContent", false);
+          __publicField$m(_this, "_completionSetByContent", false);
+          __publicField$m(_this, "_objectiveSetByContent", false);
           // Delivery Controls
-          __publicField$l(_this, "_tracked", true);
+          __publicField$m(_this, "_tracked", true);
           return _this;
       }
-      _create_class$o(SequencingControls, [
+      _create_class$p(SequencingControls, [
           {
               /**
      * Reset the sequencing controls to their default values
@@ -4005,6 +3150,861 @@ this.Scorm12API = (function () {
           }
       ]);
       return SequencingControls;
+  }(BaseCMI);
+
+  function isTimeLimitExceeded(activity, now, getElapsedSeconds) {
+      var limit = activity.timeLimitDuration;
+      if (!limit && activity.attemptAbsoluteDurationLimit) {
+          limit = activity.attemptAbsoluteDurationLimit;
+      }
+      if (!limit) {
+          return false;
+      }
+      var limitSeconds = getDurationAsSeconds(limit, scorm2004_regex.CMITimespan);
+      if (limitSeconds <= 0) {
+          return false;
+      }
+      var elapsedSeconds = 0;
+      var hasHookValue = false;
+      if (getElapsedSeconds) {
+          try {
+              var hookResult = getElapsedSeconds(activity);
+              if (typeof hookResult === "number" && !Number.isNaN(hookResult) && hookResult >= 0) {
+                  elapsedSeconds = hookResult;
+                  hasHookValue = true;
+              }
+          } catch (unused) {
+              elapsedSeconds = 0;
+          }
+      }
+      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptExperiencedDuration) {
+          var attemptDurationSeconds = getDurationAsSeconds(activity.attemptExperiencedDuration, scorm2004_regex.CMITimespan);
+          if (attemptDurationSeconds > 0) {
+              elapsedSeconds = attemptDurationSeconds;
+          }
+      }
+      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptAbsoluteStartTime) {
+          try {
+              var start = new Date(activity.attemptAbsoluteStartTime).getTime();
+              var nowMs = now().getTime();
+              if (!Number.isNaN(start) && !Number.isNaN(nowMs) && nowMs >= start) {
+                  elapsedSeconds = (nowMs - start) / 1e3;
+              }
+          } catch (unused) {
+              elapsedSeconds = 0;
+          }
+      }
+      return elapsedSeconds > limitSeconds;
+  }
+  function isOutsideAvailableTimeRange(activity, clock) {
+      var beginTime = activity.beginTimeLimit;
+      var endTime = activity.endTimeLimit;
+      if (!beginTime && !endTime) {
+          return false;
+      }
+      var now = clock();
+      if (beginTime) {
+          var beginDate = new Date(beginTime);
+          if (now < beginDate) {
+              return true;
+          }
+      }
+      if (endTime) {
+          var endDate = new Date(endTime);
+          if (now > endDate) {
+              return true;
+          }
+      }
+      return false;
+  }
+
+  function _assert_this_initialized$c(self) {
+      if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+      return self;
+  }
+  function _call_super$c(_this, derived, args) {
+      derived = _get_prototype_of$c(derived);
+      return _possible_constructor_return$c(_this, _is_native_reflect_construct$c() ? Reflect.construct(derived, args || [], _get_prototype_of$c(_this).constructor) : derived.apply(_this, args));
+  }
+  function _class_call_check$o(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$o(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$o(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$o(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$o(Constructor, staticProps);
+      return Constructor;
+  }
+  function _get_prototype_of$c(o) {
+      _get_prototype_of$c = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
+          return o.__proto__ || Object.getPrototypeOf(o);
+      };
+      return _get_prototype_of$c(o);
+  }
+  function _inherits$c(subClass, superClass) {
+      if (typeof superClass !== "function" && superClass !== null) {
+          throw new TypeError("Super expression must either be null or a function");
+      }
+      subClass.prototype = Object.create(superClass && superClass.prototype, {
+          constructor: {
+              value: subClass,
+              writable: true,
+              configurable: true
+          }
+      });
+      if (superClass) _set_prototype_of$c(subClass, superClass);
+  }
+  function _instanceof$9(left, right) {
+      "@swc/helpers - instanceof";
+      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
+          return !!right[Symbol.hasInstance](left);
+      } else return left instanceof right;
+  }
+  function _is_native_reflect_construct$c() {
+      try {
+          var result = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function() {}));
+      } catch (_) {}
+      return (_is_native_reflect_construct$c = function() {
+          return !!result;
+      })();
+  }
+  function _possible_constructor_return$c(self, call) {
+      if (call && (_type_of$l(call) === "object" || typeof call === "function")) return call;
+      return _assert_this_initialized$c(self);
+  }
+  function _set_prototype_of$c(o, p) {
+      _set_prototype_of$c = Object.setPrototypeOf || function setPrototypeOf(o, p) {
+          o.__proto__ = p;
+          return o;
+      };
+      return _set_prototype_of$c(o, p);
+  }
+  function _type_of$l(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$l = Object.defineProperty;
+  var __defNormalProp$l = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$l(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$l = function __publicField(obj, key, value) {
+      return __defNormalProp$l(obj, (typeof key === "undefined" ? "undefined" : _type_of$l(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var TRACKING_CONDITIONS = /* @__PURE__ */ new Set([
+      "satisfied" /* SATISFIED */ ,
+      "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ ,
+      "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ ,
+      "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ ,
+      "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ ,
+      "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ ,
+      "completed" /* COMPLETED */ ,
+      "activityCompleted" /* ACTIVITY_COMPLETED */ ,
+      "progressKnown" /* PROGRESS_KNOWN */ ,
+      "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ 
+  ]);
+  function isProgressKnown(status) {
+      return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
+  }
+  function deferMeasureStatus(activity) {
+      return activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
+  }
+  function deferCompletion(activity) {
+      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      return activity.completedByMeasure && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+  }
+  function deferSatisfaction(activity) {
+      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      var _activity_primaryObjective;
+      return ((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.satisfiedByMeasure) === true && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+  }
+  function kleeneNot(value) {
+      if (value === "unknown") {
+          return "unknown";
+      }
+      return !value;
+  }
+  function kleeneAnd(values) {
+      var hasUnknown = false;
+      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+      try {
+          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+              var value = _step.value;
+              if (value === false) {
+                  return false;
+              }
+              if (value === "unknown") {
+                  hasUnknown = true;
+              }
+          }
+      } catch (err) {
+          _didIteratorError = true;
+          _iteratorError = err;
+      } finally{
+          try {
+              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                  _iterator.return();
+              }
+          } finally{
+              if (_didIteratorError) {
+                  throw _iteratorError;
+              }
+          }
+      }
+      return hasUnknown ? "unknown" : true;
+  }
+  function kleeneOr(values) {
+      var hasUnknown = false;
+      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+      try {
+          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+              var value = _step.value;
+              if (value === true) {
+                  return true;
+              }
+              if (value === "unknown") {
+                  hasUnknown = true;
+              }
+          }
+      } catch (err) {
+          _didIteratorError = true;
+          _iteratorError = err;
+      } finally{
+          try {
+              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                  _iterator.return();
+              }
+          } finally{
+              if (_didIteratorError) {
+                  throw _iteratorError;
+              }
+          }
+      }
+      return hasUnknown ? "unknown" : false;
+  }
+  function combineRuleConditionResults(values, conditionCombination) {
+      if (values.length === 0) {
+          return false;
+      }
+      if (conditionCombination === "all" || conditionCombination === "and" /* AND */ ) {
+          return kleeneAnd(values);
+      }
+      if (conditionCombination === "any" || conditionCombination === "or" /* OR */ ) {
+          return kleeneOr(values);
+      }
+      return false;
+  }
+  var _RuleCondition = /*#__PURE__*/ function(BaseCMI) {
+      _inherits$c(_RuleCondition, BaseCMI);
+      function _RuleCondition() {
+          var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", operator = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, parameters = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : /* @__PURE__ */ new Map();
+          _class_call_check$o(this, _RuleCondition);
+          var _this;
+          _this = _call_super$c(this, _RuleCondition, [
+              "ruleCondition"
+          ]);
+          __publicField$l(_this, "_condition", "always" /* ALWAYS */ );
+          __publicField$l(_this, "_operator", null);
+          __publicField$l(_this, "_parameters", /* @__PURE__ */ new Map());
+          __publicField$l(_this, "_referencedObjective", null);
+          _this._condition = condition;
+          _this._operator = operator;
+          _this._parameters = parameters;
+          return _this;
+      }
+      _create_class$o(_RuleCondition, [
+          {
+              /**
+     * Called when the API needs to be reset
+     */ key: "reset",
+              value: function reset() {
+                  this._initialized = false;
+                  this._condition = "always" /* ALWAYS */ ;
+                  this._operator = null;
+                  this._parameters = /* @__PURE__ */ new Map();
+              }
+          },
+          {
+              key: "condition",
+              get: /**
+     * Getter for condition
+     * @return {RuleConditionType}
+     */ function get() {
+                  return this._condition;
+              },
+              set: /**
+     * Setter for condition
+     * @param {RuleConditionType} condition
+     */ function set(condition) {
+                  this._condition = condition;
+              }
+          },
+          {
+              key: "operator",
+              get: /**
+     * Getter for operator
+     * @return {RuleConditionOperator | null}
+     */ function get() {
+                  return this._operator;
+              },
+              set: /**
+     * Setter for operator
+     * @param {RuleConditionOperator | null} operator
+     */ function set(operator) {
+                  this._operator = operator;
+              }
+          },
+          {
+              key: "parameters",
+              get: /**
+     * Getter for parameters
+     * @return {Map<string, any>}
+     */ function get() {
+                  return this._parameters;
+              },
+              set: /**
+     * Setter for parameters
+     * @param {Map<string, any>} parameters
+     */ function set(parameters) {
+                  this._parameters = parameters;
+              }
+          },
+          {
+              key: "referencedObjective",
+              get: function get() {
+                  return this._referencedObjective;
+              },
+              set: function set(objectiveId) {
+                  this._referencedObjective = objectiveId;
+              }
+          },
+          {
+              key: "resolveReferencedObjective",
+              value: function resolveReferencedObjective(activity) {
+                  var _this = this;
+                  var _activity_primaryObjective;
+                  if (!this._referencedObjective) {
+                      return null;
+                  }
+                  if (((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.id) === this._referencedObjective) {
+                      return activity.primaryObjective;
+                  }
+                  var objectives = activity.objectives || [];
+                  return objectives.find(function(obj) {
+                      return obj.id === _this._referencedObjective;
+                  }) || null;
+              }
+          },
+          {
+              /**
+     * Evaluate the condition for an activity
+     * @param {Activity} activity - The activity to evaluate the condition for
+     * @return {RuleConditionEvaluation} - True, false, or unknown per SCORM 2004 4th Ed.
+     */ // Explicit null suppresses the legacy static hook for per-process evaluation.
+              key: "evaluate",
+              value: function evaluate(activity) {
+                  var now = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : _RuleCondition._now, getElapsedSeconds = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : _RuleCondition._getElapsedSecondsHook;
+                  var _activity_sequencingControls;
+                  var result;
+                  var hasReferencedObjective = this._referencedObjective !== null;
+                  var referencedObjective = this.resolveReferencedObjective(activity);
+                  if (((_activity_sequencingControls = activity.sequencingControls) === null || _activity_sequencingControls === void 0 ? void 0 : _activity_sequencingControls.tracked) === false && TRACKING_CONDITIONS.has(this._condition)) {
+                      result = "unknown";
+                  } else switch(this._condition){
+                      case "satisfied" /* SATISFIED */ :
+                      case "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ :
+                          if (hasReferencedObjective && !referencedObjective) {
+                              result = false;
+                          } else if (deferSatisfaction(activity, referencedObjective)) {
+                              result = "unknown";
+                          } else if (referencedObjective) {
+                              result = referencedObjective.satisfiedStatusKnown || referencedObjective.progressStatus ? referencedObjective.satisfiedStatus === true : "unknown";
+                          } else if (activity.objectiveSatisfiedStatusKnown) {
+                              result = activity.objectiveSatisfiedStatus === true;
+                          } else if (!activity.primaryObjective && activity.successStatus !== SuccessStatus.UNKNOWN) {
+                              result = activity.successStatus === SuccessStatus.PASSED;
+                          } else {
+                              result = "unknown";
+                          }
+                          break;
+                      case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ :
+                          result = hasReferencedObjective && !referencedObjective || deferSatisfaction(activity, referencedObjective) ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
+                          break;
+                      case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ :
+                          result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.measureStatus : !!activity.objectiveMeasureStatus;
+                          break;
+                      case "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ :
+                          {
+                              if (hasReferencedObjective && !referencedObjective) {
+                                  result = false;
+                                  break;
+                              }
+                              var greaterThanValue = this._parameters.get("threshold") || 0;
+                              var measureStatus = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
+                              var measureValue = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
+                              result = measureStatus ? compareMeasure(measureValue, greaterThanValue) > 0 : "unknown";
+                              break;
+                          }
+                      case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ :
+                          {
+                              if (hasReferencedObjective && !referencedObjective) {
+                                  result = false;
+                                  break;
+                              }
+                              var lessThanValue = this._parameters.get("threshold") || 0;
+                              var measureStatus1 = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
+                              var measureValue1 = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
+                              result = measureStatus1 ? compareMeasure(measureValue1, lessThanValue) < 0 : "unknown";
+                              break;
+                          }
+                      case "completed" /* COMPLETED */ :
+                      case "activityCompleted" /* ACTIVITY_COMPLETED */ :
+                          if (hasReferencedObjective && !referencedObjective) {
+                              result = false;
+                          } else {
+                              var status = deferCompletion(activity, referencedObjective) ? CompletionStatus.UNKNOWN : (referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus;
+                              result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
+                          }
+                          break;
+                      case "progressKnown" /* PROGRESS_KNOWN */ :
+                      case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ :
+                          if (hasReferencedObjective && !referencedObjective) {
+                              result = false;
+                          } else {
+                              result = !deferCompletion(activity, referencedObjective) && isProgressKnown((referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus);
+                          }
+                          break;
+                      case "attempted" /* ATTEMPTED */ :
+                          result = activity.attemptCount > 0;
+                          break;
+                      case "attemptLimitExceeded" /* ATTEMPT_LIMIT_EXCEEDED */ :
+                          result = activity.hasAttemptLimitExceeded();
+                          break;
+                      case "timeLimitExceeded" /* TIME_LIMIT_EXCEEDED */ :
+                          result = isTimeLimitExceeded(activity, now, getElapsedSeconds);
+                          break;
+                      case "outsideAvailableTimeRange" /* OUTSIDE_AVAILABLE_TIME_RANGE */ :
+                          result = isOutsideAvailableTimeRange(activity, now);
+                          break;
+                      case "always" /* ALWAYS */ :
+                          result = true;
+                          break;
+                      case "never" /* NEVER */ :
+                          result = false;
+                          break;
+                      default:
+                          result = false;
+                          break;
+                  }
+                  if (this._operator === "not" /* NOT */ ) {
+                      result = kleeneNot(result);
+                  }
+                  return result;
+              }
+          },
+          {
+              /**
+     * Parse ISO 8601 duration to milliseconds
+     * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
+     * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
+     * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
+     * @return {number} - Duration in milliseconds
+     * @private
+     */ key: "parseISO8601Duration",
+              value: function parseISO8601Duration(duration) {
+                  var seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
+                  return seconds * 1e3;
+              }
+          },
+          {
+              /**
+     * toJSON for RuleCondition
+     * @return {object}
+     */ key: "toJSON",
+              value: function toJSON() {
+                  this.jsonString = true;
+                  var result = {
+                      condition: this._condition,
+                      operator: this._operator,
+                      parameters: Object.fromEntries(this._parameters)
+                  };
+                  this.jsonString = false;
+                  return result;
+              }
+          }
+      ], [
+          {
+              key: "setNowProvider",
+              value: /**
+     * Allow integrators to override the clock used for time-based rules.
+     */ function setNowProvider(now) {
+                  if (typeof now === "function") {
+                      _RuleCondition._now = now;
+                  }
+              }
+          },
+          {
+              key: "setElapsedSecondsHook",
+              value: /**
+     * Allow integrators to set an elapsed seconds hook for time limit calculations
+     */ function setElapsedSecondsHook(hook) {
+                  _RuleCondition._getElapsedSecondsHook = hook;
+              }
+          }
+      ]);
+      return _RuleCondition;
+  }(BaseCMI);
+  // Optional, overridable provider for current time (LMS may set via SequencingService)
+  __publicField$l(_RuleCondition, "_now", function() {
+      return /* @__PURE__ */ new Date();
+  });
+  // Optional, overridable hook for getting elapsed seconds
+  __publicField$l(_RuleCondition, "_getElapsedSecondsHook");
+  var RuleCondition = _RuleCondition;
+  var SequencingRule = /*#__PURE__*/ function(BaseCMI) {
+      _inherits$c(SequencingRule, BaseCMI);
+      function SequencingRule() {
+          var action = arguments.length > 0 && arguments[0] !== void 0 /* SKIP */  ? arguments[0] : "skip", conditionCombination = arguments.length > 1 && arguments[1] !== void 0 /* AND */  ? arguments[1] : "and";
+          _class_call_check$o(this, SequencingRule);
+          var _this;
+          _this = _call_super$c(this, SequencingRule, [
+              "sequencingRule"
+          ]);
+          __publicField$l(_this, "_conditions", []);
+          __publicField$l(_this, "_action", "skip" /* SKIP */ );
+          __publicField$l(_this, "_conditionCombination", "and" /* AND */ );
+          _this._action = action;
+          _this._conditionCombination = conditionCombination;
+          return _this;
+      }
+      _create_class$o(SequencingRule, [
+          {
+              /**
+     * Called when the API needs to be reset
+     */ key: "reset",
+              value: function reset() {
+                  this._initialized = false;
+                  this._conditions = [];
+                  this._action = "skip" /* SKIP */ ;
+                  this._conditionCombination = "and" /* AND */ ;
+              }
+          },
+          {
+              key: "conditions",
+              get: /**
+     * Getter for conditions
+     * @return {RuleCondition[]}
+     */ function get() {
+                  return this._conditions;
+              }
+          },
+          {
+              /**
+     * Add a condition to the rule
+     * @param {RuleCondition} condition - The condition to add
+     */ key: "addCondition",
+              value: function addCondition(condition) {
+                  if (!_instanceof$9(condition, RuleCondition)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  if (!this._conditions.includes(condition)) {
+                      this._conditions.push(condition);
+                  }
+              }
+          },
+          {
+              /**
+     * Remove a condition from the rule
+     * @param {RuleCondition} condition - The condition to remove
+     * @return {boolean} - True if the condition was removed, false otherwise
+     */ key: "removeCondition",
+              value: function removeCondition(condition) {
+                  if (!_instanceof$9(condition, RuleCondition)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  var index = this._conditions.indexOf(condition);
+                  if (index !== -1) {
+                      this._conditions.splice(index, 1);
+                      return true;
+                  }
+                  return false;
+              }
+          },
+          {
+              key: "action",
+              get: /**
+     * Getter for action
+     * @return {RuleActionType}
+     */ function get() {
+                  return this._action;
+              },
+              set: /**
+     * Setter for action
+     * @param {RuleActionType} action
+     */ function set(action) {
+                  this._action = action;
+              }
+          },
+          {
+              key: "conditionCombination",
+              get: /**
+     * Getter for conditionCombination
+     * @return {string | RuleConditionOperator}
+     */ function get() {
+                  return this._conditionCombination;
+              },
+              set: /**
+     * Setter for conditionCombination
+     * @param {string | RuleConditionOperator} conditionCombination
+     */ function set(conditionCombination) {
+                  this._conditionCombination = conditionCombination;
+              }
+          },
+          {
+              /**
+     * Evaluate the rule for an activity
+     * @param {Activity} activity - The activity to evaluate the rule for
+     * @return {boolean} - True if the rule conditions are met, false otherwise
+     */ key: "evaluate",
+              value: function evaluate(activity, now, getElapsedSeconds) {
+                  return combineRuleConditionResults(this._conditions.map(function(condition) {
+                      return condition.evaluate(activity, now, getElapsedSeconds);
+                  }), this._conditionCombination) === true;
+              }
+          },
+          {
+              /**
+     * toJSON for SequencingRule
+     * @return {object}
+     */ key: "toJSON",
+              value: function toJSON() {
+                  this.jsonString = true;
+                  var result = {
+                      conditions: this._conditions,
+                      action: this._action,
+                      conditionCombination: this._conditionCombination
+                  };
+                  this.jsonString = false;
+                  return result;
+              }
+          }
+      ]);
+      return SequencingRule;
+  }(BaseCMI);
+  var SequencingRules = /*#__PURE__*/ function(BaseCMI) {
+      _inherits$c(SequencingRules, BaseCMI);
+      function SequencingRules() {
+          _class_call_check$o(this, SequencingRules);
+          var _this;
+          _this = _call_super$c(this, SequencingRules, [
+              "sequencingRules"
+          ]);
+          __publicField$l(_this, "_preConditionRules", []);
+          __publicField$l(_this, "_exitConditionRules", []);
+          __publicField$l(_this, "_postConditionRules", []);
+          return _this;
+      }
+      _create_class$o(SequencingRules, [
+          {
+              /**
+     * Called when the API needs to be reset
+     */ key: "reset",
+              value: function reset() {
+                  this._initialized = false;
+                  this._preConditionRules = [];
+                  this._exitConditionRules = [];
+                  this._postConditionRules = [];
+              }
+          },
+          {
+              key: "preConditionRules",
+              get: /**
+     * Getter for preConditionRules
+     * @return {SequencingRule[]}
+     */ function get() {
+                  return this._preConditionRules;
+              }
+          },
+          {
+              /**
+     * Add a pre-condition rule
+     * @param {SequencingRule} rule - The rule to add
+     */ key: "addPreConditionRule",
+              value: function addPreConditionRule(rule) {
+                  if (!_instanceof$9(rule, SequencingRule)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".preConditionRules", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  this._preConditionRules.push(rule);
+              }
+          },
+          {
+              key: "exitConditionRules",
+              get: /**
+     * Getter for exitConditionRules
+     * @return {SequencingRule[]}
+     */ function get() {
+                  return this._exitConditionRules;
+              }
+          },
+          {
+              /**
+     * Add an exit condition rule
+     * @param {SequencingRule} rule - The rule to add
+     */ key: "addExitConditionRule",
+              value: function addExitConditionRule(rule) {
+                  if (!_instanceof$9(rule, SequencingRule)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".exitConditionRules", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  this._exitConditionRules.push(rule);
+              }
+          },
+          {
+              key: "postConditionRules",
+              get: /**
+     * Getter for postConditionRules
+     * @return {SequencingRule[]}
+     */ function get() {
+                  return this._postConditionRules;
+              }
+          },
+          {
+              /**
+     * Add a post-condition rule
+     * @param {SequencingRule} rule - The rule to add
+     */ key: "addPostConditionRule",
+              value: function addPostConditionRule(rule) {
+                  if (!_instanceof$9(rule, SequencingRule)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".postConditionRules", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  this._postConditionRules.push(rule);
+              }
+          },
+          {
+              /**
+     * Evaluate pre-condition rules for an activity
+     * @param {Activity} activity - The activity to evaluate the rules for
+     * @return {RuleActionType | null} - The action to take, or null if no rules are met
+     */ key: "evaluatePreConditionRules",
+              value: function evaluatePreConditionRules(activity, now, getElapsedSeconds) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this._preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var rule = _step.value;
+                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
+                              return rule.action;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Evaluate exit condition rules for an activity
+     * @param {Activity} activity - The activity to evaluate the rules for
+     * @return {RuleActionType | null} - The action to take, or null if no rules are met
+     */ key: "evaluateExitConditionRules",
+              value: function evaluateExitConditionRules(activity, now, getElapsedSeconds) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this._exitConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var rule = _step.value;
+                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
+                              return rule.action;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Evaluate post-condition rules for an activity
+     * @param {Activity} activity - The activity to evaluate the rules for
+     * @return {RuleActionType | null} - The action to take, or null if no rules are met
+     */ key: "evaluatePostConditionRules",
+              value: function evaluatePostConditionRules(activity, now, getElapsedSeconds) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this._postConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var rule = _step.value;
+                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
+                              return rule.action;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * toJSON for SequencingRules
+     * @return {object}
+     */ key: "toJSON",
+              value: function toJSON() {
+                  this.jsonString = true;
+                  var result = {
+                      preConditionRules: this._preConditionRules,
+                      exitConditionRules: this._exitConditionRules,
+                      postConditionRules: this._postConditionRules
+                  };
+                  this.jsonString = false;
+                  return result;
+              }
+          }
+      ]);
+      return SequencingRules;
   }(BaseCMI);
 
   function _assert_this_initialized$b(self) {

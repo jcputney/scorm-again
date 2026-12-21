@@ -2569,4145 +2569,14 @@
       }) : obj[key] = value;
   };
   var __publicField$18 = function __publicField(obj, key, value) {
-      return __defNormalProp$18(obj, (typeof key === "undefined" ? "undefined" : _type_of$1a(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var ChoiceConstraintValidator = /*#__PURE__*/ function() {
-      function ChoiceConstraintValidator(activityTree, treeQueries) {
-          _class_call_check$1e(this, ChoiceConstraintValidator);
-          __publicField$18(this, "activityTree", activityTree);
-          __publicField$18(this, "treeQueries", treeQueries);
-      }
-      _create_class$1d(ChoiceConstraintValidator, [
-          {
-              /**
-     * Main entry point - consolidates ALL constraint validation for choice navigation
-     * @param {Activity | null} currentActivity - Current activity (may be null if no session started)
-     * @param {Activity} targetActivity - Target activity for the choice
-     * @param {ChoiceValidationOptions} options - Validation options
-     * @return {ConstraintValidationResult} - Validation result with exception if invalid
-     */ key: "validateChoice",
-              value: function validateChoice(currentActivity, targetActivity) {
-                  var options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
-                  if (!this.treeQueries.isInTree(targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-2"
-                      };
-                  }
-                  var pathValidation = this.validatePathToRoot(targetActivity);
-                  if (!pathValidation.valid) {
-                      return pathValidation;
-                  }
-                  if (options.checkAvailability && !targetActivity.isAvailable) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-7"
-                      };
-                  }
-                  if (!currentActivity) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var choiceExitValidation = this.validateChoiceExit(currentActivity, targetActivity);
-                  if (!choiceExitValidation.valid) {
-                      return choiceExitValidation;
-                  }
-                  var ancestorValidation = this.validateAncestorConstraints(currentActivity, targetActivity);
-                  if (!ancestorValidation.valid) {
-                      return ancestorValidation;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate path to root - check hidden from choice and choice control
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validatePathToRoot",
-              value: function validatePathToRoot(targetActivity) {
-                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-5"
-                      };
-                  }
-                  var preventingAncestor = findPreventingActivationAncestor(targetActivity);
-                  var activity = targetActivity;
-                  while(activity){
-                      if (activity.isHiddenFromChoice) {
-                          return {
-                              valid: false,
-                              exception: "SB.2.9-4"
-                          };
-                      }
-                      if (activity.parent && activity.parent === preventingAncestor) {
-                          return {
-                              valid: false,
-                              exception: "SB.2.9-6"
-                          };
-                      }
-                      activity = activity.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate choiceExit constraint at all ancestor levels
-     * Per SCORM spec: choiceExit only applies when we're actively IN that ancestor's subtree
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validateChoiceExit",
-              value: function validateChoiceExit(currentActivity, targetActivity) {
-                  var currentAncestor = currentActivity.parent;
-                  while(currentAncestor){
-                      if (currentAncestor.isActive && !currentAncestor.sequencingControls.choiceExit) {
-                          if (!this.treeQueries.isAncestorOf(currentAncestor, targetActivity)) {
-                              return {
-                                  valid: false,
-                                  exception: "SB.2.9-8"
-                              };
-                          }
-                          break;
-                      }
-                      currentAncestor = currentAncestor.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate constraints at all ancestor levels
-     * Checks forwardOnly, constrainChoice, preventActivation
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validateAncestorConstraints",
-              value: function validateAncestorConstraints(currentActivity, targetActivity) {
-                  var constrained = validateConstrainedChoice(currentActivity, targetActivity);
-                  if (!constrained) return {
-                      valid: false,
-                      exception: "SB.2.9-7"
-                  };
-                  var ancestorActivity = targetActivity.parent;
-                  while(ancestorActivity){
-                      var validation = this.validateConstraintsAtLevel(ancestorActivity, currentActivity, targetActivity);
-                      if (!validation.valid) {
-                          return validation;
-                      }
-                      ancestorActivity = ancestorActivity.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate constraints at a specific ancestor level
-     * @param {Activity} ancestor - The ancestor to check
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validateConstraintsAtLevel",
-              value: function validateConstraintsAtLevel(ancestor, currentActivity, targetActivity) {
-                  var targetChild = this.treeQueries.findChildInPath(ancestor, targetActivity);
-                  var currentChild = this.treeQueries.findChildInPath(ancestor, currentActivity);
-                  if (!targetChild || !currentChild) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var siblings = ancestor.children;
-                  var targetIndex = siblings.indexOf(targetChild);
-                  var currentIndex = siblings.indexOf(currentChild);
-                  if (targetIndex === -1 || currentIndex === -1) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-5"
-                      };
-                  }
-                  if (targetIndex > currentIndex) {
-                      for(var i = currentIndex + 1; i < targetIndex; i++){
-                          var intermediateChild = siblings[i];
-                          if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
-                              return {
-                                  valid: false,
-                                  exception: "SB.2.9-6"
-                              };
-                          }
-                      }
-                  }
-                  if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
-                      if (targetActivity.attemptCount === 0 && !targetActivity.isActive) {
-                          return {
-                              valid: false,
-                              exception: "SB.2.9-6"
-                          };
-                      }
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Check whether Forward Only blocks a Previous request
-     * @param {Activity} fromActivity - The activity to check from
-     * @return {ConstraintValidationResult} - Violation info or valid result
-     */ key: "checkForwardOnlyViolation",
-              value: function checkForwardOnlyViolation(fromActivity) {
-                  if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-5"
-                      };
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate activity is available for choice navigation
-     * @param {Activity} activity - Activity to check
-     * @return {boolean} - True if available for choice
-     */ key: "isAvailableForChoice",
-              value: function isAvailableForChoice(activity) {
-                  return this.treeQueries.isAvailableForChoice(activity);
-              }
-          },
-          {
-              /**
-     * Validate choice flow constraints for flow tree traversal
-     * @param {Activity} fromActivity - Activity to traverse from
-     * @param {Activity[]} children - Available children
-     * @return {{ valid: boolean; validChildren: Activity[] }} - Valid children that meet constraints
-     */ key: "validateFlowConstraints",
-              value: function validateFlowConstraints(fromActivity, children) {
-                  var validChildren = [];
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          if (this.meetsFlowConstraints(child, fromActivity)) {
-                              validChildren.push(child);
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return {
-                      valid: validChildren.length > 0,
-                      validChildren: validChildren
-                  };
-              }
-          },
-          {
-              /**
-     * Check if activity meets flow constraints
-     * @param {Activity} activity - Activity to check
-     * @param {Activity} parent - Parent activity
-     * @return {boolean} - True if constraints are met
-     */ key: "meetsFlowConstraints",
-              value: function meetsFlowConstraints(activity, parent) {
-                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
-                      return false;
-                  }
-                  if (parent.sequencingControls.constrainChoice) {
-                      return this.validateConstrainChoiceForFlow(activity, parent);
-                  }
-                  return true;
-              }
-          },
-          {
-              /**
-     * Validate constrainChoice for flow scenarios
-     * @param {Activity} activity - Activity to validate
-     * @param {Activity} parent - Parent activity
-     * @return {boolean} - True if valid
-     */ key: "validateConstrainChoiceForFlow",
-              value: function validateConstrainChoiceForFlow(activity, parent) {
-                  if (!parent.sequencingControls || !parent.sequencingControls.constrainChoice) {
-                      return true;
-                  }
-                  var children = parent.children;
-                  if (!children || children.length === 0) {
-                      return true;
-                  }
-                  var targetIndex = children.indexOf(activity);
-                  if (targetIndex === -1) {
-                      return false;
-                  }
-                  var currentActivity = this.treeQueries.getCurrentInParent(parent);
-                  if (!currentActivity) {
-                      return this.isAvailableForChoice(activity);
-                  }
-                  var currentIndex = children.indexOf(currentActivity);
-                  if (currentIndex === -1) {
-                      return true;
-                  }
-                  if (parent.sequencingControls.flow) {
-                      if (parent.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-                          if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
-                              return true;
-                          }
-                          return false;
-                      }
-                      if (targetIndex >= currentIndex) {
-                          if (targetIndex === currentIndex || targetIndex === currentIndex + 1) {
-                              return this.isAvailableForChoice(activity);
-                          }
-                          return false;
-                      }
-                      if (targetIndex < currentIndex) {
-                          return (activity.completionStatus === "completed" || activity.completionStatus === "passed") && this.isAvailableForChoice(activity);
-                      }
-                      return false;
-                  } else {
-                      return this.isAvailableForChoice(activity) && (activity.completionStatus === "completed" || activity.completionStatus === "unknown" || activity.completionStatus === "incomplete");
-                  }
-              }
-          },
-          {
-              /**
-     * Validate traversal constraints for choice navigation
-     * @param {Activity} activity - Activity to validate
-     * @return {{ canTraverse: boolean; canTraverseInto: boolean }} - Traversal permissions
-     */ key: "validateTraversalConstraints",
-              value: function validateTraversalConstraints(activity) {
-                  var _activity_parent, _activity_parent1;
-                  var canTraverse = true;
-                  var canTraverseInto = true;
-                  if ((_activity_parent = activity.parent) === null || _activity_parent === void 0 ? void 0 : _activity_parent.sequencingControls.constrainChoice) {
-                      canTraverse = this.evaluateConstrainChoiceForTraversal(activity);
-                  }
-                  if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
-                      canTraverseInto = false;
-                  }
-                  if ((_activity_parent1 = activity.parent) === null || _activity_parent1 === void 0 ? void 0 : _activity_parent1.sequencingControls.forwardOnly) {
-                      canTraverseInto = this.evaluateForwardOnlyForChoice(activity);
-                  }
-                  return {
-                      canTraverse: canTraverse,
-                      canTraverseInto: canTraverseInto
-                  };
-              }
-          },
-          {
-              /**
-     * Evaluate constrainChoice for traversal
-     * @param {Activity} activity - Activity to evaluate
-     * @return {boolean} - True if traversal is allowed
-     */ key: "evaluateConstrainChoiceForTraversal",
-              value: function evaluateConstrainChoiceForTraversal(activity) {
-                  if (!activity.parent) {
-                      return true;
-                  }
-                  var currentAncestor = activity.parent;
-                  while(currentAncestor){
-                      if (currentAncestor.sequencingControls && currentAncestor.sequencingControls.constrainChoice) {
-                          var ancestorChildren = currentAncestor.children;
-                          var childInPath = this.treeQueries.findChildInPath(currentAncestor, activity);
-                          if (childInPath) {
-                              var childIndex = ancestorChildren.indexOf(childInPath);
-                              var currentAtLevel = this.treeQueries.getCurrentInParent(currentAncestor);
-                              if (currentAtLevel) {
-                                  var currentIndex = ancestorChildren.indexOf(currentAtLevel);
-                                  if (currentIndex !== -1 && childIndex !== -1) {
-                                      if (currentIndex < childIndex) {
-                                          for(var i = currentIndex + 1; i < childIndex; i++){
-                                              var intermediateActivity = ancestorChildren[i];
-                                              if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
-                                                  return false;
-                                              }
-                                          }
-                                      }
-                                      if (currentAncestor.sequencingControls.forwardOnly && childIndex < currentIndex) {
-                                          if (!this.treeQueries.isCompleted(activity)) {
-                                              return false;
-                                          }
-                                      }
-                                  }
-                              }
-                          }
-                      }
-                      currentAncestor = currentAncestor.parent;
-                  }
-                  return this.isAvailableForChoice(activity);
-              }
-          },
-          {
-              /**
-     * Evaluate forwardOnly for choice scenarios
-     * @param {Activity} activity - Activity to evaluate
-     * @return {boolean} - True if allowed
-     */ key: "evaluateForwardOnlyForChoice",
-              value: function evaluateForwardOnlyForChoice(activity) {
-                  if (!activity.parent) {
-                      return true;
-                  }
-                  var parent = activity.parent;
-                  if (!parent.sequencingControls || !parent.sequencingControls.forwardOnly) {
-                      return true;
-                  }
-                  var siblings = parent.children;
-                  if (!siblings || siblings.length === 0) {
-                      return true;
-                  }
-                  var targetIndex = siblings.indexOf(activity);
-                  if (targetIndex === -1) {
-                      return false;
-                  }
-                  var currentActivity = this.treeQueries.getCurrentInParent(parent);
-                  if (!currentActivity) {
-                      return this.isAvailableForChoice(activity);
-                  }
-                  var currentIndex = siblings.indexOf(currentActivity);
-                  if (currentIndex === -1) {
-                      return true;
-                  }
-                  if (targetIndex < currentIndex) {
-                      if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
-                          if (activity.sequencingControls && activity.sequencingControls.choice) {
-                              return true;
-                          }
-                      }
-                      return false;
-                  }
-                  return this.isAvailableForChoice(activity);
-              }
-          },
-          {
-              /**
-     * Check for time-based constraint boundary violations
-     * @param {Activity} targetActivity - Target activity
-     * @param {Date} now - Current time
-     * @return {boolean} - True if there is a boundary violation
-     */ key: "hasTimeBoundaryViolation",
-              value: function hasTimeBoundaryViolation(targetActivity, now) {
-                  if (targetActivity.beginTimeLimit) {
-                      try {
-                          var beginTime = new Date(targetActivity.beginTimeLimit);
-                          if (now < beginTime) {
-                              return true;
-                          }
-                      } catch (unused) {}
-                  }
-                  if (targetActivity.endTimeLimit) {
-                      try {
-                          var endTime = new Date(targetActivity.endTimeLimit);
-                          if (now > endTime) {
-                              return true;
-                          }
-                      } catch (unused) {}
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Check for attempt limit violations
-     * @param {Activity} targetActivity - Target activity
-     * @return {boolean} - True if attempt limit exceeded
-     */ key: "hasAttemptLimitViolation",
-              value: function hasAttemptLimitViolation(targetActivity) {
-                  return !!(targetActivity.attemptLimit && targetActivity.attemptCount >= targetActivity.attemptLimit);
-              }
-          }
-      ]);
-      return ChoiceConstraintValidator;
-  }();
-  function validateConstrainedChoice(current, target) {
-      var currentPath = [];
-      var node = current;
-      while(node){
-          currentPath.push(node);
-          node = node.parent;
-      }
-      var common = target;
-      while(common && !currentPath.includes(common))common = common.parent;
-      if (!common) return false;
-      var contains = function contains(ancestor, activity) {
-          var cursor = activity;
-          while(cursor){
-              if (cursor === ancestor) return true;
-              cursor = cursor.parent;
-          }
-          return false;
-      };
-      var constrained = currentPath.slice(1, currentPath.indexOf(common)).find(function(activity) {
-          return activity.sequencingControls.constrainChoice;
-      });
-      if (!constrained || contains(constrained, target) || contains(target, constrained)) return true;
-      var branch = function branch(activity) {
-          while(activity.parent && activity.parent !== common)activity = activity.parent;
-          return activity;
-      };
-      var order = common.getAvailableChildren();
-      var forward = order.indexOf(branch(target)) > order.indexOf(branch(current));
-      node = constrained;
-      while(node === null || node === void 0 ? void 0 : node.parent){
-          var siblings = node.parent.getAvailableChildren().filter(function(sibling) {
-              return sibling === node || !sibling.isSwitchedOff;
-          });
-          var neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
-          if (neighbour) return contains(neighbour, target);
-          node = node.parent;
-      }
-      return false;
-  }
-  function findPreventingActivationAncestor(target) {
-      var ancestor = target.parent;
-      while(ancestor){
-          if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
-              return ancestor;
-          }
-          ancestor = ancestor.parent;
-      }
-      return null;
-  }
-
-  function _class_call_check$1d(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _type_of$19(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$17 = Object.defineProperty;
-  var __defNormalProp$17 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$17(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$17 = function __publicField(obj, key, value) {
-      return __defNormalProp$17(obj, (typeof key === "undefined" ? "undefined" : _type_of$19(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var SequencingRequestType = /* @__PURE__ */ function(SequencingRequestType2) {
-      SequencingRequestType2["START"] = "start";
-      SequencingRequestType2["RESUME_ALL"] = "resumeAll";
-      SequencingRequestType2["CONTINUE"] = "continue";
-      SequencingRequestType2["PREVIOUS"] = "previous";
-      SequencingRequestType2["CHOICE"] = "choice";
-      SequencingRequestType2["JUMP"] = "jump";
-      SequencingRequestType2["EXIT"] = "exit";
-      SequencingRequestType2["EXIT_PARENT"] = "exitParent";
-      SequencingRequestType2["EXIT_ALL"] = "exitAll";
-      SequencingRequestType2["ABANDON"] = "abandon";
-      SequencingRequestType2["ABANDON_ALL"] = "abandonAll";
-      SequencingRequestType2["SUSPEND_ALL"] = "suspendAll";
-      SequencingRequestType2["RETRY"] = "retry";
-      SequencingRequestType2["RETRY_ALL"] = "retryAll";
-      return SequencingRequestType2;
-  }(SequencingRequestType || {});
-  var DeliveryRequestType = /* @__PURE__ */ function(DeliveryRequestType2) {
-      DeliveryRequestType2["DELIVER"] = "deliver";
-      DeliveryRequestType2["DO_NOT_DELIVER"] = "doNotDeliver";
-      return DeliveryRequestType2;
-  }(DeliveryRequestType || {});
-  var SequencingResult = function SequencingResult() {
-      var deliveryRequest = arguments.length > 0 && arguments[0] !== void 0 /* DO_NOT_DELIVER */  ? arguments[0] : "doNotDeliver", targetActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
-      _class_call_check$1d(this, SequencingResult);
-      __publicField$17(this, "deliveryRequest");
-      __publicField$17(this, "targetActivity");
-      __publicField$17(this, "exception");
-      __publicField$17(this, "endSequencingSession");
-      this.deliveryRequest = deliveryRequest;
-      this.targetActivity = targetActivity;
-      this.exception = exception;
-      this.endSequencingSession = endSequencingSession;
-  };
-  var FlowSubprocessResult = function FlowSubprocessResult(identifiedActivity, deliverable) {
-      var exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
-      _class_call_check$1d(this, FlowSubprocessResult);
-      __publicField$17(this, "identifiedActivity");
-      __publicField$17(this, "deliverable");
-      __publicField$17(this, "exception");
-      __publicField$17(this, "endSequencingSession");
-      this.identifiedActivity = identifiedActivity;
-      this.deliverable = deliverable;
-      this.exception = exception;
-      this.endSequencingSession = endSequencingSession;
-  };
-  var ChoiceTraversalResult = function ChoiceTraversalResult(activity) {
-      var exception = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-      _class_call_check$1d(this, ChoiceTraversalResult);
-      __publicField$17(this, "activity");
-      __publicField$17(this, "exception");
-      this.activity = activity;
-      this.exception = exception;
-  };
-  var FlowSubprocessMode = /* @__PURE__ */ function(FlowSubprocessMode2) {
-      FlowSubprocessMode2["FORWARD"] = "forward";
-      FlowSubprocessMode2["BACKWARD"] = "backward";
-      return FlowSubprocessMode2;
-  }(FlowSubprocessMode || {});
-
-  function compareMeasure(measure, threshold) {
-      var difference = measure - threshold;
-      return Math.abs(difference) <= 1e-9 ? 0 : Math.sign(difference);
-  }
-
-  function isTimeLimitExceeded(activity, now, getElapsedSeconds) {
-      var limit = activity.timeLimitDuration;
-      if (!limit && activity.attemptAbsoluteDurationLimit) {
-          limit = activity.attemptAbsoluteDurationLimit;
-      }
-      if (!limit) {
-          return false;
-      }
-      var limitSeconds = getDurationAsSeconds(limit, scorm2004_regex.CMITimespan);
-      if (limitSeconds <= 0) {
-          return false;
-      }
-      var elapsedSeconds = 0;
-      var hasHookValue = false;
-      if (getElapsedSeconds) {
-          try {
-              var hookResult = getElapsedSeconds(activity);
-              if (typeof hookResult === "number" && !Number.isNaN(hookResult) && hookResult >= 0) {
-                  elapsedSeconds = hookResult;
-                  hasHookValue = true;
-              }
-          } catch (unused) {
-              elapsedSeconds = 0;
-          }
-      }
-      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptExperiencedDuration) {
-          var attemptDurationSeconds = getDurationAsSeconds(activity.attemptExperiencedDuration, scorm2004_regex.CMITimespan);
-          if (attemptDurationSeconds > 0) {
-              elapsedSeconds = attemptDurationSeconds;
-          }
-      }
-      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptAbsoluteStartTime) {
-          try {
-              var start = new Date(activity.attemptAbsoluteStartTime).getTime();
-              var nowMs = now().getTime();
-              if (!Number.isNaN(start) && !Number.isNaN(nowMs) && nowMs >= start) {
-                  elapsedSeconds = (nowMs - start) / 1e3;
-              }
-          } catch (unused) {
-              elapsedSeconds = 0;
-          }
-      }
-      return elapsedSeconds > limitSeconds;
-  }
-  function isOutsideAvailableTimeRange(activity, clock) {
-      var beginTime = activity.beginTimeLimit;
-      var endTime = activity.endTimeLimit;
-      if (!beginTime && !endTime) {
-          return false;
-      }
-      var now = clock();
-      if (beginTime) {
-          var beginDate = new Date(beginTime);
-          if (now < beginDate) {
-              return true;
-          }
-      }
-      if (endTime) {
-          var endDate = new Date(endTime);
-          if (now > endDate) {
-              return true;
-          }
-      }
-      return false;
-  }
-
-  function _assert_this_initialized$t(self) {
-      if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
-      return self;
-  }
-  function _call_super$t(_this, derived, args) {
-      derived = _get_prototype_of$t(derived);
-      return _possible_constructor_return$t(_this, _is_native_reflect_construct$t() ? Reflect.construct(derived, args || [], _get_prototype_of$t(_this).constructor) : derived.apply(_this, args));
-  }
-  function _class_call_check$1c(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$1c(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$1c(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$1c(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$1c(Constructor, staticProps);
-      return Constructor;
-  }
-  function _get_prototype_of$t(o) {
-      _get_prototype_of$t = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
-          return o.__proto__ || Object.getPrototypeOf(o);
-      };
-      return _get_prototype_of$t(o);
-  }
-  function _inherits$t(subClass, superClass) {
-      if (typeof superClass !== "function" && superClass !== null) {
-          throw new TypeError("Super expression must either be null or a function");
-      }
-      subClass.prototype = Object.create(superClass && superClass.prototype, {
-          constructor: {
-              value: subClass,
-              writable: true,
-              configurable: true
-          }
-      });
-      if (superClass) _set_prototype_of$t(subClass, superClass);
-  }
-  function _instanceof$g(left, right) {
-      "@swc/helpers - instanceof";
-      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
-          return !!right[Symbol.hasInstance](left);
-      } else return left instanceof right;
-  }
-  function _is_native_reflect_construct$t() {
-      try {
-          var result = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function() {}));
-      } catch (_) {}
-      return (_is_native_reflect_construct$t = function() {
-          return !!result;
-      })();
-  }
-  function _possible_constructor_return$t(self, call) {
-      if (call && (_type_of$18(call) === "object" || typeof call === "function")) return call;
-      return _assert_this_initialized$t(self);
-  }
-  function _set_prototype_of$t(o, p) {
-      _set_prototype_of$t = Object.setPrototypeOf || function setPrototypeOf(o, p) {
-          o.__proto__ = p;
-          return o;
-      };
-      return _set_prototype_of$t(o, p);
-  }
-  function _type_of$18(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$16 = Object.defineProperty;
-  var __defNormalProp$16 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$16(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$16 = function __publicField(obj, key, value) {
-      return __defNormalProp$16(obj, (typeof key === "undefined" ? "undefined" : _type_of$18(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var RuleConditionType = /* @__PURE__ */ function(RuleConditionType2) {
-      RuleConditionType2["SATISFIED"] = "satisfied";
-      RuleConditionType2["OBJECTIVE_SATISFIED"] = "objectiveSatisfied";
-      RuleConditionType2["OBJECTIVE_STATUS_KNOWN"] = "objectiveStatusKnown";
-      RuleConditionType2["OBJECTIVE_MEASURE_KNOWN"] = "objectiveMeasureKnown";
-      RuleConditionType2["OBJECTIVE_MEASURE_GREATER_THAN"] = "objectiveMeasureGreaterThan";
-      RuleConditionType2["OBJECTIVE_MEASURE_LESS_THAN"] = "objectiveMeasureLessThan";
-      RuleConditionType2["COMPLETED"] = "completed";
-      RuleConditionType2["ACTIVITY_COMPLETED"] = "activityCompleted";
-      RuleConditionType2["PROGRESS_KNOWN"] = "progressKnown";
-      RuleConditionType2["ACTIVITY_PROGRESS_KNOWN"] = "activityProgressKnown";
-      RuleConditionType2["ATTEMPTED"] = "attempted";
-      RuleConditionType2["ATTEMPT_LIMIT_EXCEEDED"] = "attemptLimitExceeded";
-      RuleConditionType2["TIME_LIMIT_EXCEEDED"] = "timeLimitExceeded";
-      RuleConditionType2["OUTSIDE_AVAILABLE_TIME_RANGE"] = "outsideAvailableTimeRange";
-      RuleConditionType2["ALWAYS"] = "always";
-      RuleConditionType2["NEVER"] = "never";
-      return RuleConditionType2;
-  }(RuleConditionType || {});
-  var RuleActionType = /* @__PURE__ */ function(RuleActionType2) {
-      RuleActionType2["SKIP"] = "skip";
-      RuleActionType2["DISABLED"] = "disabled";
-      RuleActionType2["HIDE_FROM_CHOICE"] = "hiddenFromChoice";
-      RuleActionType2["STOP_FORWARD_TRAVERSAL"] = "stopForwardTraversal";
-      RuleActionType2["EXIT_PARENT"] = "exitParent";
-      RuleActionType2["EXIT_ALL"] = "exitAll";
-      RuleActionType2["RETRY"] = "retry";
-      RuleActionType2["RETRY_ALL"] = "retryAll";
-      RuleActionType2["CONTINUE"] = "continue";
-      RuleActionType2["PREVIOUS"] = "previous";
-      RuleActionType2["EXIT"] = "exit";
-      return RuleActionType2;
-  }(RuleActionType || {});
-  var TRACKING_CONDITIONS = /* @__PURE__ */ new Set([
-      "satisfied" /* SATISFIED */ ,
-      "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ ,
-      "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ ,
-      "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ ,
-      "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ ,
-      "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ ,
-      "completed" /* COMPLETED */ ,
-      "activityCompleted" /* ACTIVITY_COMPLETED */ ,
-      "progressKnown" /* PROGRESS_KNOWN */ ,
-      "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ 
-  ]);
-  function isProgressKnown(status) {
-      return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
-  }
-  function deferMeasureStatus(activity) {
-      return activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
-  }
-  function deferCompletion(activity) {
-      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-      return activity.completedByMeasure && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
-  }
-  function deferSatisfaction(activity) {
-      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-      var _activity_primaryObjective;
-      return ((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.satisfiedByMeasure) === true && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
-  }
-  function kleeneNot(value) {
-      if (value === "unknown") {
-          return "unknown";
-      }
-      return !value;
-  }
-  function kleeneAnd(values) {
-      var hasUnknown = false;
-      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-      try {
-          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-              var value = _step.value;
-              if (value === false) {
-                  return false;
-              }
-              if (value === "unknown") {
-                  hasUnknown = true;
-              }
-          }
-      } catch (err) {
-          _didIteratorError = true;
-          _iteratorError = err;
-      } finally{
-          try {
-              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                  _iterator.return();
-              }
-          } finally{
-              if (_didIteratorError) {
-                  throw _iteratorError;
-              }
-          }
-      }
-      return hasUnknown ? "unknown" : true;
-  }
-  function kleeneOr(values) {
-      var hasUnknown = false;
-      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-      try {
-          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-              var value = _step.value;
-              if (value === true) {
-                  return true;
-              }
-              if (value === "unknown") {
-                  hasUnknown = true;
-              }
-          }
-      } catch (err) {
-          _didIteratorError = true;
-          _iteratorError = err;
-      } finally{
-          try {
-              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                  _iterator.return();
-              }
-          } finally{
-              if (_didIteratorError) {
-                  throw _iteratorError;
-              }
-          }
-      }
-      return hasUnknown ? "unknown" : false;
-  }
-  function combineRuleConditionResults(values, conditionCombination) {
-      if (values.length === 0) {
-          return false;
-      }
-      if (conditionCombination === "all" || conditionCombination === "and" /* AND */ ) {
-          return kleeneAnd(values);
-      }
-      if (conditionCombination === "any" || conditionCombination === "or" /* OR */ ) {
-          return kleeneOr(values);
-      }
-      return false;
-  }
-  var _RuleCondition = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$t(_RuleCondition, BaseCMI);
-      function _RuleCondition() {
-          var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", operator = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, parameters = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : /* @__PURE__ */ new Map();
-          _class_call_check$1c(this, _RuleCondition);
-          var _this;
-          _this = _call_super$t(this, _RuleCondition, [
-              "ruleCondition"
-          ]);
-          __publicField$16(_this, "_condition", "always" /* ALWAYS */ );
-          __publicField$16(_this, "_operator", null);
-          __publicField$16(_this, "_parameters", /* @__PURE__ */ new Map());
-          __publicField$16(_this, "_referencedObjective", null);
-          _this._condition = condition;
-          _this._operator = operator;
-          _this._parameters = parameters;
-          return _this;
-      }
-      _create_class$1c(_RuleCondition, [
-          {
-              /**
-     * Called when the API needs to be reset
-     */ key: "reset",
-              value: function reset() {
-                  this._initialized = false;
-                  this._condition = "always" /* ALWAYS */ ;
-                  this._operator = null;
-                  this._parameters = /* @__PURE__ */ new Map();
-              }
-          },
-          {
-              key: "condition",
-              get: /**
-     * Getter for condition
-     * @return {RuleConditionType}
-     */ function get() {
-                  return this._condition;
-              },
-              set: /**
-     * Setter for condition
-     * @param {RuleConditionType} condition
-     */ function set(condition) {
-                  this._condition = condition;
-              }
-          },
-          {
-              key: "operator",
-              get: /**
-     * Getter for operator
-     * @return {RuleConditionOperator | null}
-     */ function get() {
-                  return this._operator;
-              },
-              set: /**
-     * Setter for operator
-     * @param {RuleConditionOperator | null} operator
-     */ function set(operator) {
-                  this._operator = operator;
-              }
-          },
-          {
-              key: "parameters",
-              get: /**
-     * Getter for parameters
-     * @return {Map<string, any>}
-     */ function get() {
-                  return this._parameters;
-              },
-              set: /**
-     * Setter for parameters
-     * @param {Map<string, any>} parameters
-     */ function set(parameters) {
-                  this._parameters = parameters;
-              }
-          },
-          {
-              key: "referencedObjective",
-              get: function get() {
-                  return this._referencedObjective;
-              },
-              set: function set(objectiveId) {
-                  this._referencedObjective = objectiveId;
-              }
-          },
-          {
-              key: "resolveReferencedObjective",
-              value: function resolveReferencedObjective(activity) {
-                  var _this = this;
-                  var _activity_primaryObjective;
-                  if (!this._referencedObjective) {
-                      return null;
-                  }
-                  if (((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.id) === this._referencedObjective) {
-                      return activity.primaryObjective;
-                  }
-                  var objectives = activity.objectives || [];
-                  return objectives.find(function(obj) {
-                      return obj.id === _this._referencedObjective;
-                  }) || null;
-              }
-          },
-          {
-              /**
-     * Evaluate the condition for an activity
-     * @param {Activity} activity - The activity to evaluate the condition for
-     * @return {RuleConditionEvaluation} - True, false, or unknown per SCORM 2004 4th Ed.
-     */ // Explicit null suppresses the legacy static hook for per-process evaluation.
-              key: "evaluate",
-              value: function evaluate(activity) {
-                  var now = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : _RuleCondition._now, getElapsedSeconds = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : _RuleCondition._getElapsedSecondsHook;
-                  var _activity_sequencingControls;
-                  var result;
-                  var hasReferencedObjective = this._referencedObjective !== null;
-                  var referencedObjective = this.resolveReferencedObjective(activity);
-                  if (((_activity_sequencingControls = activity.sequencingControls) === null || _activity_sequencingControls === void 0 ? void 0 : _activity_sequencingControls.tracked) === false && TRACKING_CONDITIONS.has(this._condition)) {
-                      result = "unknown";
-                  } else switch(this._condition){
-                      case "satisfied" /* SATISFIED */ :
-                      case "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ :
-                          if (hasReferencedObjective && !referencedObjective) {
-                              result = false;
-                          } else if (deferSatisfaction(activity, referencedObjective)) {
-                              result = "unknown";
-                          } else if (referencedObjective) {
-                              result = referencedObjective.satisfiedStatusKnown || referencedObjective.progressStatus ? referencedObjective.satisfiedStatus === true : "unknown";
-                          } else if (activity.objectiveSatisfiedStatusKnown) {
-                              result = activity.objectiveSatisfiedStatus === true;
-                          } else if (!activity.primaryObjective && activity.successStatus !== SuccessStatus.UNKNOWN) {
-                              result = activity.successStatus === SuccessStatus.PASSED;
-                          } else {
-                              result = "unknown";
-                          }
-                          break;
-                      case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ :
-                          result = hasReferencedObjective && !referencedObjective || deferSatisfaction(activity, referencedObjective) ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
-                          break;
-                      case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ :
-                          result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.measureStatus : !!activity.objectiveMeasureStatus;
-                          break;
-                      case "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ :
-                          {
-                              if (hasReferencedObjective && !referencedObjective) {
-                                  result = false;
-                                  break;
-                              }
-                              var greaterThanValue = this._parameters.get("threshold") || 0;
-                              var measureStatus = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
-                              var measureValue = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-                              result = measureStatus ? compareMeasure(measureValue, greaterThanValue) > 0 : "unknown";
-                              break;
-                          }
-                      case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ :
-                          {
-                              if (hasReferencedObjective && !referencedObjective) {
-                                  result = false;
-                                  break;
-                              }
-                              var lessThanValue = this._parameters.get("threshold") || 0;
-                              var measureStatus1 = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
-                              var measureValue1 = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
-                              result = measureStatus1 ? compareMeasure(measureValue1, lessThanValue) < 0 : "unknown";
-                              break;
-                          }
-                      case "completed" /* COMPLETED */ :
-                      case "activityCompleted" /* ACTIVITY_COMPLETED */ :
-                          if (hasReferencedObjective && !referencedObjective) {
-                              result = false;
-                          } else {
-                              var status = deferCompletion(activity, referencedObjective) ? CompletionStatus.UNKNOWN : (referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus;
-                              result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
-                          }
-                          break;
-                      case "progressKnown" /* PROGRESS_KNOWN */ :
-                      case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ :
-                          if (hasReferencedObjective && !referencedObjective) {
-                              result = false;
-                          } else {
-                              result = !deferCompletion(activity, referencedObjective) && isProgressKnown((referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus);
-                          }
-                          break;
-                      case "attempted" /* ATTEMPTED */ :
-                          result = activity.attemptCount > 0;
-                          break;
-                      case "attemptLimitExceeded" /* ATTEMPT_LIMIT_EXCEEDED */ :
-                          result = activity.hasAttemptLimitExceeded();
-                          break;
-                      case "timeLimitExceeded" /* TIME_LIMIT_EXCEEDED */ :
-                          result = isTimeLimitExceeded(activity, now, getElapsedSeconds);
-                          break;
-                      case "outsideAvailableTimeRange" /* OUTSIDE_AVAILABLE_TIME_RANGE */ :
-                          result = isOutsideAvailableTimeRange(activity, now);
-                          break;
-                      case "always" /* ALWAYS */ :
-                          result = true;
-                          break;
-                      case "never" /* NEVER */ :
-                          result = false;
-                          break;
-                      default:
-                          result = false;
-                          break;
-                  }
-                  if (this._operator === "not" /* NOT */ ) {
-                      result = kleeneNot(result);
-                  }
-                  return result;
-              }
-          },
-          {
-              /**
-     * Parse ISO 8601 duration to milliseconds
-     * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-     * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-     * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-     * @return {number} - Duration in milliseconds
-     * @private
-     */ key: "parseISO8601Duration",
-              value: function parseISO8601Duration(duration) {
-                  var seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-                  return seconds * 1e3;
-              }
-          },
-          {
-              /**
-     * toJSON for RuleCondition
-     * @return {object}
-     */ key: "toJSON",
-              value: function toJSON() {
-                  this.jsonString = true;
-                  var result = {
-                      condition: this._condition,
-                      operator: this._operator,
-                      parameters: Object.fromEntries(this._parameters)
-                  };
-                  this.jsonString = false;
-                  return result;
-              }
-          }
-      ], [
-          {
-              key: "setNowProvider",
-              value: /**
-     * Allow integrators to override the clock used for time-based rules.
-     */ function setNowProvider(now) {
-                  if (typeof now === "function") {
-                      _RuleCondition._now = now;
-                  }
-              }
-          },
-          {
-              key: "setElapsedSecondsHook",
-              value: /**
-     * Allow integrators to set an elapsed seconds hook for time limit calculations
-     */ function setElapsedSecondsHook(hook) {
-                  _RuleCondition._getElapsedSecondsHook = hook;
-              }
-          }
-      ]);
-      return _RuleCondition;
-  }(BaseCMI);
-  // Optional, overridable provider for current time (LMS may set via SequencingService)
-  __publicField$16(_RuleCondition, "_now", function() {
-      return /* @__PURE__ */ new Date();
-  });
-  // Optional, overridable hook for getting elapsed seconds
-  __publicField$16(_RuleCondition, "_getElapsedSecondsHook");
-  var RuleCondition = _RuleCondition;
-  var SequencingRule = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$t(SequencingRule, BaseCMI);
-      function SequencingRule() {
-          var action = arguments.length > 0 && arguments[0] !== void 0 /* SKIP */  ? arguments[0] : "skip", conditionCombination = arguments.length > 1 && arguments[1] !== void 0 /* AND */  ? arguments[1] : "and";
-          _class_call_check$1c(this, SequencingRule);
-          var _this;
-          _this = _call_super$t(this, SequencingRule, [
-              "sequencingRule"
-          ]);
-          __publicField$16(_this, "_conditions", []);
-          __publicField$16(_this, "_action", "skip" /* SKIP */ );
-          __publicField$16(_this, "_conditionCombination", "and" /* AND */ );
-          _this._action = action;
-          _this._conditionCombination = conditionCombination;
-          return _this;
-      }
-      _create_class$1c(SequencingRule, [
-          {
-              /**
-     * Called when the API needs to be reset
-     */ key: "reset",
-              value: function reset() {
-                  this._initialized = false;
-                  this._conditions = [];
-                  this._action = "skip" /* SKIP */ ;
-                  this._conditionCombination = "and" /* AND */ ;
-              }
-          },
-          {
-              key: "conditions",
-              get: /**
-     * Getter for conditions
-     * @return {RuleCondition[]}
-     */ function get() {
-                  return this._conditions;
-              }
-          },
-          {
-              /**
-     * Add a condition to the rule
-     * @param {RuleCondition} condition - The condition to add
-     */ key: "addCondition",
-              value: function addCondition(condition) {
-                  if (!_instanceof$g(condition, RuleCondition)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  if (!this._conditions.includes(condition)) {
-                      this._conditions.push(condition);
-                  }
-              }
-          },
-          {
-              /**
-     * Remove a condition from the rule
-     * @param {RuleCondition} condition - The condition to remove
-     * @return {boolean} - True if the condition was removed, false otherwise
-     */ key: "removeCondition",
-              value: function removeCondition(condition) {
-                  if (!_instanceof$g(condition, RuleCondition)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  var index = this._conditions.indexOf(condition);
-                  if (index !== -1) {
-                      this._conditions.splice(index, 1);
-                      return true;
-                  }
-                  return false;
-              }
-          },
-          {
-              key: "action",
-              get: /**
-     * Getter for action
-     * @return {RuleActionType}
-     */ function get() {
-                  return this._action;
-              },
-              set: /**
-     * Setter for action
-     * @param {RuleActionType} action
-     */ function set(action) {
-                  this._action = action;
-              }
-          },
-          {
-              key: "conditionCombination",
-              get: /**
-     * Getter for conditionCombination
-     * @return {string | RuleConditionOperator}
-     */ function get() {
-                  return this._conditionCombination;
-              },
-              set: /**
-     * Setter for conditionCombination
-     * @param {string | RuleConditionOperator} conditionCombination
-     */ function set(conditionCombination) {
-                  this._conditionCombination = conditionCombination;
-              }
-          },
-          {
-              /**
-     * Evaluate the rule for an activity
-     * @param {Activity} activity - The activity to evaluate the rule for
-     * @return {boolean} - True if the rule conditions are met, false otherwise
-     */ key: "evaluate",
-              value: function evaluate(activity, now, getElapsedSeconds) {
-                  return combineRuleConditionResults(this._conditions.map(function(condition) {
-                      return condition.evaluate(activity, now, getElapsedSeconds);
-                  }), this._conditionCombination) === true;
-              }
-          },
-          {
-              /**
-     * toJSON for SequencingRule
-     * @return {object}
-     */ key: "toJSON",
-              value: function toJSON() {
-                  this.jsonString = true;
-                  var result = {
-                      conditions: this._conditions,
-                      action: this._action,
-                      conditionCombination: this._conditionCombination
-                  };
-                  this.jsonString = false;
-                  return result;
-              }
-          }
-      ]);
-      return SequencingRule;
-  }(BaseCMI);
-  var SequencingRules = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$t(SequencingRules, BaseCMI);
-      function SequencingRules() {
-          _class_call_check$1c(this, SequencingRules);
-          var _this;
-          _this = _call_super$t(this, SequencingRules, [
-              "sequencingRules"
-          ]);
-          __publicField$16(_this, "_preConditionRules", []);
-          __publicField$16(_this, "_exitConditionRules", []);
-          __publicField$16(_this, "_postConditionRules", []);
-          return _this;
-      }
-      _create_class$1c(SequencingRules, [
-          {
-              /**
-     * Called when the API needs to be reset
-     */ key: "reset",
-              value: function reset() {
-                  this._initialized = false;
-                  this._preConditionRules = [];
-                  this._exitConditionRules = [];
-                  this._postConditionRules = [];
-              }
-          },
-          {
-              key: "preConditionRules",
-              get: /**
-     * Getter for preConditionRules
-     * @return {SequencingRule[]}
-     */ function get() {
-                  return this._preConditionRules;
-              }
-          },
-          {
-              /**
-     * Add a pre-condition rule
-     * @param {SequencingRule} rule - The rule to add
-     */ key: "addPreConditionRule",
-              value: function addPreConditionRule(rule) {
-                  if (!_instanceof$g(rule, SequencingRule)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".preConditionRules", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  this._preConditionRules.push(rule);
-              }
-          },
-          {
-              key: "exitConditionRules",
-              get: /**
-     * Getter for exitConditionRules
-     * @return {SequencingRule[]}
-     */ function get() {
-                  return this._exitConditionRules;
-              }
-          },
-          {
-              /**
-     * Add an exit condition rule
-     * @param {SequencingRule} rule - The rule to add
-     */ key: "addExitConditionRule",
-              value: function addExitConditionRule(rule) {
-                  if (!_instanceof$g(rule, SequencingRule)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".exitConditionRules", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  this._exitConditionRules.push(rule);
-              }
-          },
-          {
-              key: "postConditionRules",
-              get: /**
-     * Getter for postConditionRules
-     * @return {SequencingRule[]}
-     */ function get() {
-                  return this._postConditionRules;
-              }
-          },
-          {
-              /**
-     * Add a post-condition rule
-     * @param {SequencingRule} rule - The rule to add
-     */ key: "addPostConditionRule",
-              value: function addPostConditionRule(rule) {
-                  if (!_instanceof$g(rule, SequencingRule)) {
-                      throw new Scorm2004ValidationError(this._cmi_element + ".postConditionRules", scorm2004_errors.TYPE_MISMATCH);
-                  }
-                  this._postConditionRules.push(rule);
-              }
-          },
-          {
-              /**
-     * Evaluate pre-condition rules for an activity
-     * @param {Activity} activity - The activity to evaluate the rules for
-     * @return {RuleActionType | null} - The action to take, or null if no rules are met
-     */ key: "evaluatePreConditionRules",
-              value: function evaluatePreConditionRules(activity, now, getElapsedSeconds) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = this._preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var rule = _step.value;
-                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
-                              return rule.action;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Evaluate exit condition rules for an activity
-     * @param {Activity} activity - The activity to evaluate the rules for
-     * @return {RuleActionType | null} - The action to take, or null if no rules are met
-     */ key: "evaluateExitConditionRules",
-              value: function evaluateExitConditionRules(activity, now, getElapsedSeconds) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = this._exitConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var rule = _step.value;
-                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
-                              return rule.action;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Evaluate post-condition rules for an activity
-     * @param {Activity} activity - The activity to evaluate the rules for
-     * @return {RuleActionType | null} - The action to take, or null if no rules are met
-     */ key: "evaluatePostConditionRules",
-              value: function evaluatePostConditionRules(activity, now, getElapsedSeconds) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = this._postConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var rule = _step.value;
-                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
-                              return rule.action;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * toJSON for SequencingRules
-     * @return {object}
-     */ key: "toJSON",
-              value: function toJSON() {
-                  this.jsonString = true;
-                  var result = {
-                      preConditionRules: this._preConditionRules,
-                      exitConditionRules: this._exitConditionRules,
-                      postConditionRules: this._postConditionRules
-                  };
-                  this.jsonString = false;
-                  return result;
-              }
-          }
-      ]);
-      return SequencingRules;
-  }(BaseCMI);
-
-  function _class_call_check$1b(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$1b(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$1b(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$1b(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$17(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$15 = Object.defineProperty;
-  var __defNormalProp$15 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$15(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$15 = function __publicField(obj, key, value) {
-      return __defNormalProp$15(obj, (typeof key === "undefined" ? "undefined" : _type_of$17(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var NavigationLookAhead = /*#__PURE__*/ function() {
-      function NavigationLookAhead(activityTree, sequencingProcess) {
-          _class_call_check$1b(this, NavigationLookAhead);
-          __publicField$15(this, "activityTree");
-          __publicField$15(this, "sequencingProcess");
-          __publicField$15(this, "cache", null);
-          __publicField$15(this, "isDirty", true);
-          __publicField$15(this, "checkDeliveryLimits", function() {
-              return true;
-          });
-          this.activityTree = activityTree;
-          this.sequencingProcess = sequencingProcess;
-      }
-      _create_class$1b(NavigationLookAhead, [
-          {
-              key: "setCheckDeliveryLimitsCallback",
-              value: function setCheckDeliveryLimitsCallback(check) {
-                  this.checkDeliveryLimits = check;
-              }
-          },
-          {
-              /**
-     * Predict if Continue navigation would succeed from current activity
-     * @return {boolean} - True if Continue would succeed, false otherwise
-     */ key: "predictContinueEnabled",
-              value: function predictContinueEnabled() {
-                  var _ref;
-                  var _this_cache;
-                  this.ensureCacheValid();
-                  return (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false;
-              }
-          },
-          {
-              /**
-     * Predict if Previous navigation would succeed from current activity
-     * @return {boolean} - True if Previous would succeed, false otherwise
-     */ key: "predictPreviousEnabled",
-              value: function predictPreviousEnabled() {
-                  var currentActivity = this.activityTree.currentActivity;
-                  return currentActivity !== null && this.predictPreviousInternal(currentActivity);
-              }
-          },
-          {
-              /**
-     * Predict if choice to specific activity would succeed
-     * @param {string} activityId - Target activity ID
-     * @return {boolean} - True if choice would succeed, false otherwise
-     */ key: "predictChoiceEnabled",
-              value: function predictChoiceEnabled(activityId) {
-                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.CHOICE, activityId, this.activityTree.currentActivity).valid;
-              }
-          },
-          {
-              /** Predict jump validity on demand because limit conditions can change over time. */ key: "predictJumpEnabled",
-              value: function predictJumpEnabled(activityId) {
-                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.JUMP, activityId, this.activityTree.currentActivity).valid;
-              }
-          },
-          {
-              /**
-     * Get list of all activity IDs that can be chosen
-     * @return {string[]} - Array of activity IDs that can be chosen
-     */ key: "getAvailableChoices",
-              value: function getAvailableChoices() {
-                  var _ref;
-                  var _this_cache;
-                  this.ensureCacheValid();
-                  return Array.from((_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.availableChoices) !== null && _ref !== void 0 ? _ref : []);
-              }
-          },
-          {
-              /**
-     * Get all navigation predictions at once
-     * @return {NavigationPredictions} - Navigation predictions object
-     */ key: "getAllPredictions",
-              value: function getAllPredictions() {
-                  var _ref, _ref1;
-                  var _this_cache, _this_cache1;
-                  this.ensureCacheValid();
-                  return {
-                      continueEnabled: (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false,
-                      previousEnabled: this.predictPreviousEnabled(),
-                      availableChoices: Array.from((_ref1 = (_this_cache1 = this.cache) === null || _this_cache1 === void 0 ? void 0 : _this_cache1.availableChoices) !== null && _ref1 !== void 0 ? _ref1 : [])
-                  };
-              }
-          },
-          {
-              /**
-     * Invalidate the cache to force recalculation on next access
-     * Should be called after:
-     * - Activity change
-     * - Rollup process
-     * - Objective changes
-     * - Attempt changes
-     */ key: "invalidateCache",
-              value: function invalidateCache() {
-                  this.isDirty = true;
-              }
-          },
-          {
-              /**
-     * Force immediate cache update (useful for testing)
-     */ key: "updateCache",
-              value: function updateCache() {
-                  this.isDirty = true;
-                  this.ensureCacheValid();
-              }
-          },
-          {
-              /**
-     * Ensure cache is valid, recalculating if needed
-     * @private
-     */ key: "ensureCacheValid",
-              value: function ensureCacheValid() {
-                  var currentTreeHash = this.calculateTreeStateHash();
-                  if (this.isDirty || !this.cache || this.cache.treeStateHash !== currentTreeHash) {
-                      this.recalculateCache(currentTreeHash);
-                      this.isDirty = false;
-                  }
-              }
-          },
-          {
-              /**
-     * Recalculate all navigation predictions
-     * @param {string} treeStateHash - Current tree state hash
-     * @private
-     */ key: "recalculateCache",
-              value: function recalculateCache(treeStateHash) {
-                  var currentActivity = this.activityTree.currentActivity;
-                  this.cache = {
-                      continueEnabled: false,
-                      availableChoices: /* @__PURE__ */ new Set(),
-                      treeStateHash: treeStateHash
-                  };
-                  if (!currentActivity) {
-                      this.calculateAvailableChoicesFromRoot();
-                      return;
-                  }
-                  this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
-                  this.calculateAvailableChoices();
-              }
-          },
-          {
-              /**
-     * Predict if Continue would succeed from the given activity
-     * @param {Activity} currentActivity - Current activity
-     * @return {boolean} - True if Continue would succeed
-     * @private
-     */ key: "predictContinueInternal",
-              value: function predictContinueInternal(currentActivity) {
-                  if (!currentActivity.parent) {
-                      return false;
-                  }
-                  return currentActivity.parent.sequencingControls.flow;
-              }
-          },
-          {
-              /**
-     * Predict if Previous would succeed from the given activity
-     * @param {Activity} currentActivity - Current activity
-     * @return {boolean} - True if Previous would succeed
-     * @private
-     */ key: "predictPreviousInternal",
-              value: function predictPreviousInternal(currentActivity) {
-                  if (!currentActivity.parent) {
-                      return false;
-                  }
-                  if (!currentActivity.parent.sequencingControls.flow) {
-                      return false;
-                  }
-                  return this.hasAvailablePreviousActivity(currentActivity);
-              }
-          },
-          {
-              /**
-     * Check if there's an available previous activity in flow
-     * @param {Activity} currentActivity - Current activity
-     * @return {boolean} - True if previous activity exists
-     * @private
-     */ key: "hasAvailablePreviousActivity",
-              value: function hasAvailablePreviousActivity(currentActivity) {
-                  var parent = currentActivity.parent;
-                  if (!parent || parent.sequencingControls.forwardOnly) {
-                      return false;
-                  }
-                  var siblings = parent.children;
-                  var currentIndex = siblings.indexOf(currentActivity);
-                  if (currentIndex === -1) {
-                      return false;
-                  }
-                  if (currentIndex > 0) {
-                      for(var i = currentIndex - 1; i >= 0; i--){
-                          var sibling = siblings[i];
-                          if (sibling) {
-                              var deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
-                              if (deliverable === null) return false;
-                              if (deliverable) return true;
-                          }
-                      }
-                  }
-                  return this.hasAvailablePreviousActivity(parent);
-              }
-          },
-          {
-              /**
-     * Calculate available choices from root (when no current activity)
-     * @private
-     */ key: "calculateAvailableChoicesFromRoot",
-              value: function calculateAvailableChoicesFromRoot() {
-                  if (!this.cache || !this.activityTree.root) {
-                      return;
-                  }
-              }
-          },
-          {
-              /**
-     * Calculate all available choices in the tree
-     * @private
-     */ key: "calculateAvailableChoices",
-              value: function calculateAvailableChoices() {
-                  if (!this.cache || !this.activityTree.root) {
-                      return;
-                  }
-                  var root = this.activityTree.root;
-                  this.recursivelyCheckChoiceAvailability(root);
-              }
-          },
-          {
-              /**
-     * Recursively check choice availability for activity and its descendants
-     * @param {Activity} activity - Activity to check
-     * @private
-     */ key: "recursivelyCheckChoiceAvailability",
-              value: function recursivelyCheckChoiceAvailability(activity) {
-                  if (!this.cache) {
-                      return;
-                  }
-                  if (this.predictChoiceEnabled(activity.id)) {
-                      this.cache.availableChoices.add(activity.id);
-                  }
-                  if (activity.children) {
-                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                      try {
-                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var child = _step.value;
-                              this.recursivelyCheckChoiceAvailability(child);
-                          }
-                      } catch (err) {
-                          _didIteratorError = true;
-                          _iteratorError = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                  _iterator.return();
-                              }
-                          } finally{
-                              if (_didIteratorError) {
-                                  throw _iteratorError;
-                              }
-                          }
-                      }
-                  }
-              }
-          },
-          {
-              /**
-     * Check if activity is potentially deliverable for backward navigation (Previous)
-     * @param {Activity} activity - Activity to check
-     * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
-     * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
-     * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
-     * @private
-     */ key: "isActivityPotentiallyDeliverableBackward",
-              value: function isActivityPotentiallyDeliverableBackward(activity, forward) {
-                  var _this = this;
-                  if (activity.parent && !activity.parent.sequencingControls.flow) {
-                      return null;
-                  }
-                  if (!activity.isAvailable) {
-                      return false;
-                  }
-                  var children = activity.getAvailableChildren();
-                  var reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
-                  var matches = function matches(action) {
-                      return activity.sequencingRules.preConditionRules.some(function(rule) {
-                          return rule.action === action && rule.evaluate(activity, _this.sequencingProcess.now, _this.sequencingProcess.getAttemptElapsedSecondsHook);
-                      });
-                  };
-                  if (matches(RuleActionType.SKIP)) return false;
-                  if (forward && activity.sequencingControls.stopForwardTraversal) return null;
-                  if (matches(RuleActionType.DISABLED)) return null;
-                  if (!this.checkDeliveryLimits(activity)) return null;
-                  if (activity.children.length === 0) {
-                      return true;
-                  }
-                  var childForward = forward || reversesDirection;
-                  for(var i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1){
-                      var child = children[i];
-                      if (!child) continue;
-                      var deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
-                      if (deliverable === null) return null;
-                      if (deliverable) return true;
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Calculate a hash of the tree state for cache invalidation
-     * @return {string} - Hash representing current tree state
-     * @private
-     */ key: "calculateTreeStateHash",
-              value: function calculateTreeStateHash() {
-                  var _ref, _ref1;
-                  var currentActivity = this.activityTree.currentActivity;
-                  var suspendedActivity = this.activityTree.suspendedActivity;
-                  var parts = [
-                      (_ref = currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.id) !== null && _ref !== void 0 ? _ref : "none",
-                      (_ref1 = suspendedActivity === null || suspendedActivity === void 0 ? void 0 : suspendedActivity.id) !== null && _ref1 !== void 0 ? _ref1 : "none",
-                      this.getActivityTreeStateSignature()
-                  ];
-                  return parts.join("|");
-              }
-          },
-          {
-              /**
-     * Get a signature of the activity tree state
-     * @return {string} - Signature of tree state
-     * @private
-     */ key: "getActivityTreeStateSignature",
-              value: function getActivityTreeStateSignature() {
-                  if (!this.activityTree.root) {
-                      return "empty";
-                  }
-                  var signatures = [];
-                  this.collectActivitySignatures(this.activityTree.root, signatures);
-                  return signatures.join(":");
-              }
-          },
-          {
-              /**
-     * Recursively collect activity signatures
-     * @param {Activity} activity - Activity to process
-     * @param {string[]} signatures - Array to collect signatures
-     * @private
-     */ key: "collectActivitySignatures",
-              value: function collectActivitySignatures(activity, signatures) {
-                  var sig = [
-                      activity.id,
-                      activity.isActive ? "A" : "-",
-                      activity.isSuspended ? "S" : "-",
-                      activity.completionStatus,
-                      activity.successStatus,
-                      activity.attemptCount.toString()
-                  ].join("");
-                  signatures.push(sig);
-                  if (activity.children) {
-                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                      try {
-                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var child = _step.value;
-                              this.collectActivitySignatures(child, signatures);
-                          }
-                      } catch (err) {
-                          _didIteratorError = true;
-                          _iteratorError = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                  _iterator.return();
-                              }
-                          } finally{
-                              if (_didIteratorError) {
-                                  throw _iteratorError;
-                              }
-                          }
-                      }
-                  }
-              }
-          }
-      ]);
-      return NavigationLookAhead;
-  }();
-
-  function _class_call_check$1a(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$1a(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$1a(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$1a(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$16(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$14 = Object.defineProperty;
-  var __defNormalProp$14 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$14(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$14 = function __publicField(obj, key, value) {
-      return __defNormalProp$14(obj, (typeof key === "undefined" ? "undefined" : _type_of$16(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var NavigationRequestType = /* @__PURE__ */ function(NavigationRequestType2) {
-      NavigationRequestType2["START"] = "start";
-      NavigationRequestType2["RESUME_ALL"] = "resumeAll";
-      NavigationRequestType2["CONTINUE"] = "continue";
-      NavigationRequestType2["PREVIOUS"] = "previous";
-      NavigationRequestType2["CHOICE"] = "choice";
-      NavigationRequestType2["JUMP"] = "jump";
-      NavigationRequestType2["EXIT"] = "exit";
-      NavigationRequestType2["EXIT_ALL"] = "exitAll";
-      NavigationRequestType2["ABANDON"] = "abandon";
-      NavigationRequestType2["ABANDON_ALL"] = "abandonAll";
-      NavigationRequestType2["SUSPEND_ALL"] = "suspendAll";
-      NavigationRequestType2["NOT_VALID"] = "_none_";
-      return NavigationRequestType2;
-  }(NavigationRequestType || {});
-  var NavigationRequestResult = function NavigationRequestResult() {
-      var valid = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : false, terminationRequest = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, sequencingRequest = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, targetActivityId = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, exception = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null;
-      _class_call_check$1a(this, NavigationRequestResult);
-      __publicField$14(this, "valid");
-      __publicField$14(this, "terminationRequest");
-      __publicField$14(this, "sequencingRequest");
-      __publicField$14(this, "targetActivityId");
-      __publicField$14(this, "exception");
-      this.valid = valid;
-      this.terminationRequest = terminationRequest;
-      this.sequencingRequest = sequencingRequest;
-      this.targetActivityId = targetActivityId;
-      this.exception = exception;
-  };
-  var NavigationValidityService = /*#__PURE__*/ function() {
-      function NavigationValidityService(activityTree, sequencingProcess) {
-          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
-          _class_call_check$1a(this, NavigationValidityService);
-          __publicField$14(this, "activityTree");
-          __publicField$14(this, "sequencingProcess");
-          __publicField$14(this, "adlNav");
-          __publicField$14(this, "eventCallback");
-          __publicField$14(this, "navigationLookAhead");
-          __publicField$14(this, "getEffectiveHideLmsUiCallback", null);
-          __publicField$14(this, "getEffectiveAuxiliaryResourcesCallback", null);
-          this.activityTree = activityTree;
-          this.sequencingProcess = sequencingProcess;
-          this.adlNav = adlNav;
-          this.eventCallback = eventCallback;
-          this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
-      }
-      _create_class$1a(NavigationValidityService, [
-          {
-              /**
-     * Set the navigation model for the current activity tree.
-     * @param {ADLNav | null} adlNav Replacement navigation model
-     */ key: "setAdlNav",
-              value: function setAdlNav(adlNav) {
-                  this.adlNav = adlNav;
-              }
-          },
-          {
-              /**
-     * Set callback to get effective hideLmsUi
-     */ key: "setGetEffectiveHideLmsUiCallback",
-              value: function setGetEffectiveHideLmsUiCallback(callback) {
-                  this.getEffectiveHideLmsUiCallback = callback;
-              }
-          },
-          {
-              /** Set callback used to resolve inherited auxiliary resources for the current activity. */ key: "setGetEffectiveAuxiliaryResourcesCallback",
-              value: function setGetEffectiveAuxiliaryResourcesCallback(callback) {
-                  this.getEffectiveAuxiliaryResourcesCallback = callback;
-              }
-          },
-          {
-              /**
-     * Get the navigation look-ahead instance
-     */ key: "getNavigationLookAhead",
-              value: function getNavigationLookAhead() {
-                  return this.navigationLookAhead;
-              }
-          },
-          {
-              /**
-     * Navigation Request Process
-     * Validates navigation requests and converts them to termination/sequencing requests
-     * @spec SN Book: NB.2.1 (Navigation Request Process)
-     * @param {NavigationRequestType} request - The navigation request
-     * @param {string | null} targetActivityId - Target activity for choice/jump
-     * @return {NavigationRequestResult} - The validation result
-     */ key: "validateRequest",
-              value: function validateRequest(request) {
-                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-                  this.fireEvent("onNavigationRequestProcessing", {
-                      request: request,
-                      targetActivityId: targetActivityId
-                  });
-                  var currentActivity = this.activityTree.currentActivity;
-                  switch(request){
-                      case "start" /* START */ :
-                          return this.validateStartRequest(currentActivity);
-                      case "resumeAll" /* RESUME_ALL */ :
-                          return this.validateResumeRequest(currentActivity);
-                      case "continue" /* CONTINUE */ :
-                          return this.validateContinueRequest(currentActivity);
-                      case "previous" /* PREVIOUS */ :
-                          return this.validatePreviousRequest(currentActivity);
-                      case "choice" /* CHOICE */ :
-                          return this.validateChoiceRequest(currentActivity, targetActivityId);
-                      case "jump" /* JUMP */ :
-                          return this.validateJumpRequest(currentActivity, targetActivityId);
-                      case "exit" /* EXIT */ :
-                          return this.validateExitRequest(currentActivity);
-                      case "exitAll" /* EXIT_ALL */ :
-                          return this.validateExitAllRequest(currentActivity);
-                      case "abandon" /* ABANDON */ :
-                          return this.validateAbandonRequest(currentActivity);
-                      case "abandonAll" /* ABANDON_ALL */ :
-                          return this.validateAbandonAllRequest(currentActivity);
-                      case "suspendAll" /* SUSPEND_ALL */ :
-                          return this.validateSuspendAllRequest(currentActivity);
-                      default:
-                          return new NavigationRequestResult(false, null, null, null, "NB.2.1-18");
-                  }
-              }
-          },
-          {
-              /**
-     * Validate START request
-     */ key: "validateStartRequest",
-              value: function validateStartRequest(currentActivity) {
-                  if (currentActivity !== null) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-1");
-                  }
-                  return new NavigationRequestResult(true, null, SequencingRequestType.START, null);
-              }
-          },
-          {
-              /**
-     * Validate RESUME_ALL request
-     */ key: "validateResumeRequest",
-              value: function validateResumeRequest(currentActivity) {
-                  if (currentActivity !== null) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-2");
-                  }
-                  if (this.activityTree.suspendedActivity === null) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-3");
-                  }
-                  return new NavigationRequestResult(true, null, SequencingRequestType.RESUME_ALL, null);
-              }
-          },
-          {
-              /**
-     * Validate CONTINUE request
-     */ key: "validateContinueRequest",
-              value: function validateContinueRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-4");
-                  }
-                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-5");
-                  }
-                  var continueTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
-                  return new NavigationRequestResult(true, continueTerminationRequest, SequencingRequestType.CONTINUE, null);
-              }
-          },
-          {
-              /**
-     * Validate PREVIOUS request
-     */ key: "validatePreviousRequest",
-              value: function validatePreviousRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-6");
-                  }
-                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-7");
-                  }
-                  var forwardOnlyValidation = this.validateForwardOnlyConstraints(currentActivity);
-                  if (!forwardOnlyValidation.valid) {
-                      return new NavigationRequestResult(false, null, null, null, forwardOnlyValidation.exception);
-                  }
-                  var previousTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
-                  return new NavigationRequestResult(true, previousTerminationRequest, SequencingRequestType.PREVIOUS, null);
-              }
-          },
-          {
-              /**
-     * Validate CHOICE request
-     */ key: "validateChoiceRequest",
-              value: function validateChoiceRequest(currentActivity, targetActivityId) {
-                  if (!targetActivityId) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-9");
-                  }
-                  var targetActivity = this.activityTree.getActivity(targetActivityId);
-                  if (!targetActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-10");
-                  }
-                  var choiceValidation = this.validateChoicePath(currentActivity, targetActivity);
-                  if (!choiceValidation.valid) {
-                      return new NavigationRequestResult(false, null, null, null, choiceValidation.exception);
-                  }
-                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.CHOICE, targetActivityId);
-              }
-          },
-          {
-              /**
-     * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
-     */ key: "validateJumpRequest",
-              value: function validateJumpRequest(currentActivity, targetActivityId) {
-                  if (!targetActivityId) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
-                  }
-                  var target = this.activityTree.getActivity(targetActivityId);
-                  if (!(target === null || target === void 0 ? void 0 : target.isAvailable) || target.parent && !target.parent.getAvailableChildren().includes(target)) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
-                  }
-                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.JUMP, targetActivityId);
-              }
-          },
-          {
-              /**
-     * Validate EXIT request
-     */ key: "validateExitRequest",
-              value: function validateExitRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-13");
-                  }
-                  if (currentActivity === this.activityTree.root) {
-                      return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.EXIT, null, null);
-              }
-          },
-          {
-              /**
-     * Validate EXIT_ALL request
-     */ key: "validateExitAllRequest",
-              value: function validateExitAllRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-14");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
-              }
-          },
-          {
-              /**
-     * Validate ABANDON request
-     */ key: "validateAbandonRequest",
-              value: function validateAbandonRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-15");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON, null, null);
-              }
-          },
-          {
-              /**
-     * Validate ABANDON_ALL request
-     */ key: "validateAbandonAllRequest",
-              value: function validateAbandonAllRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-16");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON_ALL, null, null);
-              }
-          },
-          {
-              /**
-     * Validate SUSPEND_ALL request
-     */ key: "validateSuspendAllRequest",
-              value: function validateSuspendAllRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-17");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.SUSPEND_ALL, null, null);
-              }
-          },
-          {
-              /**
-     * Enhanced Complex Choice Path Validation
-     * Implements comprehensive choice validation with nested hierarchy support
-     * @param {Activity | null} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity for choice
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateChoicePath",
-              value: function validateChoicePath(currentActivity, targetActivity) {
-                  if (targetActivity.isHiddenFromChoice) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (!targetActivity.isAvailable) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (this.isActivityDisabled(targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (findPreventingActivationAncestor(targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (currentActivity) {
-                      var commonAncestor = this.findCommonAncestor(currentActivity, targetActivity);
-                      if (!commonAncestor) {
-                          return {
-                              valid: false,
-                              exception: "NB.2.1-11"
-                          };
-                      }
-                      var node = currentActivity;
-                      while(node && node !== commonAncestor){
-                          if (node.isActive === true && node.sequencingControls && node.sequencingControls.choiceExit === false) {
-                              if (targetActivity !== node && !this.activityContains(node, targetActivity)) {
-                                  return {
-                                      valid: false,
-                                      exception: "NB.2.1-11"
-                                  };
-                              }
-                          }
-                          node = node.parent;
-                      }
-                      var constrainChoiceValidation = this.validateConstrainChoice(currentActivity, targetActivity, commonAncestor);
-                      if (!constrainChoiceValidation.valid) {
-                          return constrainChoiceValidation;
-                      }
-                      var choiceSetValidation = this.validateChoiceSet(currentActivity, targetActivity, commonAncestor);
-                      if (!choiceSetValidation.valid) {
-                          return choiceSetValidation;
-                      }
-                  }
-                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Enhanced Forward-Only Navigation Constraints
-     * Handles forward-only constraints at different cluster levels
-     * @param {Activity} currentActivity - Current activity
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateForwardOnlyConstraints",
-              value: function validateForwardOnlyConstraints(currentActivity) {
-                  if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-8"
-                      };
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Enhanced constrainChoice Control Validation
-     * Implements proper constrainChoice validation in nested hierarchies
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @param {Activity} commonAncestor - Common ancestor
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateConstrainChoice",
-              value: function validateConstrainChoice(currentActivity, targetActivity, commonAncestor) {
-                  if (!validateConstrainedChoice(currentActivity, targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  return this.validateAncestors(commonAncestor, currentActivity, targetActivity);
-              }
-          },
-          {
-              /**
-     * Validate Choice Set Constraints
-     * Validates choice sets with multiple targets
-     * @param {Activity} _currentActivity - Current activity (unused but part of interface)
-     * @param {Activity} targetActivity - Target activity
-     * @param {Activity} commonAncestor - Common ancestor
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateChoiceSet",
-              value: function validateChoiceSet(_currentActivity, targetActivity, commonAncestor) {
-                  if (!this.activityContains(commonAncestor, targetActivity) && targetActivity !== commonAncestor) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  var node = targetActivity;
-                  while(node && node !== commonAncestor){
-                      if (!node.isAvailable || node.isHiddenFromChoice || this.isActivityDisabled(node)) {
-                          return {
-                              valid: false,
-                              exception: "NB.2.1-11"
-                          };
-                      }
-                      node = node.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Check if activity is disabled
-     * @param {Activity} activity - Activity to check
-     * @return {boolean} - True if disabled
-     */ key: "isActivityDisabled",
-              value: function isActivityDisabled(activity) {
-                  if (!activity.isAvailable) {
-                      return true;
-                  }
-                  if (activity.isHiddenFromChoice) {
-                      return true;
-                  }
-                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-                  if (!preConditionResult) {
-                      return false;
-                  }
-                  return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE;
-              }
-          },
-          {
-              /**
-     * Find child activity that contains the target activity
-     * @param {Activity} parent - Parent activity
-     * @param {Activity} target - Target activity to find
-     * @return {Activity | null} - Child activity containing target
-     */ key: "findChildContaining",
-              value: function findChildContaining(parent, target) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = parent.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          if (child === target) {
-                              return child;
-                          }
-                          if (this.activityContains(child, target)) {
-                              return child;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Check if an activity contains another activity in its hierarchy
-     * @param {Activity} container - Container activity
-     * @param {Activity} target - Target activity
-     * @return {boolean} - True if container contains target
-     */ key: "activityContains",
-              value: function activityContains(container, target) {
-                  var current = target;
-                  while(current){
-                      if (current === container) {
-                          return true;
-                      }
-                      current = current.parent;
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Find common ancestor between two activities
-     */ key: "findCommonAncestor",
-              value: function findCommonAncestor(activity1, activity2) {
-                  var ancestors1 = [];
-                  var current = activity1;
-                  while(current){
-                      ancestors1.push(current);
-                      current = current.parent;
-                  }
-                  current = activity2;
-                  while(current){
-                      if (ancestors1.includes(current)) {
-                          return current;
-                      }
-                      current = current.parent;
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Validate ancestor-level constraints
-     * @param {Activity} ancestor - Ancestor activity
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateAncestors",
-              value: function validateAncestors(ancestor, currentActivity, targetActivity) {
-                  if (targetActivity === ancestor) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var children = ancestor.children;
-                  if (!children || children.length === 0) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var currentTop = this.findChildContaining(ancestor, currentActivity);
-                  var targetTop = this.findChildContaining(ancestor, targetActivity);
-                  if (!currentTop || !targetTop) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  var currentIndex = children.indexOf(currentTop);
-                  var targetIndex = children.indexOf(targetTop);
-                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-8"
-                      };
-                  }
-                  var traversalStopIndex = children.findIndex(function(child) {
-                      return child === null || child === void 0 ? void 0 : child.sequencingControls.stopForwardTraversal;
-                  });
-                  if (currentTop.sequencingControls.stopForwardTraversal && targetIndex > currentIndex) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (traversalStopIndex !== -1 && targetIndex > traversalStopIndex) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
-                      for(var i = currentIndex + 1; i < targetIndex; i++){
-                          var between = children[i];
-                          if (!between) {
-                              continue;
-                          }
-                          if (between.sequencingControls.stopForwardTraversal) {
-                              return {
-                                  valid: false,
-                                  exception: "NB.2.1-11"
-                              };
-                          }
-                          if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
-                              return {
-                                  valid: false,
-                                  exception: "NB.2.1-11"
-                              };
-                          }
-                      }
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */ key: "isActivityMandatory",
-              value: function isActivityMandatory(activity) {
-                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
-                      return false;
-                  }
-                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-                      return false;
-                  }
-                  if (this.isActivityDisabled(activity)) {
-                      return false;
-                  }
-                  return activity.mandatory !== false;
-              }
-          },
-          {
-              /** Helper: completed-state check (mirrors SequencingProcess behavior) */ key: "isActivityCompleted",
-              value: function isActivityCompleted(activity) {
-                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
-                      return true;
-                  }
-                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-                      return true;
-                  }
-                  if (this.isActivityDisabled(activity)) {
-                      return true;
-                  }
-                  return activity.completionStatus === "completed" || activity.successStatus === "passed" || activity.successStatus === "passed";
-              }
-          },
-          {
-              /**
-     * Evaluate pre-condition rules for choice navigation
-     * @param {Activity} activity - Activity to evaluate
-     * @return {string | null} - Rule result or null
-     */ key: "evaluatePreConditionRulesForChoice",
-              value: function evaluatePreConditionRulesForChoice(activity) {
-                  if (!activity.sequencingRules) {
-                      return null;
-                  }
-                  return this.sequencingProcess.getRuleEngine().checkSequencingRules(activity, activity.sequencingRules.preConditionRules.filter(function(rule) {
-                      return rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL;
-                  }));
-              }
-          },
-          {
-              /**
-     * Update navigation validity in ADL nav
-     * Called after activity delivery and after rollup to update navigation button states
-     */ key: "updateNavigationValidity",
-              value: function updateNavigationValidity() {
-                  if (!this.adlNav || !this.activityTree.currentActivity) {
-                      return;
-                  }
-                  this.navigationLookAhead.invalidateCache();
-                  var continueValid = this.navigationLookAhead.predictContinueEnabled();
-                  try {
-                      this.adlNav.request_valid.continue = continueValid ? "true" : "false";
-                  } catch (e) {}
-                  var previousValid = this.navigationLookAhead.predictPreviousEnabled();
-                  try {
-                      this.adlNav.request_valid.previous = previousValid ? "true" : "false";
-                  } catch (e) {}
-                  var allActivities = this.activityTree.getAllActivities();
-                  var currentActivity = this.activityTree.currentActivity;
-                  var choiceHandler = this.sequencingProcess.getChoiceHandler();
-                  var choiceMap = {};
-                  var jumpMap = {};
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = allActivities[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var act = _step.value;
-                          var choiceRes = this.validateRequest("choice" /* CHOICE */ , act.id);
-                          var stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
-                          choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
-                          jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  var hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
-                  var auxiliaryResources = this.getEffectiveAuxiliaryResourcesCallback ? this.getEffectiveAuxiliaryResourcesCallback(this.activityTree.currentActivity) : [];
-                  var update = {
-                      continue: continueValid,
-                      previous: previousValid,
-                      choice: choiceMap,
-                      jump: jumpMap,
-                      hideLmsUi: hideLmsUi,
-                      auxiliaryResources: auxiliaryResources
-                  };
-                  this.fireEvent("onNavigationValidityUpdate", update);
-              }
-          },
-          {
-              /**
-     * Get navigation look-ahead predictions
-     * Provides UI with navigation button states before user interaction
-     * @return {NavigationPredictions} - Current navigation predictions
-     */ key: "getAllPredictions",
-              value: function getAllPredictions() {
-                  return this.navigationLookAhead.getAllPredictions();
-              }
-          },
-          {
-              /**
-     * Predict if Continue navigation would succeed
-     * @return {boolean} - True if Continue would succeed
-     */ key: "predictContinueEnabled",
-              value: function predictContinueEnabled() {
-                  return this.navigationLookAhead.predictContinueEnabled();
-              }
-          },
-          {
-              /**
-     * Predict if Previous navigation would succeed
-     * @return {boolean} - True if Previous would succeed
-     */ key: "predictPreviousEnabled",
-              value: function predictPreviousEnabled() {
-                  return this.navigationLookAhead.predictPreviousEnabled();
-              }
-          },
-          {
-              /** Predict if jump to the target leaf would succeed. */ key: "predictJumpEnabled",
-              value: function predictJumpEnabled(activityId) {
-                  return this.navigationLookAhead.predictJumpEnabled(activityId);
-              }
-          },
-          {
-              /**
-     * Predict if choice to specific activity would succeed
-     * @param {string} activityId - Target activity ID
-     * @return {boolean} - True if choice would succeed
-     */ key: "predictChoiceEnabled",
-              value: function predictChoiceEnabled(activityId) {
-                  return this.navigationLookAhead.predictChoiceEnabled(activityId);
-              }
-          },
-          {
-              /**
-     * Get list of all activities that can be chosen
-     * @return {string[]} - Array of activity IDs available for choice
-     */ key: "getAvailableChoices",
-              value: function getAvailableChoices() {
-                  return this.navigationLookAhead.getAvailableChoices();
-              }
-          },
-          {
-              /**
-     * Invalidate navigation prediction cache
-     * Called when state changes that affect navigation
-     */ key: "invalidateCache",
-              value: function invalidateCache() {
-                  this.navigationLookAhead.invalidateCache();
-              }
-          },
-          {
-              /**
-     * Fire a sequencing event
-     * @param {string} eventType - The type of event
-     * @param {any} data - Event data
-     */ key: "fireEvent",
-              value: function fireEvent(eventType, data) {
-                  try {
-                      if (this.eventCallback) {
-                          this.eventCallback(eventType, data);
-                      }
-                  } catch (error) {
-                      console.warn("Failed to fire sequencing event ".concat(eventType, ": ").concat(error));
-                  }
-              }
-          }
-      ]);
-      return NavigationValidityService;
-  }();
-
-  function checkAttemptLimit(activity) {
-      if (activity.isActive || activity.isSuspended) return "continuing";
-      if (!activity.sequencingControls.tracked) return "untracked";
-      return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
-  }
-
-  function _class_call_check$19(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$19(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$19(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$19(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$15(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$13 = Object.defineProperty;
-  var __defNormalProp$13 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$13(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$13 = function __publicField(obj, key, value) {
-      return __defNormalProp$13(obj, (typeof key === "undefined" ? "undefined" : _type_of$15(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var RuleEvaluationEngine = /*#__PURE__*/ function() {
-      function RuleEvaluationEngine() {
-          var options = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-          _class_call_check$19(this, RuleEvaluationEngine);
-          __publicField$13(this, "now");
-          __publicField$13(this, "getAttemptElapsedSecondsHook");
-          this.now = options.now || function() {
-              return /* @__PURE__ */ new Date();
-          };
-          this.getAttemptElapsedSecondsHook = options.getAttemptElapsedSecondsHook || null;
-      }
-      _create_class$19(RuleEvaluationEngine, [
-          {
-              /**
-     * Sequencing Rules Check Process (UP.2)
-     * General process for evaluating a set of sequencing rules
-     * @param {Activity} activity - The activity to evaluate rules for
-     * @param {SequencingRule[]} rules - The rules to evaluate
-     * @return {RuleActionType | null} - The action to take, or null if no rules apply
-     */ key: "checkSequencingRules",
-              value: function checkSequencingRules(activity, rules) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = rules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var rule = _step.value;
-                          if (this.checkRuleSubprocess(activity, rule)) {
-                              return rule.action;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Sequencing Rules Check Subprocess (UP.2.1)
-     * Evaluates individual sequencing rule conditions
-     * @param {Activity} activity - The activity to evaluate the rule for
-     * @param {SequencingRule} rule - The rule to evaluate
-     * @return {boolean} - True only when the rule evaluates to definite true
-     */ key: "checkRuleSubprocess",
-              value: function checkRuleSubprocess(activity, rule) {
-                  return rule.evaluate(activity, this.now, this.getAttemptElapsedSecondsHook);
-              }
-          },
-          {
-              /**
-     * Exit Action Rules Subprocess (TB.2.1)
-     * Evaluates the exit condition rules for an activity
-     * @param {Activity} activity - The activity to evaluate exit rules for
-     * @return {RuleActionType | null} - The exit action to process, if any
-     */ key: "evaluateExitRules",
-              value: function evaluateExitRules(activity) {
-                  var exitAction = this.checkSequencingRules(activity, activity.sequencingRules.exitConditionRules);
-                  if (exitAction === RuleActionType.EXIT || exitAction === RuleActionType.EXIT_PARENT || exitAction === RuleActionType.EXIT_ALL) {
-                      return exitAction;
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Post Condition Rules Subprocess (TB.2.2)
-     * Evaluates the post-condition rules for an activity after delivery
-     * @param {Activity} activity - The activity to evaluate post-condition rules for
-     * @return {RuleActionType | null} - The action to take, if any
-     */ key: "evaluatePostConditionAction",
-              value: function evaluatePostConditionAction(activity) {
-                  var postAction = this.checkSequencingRules(activity, activity.sequencingRules.postConditionRules);
-                  var validActions = [
-                      RuleActionType.EXIT_PARENT,
-                      RuleActionType.EXIT_ALL,
-                      RuleActionType.RETRY,
-                      RuleActionType.RETRY_ALL,
-                      RuleActionType.CONTINUE,
-                      RuleActionType.PREVIOUS,
-                      RuleActionType.STOP_FORWARD_TRAVERSAL
-                  ];
-                  if (postAction && validActions.includes(postAction)) {
-                      return postAction;
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Evaluate post-condition rules and map to sequencing/termination requests
-     * @param {Activity} activity - The activity to evaluate
-     * @return {PostConditionResult} - The post-condition result with sequencing and termination requests
-     */ key: "evaluatePostConditions",
-              value: function evaluatePostConditions(activity) {
-                  var postAction = this.evaluatePostConditionAction(activity);
-                  if (!postAction) {
-                      return {
-                          sequencingRequest: null,
-                          terminationRequest: null
-                      };
-                  }
-                  switch(postAction){
-                      case RuleActionType.EXIT_PARENT:
-                          return {
-                              sequencingRequest: null,
-                              terminationRequest: SequencingRequestType.EXIT_PARENT
-                          };
-                      case RuleActionType.EXIT_ALL:
-                          return {
-                              sequencingRequest: null,
-                              terminationRequest: SequencingRequestType.EXIT_ALL
-                          };
-                      case RuleActionType.RETRY:
-                          return {
-                              sequencingRequest: SequencingRequestType.RETRY,
-                              terminationRequest: null
-                          };
-                      case RuleActionType.RETRY_ALL:
-                          return {
-                              sequencingRequest: SequencingRequestType.RETRY,
-                              terminationRequest: SequencingRequestType.EXIT_ALL
-                          };
-                      case RuleActionType.CONTINUE:
-                          return {
-                              sequencingRequest: SequencingRequestType.CONTINUE,
-                              terminationRequest: null
-                          };
-                      case RuleActionType.PREVIOUS:
-                          return {
-                              sequencingRequest: SequencingRequestType.PREVIOUS,
-                              terminationRequest: null
-                          };
-                      case RuleActionType.STOP_FORWARD_TRAVERSAL:
-                          activity.sequencingControls.stopForwardTraversal = true;
-                          return {
-                              sequencingRequest: null,
-                              terminationRequest: null
-                          };
-                      default:
-                          return {
-                              sequencingRequest: null,
-                              terminationRequest: null
-                          };
-                  }
-              }
-          },
-          {
-              /**
-     * Limit Conditions Check Process (UP.1)
-     * Checks if an activity has exceeded its limit conditions
-     * @param {Activity} activity - The activity to check
-     * @return {boolean} - True if limit conditions are violated
-     */ key: "checkLimitConditions",
-              value: function checkLimitConditions(activity) {
-                  var attempt = checkAttemptLimit(activity);
-                  if (attempt !== "check-time") return attempt === "blocked";
-                  if (activity.attemptAbsoluteDurationLimit !== null) {
-                      var attemptLimitMs = this.parseDuration(activity.attemptAbsoluteDurationLimit);
-                      if (attemptLimitMs > 0) {
-                          var attemptDurationMs = this.parseDuration(activity.attemptExperiencedDuration);
-                          if (attemptDurationMs >= attemptLimitMs) {
-                              return true;
-                          }
-                      }
-                  }
-                  if (activity.activityAbsoluteDurationLimit !== null) {
-                      var activityLimitMs = this.parseDuration(activity.activityAbsoluteDurationLimit);
-                      if (activityLimitMs > 0) {
-                          var activityDurationMs = this.parseDuration(activity.activityExperiencedDuration);
-                          if (activityDurationMs >= activityLimitMs) {
-                              return true;
-                          }
-                      }
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Parse ISO 8601 duration to milliseconds
-     * @param {string} duration - ISO 8601 duration string
-     * @return {number} - Duration in milliseconds
-     */ key: "parseDuration",
-              value: function parseDuration(duration) {
-                  if (!duration || typeof duration !== "string") {
-                      return 0;
-                  }
-                  var regex = /^P(?:(\d+(?:\.\d+)?)Y)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)W)?(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/;
-                  var matches = duration.match(regex);
-                  if (!matches || duration === "P" || duration.endsWith("T")) {
-                      return 0;
-                  }
-                  var years = parseFloat(matches[1] || "0");
-                  var months = parseFloat(matches[2] || "0");
-                  var weeks = parseFloat(matches[3] || "0");
-                  var days = parseFloat(matches[4] || "0");
-                  var hours = parseFloat(matches[5] || "0");
-                  var minutes = parseFloat(matches[6] || "0");
-                  var seconds = parseFloat(matches[7] || "0");
-                  var totalMs = 0;
-                  totalMs += years * 365.25 * 24 * 3600 * 1e3;
-                  totalMs += months * 30.44 * 24 * 3600 * 1e3;
-                  totalMs += weeks * 7 * 24 * 3600 * 1e3;
-                  totalMs += days * 24 * 3600 * 1e3;
-                  totalMs += hours * 3600 * 1e3;
-                  totalMs += minutes * 60 * 1e3;
-                  totalMs += seconds * 1e3;
-                  return totalMs;
-              }
-          },
-          {
-              /**
-     * Get elapsed attempt seconds for an activity
-     * @param {Activity} activity - The activity
-     * @return {number} - Elapsed seconds
-     */ key: "getElapsedSeconds",
-              value: function getElapsedSeconds(activity) {
-                  if (this.getAttemptElapsedSecondsHook) {
-                      try {
-                          return this.getAttemptElapsedSecondsHook(activity) || 0;
-                      } catch (unused) {
-                          return 0;
-                      }
-                  }
-                  if (activity.attemptAbsoluteStartTime) {
-                      var start = new Date(activity.attemptAbsoluteStartTime).getTime();
-                      var nowMs = this.now().getTime();
-                      if (!Number.isNaN(start) && nowMs > start) {
-                          return Math.max(0, (nowMs - start) / 1e3);
-                      }
-                  }
-                  return 0;
-              }
-          },
-          {
-              /**
-     * Check if time limit has been exceeded
-     * @param {Activity} activity - The activity to check
-     * @return {boolean} - True if time limit exceeded
-     */ key: "isTimeLimitExceeded",
-              value: function isTimeLimitExceeded(activity) {
-                  var limit = activity.timeLimitDuration;
-                  if (!limit && activity.attemptAbsoluteDurationLimit) {
-                      limit = activity.attemptAbsoluteDurationLimit;
-                  }
-                  if (!limit) {
-                      return false;
-                  }
-                  var limitSeconds = getDurationAsSeconds(limit, scorm2004_regex.CMITimespan);
-                  if (limitSeconds <= 0) {
-                      return false;
-                  }
-                  var elapsedSeconds = this.getElapsedSeconds(activity);
-                  return elapsedSeconds > limitSeconds;
-              }
-          },
-          {
-              /**
-     * Check if activity is outside available time range
-     * @param {Activity} activity - The activity to check
-     * @return {boolean} - True if outside time range
-     */ key: "isOutsideAvailableTimeRange",
-              value: function isOutsideAvailableTimeRange(activity) {
-                  var now = this.now();
-                  if (activity.beginTimeLimit) {
-                      try {
-                          var beginDate = new Date(activity.beginTimeLimit);
-                          if (!Number.isNaN(beginDate.getTime()) && now < beginDate) {
-                              return true;
-                          }
-                      } catch (unused) {}
-                  }
-                  if (activity.endTimeLimit) {
-                      try {
-                          var endDate = new Date(activity.endTimeLimit);
-                          if (!Number.isNaN(endDate.getTime()) && now > endDate) {
-                              return true;
-                          }
-                      } catch (unused) {}
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Evaluate pre-condition rules and check if activity can be delivered
-     * @param {Activity} activity - The activity to check
-     * @return {{ canDeliver: boolean; wasSkipped: boolean }} - Delivery check result
-     */ key: "canDeliverActivity",
-              value: function canDeliverActivity(activity) {
-                  if (this.checkLimitConditions(activity)) {
-                      return {
-                          canDeliver: false,
-                          wasSkipped: false
-                      };
-                  }
-                  return this.evaluateDeliveryPreconditions(activity);
-              }
-          },
-          {
-              /** Evaluate only the preconditions once UP.1 has accepted the activity. */ key: "evaluateDeliveryPreconditions",
-              value: function evaluateDeliveryPreconditions(activity) {
-                  var preConditionResult = this.checkSequencingRules(activity, activity.sequencingRules.preConditionRules);
-                  var wasSkipped = preConditionResult === RuleActionType.SKIP;
-                  return {
-                      canDeliver: preConditionResult !== RuleActionType.SKIP && preConditionResult !== RuleActionType.DISABLED,
-                      wasSkipped: wasSkipped
-                  };
-              }
-          }
-      ]);
-      return RuleEvaluationEngine;
-  }();
-
-  function _array_like_to_array$j(arr, len) {
-      if (len == null || len > arr.length) len = arr.length;
-      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
-      return arr2;
-  }
-  function _array_without_holes$c(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$j(arr);
-  }
-  function _class_call_check$18(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$18(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$18(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$18(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _iterable_to_array$c(iter) {
-      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
-          return Array.from(iter);
-      }
-  }
-  function _non_iterable_spread$c() {
-      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  function _to_consumable_array$c(arr) {
-      return _array_without_holes$c(arr) || _iterable_to_array$c(arr) || _unsupported_iterable_to_array$j(arr) || _non_iterable_spread$c();
-  }
-  function _type_of$14(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  function _unsupported_iterable_to_array$j(o, minLen) {
-      if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$j(o, minLen);
-      var n = Object.prototype.toString.call(o).slice(8, -1);
-      if (n === "Object" && o.constructor) n = o.constructor.name;
-      if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$j(o, minLen);
-  }
-  var __defProp$12 = Object.defineProperty;
-  var __defNormalProp$12 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$12(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$12 = function __publicField(obj, key, value) {
-      return __defNormalProp$12(obj, (typeof key === "undefined" ? "undefined" : _type_of$14(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var DeliveryValidator = /*#__PURE__*/ function() {
-      function DeliveryValidator(activityTree) {
-          var eventCallback = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, options = arguments.length > 2 ? arguments[2] : void 0, ruleEngineProvider = arguments.length > 3 ? arguments[3] : void 0;
-          _class_call_check$18(this, DeliveryValidator);
-          __publicField$12(this, "activityTree");
-          __publicField$12(this, "eventCallback");
-          __publicField$12(this, "now");
-          __publicField$12(this, "contentDeliveredGetter", null);
-          __publicField$12(this, "ruleEngineProvider");
-          this.activityTree = activityTree;
-          this.eventCallback = eventCallback;
-          this.now = (options === null || options === void 0 ? void 0 : options.now) || function() {
-              return /* @__PURE__ */ new Date();
-          };
-          if (ruleEngineProvider) {
-              this.ruleEngineProvider = ruleEngineProvider;
-          } else {
-              var ruleEngine = new RuleEvaluationEngine({
-                  now: this.now
-              });
-              this.ruleEngineProvider = function() {
-                  return ruleEngine;
-              };
-          }
-      }
-      _create_class$18(DeliveryValidator, [
-          {
-              /**
-     * Set getter for content delivered flag
-     */ key: "setContentDeliveredGetter",
-              value: function setContentDeliveredGetter(getter) {
-                  this.contentDeliveredGetter = getter;
-              }
-          },
-          {
-              /**
-     * Validate Activity Tree State Consistency
-     * @param {Activity} activity - Activity to validate
-     * @return {StateConsistencyResult} - Consistency result
-     */ key: "validateTreeConsistency",
-              value: function validateTreeConsistency(activity) {
-                  if (!this.activityTree.root) {
-                      return {
-                          consistent: false,
-                          exception: "DB.1.1-4"
-                      };
-                  }
-                  if (!this.isActivityPartOfTree(activity, this.activityTree.root)) {
-                      return {
-                          consistent: false,
-                          exception: "DB.1.1-5"
-                      };
-                  }
-                  var activeActivities = this.getActiveActivities();
-                  if (activeActivities.length > 1) {
-                      this.fireEvent("onStateInconsistency", {
-                          activeActivities: activeActivities.map(function(a) {
-                              return a.id;
-                          }),
-                          targetActivity: activity.id
-                      });
-                      return {
-                          consistent: false,
-                          exception: "DB.1.1-6"
-                      };
-                  }
-                  var current = activity;
-                  while(current === null || current === void 0 ? void 0 : current.parent){
-                      if (!current.parent.children.includes(current)) {
-                          return {
-                              consistent: false,
-                              exception: "DB.1.1-7"
-                          };
-                      }
-                      current = current.parent;
-                  }
-                  return {
-                      consistent: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate Resource Constraints
-     * @param {Activity} activity - Activity to validate
-     * @return {ResourceConstraintResult} - Resource availability result
-     */ key: "validateResources",
-              value: function validateResources(activity) {
-                  var requiredResources = this.getRequiredResources(activity);
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = requiredResources[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var resource = _step.value;
-                          if (!this.isResourceAvailable(resource)) {
-                              return {
-                                  available: false,
-                                  exception: "DB.1.1-8"
-                              };
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  var systemResourceCheck = this.checkSystemLimits();
-                  if (!systemResourceCheck.adequate) {
-                      return {
-                          available: false,
-                          exception: "DB.1.1-9"
-                      };
-                  }
-                  return {
-                      available: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate Concurrent Delivery Prevention
-     * @param {Activity} activity - Activity to validate
-     * @return {ConcurrentDeliveryResult} - Concurrency check result
-     */ key: "validateConcurrentDelivery",
-              value: function validateConcurrentDelivery(activity) {
-                  var contentDelivered = this.contentDeliveredGetter ? this.contentDeliveredGetter() : false;
-                  if (contentDelivered && this.activityTree.currentActivity && this.activityTree.currentActivity !== activity) {
-                      return {
-                          allowed: false,
-                          exception: "DB.1.1-10"
-                      };
-                  }
-                  if (this.hasPendingDeliveryRequests()) {
-                      return {
-                          allowed: false,
-                          exception: "DB.1.1-11"
-                      };
-                  }
-                  if (this.isDeliveryLocked()) {
-                      return {
-                          allowed: false,
-                          exception: "DB.1.1-12"
-                      };
-                  }
-                  return {
-                      allowed: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate Activity Dependencies
-     * @param {Activity} activity - Activity to validate
-     * @return {DependencyResult} - Dependency check result
-     */ key: "validateDependencies",
-              value: function validateDependencies(activity) {
-                  var prerequisites = this.getPrerequisites(activity);
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = prerequisites[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var prerequisite = _step.value;
-                          if (!this.isPrerequisiteSatisfied(prerequisite, activity)) {
-                              return {
-                                  satisfied: false,
-                                  exception: "DB.1.1-13"
-                              };
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  var objectiveDependencies = this.getObjectiveDependencies(activity);
-                  var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
-                  try {
-                      for(var _iterator1 = objectiveDependencies[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
-                          var dependency = _step1.value;
-                          if (!this.isObjectiveDependencySatisfied(dependency)) {
-                              return {
-                                  satisfied: false,
-                                  exception: "DB.1.1-14"
-                              };
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError1 = true;
-                      _iteratorError1 = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
-                              _iterator1.return();
-                          }
-                      } finally{
-                          if (_didIteratorError1) {
-                              throw _iteratorError1;
-                          }
-                      }
-                  }
-                  var sequencingDependencies = this.getSequencingRuleDependencies(activity);
-                  if (!sequencingDependencies.satisfied) {
-                      return {
-                          satisfied: false,
-                          exception: "DB.1.1-15"
-                      };
-                  }
-                  return {
-                      satisfied: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Check Activity Process (UP.5)
-     * Validates if an activity can be delivered based on sequencing rules and limit conditions
-     * Note: Cluster/leaf validation is handled in DB.1.1 Step 1, not here
-     * @param {Activity} activity - The activity to check
-     * @return {boolean} - True if activity is valid (not disabled, limits not violated)
-     */ key: "checkActivity",
-              value: function checkActivity(activity) {
-                  var evaluationActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : activity, emitEvent = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : true;
-                  if (!activity.isAvailable) {
-                      return false;
-                  }
-                  var disabledRules = activity.sequencingRules.preConditionRules.filter(function(rule) {
-                      return rule.action === RuleActionType.DISABLED;
-                  });
-                  if (this.ruleEngineProvider().checkSequencingRules(evaluationActivity, disabledRules) !== null) {
-                      return false;
-                  }
-                  if (!this.checkLimitConditions(activity, emitEvent)) {
-                      return false;
-                  }
-                  return true;
-              }
-          },
-          {
-              /**
-     * Limit Conditions Check Process (UP.1)
-     * Checks if any limit conditions are violated for the activity
-     * @param {Activity} activity - The activity to check limit conditions for
-     * @return {boolean} - True if limit conditions are met, false if violated
-     */ key: "checkLimitConditions",
-              value: function checkLimitConditions(activity) {
-                  var emitEvent = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : true;
-                  var result = true;
-                  var failureReason = "";
-                  var attempt = checkAttemptLimit(activity);
-                  if (attempt === "continuing" || attempt === "untracked") {
-                      if (emitEvent) this.fireEvent("onLimitConditionCheck", {
-                          activity: activity,
-                          result: true,
-                          failureReason: "",
-                          attemptInProgress: attempt === "continuing"
-                      });
-                      return true;
-                  }
-                  if (attempt === "blocked") {
-                      result = false;
-                      failureReason = "Attempt limit exceeded";
-                  }
-                  if (result && activity.attemptAbsoluteDurationLimit) {
-                      var limitDuration = getDurationAsSeconds(activity.attemptAbsoluteDurationLimit, scorm2004_regex.CMITimespan);
-                      if (limitDuration > 0) {
-                          var currentDuration = getDurationAsSeconds(activity.attemptAbsoluteDurationValue || "PT0H0M0S", scorm2004_regex.CMITimespan);
-                          if (currentDuration >= limitDuration) {
-                              result = false;
-                              failureReason = "Attempt duration limit exceeded";
-                          }
-                      }
-                  }
-                  if (result && activity.activityAbsoluteDurationLimit) {
-                      var limitDuration1 = getDurationAsSeconds(activity.activityAbsoluteDurationLimit, scorm2004_regex.CMITimespan);
-                      if (limitDuration1 > 0) {
-                          var currentDuration1 = getDurationAsSeconds(activity.activityAbsoluteDurationValue || "PT0H0M0S", scorm2004_regex.CMITimespan);
-                          if (currentDuration1 >= limitDuration1) {
-                              result = false;
-                              failureReason = "Activity duration limit exceeded";
-                          }
-                      }
-                  }
-                  if (result && activity.beginTimeLimit) {
-                      var currentTime = this.now();
-                      var beginTime = new Date(activity.beginTimeLimit);
-                      if (currentTime < beginTime) {
-                          result = false;
-                          failureReason = "Not yet time to begin";
-                      }
-                  }
-                  if (result && activity.endTimeLimit) {
-                      var currentTime1 = this.now();
-                      var endTime = new Date(activity.endTimeLimit);
-                      if (currentTime1 > endTime) {
-                          result = false;
-                          failureReason = "Time limit expired";
-                      }
-                  }
-                  if (emitEvent) this.fireEvent("onLimitConditionCheck", {
-                      activity: activity,
-                      result: result,
-                      failureReason: failureReason,
-                      checks: {
-                          attemptLimit: activity.attemptLimit,
-                          attemptCount: activity.attemptCount,
-                          attemptDurationLimit: activity.attemptAbsoluteDurationLimit,
-                          activityDurationLimit: activity.activityAbsoluteDurationLimit,
-                          beginTimeLimit: activity.beginTimeLimit,
-                          endTimeLimit: activity.endTimeLimit
-                      }
-                  });
-                  return result;
-              }
-          },
-          {
-              /**
-     * Check if activity is part of tree
-     */ key: "isActivityPartOfTree",
-              value: function isActivityPartOfTree(activity, root) {
-                  if (activity === root) {
-                      return true;
-                  }
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = root.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          if (this.isActivityPartOfTree(activity, child)) {
-                              return true;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Get all active activities in the tree
-     */ key: "getActiveActivities",
-              value: function getActiveActivities() {
-                  var activeActivities = [];
-                  if (this.activityTree.root) {
-                      this.collectActiveActivities(this.activityTree.root, activeActivities);
-                  }
-                  return activeActivities;
-              }
-          },
-          {
-              key: "collectActiveActivities",
-              value: function collectActiveActivities(activity, activeActivities) {
-                  if (activity.isActive) {
-                      activeActivities.push(activity);
-                  }
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          this.collectActiveActivities(child, activeActivities);
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-              }
-          },
-          {
-              /**
-     * Get required resources for activity
-     */ key: "getRequiredResources",
-              value: function getRequiredResources(activity) {
-                  var resources = [];
-                  var activityInfo = (activity.title + " " + activity.location).toLowerCase();
-                  if (activityInfo.includes("video") || activityInfo.includes("multimedia")) {
-                      resources.push("video-codec");
-                  }
-                  if (activityInfo.includes("audio") || activityInfo.includes("sound")) {
-                      resources.push("audio-codec");
-                  }
-                  if (activityInfo.includes("flash") || activityInfo.includes(".swf")) {
-                      resources.push("flash-plugin");
-                  }
-                  if (activityInfo.includes("java") || activityInfo.includes("applet")) {
-                      resources.push("java-runtime");
-                  }
-                  if (activity.children && activity.children.length > 0) {
-                      resources.push("high-bandwidth");
-                  }
-                  if (activity.attemptAbsoluteDurationLimit && this.parseDurationToMinutes(activity.attemptAbsoluteDurationLimit) > 60) {
-                      resources.push("extended-storage");
-                  }
-                  if (activity.attemptLimit && activity.attemptLimit > 1) {
-                      resources.push("persistent-storage");
-                  }
-                  return resources;
-              }
-          },
-          {
-              /**
-     * Check if resource is available
-     */ key: "isResourceAvailable",
-              value: function isResourceAvailable(resource) {
-                  try {
-                      switch(resource){
-                          case "video-codec":
-                              return !!document.createElement("video").canPlayType;
-                          case "audio-codec":
-                              return !!document.createElement("audio").canPlayType;
-                          case "flash-plugin":
-                              return navigator.plugins && Array.from(navigator.plugins).some(function(plugin) {
-                                  return plugin.name === "Shockwave Flash";
-                              });
-                          case "java-runtime":
-                              return navigator.plugins && Array.from(navigator.plugins).some(function(plugin) {
-                                  return plugin.name === "Java";
-                              });
-                          case "high-bandwidth":
-                              if ("connection" in navigator) {
-                                  var connection = navigator.connection;
-                                  return connection.effectiveType === "4g" || connection.downlink > 5;
-                              }
-                              return true;
-                          // Assume available if can't detect
-                          case "extended-storage":
-                              return true;
-                          case "persistent-storage":
-                              return "localStorage" in window && "sessionStorage" in window;
-                          default:
-                              return true;
-                      }
-                  } catch (error) {
-                      return false;
-                  }
-              }
-          },
-          {
-              /**
-     * Check system resource limits
-     */ key: "checkSystemLimits",
-              value: function checkSystemLimits() {
-                  try {
-                      var adequate = true;
-                      if ("memory" in performance) {
-                          var memory = performance.memory;
-                          var memoryUsagePercent = memory.usedJSHeapSize / memory.jsHeapSizeLimit;
-                          if (memoryUsagePercent > 0.8) {
-                              adequate = false;
-                          }
-                      }
-                      if ("deviceMemory" in navigator) {
-                          var deviceMemory = navigator.deviceMemory;
-                          if (deviceMemory < 2) {
-                              adequate = false;
-                          }
-                      }
-                      if ("hardwareConcurrency" in navigator) {
-                          var cores = navigator.hardwareConcurrency;
-                          if (cores < 2) {
-                              adequate = false;
-                          }
-                      }
-                      if ("connection" in navigator) {
-                          var connection = navigator.connection;
-                          if (connection.saveData || connection.effectiveType === "slow-2g") {
-                              adequate = false;
-                          }
-                      }
-                      return {
-                          adequate: adequate
-                      };
-                  } catch (error) {
-                      return {
-                          adequate: true
-                      };
-                  }
-              }
-          },
-          {
-              key: "hasPendingDeliveryRequests",
-              value: function hasPendingDeliveryRequests() {
-                  if (this.activityTree && this.activityTree.pendingRequests) {
-                      return this.activityTree.pendingRequests.length > 0;
-                  }
-                  if (typeof window !== "undefined" && window.pendingScormRequests) {
-                      return window.pendingScormRequests > 0;
-                  }
-                  return false;
-              }
-          },
-          {
-              key: "isDeliveryLocked",
-              value: function isDeliveryLocked() {
-                  if (this.activityTree && this.activityTree.navigationLocked) {
-                      return true;
-                  }
-                  if (this.activityTree && this.activityTree.terminationInProgress) {
-                      return true;
-                  }
-                  var resourceCheck = this.checkSystemLimits();
-                  if (!resourceCheck.adequate) {
-                      return true;
-                  }
-                  return !!(typeof window !== "undefined" && window.scormMaintenanceMode);
-              }
-          },
-          {
-              /**
-     * Get activity prerequisites
-     */ key: "getPrerequisites",
-              value: function getPrerequisites(activity) {
-                  var prerequisites = [];
-                  if (activity.sequencingRules && activity.sequencingRules.preConditionRules) {
-                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                      try {
-                          for(var _iterator = activity.sequencingRules.preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var rule = _step.value;
-                              if (rule.conditions && rule.conditions.length > 0) {
-                                  var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
-                                  try {
-                                      for(var _iterator1 = rule.conditions[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
-                                          var condition = _step1.value;
-                                          if (condition.referencedObjectiveID && condition.referencedObjectiveID !== activity.id) {
-                                              prerequisites.push(condition.referencedObjectiveID);
-                                          }
-                                      }
-                                  } catch (err) {
-                                      _didIteratorError1 = true;
-                                      _iteratorError1 = err;
-                                  } finally{
-                                      try {
-                                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
-                                              _iterator1.return();
-                                          }
-                                      } finally{
-                                          if (_didIteratorError1) {
-                                              throw _iteratorError1;
-                                          }
-                                      }
-                                  }
-                              }
-                          }
-                      } catch (err) {
-                          _didIteratorError = true;
-                          _iteratorError = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                  _iterator.return();
-                              }
-                          } finally{
-                              if (_didIteratorError) {
-                                  throw _iteratorError;
-                              }
-                          }
-                      }
-                  }
-                  if (activity.parent && activity.sequencingControls && !activity.sequencingControls.choiceExit) {
-                      var siblings = activity.parent.children;
-                      if (siblings) {
-                          var activityIndex = siblings.indexOf(activity);
-                          for(var i = 0; i < activityIndex; i++){
-                              var sibling = siblings[i];
-                              if (sibling) {
-                                  prerequisites.push(sibling.id);
-                              }
-                          }
-                      }
-                  }
-                  if (activity.prerequisiteActivities) {
-                      var _prerequisites;
-                      (_prerequisites = prerequisites).push.apply(_prerequisites, _to_consumable_array$c(activity.prerequisiteActivities));
-                  }
-                  return Array.from(new Set(prerequisites));
-              }
-          },
-          {
-              /**
-     * Check if prerequisite is satisfied
-     */ key: "isPrerequisiteSatisfied",
-              value: function isPrerequisiteSatisfied(prerequisiteId, _activity) {
-                  var prerequisite = this.activityTree.getActivity(prerequisiteId);
-                  if (!prerequisite) {
-                      return false;
-                  }
-                  return prerequisite.completionStatus === "completed";
-              }
-          },
-          {
-              /**
-     * Get objective dependencies
-     */ key: "getObjectiveDependencies",
-              value: function getObjectiveDependencies(activity) {
-                  var dependencies = [];
-                  var objectives = activity.objectives;
-                  if (objectives && objectives.length > 0) {
-                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                      try {
-                          for(var _iterator = objectives[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var objective = _step.value;
-                              if (objective.globalObjectiveID) {
-                                  dependencies.push(objective.globalObjectiveID);
-                              }
-                              if (!objective.satisfiedByMeasure && objective.readNormalizedMeasure) {
-                                  dependencies.push(objective.id + "_measure");
-                              }
-                          }
-                      } catch (err) {
-                          _didIteratorError = true;
-                          _iteratorError = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                  _iterator.return();
-                              }
-                          } finally{
-                              if (_didIteratorError) {
-                                  throw _iteratorError;
-                              }
-                          }
-                      }
-                  }
-                  if (activity.sequencingRules) {
-                      var allRules = _to_consumable_array$c(activity.sequencingRules.preConditionRules || []).concat(_to_consumable_array$c(activity.sequencingRules.exitConditionRules || []), _to_consumable_array$c(activity.sequencingRules.postConditionRules || []));
-                      var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
-                      try {
-                          for(var _iterator1 = allRules[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
-                              var rule = _step1.value;
-                              if (rule.conditions && rule.conditions.length > 0) {
-                                  var _iteratorNormalCompletion2 = true, _didIteratorError2 = false, _iteratorError2 = undefined;
-                                  try {
-                                      for(var _iterator2 = rule.conditions[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true){
-                                          var condition = _step2.value;
-                                          if (condition.objectiveReference && condition.objectiveReference !== activity.id) {
-                                              dependencies.push(condition.objectiveReference);
-                                          }
-                                      }
-                                  } catch (err) {
-                                      _didIteratorError2 = true;
-                                      _iteratorError2 = err;
-                                  } finally{
-                                      try {
-                                          if (!_iteratorNormalCompletion2 && _iterator2.return != null) {
-                                              _iterator2.return();
-                                          }
-                                      } finally{
-                                          if (_didIteratorError2) {
-                                              throw _iteratorError2;
-                                          }
-                                      }
-                                  }
-                              }
-                          }
-                      } catch (err) {
-                          _didIteratorError1 = true;
-                          _iteratorError1 = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
-                                  _iterator1.return();
-                              }
-                          } finally{
-                              if (_didIteratorError1) {
-                                  throw _iteratorError1;
-                              }
-                          }
-                      }
-                  }
-                  return Array.from(new Set(dependencies));
-              }
-          },
-          {
-              /**
-     * Check if objective dependency is satisfied
-     */ key: "isObjectiveDependencySatisfied",
-              value: function isObjectiveDependencySatisfied(objectiveId) {
-                  if (this.activityTree && this.activityTree.globalObjectives) {
-                      var globalObjectives = this.activityTree.globalObjectives;
-                      var globalObjective = globalObjectives[objectiveId];
-                      if (globalObjective) {
-                          return globalObjective.satisfied === true && globalObjective.statusKnown === true;
-                      }
-                  }
-                  if (objectiveId.endsWith("_measure")) {
-                      var baseObjectiveId = objectiveId.replace("_measure", "");
-                      if (this.activityTree && this.activityTree.globalObjectives) {
-                          var globalObjectives1 = this.activityTree.globalObjectives;
-                          var globalObjective1 = globalObjectives1[baseObjectiveId];
-                          if (globalObjective1) {
-                              return globalObjective1.measureKnown === true && globalObjective1.normalizedMeasure >= 0;
-                          }
-                      }
-                  }
-                  var referencedActivity = this.activityTree.getActivity(objectiveId);
-                  if (referencedActivity) {
-                      return referencedActivity.objectiveSatisfiedStatus && referencedActivity.objectiveMeasureStatus;
-                  }
-                  return false;
-              }
-          },
-          {
-              key: "getSequencingRuleDependencies",
-              value: function getSequencingRuleDependencies(activity) {
-                  var satisfied = true;
-                  try {
-                      if (activity.sequencingRules && activity.sequencingRules.preConditionRules) {
-                          var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                          try {
-                              for(var _iterator = activity.sequencingRules.preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                                  var rule = _step.value;
-                                  if (rule.conditions && rule.conditions.length > 0) {
-                                      var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
-                                      try {
-                                          for(var _iterator1 = rule.conditions[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
-                                              var condition = _step1.value;
-                                              var conditionType = condition.conditionType || condition.condition;
-                                              switch(conditionType){
-                                                  case "activityProgressKnown":
-                                                      if (!activity.progressMeasureStatus) satisfied = false;
-                                                      break;
-                                                  case "objectiveStatusKnown":
-                                                  case "objectiveSatisfied":
-                                                      {
-                                                          var objectiveId = condition.referencedObjectiveID || activity.id;
-                                                          if (!this.isObjectiveDependencySatisfied(objectiveId)) satisfied = false;
-                                                          break;
-                                                      }
-                                                  case "attemptLimitExceeded":
-                                                      if (activity.attemptLimit === null) satisfied = false;
-                                                      break;
-                                                  case "timeLimitExceeded":
-                                                      if (!activity.attemptAbsoluteDurationLimit && !activity.activityAbsoluteDurationLimit) satisfied = false;
-                                                      break;
-                                                  case "always":
-                                                  case "never":
-                                                      break;
-                                                  default:
-                                                      satisfied = false;
-                                              }
-                                          }
-                                      } catch (err) {
-                                          _didIteratorError1 = true;
-                                          _iteratorError1 = err;
-                                      } finally{
-                                          try {
-                                              if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
-                                                  _iterator1.return();
-                                              }
-                                          } finally{
-                                              if (_didIteratorError1) {
-                                                  throw _iteratorError1;
-                                              }
-                                          }
-                                      }
-                                  }
-                              }
-                          } catch (err) {
-                              _didIteratorError = true;
-                              _iteratorError = err;
-                          } finally{
-                              try {
-                                  if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                      _iterator.return();
-                                  }
-                              } finally{
-                                  if (_didIteratorError) {
-                                      throw _iteratorError;
-                                  }
-                              }
-                          }
-                      }
-                      if (activity.sequencingRules && activity.sequencingRules.exitConditionRules) {
-                          var _iteratorNormalCompletion2 = true, _didIteratorError2 = false, _iteratorError2 = undefined;
-                          try {
-                              for(var _iterator2 = activity.sequencingRules.exitConditionRules[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true){
-                                  var rule1 = _step2.value;
-                                  if (rule1.conditions && rule1.conditions.length > 0) {
-                                      var _iteratorNormalCompletion3 = true, _didIteratorError3 = false, _iteratorError3 = undefined;
-                                      try {
-                                          for(var _iterator3 = rule1.conditions[Symbol.iterator](), _step3; !(_iteratorNormalCompletion3 = (_step3 = _iterator3.next()).done); _iteratorNormalCompletion3 = true){
-                                              var condition1 = _step3.value;
-                                              var conditionType1 = condition1.conditionType || condition1.condition;
-                                              if ([
-                                                  "objectiveStatusKnown",
-                                                  "objectiveSatisfied"
-                                              ].includes(conditionType1)) {
-                                                  var objectiveId1 = condition1.referencedObjectiveID || activity.id;
-                                                  if (!this.isObjectiveDependencySatisfied(objectiveId1)) satisfied = false;
-                                              }
-                                          }
-                                      } catch (err) {
-                                          _didIteratorError3 = true;
-                                          _iteratorError3 = err;
-                                      } finally{
-                                          try {
-                                              if (!_iteratorNormalCompletion3 && _iterator3.return != null) {
-                                                  _iterator3.return();
-                                              }
-                                          } finally{
-                                              if (_didIteratorError3) {
-                                                  throw _iteratorError3;
-                                              }
-                                          }
-                                      }
-                                  }
-                              }
-                          } catch (err) {
-                              _didIteratorError2 = true;
-                              _iteratorError2 = err;
-                          } finally{
-                              try {
-                                  if (!_iteratorNormalCompletion2 && _iterator2.return != null) {
-                                      _iterator2.return();
-                                  }
-                              } finally{
-                                  if (_didIteratorError2) {
-                                      throw _iteratorError2;
-                                  }
-                              }
-                          }
-                      }
-                      if (activity.rollupRules && activity.rollupRules.rules) {
-                          var _iteratorNormalCompletion4 = true, _didIteratorError4 = false, _iteratorError4 = undefined;
-                          try {
-                              for(var _iterator4 = activity.rollupRules.rules[Symbol.iterator](), _step4; !(_iteratorNormalCompletion4 = (_step4 = _iterator4.next()).done); _iteratorNormalCompletion4 = true){
-                                  var rule2 = _step4.value;
-                                  if (rule2.conditions && rule2.conditions.length > 0) {
-                                      if (activity.children && activity.children.length > 0) {
-                                          var _iteratorNormalCompletion5 = true, _didIteratorError5 = false, _iteratorError5 = undefined;
-                                          try {
-                                              for(var _iterator5 = activity.children[Symbol.iterator](), _step5; !(_iteratorNormalCompletion5 = (_step5 = _iterator5.next()).done); _iteratorNormalCompletion5 = true){
-                                                  var child = _step5.value;
-                                                  if (!child.isCompleted) {
-                                                      satisfied = false;
-                                                      break;
-                                                  }
-                                              }
-                                          } catch (err) {
-                                              _didIteratorError5 = true;
-                                              _iteratorError5 = err;
-                                          } finally{
-                                              try {
-                                                  if (!_iteratorNormalCompletion5 && _iterator5.return != null) {
-                                                      _iterator5.return();
-                                                  }
-                                              } finally{
-                                                  if (_didIteratorError5) {
-                                                      throw _iteratorError5;
-                                                  }
-                                              }
-                                          }
-                                      }
-                                  }
-                              }
-                          } catch (err) {
-                              _didIteratorError4 = true;
-                              _iteratorError4 = err;
-                          } finally{
-                              try {
-                                  if (!_iteratorNormalCompletion4 && _iterator4.return != null) {
-                                      _iterator4.return();
-                                  }
-                              } finally{
-                                  if (_didIteratorError4) {
-                                      throw _iteratorError4;
-                                  }
-                              }
-                          }
-                      }
-                  } catch (error) {
-                      satisfied = false;
-                  }
-                  return {
-                      satisfied: satisfied
-                  };
-              }
-          },
-          {
-              /**
-     * Helper method to parse ISO 8601 duration to minutes
-     */ key: "parseDurationToMinutes",
-              value: function parseDurationToMinutes(duration) {
-                  return getDurationAsSeconds(duration, scorm2004_regex.CMITimespan) / 60;
-              }
-          },
-          {
-              /**
-     * Fire a sequencing event
-     * @param {string} eventType - The type of event
-     * @param {any} data - Event data
-     */ key: "fireEvent",
-              value: function fireEvent(eventType, data) {
-                  try {
-                      if (this.eventCallback) {
-                          this.eventCallback(eventType, data);
-                      }
-                  } catch (error) {
-                      console.warn("Failed to fire delivery validator event ".concat(eventType, ": ").concat(error));
-                  }
-              }
-          }
-      ]);
-      return DeliveryValidator;
-  }();
-
-  function _class_call_check$17(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$17(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$17(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$17(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$13(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$11 = Object.defineProperty;
-  var __defNormalProp$11 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$11(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$11 = function __publicField(obj, key, value) {
-      return __defNormalProp$11(obj, (_type_of$13(key)) !== "symbol" ? key + "" : key, value);
+      return __defNormalProp$18(obj, (_type_of$1a(key)) !== "symbol" ? key + "" : key, value);
   };
   var ActivityTreeQueries = /*#__PURE__*/ function() {
       function ActivityTreeQueries(activityTree) {
-          _class_call_check$17(this, ActivityTreeQueries);
-          __publicField$11(this, "activityTree", activityTree);
+          _class_call_check$1e(this, ActivityTreeQueries);
+          __publicField$18(this, "activityTree", activityTree);
       }
-      _create_class$17(ActivityTreeQueries, [
+      _create_class$1d(ActivityTreeQueries, [
           {
               /**
      * Check if activity is in the activity tree
@@ -6968,7 +2837,12 @@
       return ActivityTreeQueries;
   }();
 
-  function _type_of$12(obj) {
+  function compareMeasure(measure, threshold) {
+      var difference = measure - threshold;
+      return Math.abs(difference) <= 1e-9 ? 0 : Math.sign(difference);
+  }
+
+  function _type_of$19(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
@@ -6988,7 +2862,7 @@
   }, // Custom key function that excludes the error class from the cache key
   // since it can't be stringified and doesn't affect the validation result
   function(CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) {
-      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$12(value), "]");
+      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$19(value), "]");
       return "".concat(CMIElement, ":").concat(valueKey, ":").concat(regexPattern, ":").concat(errorCode, ":").concat(allowEmptyString || false);
   }, // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
   {
@@ -7027,18 +2901,18 @@
       return checkValidRange(CMIElement, value, rangePattern, scorm2004_errors.VALUE_OUT_OF_RANGE, Scorm2004ValidationError);
   }
 
-  function _assert_this_initialized$s(self) {
+  function _assert_this_initialized$t(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
       return self;
   }
-  function _call_super$s(_this, derived, args) {
-      derived = _get_prototype_of$s(derived);
-      return _possible_constructor_return$s(_this, _is_native_reflect_construct$s() ? Reflect.construct(derived, args || [], _get_prototype_of$s(_this).constructor) : derived.apply(_this, args));
+  function _call_super$t(_this, derived, args) {
+      derived = _get_prototype_of$t(derived);
+      return _possible_constructor_return$t(_this, _is_native_reflect_construct$t() ? Reflect.construct(derived, args || [], _get_prototype_of$t(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$16(instance, Constructor) {
+  function _class_call_check$1d(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$16(target, props) {
+  function _defineProperties$1c(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -7047,17 +2921,17 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$16(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$16(Constructor.prototype, protoProps);
+  function _create_class$1c(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1c(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _get_prototype_of$s(o) {
-      _get_prototype_of$s = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
+  function _get_prototype_of$t(o) {
+      _get_prototype_of$t = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
           return o.__proto__ || Object.getPrototypeOf(o);
       };
-      return _get_prototype_of$s(o);
+      return _get_prototype_of$t(o);
   }
-  function _inherits$s(subClass, superClass) {
+  function _inherits$t(subClass, superClass) {
       if (typeof superClass !== "function" && superClass !== null) {
           throw new TypeError("Super expression must either be null or a function");
       }
@@ -7068,42 +2942,42 @@
               configurable: true
           }
       });
-      if (superClass) _set_prototype_of$s(subClass, superClass);
+      if (superClass) _set_prototype_of$t(subClass, superClass);
   }
-  function _is_native_reflect_construct$s() {
+  function _is_native_reflect_construct$t() {
       try {
           var result = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function() {}));
       } catch (_) {}
-      return (_is_native_reflect_construct$s = function() {
+      return (_is_native_reflect_construct$t = function() {
           return !!result;
       })();
   }
-  function _possible_constructor_return$s(self, call) {
-      if (call && (_type_of$11(call) === "object" || typeof call === "function")) return call;
-      return _assert_this_initialized$s(self);
+  function _possible_constructor_return$t(self, call) {
+      if (call && (_type_of$18(call) === "object" || typeof call === "function")) return call;
+      return _assert_this_initialized$t(self);
   }
-  function _set_prototype_of$s(o, p) {
-      _set_prototype_of$s = Object.setPrototypeOf || function setPrototypeOf(o, p) {
+  function _set_prototype_of$t(o, p) {
+      _set_prototype_of$t = Object.setPrototypeOf || function setPrototypeOf(o, p) {
           o.__proto__ = p;
           return o;
       };
-      return _set_prototype_of$s(o, p);
+      return _set_prototype_of$t(o, p);
   }
-  function _type_of$11(obj) {
+  function _type_of$18(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$10 = Object.defineProperty;
-  var __defNormalProp$10 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$10(obj, key, {
+  var __defProp$17 = Object.defineProperty;
+  var __defNormalProp$17 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$17(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$10 = function __publicField(obj, key, value) {
-      return __defNormalProp$10(obj, (typeof key === "undefined" ? "undefined" : _type_of$11(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$17 = function __publicField(obj, key, value) {
+      return __defNormalProp$17(obj, (typeof key === "undefined" ? "undefined" : _type_of$18(key)) !== "symbol" ? key + "" : key, value);
   };
   var SelectionTiming = /* @__PURE__ */ function(SelectionTiming2) {
       SelectionTiming2["NEVER"] = "never";
@@ -7118,47 +2992,47 @@
       return RandomizationTiming2;
   }(RandomizationTiming || {});
   var SequencingControls = /*#__PURE__*/ function(BaseCMI) {
-      _inherits$s(SequencingControls, BaseCMI);
+      _inherits$t(SequencingControls, BaseCMI);
       function SequencingControls() {
-          _class_call_check$16(this, SequencingControls);
+          _class_call_check$1d(this, SequencingControls);
           var _this;
-          _this = _call_super$s(this, SequencingControls, [
+          _this = _call_super$t(this, SequencingControls, [
               "sequencingControls"
           ]);
           // Sequencing Control Modes
-          __publicField$10(_this, "_enabled", true);
-          __publicField$10(_this, "_choice", true);
-          __publicField$10(_this, "_choiceExit", true);
+          __publicField$17(_this, "_enabled", true);
+          __publicField$17(_this, "_choice", true);
+          __publicField$17(_this, "_choiceExit", true);
           // Per SCORM 2004 Sequencing & Navigation, flow defaults to true
-          __publicField$10(_this, "_flow", true);
-          __publicField$10(_this, "_forwardOnly", false);
-          __publicField$10(_this, "_useCurrentAttemptObjectiveInfo", true);
-          __publicField$10(_this, "_useCurrentAttemptProgressInfo", true);
+          __publicField$17(_this, "_flow", true);
+          __publicField$17(_this, "_forwardOnly", false);
+          __publicField$17(_this, "_useCurrentAttemptObjectiveInfo", true);
+          __publicField$17(_this, "_useCurrentAttemptProgressInfo", true);
           // Constrain Choice Controls
-          __publicField$10(_this, "_preventActivation", false);
-          __publicField$10(_this, "_constrainChoice", false);
+          __publicField$17(_this, "_preventActivation", false);
+          __publicField$17(_this, "_constrainChoice", false);
           // Rule-driven traversal limiter (e.g., post-condition stopForwardTraversal)
-          __publicField$10(_this, "_stopForwardTraversal", false);
+          __publicField$17(_this, "_stopForwardTraversal", false);
           // Rollup Controls
-          __publicField$10(_this, "_rollupObjectiveSatisfied", true);
-          __publicField$10(_this, "_rollupProgressCompletion", true);
-          __publicField$10(_this, "_objectiveMeasureWeight", 1);
+          __publicField$17(_this, "_rollupObjectiveSatisfied", true);
+          __publicField$17(_this, "_rollupProgressCompletion", true);
+          __publicField$17(_this, "_objectiveMeasureWeight", 1);
           // Selection Controls
-          __publicField$10(_this, "_selectionTiming", "never" /* NEVER */ );
-          __publicField$10(_this, "_selectCount", null);
-          __publicField$10(_this, "_selectionCountStatus", false);
-          __publicField$10(_this, "_randomizeChildren", false);
+          __publicField$17(_this, "_selectionTiming", "never" /* NEVER */ );
+          __publicField$17(_this, "_selectCount", null);
+          __publicField$17(_this, "_selectionCountStatus", false);
+          __publicField$17(_this, "_randomizeChildren", false);
           // Randomization Controls
-          __publicField$10(_this, "_randomizationTiming", "never" /* NEVER */ );
-          __publicField$10(_this, "_reorderChildren", false);
+          __publicField$17(_this, "_randomizationTiming", "never" /* NEVER */ );
+          __publicField$17(_this, "_reorderChildren", false);
           // Auto-completion/satisfaction controls
-          __publicField$10(_this, "_completionSetByContent", false);
-          __publicField$10(_this, "_objectiveSetByContent", false);
+          __publicField$17(_this, "_completionSetByContent", false);
+          __publicField$17(_this, "_objectiveSetByContent", false);
           // Delivery Controls
-          __publicField$10(_this, "_tracked", true);
+          __publicField$17(_this, "_tracked", true);
           return _this;
       }
-      _create_class$16(SequencingControls, [
+      _create_class$1c(SequencingControls, [
           {
               /**
      * Reset the sequencing controls to their default values
@@ -7598,18 +3472,84 @@
       return SequencingControls;
   }(BaseCMI);
 
-  function _assert_this_initialized$r(self) {
+  function isTimeLimitExceeded(activity, now, getElapsedSeconds) {
+      var limit = activity.timeLimitDuration;
+      if (!limit && activity.attemptAbsoluteDurationLimit) {
+          limit = activity.attemptAbsoluteDurationLimit;
+      }
+      if (!limit) {
+          return false;
+      }
+      var limitSeconds = getDurationAsSeconds(limit, scorm2004_regex.CMITimespan);
+      if (limitSeconds <= 0) {
+          return false;
+      }
+      var elapsedSeconds = 0;
+      var hasHookValue = false;
+      if (getElapsedSeconds) {
+          try {
+              var hookResult = getElapsedSeconds(activity);
+              if (typeof hookResult === "number" && !Number.isNaN(hookResult) && hookResult >= 0) {
+                  elapsedSeconds = hookResult;
+                  hasHookValue = true;
+              }
+          } catch (unused) {
+              elapsedSeconds = 0;
+          }
+      }
+      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptExperiencedDuration) {
+          var attemptDurationSeconds = getDurationAsSeconds(activity.attemptExperiencedDuration, scorm2004_regex.CMITimespan);
+          if (attemptDurationSeconds > 0) {
+              elapsedSeconds = attemptDurationSeconds;
+          }
+      }
+      if (!hasHookValue && elapsedSeconds === 0 && activity.attemptAbsoluteStartTime) {
+          try {
+              var start = new Date(activity.attemptAbsoluteStartTime).getTime();
+              var nowMs = now().getTime();
+              if (!Number.isNaN(start) && !Number.isNaN(nowMs) && nowMs >= start) {
+                  elapsedSeconds = (nowMs - start) / 1e3;
+              }
+          } catch (unused) {
+              elapsedSeconds = 0;
+          }
+      }
+      return elapsedSeconds > limitSeconds;
+  }
+  function isOutsideAvailableTimeRange(activity, clock) {
+      var beginTime = activity.beginTimeLimit;
+      var endTime = activity.endTimeLimit;
+      if (!beginTime && !endTime) {
+          return false;
+      }
+      var now = clock();
+      if (beginTime) {
+          var beginDate = new Date(beginTime);
+          if (now < beginDate) {
+              return true;
+          }
+      }
+      if (endTime) {
+          var endDate = new Date(endTime);
+          if (now > endDate) {
+              return true;
+          }
+      }
+      return false;
+  }
+
+  function _assert_this_initialized$s(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
       return self;
   }
-  function _call_super$r(_this, derived, args) {
-      derived = _get_prototype_of$r(derived);
-      return _possible_constructor_return$r(_this, _is_native_reflect_construct$r() ? Reflect.construct(derived, args || [], _get_prototype_of$r(_this).constructor) : derived.apply(_this, args));
+  function _call_super$s(_this, derived, args) {
+      derived = _get_prototype_of$s(derived);
+      return _possible_constructor_return$s(_this, _is_native_reflect_construct$s() ? Reflect.construct(derived, args || [], _get_prototype_of$s(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$15(instance, Constructor) {
+  function _class_call_check$1c(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$15(target, props) {
+  function _defineProperties$1b(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -7618,8 +3558,830 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$15(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$15(Constructor.prototype, protoProps);
+  function _create_class$1b(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1b(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$1b(Constructor, staticProps);
+      return Constructor;
+  }
+  function _get_prototype_of$s(o) {
+      _get_prototype_of$s = Object.setPrototypeOf ? Object.getPrototypeOf : function getPrototypeOf(o) {
+          return o.__proto__ || Object.getPrototypeOf(o);
+      };
+      return _get_prototype_of$s(o);
+  }
+  function _inherits$s(subClass, superClass) {
+      if (typeof superClass !== "function" && superClass !== null) {
+          throw new TypeError("Super expression must either be null or a function");
+      }
+      subClass.prototype = Object.create(superClass && superClass.prototype, {
+          constructor: {
+              value: subClass,
+              writable: true,
+              configurable: true
+          }
+      });
+      if (superClass) _set_prototype_of$s(subClass, superClass);
+  }
+  function _instanceof$g(left, right) {
+      "@swc/helpers - instanceof";
+      if (right != null && typeof Symbol !== "undefined" && right[Symbol.hasInstance]) {
+          return !!right[Symbol.hasInstance](left);
+      } else return left instanceof right;
+  }
+  function _is_native_reflect_construct$s() {
+      try {
+          var result = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function() {}));
+      } catch (_) {}
+      return (_is_native_reflect_construct$s = function() {
+          return !!result;
+      })();
+  }
+  function _possible_constructor_return$s(self, call) {
+      if (call && (_type_of$17(call) === "object" || typeof call === "function")) return call;
+      return _assert_this_initialized$s(self);
+  }
+  function _set_prototype_of$s(o, p) {
+      _set_prototype_of$s = Object.setPrototypeOf || function setPrototypeOf(o, p) {
+          o.__proto__ = p;
+          return o;
+      };
+      return _set_prototype_of$s(o, p);
+  }
+  function _type_of$17(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$16 = Object.defineProperty;
+  var __defNormalProp$16 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$16(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$16 = function __publicField(obj, key, value) {
+      return __defNormalProp$16(obj, (typeof key === "undefined" ? "undefined" : _type_of$17(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var RuleConditionType = /* @__PURE__ */ function(RuleConditionType2) {
+      RuleConditionType2["SATISFIED"] = "satisfied";
+      RuleConditionType2["OBJECTIVE_SATISFIED"] = "objectiveSatisfied";
+      RuleConditionType2["OBJECTIVE_STATUS_KNOWN"] = "objectiveStatusKnown";
+      RuleConditionType2["OBJECTIVE_MEASURE_KNOWN"] = "objectiveMeasureKnown";
+      RuleConditionType2["OBJECTIVE_MEASURE_GREATER_THAN"] = "objectiveMeasureGreaterThan";
+      RuleConditionType2["OBJECTIVE_MEASURE_LESS_THAN"] = "objectiveMeasureLessThan";
+      RuleConditionType2["COMPLETED"] = "completed";
+      RuleConditionType2["ACTIVITY_COMPLETED"] = "activityCompleted";
+      RuleConditionType2["PROGRESS_KNOWN"] = "progressKnown";
+      RuleConditionType2["ACTIVITY_PROGRESS_KNOWN"] = "activityProgressKnown";
+      RuleConditionType2["ATTEMPTED"] = "attempted";
+      RuleConditionType2["ATTEMPT_LIMIT_EXCEEDED"] = "attemptLimitExceeded";
+      RuleConditionType2["TIME_LIMIT_EXCEEDED"] = "timeLimitExceeded";
+      RuleConditionType2["OUTSIDE_AVAILABLE_TIME_RANGE"] = "outsideAvailableTimeRange";
+      RuleConditionType2["ALWAYS"] = "always";
+      RuleConditionType2["NEVER"] = "never";
+      return RuleConditionType2;
+  }(RuleConditionType || {});
+  var RuleActionType = /* @__PURE__ */ function(RuleActionType2) {
+      RuleActionType2["SKIP"] = "skip";
+      RuleActionType2["DISABLED"] = "disabled";
+      RuleActionType2["HIDE_FROM_CHOICE"] = "hiddenFromChoice";
+      RuleActionType2["STOP_FORWARD_TRAVERSAL"] = "stopForwardTraversal";
+      RuleActionType2["EXIT_PARENT"] = "exitParent";
+      RuleActionType2["EXIT_ALL"] = "exitAll";
+      RuleActionType2["RETRY"] = "retry";
+      RuleActionType2["RETRY_ALL"] = "retryAll";
+      RuleActionType2["CONTINUE"] = "continue";
+      RuleActionType2["PREVIOUS"] = "previous";
+      RuleActionType2["EXIT"] = "exit";
+      return RuleActionType2;
+  }(RuleActionType || {});
+  var TRACKING_CONDITIONS = /* @__PURE__ */ new Set([
+      "satisfied" /* SATISFIED */ ,
+      "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ ,
+      "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ ,
+      "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ ,
+      "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ ,
+      "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ ,
+      "completed" /* COMPLETED */ ,
+      "activityCompleted" /* ACTIVITY_COMPLETED */ ,
+      "progressKnown" /* PROGRESS_KNOWN */ ,
+      "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ 
+  ]);
+  function isProgressKnown(status) {
+      return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
+  }
+  function deferMeasureStatus(activity) {
+      return activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
+  }
+  function deferCompletion(activity) {
+      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      return activity.completedByMeasure && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+  }
+  function deferSatisfaction(activity) {
+      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      var _activity_primaryObjective;
+      return ((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.satisfiedByMeasure) === true && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+  }
+  function kleeneNot(value) {
+      if (value === "unknown") {
+          return "unknown";
+      }
+      return !value;
+  }
+  function kleeneAnd(values) {
+      var hasUnknown = false;
+      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+      try {
+          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+              var value = _step.value;
+              if (value === false) {
+                  return false;
+              }
+              if (value === "unknown") {
+                  hasUnknown = true;
+              }
+          }
+      } catch (err) {
+          _didIteratorError = true;
+          _iteratorError = err;
+      } finally{
+          try {
+              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                  _iterator.return();
+              }
+          } finally{
+              if (_didIteratorError) {
+                  throw _iteratorError;
+              }
+          }
+      }
+      return hasUnknown ? "unknown" : true;
+  }
+  function kleeneOr(values) {
+      var hasUnknown = false;
+      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+      try {
+          for(var _iterator = values[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+              var value = _step.value;
+              if (value === true) {
+                  return true;
+              }
+              if (value === "unknown") {
+                  hasUnknown = true;
+              }
+          }
+      } catch (err) {
+          _didIteratorError = true;
+          _iteratorError = err;
+      } finally{
+          try {
+              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                  _iterator.return();
+              }
+          } finally{
+              if (_didIteratorError) {
+                  throw _iteratorError;
+              }
+          }
+      }
+      return hasUnknown ? "unknown" : false;
+  }
+  function combineRuleConditionResults(values, conditionCombination) {
+      if (values.length === 0) {
+          return false;
+      }
+      if (conditionCombination === "all" || conditionCombination === "and" /* AND */ ) {
+          return kleeneAnd(values);
+      }
+      if (conditionCombination === "any" || conditionCombination === "or" /* OR */ ) {
+          return kleeneOr(values);
+      }
+      return false;
+  }
+  var _RuleCondition = /*#__PURE__*/ function(BaseCMI) {
+      _inherits$s(_RuleCondition, BaseCMI);
+      function _RuleCondition() {
+          var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", operator = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, parameters = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : /* @__PURE__ */ new Map();
+          _class_call_check$1c(this, _RuleCondition);
+          var _this;
+          _this = _call_super$s(this, _RuleCondition, [
+              "ruleCondition"
+          ]);
+          __publicField$16(_this, "_condition", "always" /* ALWAYS */ );
+          __publicField$16(_this, "_operator", null);
+          __publicField$16(_this, "_parameters", /* @__PURE__ */ new Map());
+          __publicField$16(_this, "_referencedObjective", null);
+          _this._condition = condition;
+          _this._operator = operator;
+          _this._parameters = parameters;
+          return _this;
+      }
+      _create_class$1b(_RuleCondition, [
+          {
+              /**
+     * Called when the API needs to be reset
+     */ key: "reset",
+              value: function reset() {
+                  this._initialized = false;
+                  this._condition = "always" /* ALWAYS */ ;
+                  this._operator = null;
+                  this._parameters = /* @__PURE__ */ new Map();
+              }
+          },
+          {
+              key: "condition",
+              get: /**
+     * Getter for condition
+     * @return {RuleConditionType}
+     */ function get() {
+                  return this._condition;
+              },
+              set: /**
+     * Setter for condition
+     * @param {RuleConditionType} condition
+     */ function set(condition) {
+                  this._condition = condition;
+              }
+          },
+          {
+              key: "operator",
+              get: /**
+     * Getter for operator
+     * @return {RuleConditionOperator | null}
+     */ function get() {
+                  return this._operator;
+              },
+              set: /**
+     * Setter for operator
+     * @param {RuleConditionOperator | null} operator
+     */ function set(operator) {
+                  this._operator = operator;
+              }
+          },
+          {
+              key: "parameters",
+              get: /**
+     * Getter for parameters
+     * @return {Map<string, any>}
+     */ function get() {
+                  return this._parameters;
+              },
+              set: /**
+     * Setter for parameters
+     * @param {Map<string, any>} parameters
+     */ function set(parameters) {
+                  this._parameters = parameters;
+              }
+          },
+          {
+              key: "referencedObjective",
+              get: function get() {
+                  return this._referencedObjective;
+              },
+              set: function set(objectiveId) {
+                  this._referencedObjective = objectiveId;
+              }
+          },
+          {
+              key: "resolveReferencedObjective",
+              value: function resolveReferencedObjective(activity) {
+                  var _this = this;
+                  var _activity_primaryObjective;
+                  if (!this._referencedObjective) {
+                      return null;
+                  }
+                  if (((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.id) === this._referencedObjective) {
+                      return activity.primaryObjective;
+                  }
+                  var objectives = activity.objectives || [];
+                  return objectives.find(function(obj) {
+                      return obj.id === _this._referencedObjective;
+                  }) || null;
+              }
+          },
+          {
+              /**
+     * Evaluate the condition for an activity
+     * @param {Activity} activity - The activity to evaluate the condition for
+     * @return {RuleConditionEvaluation} - True, false, or unknown per SCORM 2004 4th Ed.
+     */ // Explicit null suppresses the legacy static hook for per-process evaluation.
+              key: "evaluate",
+              value: function evaluate(activity) {
+                  var now = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : _RuleCondition._now, getElapsedSeconds = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : _RuleCondition._getElapsedSecondsHook;
+                  var _activity_sequencingControls;
+                  var result;
+                  var hasReferencedObjective = this._referencedObjective !== null;
+                  var referencedObjective = this.resolveReferencedObjective(activity);
+                  if (((_activity_sequencingControls = activity.sequencingControls) === null || _activity_sequencingControls === void 0 ? void 0 : _activity_sequencingControls.tracked) === false && TRACKING_CONDITIONS.has(this._condition)) {
+                      result = "unknown";
+                  } else switch(this._condition){
+                      case "satisfied" /* SATISFIED */ :
+                      case "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ :
+                          if (hasReferencedObjective && !referencedObjective) {
+                              result = false;
+                          } else if (deferSatisfaction(activity, referencedObjective)) {
+                              result = "unknown";
+                          } else if (referencedObjective) {
+                              result = referencedObjective.satisfiedStatusKnown || referencedObjective.progressStatus ? referencedObjective.satisfiedStatus === true : "unknown";
+                          } else if (activity.objectiveSatisfiedStatusKnown) {
+                              result = activity.objectiveSatisfiedStatus === true;
+                          } else if (!activity.primaryObjective && activity.successStatus !== SuccessStatus.UNKNOWN) {
+                              result = activity.successStatus === SuccessStatus.PASSED;
+                          } else {
+                              result = "unknown";
+                          }
+                          break;
+                      case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ :
+                          result = hasReferencedObjective && !referencedObjective || deferSatisfaction(activity, referencedObjective) ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
+                          break;
+                      case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ :
+                          result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.measureStatus : !!activity.objectiveMeasureStatus;
+                          break;
+                      case "objectiveMeasureGreaterThan" /* OBJECTIVE_MEASURE_GREATER_THAN */ :
+                          {
+                              if (hasReferencedObjective && !referencedObjective) {
+                                  result = false;
+                                  break;
+                              }
+                              var greaterThanValue = this._parameters.get("threshold") || 0;
+                              var measureStatus = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
+                              var measureValue = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
+                              result = measureStatus ? compareMeasure(measureValue, greaterThanValue) > 0 : "unknown";
+                              break;
+                          }
+                      case "objectiveMeasureLessThan" /* OBJECTIVE_MEASURE_LESS_THAN */ :
+                          {
+                              if (hasReferencedObjective && !referencedObjective) {
+                                  result = false;
+                                  break;
+                              }
+                              var lessThanValue = this._parameters.get("threshold") || 0;
+                              var measureStatus1 = referencedObjective ? referencedObjective.measureStatus : activity.objectiveMeasureStatus;
+                              var measureValue1 = referencedObjective ? referencedObjective.normalizedMeasure : activity.objectiveNormalizedMeasure;
+                              result = measureStatus1 ? compareMeasure(measureValue1, lessThanValue) < 0 : "unknown";
+                              break;
+                          }
+                      case "completed" /* COMPLETED */ :
+                      case "activityCompleted" /* ACTIVITY_COMPLETED */ :
+                          if (hasReferencedObjective && !referencedObjective) {
+                              result = false;
+                          } else {
+                              var status = deferCompletion(activity, referencedObjective) ? CompletionStatus.UNKNOWN : (referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus;
+                              result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
+                          }
+                          break;
+                      case "progressKnown" /* PROGRESS_KNOWN */ :
+                      case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ :
+                          if (hasReferencedObjective && !referencedObjective) {
+                              result = false;
+                          } else {
+                              result = !deferCompletion(activity, referencedObjective) && isProgressKnown((referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus);
+                          }
+                          break;
+                      case "attempted" /* ATTEMPTED */ :
+                          result = activity.attemptCount > 0;
+                          break;
+                      case "attemptLimitExceeded" /* ATTEMPT_LIMIT_EXCEEDED */ :
+                          result = activity.hasAttemptLimitExceeded();
+                          break;
+                      case "timeLimitExceeded" /* TIME_LIMIT_EXCEEDED */ :
+                          result = isTimeLimitExceeded(activity, now, getElapsedSeconds);
+                          break;
+                      case "outsideAvailableTimeRange" /* OUTSIDE_AVAILABLE_TIME_RANGE */ :
+                          result = isOutsideAvailableTimeRange(activity, now);
+                          break;
+                      case "always" /* ALWAYS */ :
+                          result = true;
+                          break;
+                      case "never" /* NEVER */ :
+                          result = false;
+                          break;
+                      default:
+                          result = false;
+                          break;
+                  }
+                  if (this._operator === "not" /* NOT */ ) {
+                      result = kleeneNot(result);
+                  }
+                  return result;
+              }
+          },
+          {
+              /**
+     * Parse ISO 8601 duration to milliseconds
+     * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
+     * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
+     * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
+     * @return {number} - Duration in milliseconds
+     * @private
+     */ key: "parseISO8601Duration",
+              value: function parseISO8601Duration(duration) {
+                  var seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
+                  return seconds * 1e3;
+              }
+          },
+          {
+              /**
+     * toJSON for RuleCondition
+     * @return {object}
+     */ key: "toJSON",
+              value: function toJSON() {
+                  this.jsonString = true;
+                  var result = {
+                      condition: this._condition,
+                      operator: this._operator,
+                      parameters: Object.fromEntries(this._parameters)
+                  };
+                  this.jsonString = false;
+                  return result;
+              }
+          }
+      ], [
+          {
+              key: "setNowProvider",
+              value: /**
+     * Allow integrators to override the clock used for time-based rules.
+     */ function setNowProvider(now) {
+                  if (typeof now === "function") {
+                      _RuleCondition._now = now;
+                  }
+              }
+          },
+          {
+              key: "setElapsedSecondsHook",
+              value: /**
+     * Allow integrators to set an elapsed seconds hook for time limit calculations
+     */ function setElapsedSecondsHook(hook) {
+                  _RuleCondition._getElapsedSecondsHook = hook;
+              }
+          }
+      ]);
+      return _RuleCondition;
+  }(BaseCMI);
+  // Optional, overridable provider for current time (LMS may set via SequencingService)
+  __publicField$16(_RuleCondition, "_now", function() {
+      return /* @__PURE__ */ new Date();
+  });
+  // Optional, overridable hook for getting elapsed seconds
+  __publicField$16(_RuleCondition, "_getElapsedSecondsHook");
+  var RuleCondition = _RuleCondition;
+  var SequencingRule = /*#__PURE__*/ function(BaseCMI) {
+      _inherits$s(SequencingRule, BaseCMI);
+      function SequencingRule() {
+          var action = arguments.length > 0 && arguments[0] !== void 0 /* SKIP */  ? arguments[0] : "skip", conditionCombination = arguments.length > 1 && arguments[1] !== void 0 /* AND */  ? arguments[1] : "and";
+          _class_call_check$1c(this, SequencingRule);
+          var _this;
+          _this = _call_super$s(this, SequencingRule, [
+              "sequencingRule"
+          ]);
+          __publicField$16(_this, "_conditions", []);
+          __publicField$16(_this, "_action", "skip" /* SKIP */ );
+          __publicField$16(_this, "_conditionCombination", "and" /* AND */ );
+          _this._action = action;
+          _this._conditionCombination = conditionCombination;
+          return _this;
+      }
+      _create_class$1b(SequencingRule, [
+          {
+              /**
+     * Called when the API needs to be reset
+     */ key: "reset",
+              value: function reset() {
+                  this._initialized = false;
+                  this._conditions = [];
+                  this._action = "skip" /* SKIP */ ;
+                  this._conditionCombination = "and" /* AND */ ;
+              }
+          },
+          {
+              key: "conditions",
+              get: /**
+     * Getter for conditions
+     * @return {RuleCondition[]}
+     */ function get() {
+                  return this._conditions;
+              }
+          },
+          {
+              /**
+     * Add a condition to the rule
+     * @param {RuleCondition} condition - The condition to add
+     */ key: "addCondition",
+              value: function addCondition(condition) {
+                  if (!_instanceof$g(condition, RuleCondition)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  if (!this._conditions.includes(condition)) {
+                      this._conditions.push(condition);
+                  }
+              }
+          },
+          {
+              /**
+     * Remove a condition from the rule
+     * @param {RuleCondition} condition - The condition to remove
+     * @return {boolean} - True if the condition was removed, false otherwise
+     */ key: "removeCondition",
+              value: function removeCondition(condition) {
+                  if (!_instanceof$g(condition, RuleCondition)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".conditions", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  var index = this._conditions.indexOf(condition);
+                  if (index !== -1) {
+                      this._conditions.splice(index, 1);
+                      return true;
+                  }
+                  return false;
+              }
+          },
+          {
+              key: "action",
+              get: /**
+     * Getter for action
+     * @return {RuleActionType}
+     */ function get() {
+                  return this._action;
+              },
+              set: /**
+     * Setter for action
+     * @param {RuleActionType} action
+     */ function set(action) {
+                  this._action = action;
+              }
+          },
+          {
+              key: "conditionCombination",
+              get: /**
+     * Getter for conditionCombination
+     * @return {string | RuleConditionOperator}
+     */ function get() {
+                  return this._conditionCombination;
+              },
+              set: /**
+     * Setter for conditionCombination
+     * @param {string | RuleConditionOperator} conditionCombination
+     */ function set(conditionCombination) {
+                  this._conditionCombination = conditionCombination;
+              }
+          },
+          {
+              /**
+     * Evaluate the rule for an activity
+     * @param {Activity} activity - The activity to evaluate the rule for
+     * @return {boolean} - True if the rule conditions are met, false otherwise
+     */ key: "evaluate",
+              value: function evaluate(activity, now, getElapsedSeconds) {
+                  return combineRuleConditionResults(this._conditions.map(function(condition) {
+                      return condition.evaluate(activity, now, getElapsedSeconds);
+                  }), this._conditionCombination) === true;
+              }
+          },
+          {
+              /**
+     * toJSON for SequencingRule
+     * @return {object}
+     */ key: "toJSON",
+              value: function toJSON() {
+                  this.jsonString = true;
+                  var result = {
+                      conditions: this._conditions,
+                      action: this._action,
+                      conditionCombination: this._conditionCombination
+                  };
+                  this.jsonString = false;
+                  return result;
+              }
+          }
+      ]);
+      return SequencingRule;
+  }(BaseCMI);
+  var SequencingRules = /*#__PURE__*/ function(BaseCMI) {
+      _inherits$s(SequencingRules, BaseCMI);
+      function SequencingRules() {
+          _class_call_check$1c(this, SequencingRules);
+          var _this;
+          _this = _call_super$s(this, SequencingRules, [
+              "sequencingRules"
+          ]);
+          __publicField$16(_this, "_preConditionRules", []);
+          __publicField$16(_this, "_exitConditionRules", []);
+          __publicField$16(_this, "_postConditionRules", []);
+          return _this;
+      }
+      _create_class$1b(SequencingRules, [
+          {
+              /**
+     * Called when the API needs to be reset
+     */ key: "reset",
+              value: function reset() {
+                  this._initialized = false;
+                  this._preConditionRules = [];
+                  this._exitConditionRules = [];
+                  this._postConditionRules = [];
+              }
+          },
+          {
+              key: "preConditionRules",
+              get: /**
+     * Getter for preConditionRules
+     * @return {SequencingRule[]}
+     */ function get() {
+                  return this._preConditionRules;
+              }
+          },
+          {
+              /**
+     * Add a pre-condition rule
+     * @param {SequencingRule} rule - The rule to add
+     */ key: "addPreConditionRule",
+              value: function addPreConditionRule(rule) {
+                  if (!_instanceof$g(rule, SequencingRule)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".preConditionRules", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  this._preConditionRules.push(rule);
+              }
+          },
+          {
+              key: "exitConditionRules",
+              get: /**
+     * Getter for exitConditionRules
+     * @return {SequencingRule[]}
+     */ function get() {
+                  return this._exitConditionRules;
+              }
+          },
+          {
+              /**
+     * Add an exit condition rule
+     * @param {SequencingRule} rule - The rule to add
+     */ key: "addExitConditionRule",
+              value: function addExitConditionRule(rule) {
+                  if (!_instanceof$g(rule, SequencingRule)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".exitConditionRules", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  this._exitConditionRules.push(rule);
+              }
+          },
+          {
+              key: "postConditionRules",
+              get: /**
+     * Getter for postConditionRules
+     * @return {SequencingRule[]}
+     */ function get() {
+                  return this._postConditionRules;
+              }
+          },
+          {
+              /**
+     * Add a post-condition rule
+     * @param {SequencingRule} rule - The rule to add
+     */ key: "addPostConditionRule",
+              value: function addPostConditionRule(rule) {
+                  if (!_instanceof$g(rule, SequencingRule)) {
+                      throw new Scorm2004ValidationError(this._cmi_element + ".postConditionRules", scorm2004_errors.TYPE_MISMATCH);
+                  }
+                  this._postConditionRules.push(rule);
+              }
+          },
+          {
+              /**
+     * Evaluate pre-condition rules for an activity
+     * @param {Activity} activity - The activity to evaluate the rules for
+     * @return {RuleActionType | null} - The action to take, or null if no rules are met
+     */ key: "evaluatePreConditionRules",
+              value: function evaluatePreConditionRules(activity, now, getElapsedSeconds) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this._preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var rule = _step.value;
+                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
+                              return rule.action;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Evaluate exit condition rules for an activity
+     * @param {Activity} activity - The activity to evaluate the rules for
+     * @return {RuleActionType | null} - The action to take, or null if no rules are met
+     */ key: "evaluateExitConditionRules",
+              value: function evaluateExitConditionRules(activity, now, getElapsedSeconds) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this._exitConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var rule = _step.value;
+                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
+                              return rule.action;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Evaluate post-condition rules for an activity
+     * @param {Activity} activity - The activity to evaluate the rules for
+     * @return {RuleActionType | null} - The action to take, or null if no rules are met
+     */ key: "evaluatePostConditionRules",
+              value: function evaluatePostConditionRules(activity, now, getElapsedSeconds) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this._postConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var rule = _step.value;
+                          if (rule.evaluate(activity, now, getElapsedSeconds)) {
+                              return rule.action;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * toJSON for SequencingRules
+     * @return {object}
+     */ key: "toJSON",
+              value: function toJSON() {
+                  this.jsonString = true;
+                  var result = {
+                      preConditionRules: this._preConditionRules,
+                      exitConditionRules: this._exitConditionRules,
+                      postConditionRules: this._postConditionRules
+                  };
+                  this.jsonString = false;
+                  return result;
+              }
+          }
+      ]);
+      return SequencingRules;
+  }(BaseCMI);
+
+  function _assert_this_initialized$r(self) {
+      if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+      return self;
+  }
+  function _call_super$r(_this, derived, args) {
+      derived = _get_prototype_of$r(derived);
+      return _possible_constructor_return$r(_this, _is_native_reflect_construct$r() ? Reflect.construct(derived, args || [], _get_prototype_of$r(_this).constructor) : derived.apply(_this, args));
+  }
+  function _class_call_check$1b(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$1a(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$1a(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1a(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _get_prototype_of$r(o) {
@@ -7656,7 +4418,7 @@
       })();
   }
   function _possible_constructor_return$r(self, call) {
-      if (call && (_type_of$10(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$16(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$r(self);
   }
   function _set_prototype_of$r(o, p) {
@@ -7666,21 +4428,21 @@
       };
       return _set_prototype_of$r(o, p);
   }
-  function _type_of$10(obj) {
+  function _type_of$16(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$$ = Object.defineProperty;
-  var __defNormalProp$$ = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$$(obj, key, {
+  var __defProp$15 = Object.defineProperty;
+  var __defNormalProp$15 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$15(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$$ = function __publicField(obj, key, value) {
-      return __defNormalProp$$(obj, (typeof key === "undefined" ? "undefined" : _type_of$10(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$15 = function __publicField(obj, key, value) {
+      return __defNormalProp$15(obj, (typeof key === "undefined" ? "undefined" : _type_of$16(key)) !== "symbol" ? key + "" : key, value);
   };
   var RollupActionType = /* @__PURE__ */ function(RollupActionType2) {
       RollupActionType2["SATISFIED"] = "satisfied";
@@ -7709,20 +4471,20 @@
       _inherits$r(RollupCondition, BaseCMI);
       function RollupCondition() {
           var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", parameters = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : /* @__PURE__ */ new Map(), operator = arguments.length > 2 && arguments[2] !== void 0 /* NO_OP */  ? arguments[2] : "noOp";
-          _class_call_check$15(this, RollupCondition);
+          _class_call_check$1b(this, RollupCondition);
           var _this;
           _this = _call_super$r(this, RollupCondition, [
               "rollupCondition"
           ]);
-          __publicField$$(_this, "_condition", "always" /* ALWAYS */ );
-          __publicField$$(_this, "_parameters", /* @__PURE__ */ new Map());
-          __publicField$$(_this, "_operator", "noOp" /* NO_OP */ );
+          __publicField$15(_this, "_condition", "always" /* ALWAYS */ );
+          __publicField$15(_this, "_parameters", /* @__PURE__ */ new Map());
+          __publicField$15(_this, "_operator", "noOp" /* NO_OP */ );
           _this._condition = condition;
           _this._parameters = parameters;
           _this._operator = operator;
           return _this;
       }
-      _create_class$15(RollupCondition, [
+      _create_class$1a(RollupCondition, [
           {
               /**
      * Called when the API needs to be reset
@@ -7887,17 +4649,17 @@
       _inherits$r(RollupRule, BaseCMI);
       function RollupRule() {
           var action = arguments.length > 0 && arguments[0] !== void 0 /* SATISFIED */  ? arguments[0] : "satisfied", consideration = arguments.length > 1 && arguments[1] !== void 0 /* ALL */  ? arguments[1] : "all", minimumCount = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : 0, minimumPercent = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0, conditionCombination = arguments.length > 4 && arguments[4] !== void 0 /* ANY */  ? arguments[4] : "any";
-          _class_call_check$15(this, RollupRule);
+          _class_call_check$1b(this, RollupRule);
           var _this;
           _this = _call_super$r(this, RollupRule, [
               "rollupRule"
           ]);
-          __publicField$$(_this, "_conditions", []);
-          __publicField$$(_this, "_action", "satisfied" /* SATISFIED */ );
-          __publicField$$(_this, "_consideration", "all" /* ALL */ );
-          __publicField$$(_this, "_minimumCount", 0);
-          __publicField$$(_this, "_minimumPercent", 0);
-          __publicField$$(_this, "conditionCombination", "any" /* ANY */ );
+          __publicField$15(_this, "_conditions", []);
+          __publicField$15(_this, "_action", "satisfied" /* SATISFIED */ );
+          __publicField$15(_this, "_consideration", "all" /* ALL */ );
+          __publicField$15(_this, "_minimumCount", 0);
+          __publicField$15(_this, "_minimumPercent", 0);
+          __publicField$15(_this, "conditionCombination", "any" /* ANY */ );
           _this._action = action;
           _this._consideration = consideration;
           _this._minimumCount = minimumCount;
@@ -7905,7 +4667,7 @@
           _this.conditionCombination = conditionCombination;
           return _this;
       }
-      _create_class$15(RollupRule, [
+      _create_class$1a(RollupRule, [
           {
               /**
      * Called when the API needs to be reset
@@ -8082,15 +4844,15 @@
   var RollupRules = /*#__PURE__*/ function(BaseCMI) {
       _inherits$r(RollupRules, BaseCMI);
       function RollupRules() {
-          _class_call_check$15(this, RollupRules);
+          _class_call_check$1b(this, RollupRules);
           var _this;
           _this = _call_super$r(this, RollupRules, [
               "rollupRules"
           ]);
-          __publicField$$(_this, "_rules", []);
+          __publicField$15(_this, "_rules", []);
           return _this;
       }
-      _create_class$15(RollupRules, [
+      _create_class$1a(RollupRules, [
           {
               /**
      * Called when the API needs to be reset
@@ -8338,13 +5100,13 @@
       return RollupRules;
   }(BaseCMI);
 
-  function _array_like_to_array$i(arr, len) {
+  function _array_like_to_array$j(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_without_holes$b(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$i(arr);
+  function _array_without_holes$c(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$j(arr);
   }
   function _assert_this_initialized$q(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
@@ -8354,10 +5116,10 @@
       derived = _get_prototype_of$q(derived);
       return _possible_constructor_return$q(_this, _is_native_reflect_construct$q() ? Reflect.construct(derived, args || [], _get_prototype_of$q(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$14(instance, Constructor) {
+  function _class_call_check$1a(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$14(target, props) {
+  function _defineProperties$19(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -8366,9 +5128,9 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$14(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$14(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$14(Constructor, staticProps);
+  function _create_class$19(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$19(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$19(Constructor, staticProps);
       return Constructor;
   }
   function _define_property$l(obj, key, value) {
@@ -8428,12 +5190,12 @@
           return !!result;
       })();
   }
-  function _iterable_to_array$b(iter) {
+  function _iterable_to_array$c(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
   }
-  function _non_iterable_spread$b() {
+  function _non_iterable_spread$c() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _object_spread$l(target) {
@@ -8452,7 +5214,7 @@
       return target;
   }
   function _possible_constructor_return$q(self, call) {
-      if (call && (_type_of$$(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$15(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$q(self);
   }
   function _set_prototype_of$q(o, p) {
@@ -8469,80 +5231,80 @@
       }
       return object;
   }
-  function _to_consumable_array$b(arr) {
-      return _array_without_holes$b(arr) || _iterable_to_array$b(arr) || _unsupported_iterable_to_array$i(arr) || _non_iterable_spread$b();
+  function _to_consumable_array$c(arr) {
+      return _array_without_holes$c(arr) || _iterable_to_array$c(arr) || _unsupported_iterable_to_array$j(arr) || _non_iterable_spread$c();
   }
-  function _type_of$$(obj) {
+  function _type_of$15(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$i(o, minLen) {
+  function _unsupported_iterable_to_array$j(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$i(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$j(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$i(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$j(o, minLen);
   }
-  var __defProp$_ = Object.defineProperty;
-  var __defNormalProp$_ = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$_(obj, key, {
+  var __defProp$14 = Object.defineProperty;
+  var __defNormalProp$14 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$14(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$_ = function __publicField(obj, key, value) {
-      return __defNormalProp$_(obj, (typeof key === "undefined" ? "undefined" : _type_of$$(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$14 = function __publicField(obj, key, value) {
+      return __defNormalProp$14(obj, (typeof key === "undefined" ? "undefined" : _type_of$15(key)) !== "symbol" ? key + "" : key, value);
   };
   var ActivityObjective = /*#__PURE__*/ function() {
       function ActivityObjective(id) {
           var options = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-          _class_call_check$14(this, ActivityObjective);
+          _class_call_check$1a(this, ActivityObjective);
           var _options_description, _options_satisfiedByMeasure, _options_minNormalizedMeasure, _options_isPrimary;
-          __publicField$_(this, "_id");
-          __publicField$_(this, "_description");
-          __publicField$_(this, "_satisfiedByMeasure");
-          __publicField$_(this, "_minNormalizedMeasure");
-          __publicField$_(this, "_mapInfo");
-          __publicField$_(this, "_isPrimary");
-          __publicField$_(this, "_satisfiedStatus", false);
-          __publicField$_(this, "_satisfiedStatusKnown", false);
+          __publicField$14(this, "_id");
+          __publicField$14(this, "_description");
+          __publicField$14(this, "_satisfiedByMeasure");
+          __publicField$14(this, "_minNormalizedMeasure");
+          __publicField$14(this, "_mapInfo");
+          __publicField$14(this, "_isPrimary");
+          __publicField$14(this, "_satisfiedStatus", false);
+          __publicField$14(this, "_satisfiedStatusKnown", false);
           // Note: measureStatus has no dirty flag because it is not synchronized to global
           // objectives. It serves as a validity gate for other synced properties.
-          __publicField$_(this, "_measureStatus", false);
-          __publicField$_(this, "_normalizedMeasure", 0);
-          __publicField$_(this, "_rawScore", "");
-          __publicField$_(this, "_rawScoreKnown", false);
-          __publicField$_(this, "_minScore", "");
-          __publicField$_(this, "_minScoreKnown", false);
-          __publicField$_(this, "_maxScore", "");
-          __publicField$_(this, "_maxScoreKnown", false);
-          __publicField$_(this, "_progressMeasure", 0);
-          __publicField$_(this, "_progressMeasureStatus", false);
-          __publicField$_(this, "_completionStatus", CompletionStatus.UNKNOWN);
-          __publicField$_(this, "_progressStatus", false);
+          __publicField$14(this, "_measureStatus", false);
+          __publicField$14(this, "_normalizedMeasure", 0);
+          __publicField$14(this, "_rawScore", "");
+          __publicField$14(this, "_rawScoreKnown", false);
+          __publicField$14(this, "_minScore", "");
+          __publicField$14(this, "_minScoreKnown", false);
+          __publicField$14(this, "_maxScore", "");
+          __publicField$14(this, "_maxScoreKnown", false);
+          __publicField$14(this, "_progressMeasure", 0);
+          __publicField$14(this, "_progressMeasureStatus", false);
+          __publicField$14(this, "_completionStatus", CompletionStatus.UNKNOWN);
+          __publicField$14(this, "_progressStatus", false);
           // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
-          __publicField$_(this, "_mappedSatisfaction", false);
-          __publicField$_(this, "_mappedMeasure", false);
-          __publicField$_(this, "_mappedProgress", false);
+          __publicField$14(this, "_mappedSatisfaction", false);
+          __publicField$14(this, "_mappedMeasure", false);
+          __publicField$14(this, "_mappedProgress", false);
           // Dirty flags for tracking which properties have been modified locally
-          __publicField$_(this, "_satisfiedStatusDirty", false);
-          __publicField$_(this, "_normalizedMeasureDirty", false);
-          __publicField$_(this, "_completionStatusDirty", false);
-          __publicField$_(this, "_progressMeasureDirty", false);
-          __publicField$_(this, "_rawScoreDirty", false);
-          __publicField$_(this, "_minScoreDirty", false);
-          __publicField$_(this, "_maxScoreDirty", false);
+          __publicField$14(this, "_satisfiedStatusDirty", false);
+          __publicField$14(this, "_normalizedMeasureDirty", false);
+          __publicField$14(this, "_completionStatusDirty", false);
+          __publicField$14(this, "_progressMeasureDirty", false);
+          __publicField$14(this, "_rawScoreDirty", false);
+          __publicField$14(this, "_minScoreDirty", false);
+          __publicField$14(this, "_maxScoreDirty", false);
           this._id = id;
           this._description = (_options_description = options.description) !== null && _options_description !== void 0 ? _options_description : null;
           this._satisfiedByMeasure = (_options_satisfiedByMeasure = options.satisfiedByMeasure) !== null && _options_satisfiedByMeasure !== void 0 ? _options_satisfiedByMeasure : false;
           this._minNormalizedMeasure = (_options_minNormalizedMeasure = options.minNormalizedMeasure) !== null && _options_minNormalizedMeasure !== void 0 ? _options_minNormalizedMeasure : null;
-          this._mapInfo = options.mapInfo ? _to_consumable_array$b(options.mapInfo) : [];
+          this._mapInfo = options.mapInfo ? _to_consumable_array$c(options.mapInfo) : [];
           this._isPrimary = (_options_isPrimary = options.isPrimary) !== null && _options_isPrimary !== void 0 ? _options_isPrimary : false;
       }
-      _create_class$14(ActivityObjective, [
+      _create_class$19(ActivityObjective, [
           {
               key: "id",
               get: function get() {
@@ -8579,7 +5341,7 @@
                   return this._mapInfo;
               },
               set: function set(mapInfo) {
-                  this._mapInfo = _to_consumable_array$b(mapInfo);
+                  this._mapInfo = _to_consumable_array$c(mapInfo);
               }
           },
           {
@@ -9099,98 +5861,98 @@
       _inherits$q(Activity, BaseCMI);
       function Activity() {
           var id = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", title = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : "";
-          _class_call_check$14(this, Activity);
+          _class_call_check$1a(this, Activity);
           var _this;
           _this = _call_super$q(this, Activity, [
               "activity"
           ]);
-          __publicField$_(_this, "_id", "");
-          __publicField$_(_this, "_title", "");
-          __publicField$_(_this, "_children", []);
-          __publicField$_(_this, "_parent", null);
-          __publicField$_(_this, "_isVisible", true);
-          __publicField$_(_this, "_isActive", false);
-          __publicField$_(_this, "_isSuspended", false);
+          __publicField$14(_this, "_id", "");
+          __publicField$14(_this, "_title", "");
+          __publicField$14(_this, "_children", []);
+          __publicField$14(_this, "_parent", null);
+          __publicField$14(_this, "_isVisible", true);
+          __publicField$14(_this, "_isActive", false);
+          __publicField$14(_this, "_isSuspended", false);
           // Transient delivery context. This is deliberately excluded from persisted activity state.
-          __publicField$_(_this, "_deliveryWasResumed", false);
-          __publicField$_(_this, "_statusHeldBack", false);
-          __publicField$_(_this, "_isCompleted", false);
-          __publicField$_(_this, "_completionStatus", CompletionStatus.UNKNOWN);
-          __publicField$_(_this, "_successStatus", SuccessStatus.UNKNOWN);
-          __publicField$_(_this, "_attemptCount", 0);
-          __publicField$_(_this, "_objectiveInfoAvailableInCurrentParentAttempt", true);
-          __publicField$_(_this, "_progressInfoAvailableInCurrentParentAttempt", true);
-          __publicField$_(_this, "_attemptCompletionAmount", 0);
-          __publicField$_(_this, "_attemptAbsoluteDuration", "PT0H0M0S");
-          __publicField$_(_this, "_attemptExperiencedDuration", "PT0H0M0S");
-          __publicField$_(_this, "_activityAbsoluteDuration", "PT0H0M0S");
-          __publicField$_(_this, "_activityExperiencedDuration", "PT0H0M0S");
+          __publicField$14(_this, "_deliveryWasResumed", false);
+          __publicField$14(_this, "_statusHeldBack", false);
+          __publicField$14(_this, "_isCompleted", false);
+          __publicField$14(_this, "_completionStatus", CompletionStatus.UNKNOWN);
+          __publicField$14(_this, "_successStatus", SuccessStatus.UNKNOWN);
+          __publicField$14(_this, "_attemptCount", 0);
+          __publicField$14(_this, "_objectiveInfoAvailableInCurrentParentAttempt", true);
+          __publicField$14(_this, "_progressInfoAvailableInCurrentParentAttempt", true);
+          __publicField$14(_this, "_attemptCompletionAmount", 0);
+          __publicField$14(_this, "_attemptAbsoluteDuration", "PT0H0M0S");
+          __publicField$14(_this, "_attemptExperiencedDuration", "PT0H0M0S");
+          __publicField$14(_this, "_activityAbsoluteDuration", "PT0H0M0S");
+          __publicField$14(_this, "_activityExperiencedDuration", "PT0H0M0S");
           // Duration tracking fields (separate from limits) - actual calculated values
-          __publicField$_(_this, "_attemptAbsoluteDurationValue", "PT0H0M0S");
-          __publicField$_(_this, "_attemptExperiencedDurationValue", "PT0H0M0S");
-          __publicField$_(_this, "_activityAbsoluteDurationValue", "PT0H0M0S");
-          __publicField$_(_this, "_activityExperiencedDurationValue", "PT0H0M0S");
+          __publicField$14(_this, "_attemptAbsoluteDurationValue", "PT0H0M0S");
+          __publicField$14(_this, "_attemptExperiencedDurationValue", "PT0H0M0S");
+          __publicField$14(_this, "_activityAbsoluteDurationValue", "PT0H0M0S");
+          __publicField$14(_this, "_activityExperiencedDurationValue", "PT0H0M0S");
           // Timestamp tracking for duration calculation
-          __publicField$_(_this, "_activityStartTimestampUtc", null);
-          __publicField$_(_this, "_attemptStartTimestampUtc", null);
-          __publicField$_(_this, "_activityEndedDate", null);
-          __publicField$_(_this, "_objectiveSatisfiedStatus", false);
-          __publicField$_(_this, "_objectiveSatisfiedStatusKnown", false);
-          __publicField$_(_this, "_objectiveMeasureStatus", false);
-          __publicField$_(_this, "_objectiveNormalizedMeasure", 0);
-          __publicField$_(_this, "_scaledPassingScore", 1);
+          __publicField$14(_this, "_activityStartTimestampUtc", null);
+          __publicField$14(_this, "_attemptStartTimestampUtc", null);
+          __publicField$14(_this, "_activityEndedDate", null);
+          __publicField$14(_this, "_objectiveSatisfiedStatus", false);
+          __publicField$14(_this, "_objectiveSatisfiedStatusKnown", false);
+          __publicField$14(_this, "_objectiveMeasureStatus", false);
+          __publicField$14(_this, "_objectiveNormalizedMeasure", 0);
+          __publicField$14(_this, "_scaledPassingScore", 1);
           // SCORM default minimum normalized measure
           // Dirty flags for tracking which activity-level objective properties have been modified locally
-          __publicField$_(_this, "_objectiveSatisfiedStatusDirty", false);
-          __publicField$_(_this, "_objectiveNormalizedMeasureDirty", false);
-          __publicField$_(_this, "_objectiveMeasureStatusDirty", false);
-          __publicField$_(_this, "_progressMeasure", 0);
-          __publicField$_(_this, "_progressMeasureStatus", false);
-          __publicField$_(_this, "_location", "");
-          __publicField$_(_this, "_attemptAbsoluteStartTime", "");
-          __publicField$_(_this, "_learnerPrefs", null);
-          __publicField$_(_this, "_activityAttemptActive", false);
-          __publicField$_(_this, "_isHiddenFromChoice", false);
-          __publicField$_(_this, "_isAvailable", true);
+          __publicField$14(_this, "_objectiveSatisfiedStatusDirty", false);
+          __publicField$14(_this, "_objectiveNormalizedMeasureDirty", false);
+          __publicField$14(_this, "_objectiveMeasureStatusDirty", false);
+          __publicField$14(_this, "_progressMeasure", 0);
+          __publicField$14(_this, "_progressMeasureStatus", false);
+          __publicField$14(_this, "_location", "");
+          __publicField$14(_this, "_attemptAbsoluteStartTime", "");
+          __publicField$14(_this, "_learnerPrefs", null);
+          __publicField$14(_this, "_activityAttemptActive", false);
+          __publicField$14(_this, "_isHiddenFromChoice", false);
+          __publicField$14(_this, "_isAvailable", true);
           // The LMS settings, kept apart from the flags that selection changes.
-          __publicField$_(_this, "configuredAvailable", true);
-          __publicField$_(_this, "configuredHidden", false);
-          __publicField$_(_this, "_hideLmsUi", []);
-          __publicField$_(_this, "_auxiliaryResources", []);
-          __publicField$_(_this, "_sharedDataMaps", []);
-          __publicField$_(_this, "_attemptLimit", null);
-          __publicField$_(_this, "_attemptAbsoluteDurationLimit", null);
-          __publicField$_(_this, "_activityAbsoluteDurationLimit", null);
-          __publicField$_(_this, "_timeLimitAction", null);
-          __publicField$_(_this, "_timeLimitDuration", null);
-          __publicField$_(_this, "_beginTimeLimit", null);
-          __publicField$_(_this, "_endTimeLimit", null);
-          __publicField$_(_this, "_launchData", "");
-          __publicField$_(_this, "_credit", "credit");
-          __publicField$_(_this, "_maxTimeAllowed", "");
-          __publicField$_(_this, "_completionThreshold", "");
-          __publicField$_(_this, "_sequencingControls");
-          __publicField$_(_this, "_sequencingRules");
-          __publicField$_(_this, "_rollupRules");
-          __publicField$_(_this, "_processedChildren", null);
-          __publicField$_(_this, "_isNewAttempt", false);
-          __publicField$_(_this, "_primaryObjective", null);
-          __publicField$_(_this, "_objectives", []);
-          __publicField$_(_this, "_rollupConsiderations", {
+          __publicField$14(_this, "configuredAvailable", true);
+          __publicField$14(_this, "configuredHidden", false);
+          __publicField$14(_this, "_hideLmsUi", []);
+          __publicField$14(_this, "_auxiliaryResources", []);
+          __publicField$14(_this, "_sharedDataMaps", []);
+          __publicField$14(_this, "_attemptLimit", null);
+          __publicField$14(_this, "_attemptAbsoluteDurationLimit", null);
+          __publicField$14(_this, "_activityAbsoluteDurationLimit", null);
+          __publicField$14(_this, "_timeLimitAction", null);
+          __publicField$14(_this, "_timeLimitDuration", null);
+          __publicField$14(_this, "_beginTimeLimit", null);
+          __publicField$14(_this, "_endTimeLimit", null);
+          __publicField$14(_this, "_launchData", "");
+          __publicField$14(_this, "_credit", "credit");
+          __publicField$14(_this, "_maxTimeAllowed", "");
+          __publicField$14(_this, "_completionThreshold", "");
+          __publicField$14(_this, "_sequencingControls");
+          __publicField$14(_this, "_sequencingRules");
+          __publicField$14(_this, "_rollupRules");
+          __publicField$14(_this, "_processedChildren", null);
+          __publicField$14(_this, "_isNewAttempt", false);
+          __publicField$14(_this, "_primaryObjective", null);
+          __publicField$14(_this, "_objectives", []);
+          __publicField$14(_this, "_rollupConsiderations", {
               requiredForSatisfied: "always",
               requiredForNotSatisfied: "always",
               requiredForCompleted: "always",
               requiredForIncomplete: "always",
               measureSatisfactionIfActive: true
           });
-          __publicField$_(_this, "_wasSkipped", false);
-          __publicField$_(_this, "_attemptProgressStatus", false);
-          __publicField$_(_this, "_wasAutoCompleted", false);
-          __publicField$_(_this, "_wasAutoSatisfied", false);
-          __publicField$_(_this, "_completedByMeasure", false);
-          __publicField$_(_this, "_minProgressMeasure", 1);
-          __publicField$_(_this, "_progressWeight", 1);
-          __publicField$_(_this, "_attemptCompletionAmountStatus", false);
+          __publicField$14(_this, "_wasSkipped", false);
+          __publicField$14(_this, "_attemptProgressStatus", false);
+          __publicField$14(_this, "_wasAutoCompleted", false);
+          __publicField$14(_this, "_wasAutoSatisfied", false);
+          __publicField$14(_this, "_completedByMeasure", false);
+          __publicField$14(_this, "_minProgressMeasure", 1);
+          __publicField$14(_this, "_progressWeight", 1);
+          __publicField$14(_this, "_attemptCompletionAmountStatus", false);
           _this._id = id;
           _this._title = title;
           _this._sequencingControls = new SequencingControls();
@@ -9200,7 +5962,7 @@
           _this._objectives = [];
           return _this;
       }
-      _create_class$14(Activity, [
+      _create_class$19(Activity, [
           {
               /**
      * Called when the API has been initialized after the CMI has been created
@@ -9448,7 +6210,7 @@
                       (_this__children = this._children).splice.apply(_this__children, [
                           0,
                           this._children.length
-                      ].concat(_to_consumable_array$b(reordered)));
+                      ].concat(_to_consumable_array$c(reordered)));
                   }
               }
           },
@@ -10504,7 +7266,7 @@
      * Replace objectives collection
      * @param {ActivityObjective[]} objectives
      */ function set(objectives) {
-                  this._objectives = _to_consumable_array$b(objectives);
+                  this._objectives = _to_consumable_array$c(objectives);
                   this.syncPrimaryObjectiveCollection();
               }
           },
@@ -10543,7 +7305,7 @@
                   }
                   this._objectives = [
                       this._primaryObjective
-                  ].concat(_to_consumable_array$b(this._objectives));
+                  ].concat(_to_consumable_array$c(this._objectives));
               }
           },
           {
@@ -11256,7 +8018,7 @@
                       minProgressMeasure: this._minProgressMeasure,
                       progressWeight: this._progressWeight,
                       attemptCompletionAmountStatus: this._attemptCompletionAmountStatus,
-                      hideLmsUi: _to_consumable_array$b(this._hideLmsUi),
+                      hideLmsUi: _to_consumable_array$c(this._hideLmsUi),
                       auxiliaryResources: this._auxiliaryResources.map(function(resource) {
                           return _object_spread$l({}, resource);
                       }),
@@ -11334,7 +8096,7 @@
           {
               key: "addAuxiliaryResource",
               value: function addAuxiliaryResource(resource) {
-                  this.auxiliaryResources = _to_consumable_array$b(this._auxiliaryResources).concat([
+                  this.auxiliaryResources = _to_consumable_array$c(this._auxiliaryResources).concat([
                       resource
                   ]);
               }
@@ -11364,7 +8126,7 @@
      * Getter for hideLmsUi directives
      * @return {HideLmsUiItem[]}
      */ function get() {
-                  return _to_consumable_array$b(this._hideLmsUi);
+                  return _to_consumable_array$c(this._hideLmsUi);
               },
               set: /**
      * Setter for hideLmsUi directives
@@ -11417,10 +8179,10 @@
       return Activity;
   }(BaseCMI);
 
-  function _class_call_check$13(instance, Constructor) {
+  function _class_call_check$19(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$13(target, props) {
+  function _defineProperties$18(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -11429,9 +8191,9 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$13(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$13(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$13(Constructor, staticProps);
+  function _create_class$18(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$18(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$18(Constructor, staticProps);
       return Constructor;
   }
   function _instanceof$d(left, right) {
@@ -11440,29 +8202,29 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _type_of$_(obj) {
+  function _type_of$14(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$Z = Object.defineProperty;
-  var __defNormalProp$Z = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$Z(obj, key, {
+  var __defProp$13 = Object.defineProperty;
+  var __defNormalProp$13 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$13(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$Z = function __publicField(obj, key, value) {
-      return __defNormalProp$Z(obj, (_type_of$_(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$13 = function __publicField(obj, key, value) {
+      return __defNormalProp$13(obj, (_type_of$14(key)) !== "symbol" ? key + "" : key, value);
   };
   var GlobalObjectiveSynchronizer = /*#__PURE__*/ function() {
       function GlobalObjectiveSynchronizer(eventCallback) {
-          _class_call_check$13(this, GlobalObjectiveSynchronizer);
-          __publicField$Z(this, "eventCallback");
+          _class_call_check$19(this, GlobalObjectiveSynchronizer);
+          __publicField$13(this, "eventCallback");
           this.eventCallback = eventCallback || null;
       }
-      _create_class$13(GlobalObjectiveSynchronizer, [
+      _create_class$18(GlobalObjectiveSynchronizer, [
           {
               /**
      * Process global objective mapping for shared objectives
@@ -12335,10 +9097,10 @@
       return GlobalObjectiveSynchronizer;
   }();
 
-  function _class_call_check$12(instance, Constructor) {
+  function _class_call_check$18(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$12(target, props) {
+  function _defineProperties$17(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -12347,8 +9109,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$12(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$12(Constructor.prototype, protoProps);
+  function _create_class$17(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$17(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$k(obj, key, value) {
@@ -12377,21 +9139,21 @@
       }
       return target;
   }
-  function _type_of$Z(obj) {
+  function _type_of$13(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$Y = Object.defineProperty;
-  var __defNormalProp$Y = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$Y(obj, key, {
+  var __defProp$12 = Object.defineProperty;
+  var __defNormalProp$12 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$12(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$Y = function __publicField(obj, key, value) {
-      return __defNormalProp$Y(obj, (typeof key === "undefined" ? "undefined" : _type_of$Z(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$12 = function __publicField(obj, key, value) {
+      return __defNormalProp$12(obj, (typeof key === "undefined" ? "undefined" : _type_of$13(key)) !== "symbol" ? key + "" : key, value);
   };
   var objectiveProjections = /* @__PURE__ */ new WeakMap();
   function createObjectiveProjection(activityTree, globalObjectives) {
@@ -12407,14 +9169,14 @@
   }
   var ObjectiveEvaluationContext = /*#__PURE__*/ function() {
       function ObjectiveEvaluationContext(activityTree, globalObjectives) {
-          _class_call_check$12(this, ObjectiveEvaluationContext);
-          __publicField$Y(this, "activityTree", activityTree);
-          __publicField$Y(this, "globalObjectives", globalObjectives);
-          __publicField$Y(this, "synchronizer", new GlobalObjectiveSynchronizer());
-          __publicField$Y(this, "treeQueries");
+          _class_call_check$18(this, ObjectiveEvaluationContext);
+          __publicField$12(this, "activityTree", activityTree);
+          __publicField$12(this, "globalObjectives", globalObjectives);
+          __publicField$12(this, "synchronizer", new GlobalObjectiveSynchronizer());
+          __publicField$12(this, "treeQueries");
           this.treeQueries = new ActivityTreeQueries(activityTree);
       }
-      _create_class$12(ObjectiveEvaluationContext, [
+      _create_class$17(ObjectiveEvaluationContext, [
           {
               /**
      * Overlay the old branch's write maps on copied global entries, then read them
@@ -12504,6 +9266,3240 @@
           }
       ]);
       return ObjectiveEvaluationContext;
+  }();
+
+  function _class_call_check$17(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$16(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$16(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$16(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$12(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$11 = Object.defineProperty;
+  var __defNormalProp$11 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$11(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$11 = function __publicField(obj, key, value) {
+      return __defNormalProp$11(obj, (typeof key === "undefined" ? "undefined" : _type_of$12(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var ChoiceConstraintValidator = /*#__PURE__*/ function() {
+      function ChoiceConstraintValidator(activityTree, treeQueries) {
+          _class_call_check$17(this, ChoiceConstraintValidator);
+          __publicField$11(this, "activityTree", activityTree);
+          __publicField$11(this, "treeQueries", treeQueries);
+      }
+      _create_class$16(ChoiceConstraintValidator, [
+          {
+              /**
+     * Main entry point - consolidates ALL constraint validation for choice navigation
+     * @param {Activity | null} currentActivity - Current activity (may be null if no session started)
+     * @param {Activity} targetActivity - Target activity for the choice
+     * @param {ChoiceValidationOptions} options - Validation options
+     * @return {ConstraintValidationResult} - Validation result with exception if invalid
+     */ key: "validateChoice",
+              value: function validateChoice(currentActivity, targetActivity) {
+                  var options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
+                  if (!this.treeQueries.isInTree(targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-2"
+                      };
+                  }
+                  var pathValidation = this.validatePathToRoot(targetActivity);
+                  if (!pathValidation.valid) {
+                      return pathValidation;
+                  }
+                  if (options.checkAvailability && !targetActivity.isAvailable) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-7"
+                      };
+                  }
+                  if (!currentActivity) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var choiceExitValidation = this.validateChoiceExit(currentActivity, targetActivity);
+                  if (!choiceExitValidation.valid) {
+                      return choiceExitValidation;
+                  }
+                  var ancestorValidation = this.validateAncestorConstraints(currentActivity, targetActivity);
+                  if (!ancestorValidation.valid) {
+                      return ancestorValidation;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate path to root - check hidden from choice and choice control
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validatePathToRoot",
+              value: function validatePathToRoot(targetActivity) {
+                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-5"
+                      };
+                  }
+                  var preventingAncestor = findPreventingActivationAncestor(targetActivity);
+                  var activity = targetActivity;
+                  while(activity){
+                      if (activity.isHiddenFromChoice) {
+                          return {
+                              valid: false,
+                              exception: "SB.2.9-4"
+                          };
+                      }
+                      if (activity.parent && activity.parent === preventingAncestor) {
+                          return {
+                              valid: false,
+                              exception: "SB.2.9-6"
+                          };
+                      }
+                      activity = activity.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate choiceExit constraint at all ancestor levels
+     * Per SCORM spec: choiceExit only applies when we're actively IN that ancestor's subtree
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validateChoiceExit",
+              value: function validateChoiceExit(currentActivity, targetActivity) {
+                  var currentAncestor = currentActivity.parent;
+                  while(currentAncestor){
+                      if (currentAncestor.isActive && !currentAncestor.sequencingControls.choiceExit) {
+                          if (!this.treeQueries.isAncestorOf(currentAncestor, targetActivity)) {
+                              return {
+                                  valid: false,
+                                  exception: "SB.2.9-8"
+                              };
+                          }
+                          break;
+                      }
+                      currentAncestor = currentAncestor.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate constraints at all ancestor levels
+     * Checks forwardOnly, constrainChoice, preventActivation
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validateAncestorConstraints",
+              value: function validateAncestorConstraints(currentActivity, targetActivity) {
+                  var constrained = validateConstrainedChoice(currentActivity, targetActivity);
+                  if (!constrained) return {
+                      valid: false,
+                      exception: "SB.2.9-7"
+                  };
+                  var ancestorActivity = targetActivity.parent;
+                  while(ancestorActivity){
+                      var validation = this.validateConstraintsAtLevel(ancestorActivity, currentActivity, targetActivity);
+                      if (!validation.valid) {
+                          return validation;
+                      }
+                      ancestorActivity = ancestorActivity.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate constraints at a specific ancestor level
+     * @param {Activity} ancestor - The ancestor to check
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validateConstraintsAtLevel",
+              value: function validateConstraintsAtLevel(ancestor, currentActivity, targetActivity) {
+                  var targetChild = this.treeQueries.findChildInPath(ancestor, targetActivity);
+                  var currentChild = this.treeQueries.findChildInPath(ancestor, currentActivity);
+                  if (!targetChild || !currentChild) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var siblings = ancestor.children;
+                  var targetIndex = siblings.indexOf(targetChild);
+                  var currentIndex = siblings.indexOf(currentChild);
+                  if (targetIndex === -1 || currentIndex === -1) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-5"
+                      };
+                  }
+                  if (targetIndex > currentIndex) {
+                      for(var i = currentIndex + 1; i < targetIndex; i++){
+                          var intermediateChild = siblings[i];
+                          if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
+                              return {
+                                  valid: false,
+                                  exception: "SB.2.9-6"
+                              };
+                          }
+                      }
+                  }
+                  if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
+                      if (targetActivity.attemptCount === 0 && !targetActivity.isActive) {
+                          return {
+                              valid: false,
+                              exception: "SB.2.9-6"
+                          };
+                      }
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Check whether Forward Only blocks a Previous request
+     * @param {Activity} fromActivity - The activity to check from
+     * @return {ConstraintValidationResult} - Violation info or valid result
+     */ key: "checkForwardOnlyViolation",
+              value: function checkForwardOnlyViolation(fromActivity) {
+                  if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-5"
+                      };
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate activity is available for choice navigation
+     * @param {Activity} activity - Activity to check
+     * @return {boolean} - True if available for choice
+     */ key: "isAvailableForChoice",
+              value: function isAvailableForChoice(activity) {
+                  return this.treeQueries.isAvailableForChoice(activity);
+              }
+          },
+          {
+              /**
+     * Validate choice flow constraints for flow tree traversal
+     * @param {Activity} fromActivity - Activity to traverse from
+     * @param {Activity[]} children - Available children
+     * @return {{ valid: boolean; validChildren: Activity[] }} - Valid children that meet constraints
+     */ key: "validateFlowConstraints",
+              value: function validateFlowConstraints(fromActivity, children) {
+                  var validChildren = [];
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var child = _step.value;
+                          if (this.meetsFlowConstraints(child, fromActivity)) {
+                              validChildren.push(child);
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return {
+                      valid: validChildren.length > 0,
+                      validChildren: validChildren
+                  };
+              }
+          },
+          {
+              /**
+     * Check if activity meets flow constraints
+     * @param {Activity} activity - Activity to check
+     * @param {Activity} parent - Parent activity
+     * @return {boolean} - True if constraints are met
+     */ key: "meetsFlowConstraints",
+              value: function meetsFlowConstraints(activity, parent) {
+                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
+                      return false;
+                  }
+                  if (parent.sequencingControls.constrainChoice) {
+                      return this.validateConstrainChoiceForFlow(activity, parent);
+                  }
+                  return true;
+              }
+          },
+          {
+              /**
+     * Validate constrainChoice for flow scenarios
+     * @param {Activity} activity - Activity to validate
+     * @param {Activity} parent - Parent activity
+     * @return {boolean} - True if valid
+     */ key: "validateConstrainChoiceForFlow",
+              value: function validateConstrainChoiceForFlow(activity, parent) {
+                  if (!parent.sequencingControls || !parent.sequencingControls.constrainChoice) {
+                      return true;
+                  }
+                  var available = parent.getAvailableChildren();
+                  var currentActivity = available.find(function(child) {
+                      return child.isActive;
+                  });
+                  var children = available.filter(function(child) {
+                      return child === currentActivity || !child.isSwitchedOff;
+                  });
+                  var targetIndex = children.indexOf(activity);
+                  if (targetIndex === -1) {
+                      return false;
+                  }
+                  if (!currentActivity) {
+                      return this.isAvailableForChoice(activity);
+                  }
+                  var currentIndex = children.indexOf(currentActivity);
+                  if (parent.sequencingControls.flow) {
+                      if (parent.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+                          if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
+                              return true;
+                          }
+                          return false;
+                      }
+                      if (targetIndex >= currentIndex) {
+                          if (targetIndex === currentIndex || targetIndex === currentIndex + 1) {
+                              return this.isAvailableForChoice(activity);
+                          }
+                          return false;
+                      }
+                      if (targetIndex < currentIndex) {
+                          return (activity.completionStatus === "completed" || activity.completionStatus === "passed") && this.isAvailableForChoice(activity);
+                      }
+                      return false;
+                  } else {
+                      return this.isAvailableForChoice(activity) && (activity.completionStatus === "completed" || activity.completionStatus === "unknown" || activity.completionStatus === "incomplete");
+                  }
+              }
+          },
+          {
+              /**
+     * Validate traversal constraints for choice navigation
+     * @param {Activity} activity - Activity to validate
+     * @return {{ canTraverse: boolean; canTraverseInto: boolean }} - Traversal permissions
+     */ key: "validateTraversalConstraints",
+              value: function validateTraversalConstraints(activity) {
+                  var _activity_parent, _activity_parent1;
+                  var canTraverse = true;
+                  var canTraverseInto = true;
+                  if ((_activity_parent = activity.parent) === null || _activity_parent === void 0 ? void 0 : _activity_parent.sequencingControls.constrainChoice) {
+                      canTraverse = this.evaluateConstrainChoiceForTraversal(activity);
+                  }
+                  if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
+                      canTraverseInto = false;
+                  }
+                  if ((_activity_parent1 = activity.parent) === null || _activity_parent1 === void 0 ? void 0 : _activity_parent1.sequencingControls.forwardOnly) {
+                      canTraverseInto = this.evaluateForwardOnlyForChoice(activity);
+                  }
+                  return {
+                      canTraverse: canTraverse,
+                      canTraverseInto: canTraverseInto
+                  };
+              }
+          },
+          {
+              /**
+     * Evaluate constrainChoice for traversal
+     * @param {Activity} activity - Activity to evaluate
+     * @return {boolean} - True if traversal is allowed
+     */ key: "evaluateConstrainChoiceForTraversal",
+              value: function evaluateConstrainChoiceForTraversal(activity) {
+                  if (!activity.parent) {
+                      return true;
+                  }
+                  var currentAncestor = activity.parent;
+                  while(currentAncestor){
+                      if (currentAncestor.sequencingControls && currentAncestor.sequencingControls.constrainChoice) {
+                          var ancestorChildren = currentAncestor.children;
+                          var childInPath = this.treeQueries.findChildInPath(currentAncestor, activity);
+                          if (childInPath) {
+                              var childIndex = ancestorChildren.indexOf(childInPath);
+                              var currentAtLevel = this.treeQueries.getCurrentInParent(currentAncestor);
+                              if (currentAtLevel) {
+                                  var currentIndex = ancestorChildren.indexOf(currentAtLevel);
+                                  if (currentIndex !== -1 && childIndex !== -1) {
+                                      if (currentIndex < childIndex) {
+                                          for(var i = currentIndex + 1; i < childIndex; i++){
+                                              var intermediateActivity = ancestorChildren[i];
+                                              if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
+                                                  return false;
+                                              }
+                                          }
+                                      }
+                                      if (currentAncestor.sequencingControls.forwardOnly && childIndex < currentIndex) {
+                                          if (!this.treeQueries.isCompleted(activity)) {
+                                              return false;
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                      currentAncestor = currentAncestor.parent;
+                  }
+                  return this.isAvailableForChoice(activity);
+              }
+          },
+          {
+              /**
+     * Evaluate forwardOnly for choice scenarios
+     * @param {Activity} activity - Activity to evaluate
+     * @return {boolean} - True if allowed
+     */ key: "evaluateForwardOnlyForChoice",
+              value: function evaluateForwardOnlyForChoice(activity) {
+                  if (!activity.parent) {
+                      return true;
+                  }
+                  var parent = activity.parent;
+                  if (!parent.sequencingControls || !parent.sequencingControls.forwardOnly) {
+                      return true;
+                  }
+                  var siblings = parent.children;
+                  if (!siblings || siblings.length === 0) {
+                      return true;
+                  }
+                  var targetIndex = siblings.indexOf(activity);
+                  if (targetIndex === -1) {
+                      return false;
+                  }
+                  var currentActivity = this.treeQueries.getCurrentInParent(parent);
+                  if (!currentActivity) {
+                      return this.isAvailableForChoice(activity);
+                  }
+                  var currentIndex = siblings.indexOf(currentActivity);
+                  if (currentIndex === -1) {
+                      return true;
+                  }
+                  if (targetIndex < currentIndex) {
+                      if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
+                          if (activity.sequencingControls && activity.sequencingControls.choice) {
+                              return true;
+                          }
+                      }
+                      return false;
+                  }
+                  return this.isAvailableForChoice(activity);
+              }
+          },
+          {
+              /**
+     * Check for time-based constraint boundary violations
+     * @param {Activity} targetActivity - Target activity
+     * @param {Date} now - Current time
+     * @return {boolean} - True if there is a boundary violation
+     */ key: "hasTimeBoundaryViolation",
+              value: function hasTimeBoundaryViolation(targetActivity, now) {
+                  if (targetActivity.beginTimeLimit) {
+                      try {
+                          var beginTime = new Date(targetActivity.beginTimeLimit);
+                          if (now < beginTime) {
+                              return true;
+                          }
+                      } catch (unused) {}
+                  }
+                  if (targetActivity.endTimeLimit) {
+                      try {
+                          var endTime = new Date(targetActivity.endTimeLimit);
+                          if (now > endTime) {
+                              return true;
+                          }
+                      } catch (unused) {}
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Check for attempt limit violations
+     * @param {Activity} targetActivity - Target activity
+     * @return {boolean} - True if attempt limit exceeded
+     */ key: "hasAttemptLimitViolation",
+              value: function hasAttemptLimitViolation(targetActivity) {
+                  return !!(targetActivity.attemptLimit && targetActivity.attemptCount >= targetActivity.attemptLimit);
+              }
+          }
+      ]);
+      return ChoiceConstraintValidator;
+  }();
+  function validateConstrainedChoice(current, target) {
+      var currentPath = [];
+      var node = current;
+      while(node){
+          currentPath.push(node);
+          node = node.parent;
+      }
+      var common = target;
+      while(common && !currentPath.includes(common))common = common.parent;
+      if (!common) return false;
+      var contains = function contains(ancestor, activity) {
+          var cursor = activity;
+          while(cursor){
+              if (cursor === ancestor) return true;
+              cursor = cursor.parent;
+          }
+          return false;
+      };
+      var constrained = currentPath.slice(1, currentPath.indexOf(common)).find(function(activity) {
+          return activity.sequencingControls.constrainChoice;
+      });
+      if (!constrained || contains(constrained, target) || contains(target, constrained)) return true;
+      var branch = function branch(activity) {
+          while(activity.parent && activity.parent !== common)activity = activity.parent;
+          return activity;
+      };
+      var order = common.getAvailableChildren();
+      var forward = order.indexOf(branch(target)) > order.indexOf(branch(current));
+      node = constrained;
+      while(node === null || node === void 0 ? void 0 : node.parent){
+          var siblings = node.parent.getAvailableChildren().filter(function(sibling) {
+              return sibling === node || !sibling.isSwitchedOff;
+          });
+          var neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
+          if (neighbour) return contains(neighbour, target);
+          node = node.parent;
+      }
+      return false;
+  }
+  function findPreventingActivationAncestor(target) {
+      var ancestor = target.parent;
+      while(ancestor){
+          if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
+              return ancestor;
+          }
+          ancestor = ancestor.parent;
+      }
+      return null;
+  }
+
+  function _class_call_check$16(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _type_of$11(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$10 = Object.defineProperty;
+  var __defNormalProp$10 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$10(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$10 = function __publicField(obj, key, value) {
+      return __defNormalProp$10(obj, (typeof key === "undefined" ? "undefined" : _type_of$11(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var SequencingRequestType = /* @__PURE__ */ function(SequencingRequestType2) {
+      SequencingRequestType2["START"] = "start";
+      SequencingRequestType2["RESUME_ALL"] = "resumeAll";
+      SequencingRequestType2["CONTINUE"] = "continue";
+      SequencingRequestType2["PREVIOUS"] = "previous";
+      SequencingRequestType2["CHOICE"] = "choice";
+      SequencingRequestType2["JUMP"] = "jump";
+      SequencingRequestType2["EXIT"] = "exit";
+      SequencingRequestType2["EXIT_PARENT"] = "exitParent";
+      SequencingRequestType2["EXIT_ALL"] = "exitAll";
+      SequencingRequestType2["ABANDON"] = "abandon";
+      SequencingRequestType2["ABANDON_ALL"] = "abandonAll";
+      SequencingRequestType2["SUSPEND_ALL"] = "suspendAll";
+      SequencingRequestType2["RETRY"] = "retry";
+      SequencingRequestType2["RETRY_ALL"] = "retryAll";
+      return SequencingRequestType2;
+  }(SequencingRequestType || {});
+  var DeliveryRequestType = /* @__PURE__ */ function(DeliveryRequestType2) {
+      DeliveryRequestType2["DELIVER"] = "deliver";
+      DeliveryRequestType2["DO_NOT_DELIVER"] = "doNotDeliver";
+      return DeliveryRequestType2;
+  }(DeliveryRequestType || {});
+  var SequencingResult = function SequencingResult() {
+      var deliveryRequest = arguments.length > 0 && arguments[0] !== void 0 /* DO_NOT_DELIVER */  ? arguments[0] : "doNotDeliver", targetActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
+      _class_call_check$16(this, SequencingResult);
+      __publicField$10(this, "deliveryRequest");
+      __publicField$10(this, "targetActivity");
+      __publicField$10(this, "exception");
+      __publicField$10(this, "endSequencingSession");
+      this.deliveryRequest = deliveryRequest;
+      this.targetActivity = targetActivity;
+      this.exception = exception;
+      this.endSequencingSession = endSequencingSession;
+  };
+  var FlowSubprocessResult = function FlowSubprocessResult(identifiedActivity, deliverable) {
+      var exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
+      _class_call_check$16(this, FlowSubprocessResult);
+      __publicField$10(this, "identifiedActivity");
+      __publicField$10(this, "deliverable");
+      __publicField$10(this, "exception");
+      __publicField$10(this, "endSequencingSession");
+      this.identifiedActivity = identifiedActivity;
+      this.deliverable = deliverable;
+      this.exception = exception;
+      this.endSequencingSession = endSequencingSession;
+  };
+  var ChoiceTraversalResult = function ChoiceTraversalResult(activity) {
+      var exception = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      _class_call_check$16(this, ChoiceTraversalResult);
+      __publicField$10(this, "activity");
+      __publicField$10(this, "exception");
+      this.activity = activity;
+      this.exception = exception;
+  };
+  var FlowSubprocessMode = /* @__PURE__ */ function(FlowSubprocessMode2) {
+      FlowSubprocessMode2["FORWARD"] = "forward";
+      FlowSubprocessMode2["BACKWARD"] = "backward";
+      return FlowSubprocessMode2;
+  }(FlowSubprocessMode || {});
+
+  function _class_call_check$15(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$15(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$15(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$15(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$10(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$$ = Object.defineProperty;
+  var __defNormalProp$$ = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$$(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$$ = function __publicField(obj, key, value) {
+      return __defNormalProp$$(obj, (typeof key === "undefined" ? "undefined" : _type_of$10(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var NavigationLookAhead = /*#__PURE__*/ function() {
+      function NavigationLookAhead(activityTree, sequencingProcess) {
+          _class_call_check$15(this, NavigationLookAhead);
+          __publicField$$(this, "activityTree");
+          __publicField$$(this, "sequencingProcess");
+          __publicField$$(this, "cache", null);
+          __publicField$$(this, "isDirty", true);
+          __publicField$$(this, "checkDeliveryLimits", function() {
+              return true;
+          });
+          this.activityTree = activityTree;
+          this.sequencingProcess = sequencingProcess;
+      }
+      _create_class$15(NavigationLookAhead, [
+          {
+              key: "setCheckDeliveryLimitsCallback",
+              value: function setCheckDeliveryLimitsCallback(check) {
+                  this.checkDeliveryLimits = check;
+              }
+          },
+          {
+              /**
+     * Predict if Continue navigation would succeed from current activity
+     * @return {boolean} - True if Continue would succeed, false otherwise
+     */ key: "predictContinueEnabled",
+              value: function predictContinueEnabled() {
+                  var _ref;
+                  var _this_cache;
+                  this.ensureCacheValid();
+                  return (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false;
+              }
+          },
+          {
+              /**
+     * Predict if Previous navigation would succeed from current activity
+     * @return {boolean} - True if Previous would succeed, false otherwise
+     */ key: "predictPreviousEnabled",
+              value: function predictPreviousEnabled() {
+                  var currentActivity = this.activityTree.currentActivity;
+                  return currentActivity !== null && this.predictPreviousInternal(currentActivity);
+              }
+          },
+          {
+              /**
+     * Predict if choice to specific activity would succeed
+     * @param {string} activityId - Target activity ID
+     * @return {boolean} - True if choice would succeed, false otherwise
+     */ key: "predictChoiceEnabled",
+              value: function predictChoiceEnabled(activityId) {
+                  var deferActiveStops = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.CHOICE, activityId, this.activityTree.currentActivity, deferActiveStops).valid;
+              }
+          },
+          {
+              /** Predict jump validity on demand because limit conditions can change over time. */ key: "predictJumpEnabled",
+              value: function predictJumpEnabled(activityId) {
+                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.JUMP, activityId, this.activityTree.currentActivity).valid;
+              }
+          },
+          {
+              /**
+     * Get list of all activity IDs that can be chosen
+     * @return {string[]} - Array of activity IDs that can be chosen
+     */ key: "getAvailableChoices",
+              value: function getAvailableChoices() {
+                  var _ref;
+                  var _this_cache;
+                  this.ensureCacheValid();
+                  return Array.from((_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.availableChoices) !== null && _ref !== void 0 ? _ref : []);
+              }
+          },
+          {
+              /**
+     * Get all navigation predictions at once
+     * @return {NavigationPredictions} - Navigation predictions object
+     */ key: "getAllPredictions",
+              value: function getAllPredictions() {
+                  var _ref, _ref1;
+                  var _this_cache, _this_cache1;
+                  this.ensureCacheValid();
+                  return {
+                      continueEnabled: (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false,
+                      previousEnabled: this.predictPreviousEnabled(),
+                      availableChoices: Array.from((_ref1 = (_this_cache1 = this.cache) === null || _this_cache1 === void 0 ? void 0 : _this_cache1.availableChoices) !== null && _ref1 !== void 0 ? _ref1 : [])
+                  };
+              }
+          },
+          {
+              /**
+     * Invalidate the cache to force recalculation on next access
+     * Should be called after:
+     * - Activity change
+     * - Rollup process
+     * - Objective changes
+     * - Attempt changes
+     */ key: "invalidateCache",
+              value: function invalidateCache() {
+                  this.isDirty = true;
+              }
+          },
+          {
+              /**
+     * Force immediate cache update (useful for testing)
+     */ key: "updateCache",
+              value: function updateCache() {
+                  this.isDirty = true;
+                  this.ensureCacheValid();
+              }
+          },
+          {
+              /**
+     * Ensure cache is valid, recalculating if needed
+     * @private
+     */ key: "ensureCacheValid",
+              value: function ensureCacheValid() {
+                  var currentTreeHash = this.calculateTreeStateHash();
+                  if (this.isDirty || !this.cache || this.cache.treeStateHash !== currentTreeHash) {
+                      this.recalculateCache(currentTreeHash);
+                      this.isDirty = false;
+                  }
+              }
+          },
+          {
+              /**
+     * Recalculate all navigation predictions
+     * @param {string} treeStateHash - Current tree state hash
+     * @private
+     */ key: "recalculateCache",
+              value: function recalculateCache(treeStateHash) {
+                  var currentActivity = this.activityTree.currentActivity;
+                  this.cache = {
+                      continueEnabled: false,
+                      availableChoices: /* @__PURE__ */ new Set(),
+                      treeStateHash: treeStateHash
+                  };
+                  if (!currentActivity) {
+                      this.calculateAvailableChoicesFromRoot();
+                      return;
+                  }
+                  this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
+                  this.calculateAvailableChoices();
+              }
+          },
+          {
+              /**
+     * Predict if Continue would succeed from the given activity
+     * @param {Activity} currentActivity - Current activity
+     * @return {boolean} - True if Continue would succeed
+     * @private
+     */ key: "predictContinueInternal",
+              value: function predictContinueInternal(currentActivity) {
+                  if (!currentActivity.parent) {
+                      return false;
+                  }
+                  return currentActivity.parent.sequencingControls.flow;
+              }
+          },
+          {
+              /**
+     * Predict if Previous would succeed from the given activity
+     * @param {Activity} currentActivity - Current activity
+     * @return {boolean} - True if Previous would succeed
+     * @private
+     */ key: "predictPreviousInternal",
+              value: function predictPreviousInternal(currentActivity) {
+                  if (!currentActivity.parent) {
+                      return false;
+                  }
+                  if (!currentActivity.parent.sequencingControls.flow) {
+                      return false;
+                  }
+                  return this.hasAvailablePreviousActivity(currentActivity);
+              }
+          },
+          {
+              /**
+     * Check if there's an available previous activity in flow
+     * @param {Activity} currentActivity - Current activity
+     * @return {boolean} - True if previous activity exists
+     * @private
+     */ key: "hasAvailablePreviousActivity",
+              value: function hasAvailablePreviousActivity(currentActivity) {
+                  var parent = currentActivity.parent;
+                  if (!parent || parent.sequencingControls.forwardOnly) {
+                      return false;
+                  }
+                  var siblings = parent.children;
+                  var currentIndex = siblings.indexOf(currentActivity);
+                  if (currentIndex === -1) {
+                      return false;
+                  }
+                  if (currentIndex > 0) {
+                      for(var i = currentIndex - 1; i >= 0; i--){
+                          var sibling = siblings[i];
+                          if (sibling) {
+                              var deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
+                              if (deliverable === null) return false;
+                              if (deliverable) return true;
+                          }
+                      }
+                  }
+                  return this.hasAvailablePreviousActivity(parent);
+              }
+          },
+          {
+              /**
+     * Calculate available choices from root (when no current activity)
+     * @private
+     */ key: "calculateAvailableChoicesFromRoot",
+              value: function calculateAvailableChoicesFromRoot() {
+                  if (!this.cache || !this.activityTree.root) {
+                      return;
+                  }
+              }
+          },
+          {
+              /**
+     * Calculate all available choices in the tree
+     * @private
+     */ key: "calculateAvailableChoices",
+              value: function calculateAvailableChoices() {
+                  if (!this.cache || !this.activityTree.root) {
+                      return;
+                  }
+                  var root = this.activityTree.root;
+                  this.recursivelyCheckChoiceAvailability(root);
+              }
+          },
+          {
+              /**
+     * Recursively check choice availability for activity and its descendants
+     * @param {Activity} activity - Activity to check
+     * @private
+     */ key: "recursivelyCheckChoiceAvailability",
+              value: function recursivelyCheckChoiceAvailability(activity) {
+                  if (!this.cache) {
+                      return;
+                  }
+                  if (this.predictChoiceEnabled(activity.id)) {
+                      this.cache.availableChoices.add(activity.id);
+                  }
+                  if (activity.children) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var child = _step.value;
+                              this.recursivelyCheckChoiceAvailability(child);
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              /**
+     * Check if activity is potentially deliverable for backward navigation (Previous)
+     * @param {Activity} activity - Activity to check
+     * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
+     * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
+     * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
+     * @private
+     */ key: "isActivityPotentiallyDeliverableBackward",
+              value: function isActivityPotentiallyDeliverableBackward(activity, forward) {
+                  var _this = this;
+                  if (activity.parent && !activity.parent.sequencingControls.flow) {
+                      return null;
+                  }
+                  if (!activity.isAvailable) {
+                      return false;
+                  }
+                  var children = activity.getAvailableChildren();
+                  var reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+                  var matches = function matches(action) {
+                      return activity.sequencingRules.preConditionRules.some(function(rule) {
+                          return rule.action === action && rule.evaluate(activity, _this.sequencingProcess.now, _this.sequencingProcess.getAttemptElapsedSecondsHook);
+                      });
+                  };
+                  if (matches(RuleActionType.SKIP)) return false;
+                  if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+                  if (matches(RuleActionType.DISABLED)) return null;
+                  if (!this.checkDeliveryLimits(activity)) return null;
+                  if (activity.children.length === 0) {
+                      return true;
+                  }
+                  var childForward = forward || reversesDirection;
+                  for(var i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1){
+                      var child = children[i];
+                      if (!child) continue;
+                      var deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
+                      if (deliverable === null) return null;
+                      if (deliverable) return true;
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Calculate a hash of the tree state for cache invalidation
+     * @return {string} - Hash representing current tree state
+     * @private
+     */ key: "calculateTreeStateHash",
+              value: function calculateTreeStateHash() {
+                  var _ref, _ref1;
+                  var currentActivity = this.activityTree.currentActivity;
+                  var suspendedActivity = this.activityTree.suspendedActivity;
+                  var parts = [
+                      (_ref = currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.id) !== null && _ref !== void 0 ? _ref : "none",
+                      (_ref1 = suspendedActivity === null || suspendedActivity === void 0 ? void 0 : suspendedActivity.id) !== null && _ref1 !== void 0 ? _ref1 : "none",
+                      this.getActivityTreeStateSignature()
+                  ];
+                  return parts.join("|");
+              }
+          },
+          {
+              /**
+     * Get a signature of the activity tree state
+     * @return {string} - Signature of tree state
+     * @private
+     */ key: "getActivityTreeStateSignature",
+              value: function getActivityTreeStateSignature() {
+                  if (!this.activityTree.root) {
+                      return "empty";
+                  }
+                  var signatures = [];
+                  this.collectActivitySignatures(this.activityTree.root, signatures);
+                  return signatures.join(":");
+              }
+          },
+          {
+              /**
+     * Recursively collect activity signatures
+     * @param {Activity} activity - Activity to process
+     * @param {string[]} signatures - Array to collect signatures
+     * @private
+     */ key: "collectActivitySignatures",
+              value: function collectActivitySignatures(activity, signatures) {
+                  var sig = [
+                      activity.id,
+                      activity.isActive ? "A" : "-",
+                      activity.isSuspended ? "S" : "-",
+                      activity.completionStatus,
+                      activity.successStatus,
+                      activity.attemptCount.toString()
+                  ].join("");
+                  signatures.push(sig);
+                  if (activity.children) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var child = _step.value;
+                              this.collectActivitySignatures(child, signatures);
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+      ]);
+      return NavigationLookAhead;
+  }();
+
+  function _class_call_check$14(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$14(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$14(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$14(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$$(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$_ = Object.defineProperty;
+  var __defNormalProp$_ = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$_(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$_ = function __publicField(obj, key, value) {
+      return __defNormalProp$_(obj, (typeof key === "undefined" ? "undefined" : _type_of$$(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var NavigationRequestType = /* @__PURE__ */ function(NavigationRequestType2) {
+      NavigationRequestType2["START"] = "start";
+      NavigationRequestType2["RESUME_ALL"] = "resumeAll";
+      NavigationRequestType2["CONTINUE"] = "continue";
+      NavigationRequestType2["PREVIOUS"] = "previous";
+      NavigationRequestType2["CHOICE"] = "choice";
+      NavigationRequestType2["JUMP"] = "jump";
+      NavigationRequestType2["EXIT"] = "exit";
+      NavigationRequestType2["EXIT_ALL"] = "exitAll";
+      NavigationRequestType2["ABANDON"] = "abandon";
+      NavigationRequestType2["ABANDON_ALL"] = "abandonAll";
+      NavigationRequestType2["SUSPEND_ALL"] = "suspendAll";
+      NavigationRequestType2["NOT_VALID"] = "_none_";
+      return NavigationRequestType2;
+  }(NavigationRequestType || {});
+  var NavigationRequestResult = function NavigationRequestResult() {
+      var valid = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : false, terminationRequest = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, sequencingRequest = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, targetActivityId = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, exception = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null;
+      _class_call_check$14(this, NavigationRequestResult);
+      __publicField$_(this, "valid");
+      __publicField$_(this, "terminationRequest");
+      __publicField$_(this, "sequencingRequest");
+      __publicField$_(this, "targetActivityId");
+      __publicField$_(this, "exception");
+      this.valid = valid;
+      this.terminationRequest = terminationRequest;
+      this.sequencingRequest = sequencingRequest;
+      this.targetActivityId = targetActivityId;
+      this.exception = exception;
+  };
+  var NavigationValidityService = /*#__PURE__*/ function() {
+      function NavigationValidityService(activityTree, sequencingProcess) {
+          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
+          _class_call_check$14(this, NavigationValidityService);
+          __publicField$_(this, "activityTree");
+          __publicField$_(this, "sequencingProcess");
+          __publicField$_(this, "adlNav");
+          __publicField$_(this, "eventCallback");
+          __publicField$_(this, "navigationLookAhead");
+          __publicField$_(this, "getEffectiveHideLmsUiCallback", null);
+          __publicField$_(this, "getEffectiveAuxiliaryResourcesCallback", null);
+          this.activityTree = activityTree;
+          this.sequencingProcess = sequencingProcess;
+          this.adlNav = adlNav;
+          this.eventCallback = eventCallback;
+          this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
+      }
+      _create_class$14(NavigationValidityService, [
+          {
+              /**
+     * Set the navigation model for the current activity tree.
+     * @param {ADLNav | null} adlNav Replacement navigation model
+     */ key: "setAdlNav",
+              value: function setAdlNav(adlNav) {
+                  this.adlNav = adlNav;
+              }
+          },
+          {
+              /**
+     * Set callback to get effective hideLmsUi
+     */ key: "setGetEffectiveHideLmsUiCallback",
+              value: function setGetEffectiveHideLmsUiCallback(callback) {
+                  this.getEffectiveHideLmsUiCallback = callback;
+              }
+          },
+          {
+              /** Set callback used to resolve inherited auxiliary resources for the current activity. */ key: "setGetEffectiveAuxiliaryResourcesCallback",
+              value: function setGetEffectiveAuxiliaryResourcesCallback(callback) {
+                  this.getEffectiveAuxiliaryResourcesCallback = callback;
+              }
+          },
+          {
+              /**
+     * Get the navigation look-ahead instance
+     */ key: "getNavigationLookAhead",
+              value: function getNavigationLookAhead() {
+                  return this.navigationLookAhead;
+              }
+          },
+          {
+              /**
+     * Navigation Request Process
+     * Validates navigation requests and converts them to termination/sequencing requests
+     * @spec SN Book: NB.2.1 (Navigation Request Process)
+     * @param {NavigationRequestType} request - The navigation request
+     * @param {string | null} targetActivityId - Target activity for choice/jump
+     * @return {NavigationRequestResult} - The validation result
+     */ key: "validateRequest",
+              value: function validateRequest(request) {
+                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+                  this.fireEvent("onNavigationRequestProcessing", {
+                      request: request,
+                      targetActivityId: targetActivityId
+                  });
+                  var currentActivity = this.activityTree.currentActivity;
+                  switch(request){
+                      case "start" /* START */ :
+                          return this.validateStartRequest(currentActivity);
+                      case "resumeAll" /* RESUME_ALL */ :
+                          return this.validateResumeRequest(currentActivity);
+                      case "continue" /* CONTINUE */ :
+                          return this.validateContinueRequest(currentActivity);
+                      case "previous" /* PREVIOUS */ :
+                          return this.validatePreviousRequest(currentActivity);
+                      case "choice" /* CHOICE */ :
+                          return this.validateChoiceRequest(currentActivity, targetActivityId);
+                      case "jump" /* JUMP */ :
+                          return this.validateJumpRequest(currentActivity, targetActivityId);
+                      case "exit" /* EXIT */ :
+                          return this.validateExitRequest(currentActivity);
+                      case "exitAll" /* EXIT_ALL */ :
+                          return this.validateExitAllRequest(currentActivity);
+                      case "abandon" /* ABANDON */ :
+                          return this.validateAbandonRequest(currentActivity);
+                      case "abandonAll" /* ABANDON_ALL */ :
+                          return this.validateAbandonAllRequest(currentActivity);
+                      case "suspendAll" /* SUSPEND_ALL */ :
+                          return this.validateSuspendAllRequest(currentActivity);
+                      default:
+                          return new NavigationRequestResult(false, null, null, null, "NB.2.1-18");
+                  }
+              }
+          },
+          {
+              /**
+     * Validate START request
+     */ key: "validateStartRequest",
+              value: function validateStartRequest(currentActivity) {
+                  if (currentActivity !== null) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-1");
+                  }
+                  return new NavigationRequestResult(true, null, SequencingRequestType.START, null);
+              }
+          },
+          {
+              /**
+     * Validate RESUME_ALL request
+     */ key: "validateResumeRequest",
+              value: function validateResumeRequest(currentActivity) {
+                  if (currentActivity !== null) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-2");
+                  }
+                  if (this.activityTree.suspendedActivity === null) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-3");
+                  }
+                  return new NavigationRequestResult(true, null, SequencingRequestType.RESUME_ALL, null);
+              }
+          },
+          {
+              /**
+     * Validate CONTINUE request
+     */ key: "validateContinueRequest",
+              value: function validateContinueRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-4");
+                  }
+                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-5");
+                  }
+                  var continueTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
+                  return new NavigationRequestResult(true, continueTerminationRequest, SequencingRequestType.CONTINUE, null);
+              }
+          },
+          {
+              /**
+     * Validate PREVIOUS request
+     */ key: "validatePreviousRequest",
+              value: function validatePreviousRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-6");
+                  }
+                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-7");
+                  }
+                  var forwardOnlyValidation = this.validateForwardOnlyConstraints(currentActivity);
+                  if (!forwardOnlyValidation.valid) {
+                      return new NavigationRequestResult(false, null, null, null, forwardOnlyValidation.exception);
+                  }
+                  var previousTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
+                  return new NavigationRequestResult(true, previousTerminationRequest, SequencingRequestType.PREVIOUS, null);
+              }
+          },
+          {
+              /**
+     * Validate CHOICE request
+     */ key: "validateChoiceRequest",
+              value: function validateChoiceRequest(currentActivity, targetActivityId) {
+                  if (!targetActivityId) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-9");
+                  }
+                  var targetActivity = this.activityTree.getActivity(targetActivityId);
+                  if (!targetActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-10");
+                  }
+                  var choiceValidation = this.validateChoicePath(currentActivity, targetActivity);
+                  if (!choiceValidation.valid) {
+                      return new NavigationRequestResult(false, null, null, null, choiceValidation.exception);
+                  }
+                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.CHOICE, targetActivityId);
+              }
+          },
+          {
+              /**
+     * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
+     */ key: "validateJumpRequest",
+              value: function validateJumpRequest(currentActivity, targetActivityId) {
+                  if (!targetActivityId) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
+                  }
+                  var target = this.activityTree.getActivity(targetActivityId);
+                  if (!(target === null || target === void 0 ? void 0 : target.isAvailable) || target.parent && !target.parent.getAvailableChildren().includes(target)) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
+                  }
+                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.JUMP, targetActivityId);
+              }
+          },
+          {
+              /**
+     * Validate EXIT request
+     */ key: "validateExitRequest",
+              value: function validateExitRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-13");
+                  }
+                  if (currentActivity === this.activityTree.root) {
+                      return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.EXIT, null, null);
+              }
+          },
+          {
+              /**
+     * Validate EXIT_ALL request
+     */ key: "validateExitAllRequest",
+              value: function validateExitAllRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-14");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
+              }
+          },
+          {
+              /**
+     * Validate ABANDON request
+     */ key: "validateAbandonRequest",
+              value: function validateAbandonRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-15");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON, null, null);
+              }
+          },
+          {
+              /**
+     * Validate ABANDON_ALL request
+     */ key: "validateAbandonAllRequest",
+              value: function validateAbandonAllRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-16");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON_ALL, null, null);
+              }
+          },
+          {
+              /**
+     * Validate SUSPEND_ALL request
+     */ key: "validateSuspendAllRequest",
+              value: function validateSuspendAllRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-17");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.SUSPEND_ALL, null, null);
+              }
+          },
+          {
+              /**
+     * Enhanced Complex Choice Path Validation
+     * Implements comprehensive choice validation with nested hierarchy support
+     * @param {Activity | null} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity for choice
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateChoicePath",
+              value: function validateChoicePath(currentActivity, targetActivity) {
+                  if (targetActivity.isHiddenFromChoice) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (!targetActivity.isAvailable) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (this.isActivityDisabled(targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (findPreventingActivationAncestor(targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (currentActivity) {
+                      var commonAncestor = this.findCommonAncestor(currentActivity, targetActivity);
+                      if (!commonAncestor) {
+                          return {
+                              valid: false,
+                              exception: "NB.2.1-11"
+                          };
+                      }
+                      var node = currentActivity;
+                      while(node && node !== commonAncestor){
+                          if (node.isActive === true && node.sequencingControls && node.sequencingControls.choiceExit === false) {
+                              if (targetActivity !== node && !this.activityContains(node, targetActivity)) {
+                                  return {
+                                      valid: false,
+                                      exception: "NB.2.1-11"
+                                  };
+                              }
+                          }
+                          node = node.parent;
+                      }
+                      var constrainChoiceValidation = this.validateConstrainChoice(currentActivity, targetActivity, commonAncestor);
+                      if (!constrainChoiceValidation.valid) {
+                          return constrainChoiceValidation;
+                      }
+                      var choiceSetValidation = this.validateChoiceSet(currentActivity, targetActivity, commonAncestor);
+                      if (!choiceSetValidation.valid) {
+                          return choiceSetValidation;
+                      }
+                  }
+                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Enhanced Forward-Only Navigation Constraints
+     * Handles forward-only constraints at different cluster levels
+     * @param {Activity} currentActivity - Current activity
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateForwardOnlyConstraints",
+              value: function validateForwardOnlyConstraints(currentActivity) {
+                  if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-8"
+                      };
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Enhanced constrainChoice Control Validation
+     * Implements proper constrainChoice validation in nested hierarchies
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @param {Activity} commonAncestor - Common ancestor
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateConstrainChoice",
+              value: function validateConstrainChoice(currentActivity, targetActivity, commonAncestor) {
+                  if (!validateConstrainedChoice(currentActivity, targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  return this.validateAncestors(commonAncestor, currentActivity, targetActivity);
+              }
+          },
+          {
+              /**
+     * Validate Choice Set Constraints
+     * Validates choice sets with multiple targets
+     * @param {Activity} _currentActivity - Current activity (unused but part of interface)
+     * @param {Activity} targetActivity - Target activity
+     * @param {Activity} commonAncestor - Common ancestor
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateChoiceSet",
+              value: function validateChoiceSet(_currentActivity, targetActivity, commonAncestor) {
+                  if (!this.activityContains(commonAncestor, targetActivity) && targetActivity !== commonAncestor) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  var node = targetActivity;
+                  while(node && node !== commonAncestor){
+                      if (!node.isAvailable || node.isHiddenFromChoice || this.isActivityDisabled(node)) {
+                          return {
+                              valid: false,
+                              exception: "NB.2.1-11"
+                          };
+                      }
+                      node = node.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Check if activity is disabled
+     * @param {Activity} activity - Activity to check
+     * @return {boolean} - True if disabled
+     */ key: "isActivityDisabled",
+              value: function isActivityDisabled(activity) {
+                  if (!activity.isAvailable) {
+                      return true;
+                  }
+                  if (activity.isHiddenFromChoice) {
+                      return true;
+                  }
+                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+                  if (!preConditionResult) {
+                      return false;
+                  }
+                  return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE;
+              }
+          },
+          {
+              /**
+     * Find child activity that contains the target activity
+     * @param {Activity} parent - Parent activity
+     * @param {Activity} target - Target activity to find
+     * @return {Activity | null} - Child activity containing target
+     */ key: "findChildContaining",
+              value: function findChildContaining(parent, target) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = parent.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var child = _step.value;
+                          if (child === target) {
+                              return child;
+                          }
+                          if (this.activityContains(child, target)) {
+                              return child;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Check if an activity contains another activity in its hierarchy
+     * @param {Activity} container - Container activity
+     * @param {Activity} target - Target activity
+     * @return {boolean} - True if container contains target
+     */ key: "activityContains",
+              value: function activityContains(container, target) {
+                  var current = target;
+                  while(current){
+                      if (current === container) {
+                          return true;
+                      }
+                      current = current.parent;
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Find common ancestor between two activities
+     */ key: "findCommonAncestor",
+              value: function findCommonAncestor(activity1, activity2) {
+                  var ancestors1 = [];
+                  var current = activity1;
+                  while(current){
+                      ancestors1.push(current);
+                      current = current.parent;
+                  }
+                  current = activity2;
+                  while(current){
+                      if (ancestors1.includes(current)) {
+                          return current;
+                      }
+                      current = current.parent;
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Validate ancestor-level constraints
+     * @param {Activity} ancestor - Ancestor activity
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateAncestors",
+              value: function validateAncestors(ancestor, currentActivity, targetActivity) {
+                  if (targetActivity === ancestor) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var children = ancestor.children;
+                  if (!children || children.length === 0) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var currentTop = this.findChildContaining(ancestor, currentActivity);
+                  var targetTop = this.findChildContaining(ancestor, targetActivity);
+                  if (!currentTop || !targetTop) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  var currentIndex = children.indexOf(currentTop);
+                  var targetIndex = children.indexOf(targetTop);
+                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-8"
+                      };
+                  }
+                  var traversalStopIndex = children.findIndex(function(child) {
+                      return child === null || child === void 0 ? void 0 : child.sequencingControls.stopForwardTraversal;
+                  });
+                  if (currentTop.sequencingControls.stopForwardTraversal && targetIndex > currentIndex) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (traversalStopIndex !== -1 && targetIndex > traversalStopIndex) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
+                      for(var i = currentIndex + 1; i < targetIndex; i++){
+                          var between = children[i];
+                          if (!between) {
+                              continue;
+                          }
+                          if (between.sequencingControls.stopForwardTraversal) {
+                              return {
+                                  valid: false,
+                                  exception: "NB.2.1-11"
+                              };
+                          }
+                          if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
+                              return {
+                                  valid: false,
+                                  exception: "NB.2.1-11"
+                              };
+                          }
+                      }
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */ key: "isActivityMandatory",
+              value: function isActivityMandatory(activity) {
+                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
+                      return false;
+                  }
+                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
+                      return false;
+                  }
+                  if (this.isActivityDisabled(activity)) {
+                      return false;
+                  }
+                  return activity.mandatory !== false;
+              }
+          },
+          {
+              /** Helper: completed-state check (mirrors SequencingProcess behavior) */ key: "isActivityCompleted",
+              value: function isActivityCompleted(activity) {
+                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
+                      return true;
+                  }
+                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
+                      return true;
+                  }
+                  if (this.isActivityDisabled(activity)) {
+                      return true;
+                  }
+                  return activity.completionStatus === "completed" || activity.successStatus === "passed" || activity.successStatus === "passed";
+              }
+          },
+          {
+              /**
+     * Evaluate pre-condition rules for choice navigation
+     * @param {Activity} activity - Activity to evaluate
+     * @return {string | null} - Rule result or null
+     */ key: "evaluatePreConditionRulesForChoice",
+              value: function evaluatePreConditionRulesForChoice(activity) {
+                  if (!activity.sequencingRules) {
+                      return null;
+                  }
+                  return this.sequencingProcess.getRuleEngine().checkSequencingRules(activity, activity.sequencingRules.preConditionRules.filter(function(rule) {
+                      return rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL;
+                  }));
+              }
+          },
+          {
+              /**
+     * Update navigation validity in ADL nav
+     * Called after activity delivery and after rollup to update navigation button states
+     */ key: "updateNavigationValidity",
+              value: function updateNavigationValidity() {
+                  if (!this.adlNav || !this.activityTree.currentActivity) {
+                      return;
+                  }
+                  this.navigationLookAhead.invalidateCache();
+                  var continueValid = this.navigationLookAhead.predictContinueEnabled();
+                  try {
+                      this.adlNav.request_valid.continue = continueValid ? "true" : "false";
+                  } catch (e) {}
+                  var previousValid = this.navigationLookAhead.predictPreviousEnabled();
+                  try {
+                      this.adlNav.request_valid.previous = previousValid ? "true" : "false";
+                  } catch (e) {}
+                  var allActivities = this.activityTree.getAllActivities();
+                  var choiceMap = {};
+                  var jumpMap = {};
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = allActivities[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var act = _step.value;
+                          choiceMap[act.id] = this.navigationLookAhead.predictChoiceEnabled(act.id, true) ? "true" : "false";
+                          jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  var hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
+                  var auxiliaryResources = this.getEffectiveAuxiliaryResourcesCallback ? this.getEffectiveAuxiliaryResourcesCallback(this.activityTree.currentActivity) : [];
+                  var update = {
+                      continue: continueValid,
+                      previous: previousValid,
+                      choice: choiceMap,
+                      jump: jumpMap,
+                      hideLmsUi: hideLmsUi,
+                      auxiliaryResources: auxiliaryResources
+                  };
+                  this.fireEvent("onNavigationValidityUpdate", update);
+              }
+          },
+          {
+              /**
+     * Get navigation look-ahead predictions
+     * Provides UI with navigation button states before user interaction
+     * @return {NavigationPredictions} - Current navigation predictions
+     */ key: "getAllPredictions",
+              value: function getAllPredictions() {
+                  return this.navigationLookAhead.getAllPredictions();
+              }
+          },
+          {
+              /**
+     * Predict if Continue navigation would succeed
+     * @return {boolean} - True if Continue would succeed
+     */ key: "predictContinueEnabled",
+              value: function predictContinueEnabled() {
+                  return this.navigationLookAhead.predictContinueEnabled();
+              }
+          },
+          {
+              /**
+     * Predict if Previous navigation would succeed
+     * @return {boolean} - True if Previous would succeed
+     */ key: "predictPreviousEnabled",
+              value: function predictPreviousEnabled() {
+                  return this.navigationLookAhead.predictPreviousEnabled();
+              }
+          },
+          {
+              /** Predict if jump to the target leaf would succeed. */ key: "predictJumpEnabled",
+              value: function predictJumpEnabled(activityId) {
+                  return this.navigationLookAhead.predictJumpEnabled(activityId);
+              }
+          },
+          {
+              /**
+     * Predict if choice to specific activity would succeed
+     * @param {string} activityId - Target activity ID
+     * @return {boolean} - True if choice would succeed
+     */ key: "predictChoiceEnabled",
+              value: function predictChoiceEnabled(activityId) {
+                  return this.navigationLookAhead.predictChoiceEnabled(activityId);
+              }
+          },
+          {
+              /**
+     * Get list of all activities that can be chosen
+     * @return {string[]} - Array of activity IDs available for choice
+     */ key: "getAvailableChoices",
+              value: function getAvailableChoices() {
+                  return this.navigationLookAhead.getAvailableChoices();
+              }
+          },
+          {
+              /**
+     * Invalidate navigation prediction cache
+     * Called when state changes that affect navigation
+     */ key: "invalidateCache",
+              value: function invalidateCache() {
+                  this.navigationLookAhead.invalidateCache();
+              }
+          },
+          {
+              /**
+     * Fire a sequencing event
+     * @param {string} eventType - The type of event
+     * @param {any} data - Event data
+     */ key: "fireEvent",
+              value: function fireEvent(eventType, data) {
+                  try {
+                      if (this.eventCallback) {
+                          this.eventCallback(eventType, data);
+                      }
+                  } catch (error) {
+                      console.warn("Failed to fire sequencing event ".concat(eventType, ": ").concat(error));
+                  }
+              }
+          }
+      ]);
+      return NavigationValidityService;
+  }();
+
+  function checkAttemptLimit(activity) {
+      if (activity.isActive || activity.isSuspended) return "continuing";
+      if (!activity.sequencingControls.tracked) return "untracked";
+      return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
+  }
+
+  function _class_call_check$13(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$13(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$13(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$13(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$_(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$Z = Object.defineProperty;
+  var __defNormalProp$Z = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$Z(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$Z = function __publicField(obj, key, value) {
+      return __defNormalProp$Z(obj, (typeof key === "undefined" ? "undefined" : _type_of$_(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var RuleEvaluationEngine = /*#__PURE__*/ function() {
+      function RuleEvaluationEngine() {
+          var options = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
+          _class_call_check$13(this, RuleEvaluationEngine);
+          __publicField$Z(this, "now");
+          __publicField$Z(this, "getAttemptElapsedSecondsHook");
+          this.now = options.now || function() {
+              return /* @__PURE__ */ new Date();
+          };
+          this.getAttemptElapsedSecondsHook = options.getAttemptElapsedSecondsHook || null;
+      }
+      _create_class$13(RuleEvaluationEngine, [
+          {
+              /**
+     * Sequencing Rules Check Process (UP.2)
+     * General process for evaluating a set of sequencing rules
+     * @param {Activity} activity - The activity to evaluate rules for
+     * @param {SequencingRule[]} rules - The rules to evaluate
+     * @return {RuleActionType | null} - The action to take, or null if no rules apply
+     */ key: "checkSequencingRules",
+              value: function checkSequencingRules(activity, rules) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = rules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var rule = _step.value;
+                          if (this.checkRuleSubprocess(activity, rule)) {
+                              return rule.action;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Sequencing Rules Check Subprocess (UP.2.1)
+     * Evaluates individual sequencing rule conditions
+     * @param {Activity} activity - The activity to evaluate the rule for
+     * @param {SequencingRule} rule - The rule to evaluate
+     * @return {boolean} - True only when the rule evaluates to definite true
+     */ key: "checkRuleSubprocess",
+              value: function checkRuleSubprocess(activity, rule) {
+                  return rule.evaluate(activity, this.now, this.getAttemptElapsedSecondsHook);
+              }
+          },
+          {
+              /**
+     * Exit Action Rules Subprocess (TB.2.1)
+     * Evaluates the exit condition rules for an activity
+     * @param {Activity} activity - The activity to evaluate exit rules for
+     * @return {RuleActionType | null} - The exit action to process, if any
+     */ key: "evaluateExitRules",
+              value: function evaluateExitRules(activity) {
+                  var exitAction = this.checkSequencingRules(activity, activity.sequencingRules.exitConditionRules);
+                  if (exitAction === RuleActionType.EXIT || exitAction === RuleActionType.EXIT_PARENT || exitAction === RuleActionType.EXIT_ALL) {
+                      return exitAction;
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Post Condition Rules Subprocess (TB.2.2)
+     * Evaluates the post-condition rules for an activity after delivery
+     * @param {Activity} activity - The activity to evaluate post-condition rules for
+     * @return {RuleActionType | null} - The action to take, if any
+     */ key: "evaluatePostConditionAction",
+              value: function evaluatePostConditionAction(activity) {
+                  var postAction = this.checkSequencingRules(activity, activity.sequencingRules.postConditionRules);
+                  var validActions = [
+                      RuleActionType.EXIT_PARENT,
+                      RuleActionType.EXIT_ALL,
+                      RuleActionType.RETRY,
+                      RuleActionType.RETRY_ALL,
+                      RuleActionType.CONTINUE,
+                      RuleActionType.PREVIOUS,
+                      RuleActionType.STOP_FORWARD_TRAVERSAL
+                  ];
+                  if (postAction && validActions.includes(postAction)) {
+                      return postAction;
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Evaluate post-condition rules and map to sequencing/termination requests
+     * @param {Activity} activity - The activity to evaluate
+     * @return {PostConditionResult} - The post-condition result with sequencing and termination requests
+     */ key: "evaluatePostConditions",
+              value: function evaluatePostConditions(activity) {
+                  var postAction = this.evaluatePostConditionAction(activity);
+                  if (!postAction) {
+                      return {
+                          sequencingRequest: null,
+                          terminationRequest: null
+                      };
+                  }
+                  switch(postAction){
+                      case RuleActionType.EXIT_PARENT:
+                          return {
+                              sequencingRequest: null,
+                              terminationRequest: SequencingRequestType.EXIT_PARENT
+                          };
+                      case RuleActionType.EXIT_ALL:
+                          return {
+                              sequencingRequest: null,
+                              terminationRequest: SequencingRequestType.EXIT_ALL
+                          };
+                      case RuleActionType.RETRY:
+                          return {
+                              sequencingRequest: SequencingRequestType.RETRY,
+                              terminationRequest: null
+                          };
+                      case RuleActionType.RETRY_ALL:
+                          return {
+                              sequencingRequest: SequencingRequestType.RETRY,
+                              terminationRequest: SequencingRequestType.EXIT_ALL
+                          };
+                      case RuleActionType.CONTINUE:
+                          return {
+                              sequencingRequest: SequencingRequestType.CONTINUE,
+                              terminationRequest: null
+                          };
+                      case RuleActionType.PREVIOUS:
+                          return {
+                              sequencingRequest: SequencingRequestType.PREVIOUS,
+                              terminationRequest: null
+                          };
+                      case RuleActionType.STOP_FORWARD_TRAVERSAL:
+                          activity.sequencingControls.stopForwardTraversal = true;
+                          return {
+                              sequencingRequest: null,
+                              terminationRequest: null
+                          };
+                      default:
+                          return {
+                              sequencingRequest: null,
+                              terminationRequest: null
+                          };
+                  }
+              }
+          },
+          {
+              /**
+     * Limit Conditions Check Process (UP.1)
+     * Checks if an activity has exceeded its limit conditions
+     * @param {Activity} activity - The activity to check
+     * @return {boolean} - True if limit conditions are violated
+     */ key: "checkLimitConditions",
+              value: function checkLimitConditions(activity) {
+                  var attempt = checkAttemptLimit(activity);
+                  if (attempt !== "check-time") return attempt === "blocked";
+                  if (activity.attemptAbsoluteDurationLimit !== null) {
+                      var attemptLimitMs = this.parseDuration(activity.attemptAbsoluteDurationLimit);
+                      if (attemptLimitMs > 0) {
+                          var attemptDurationMs = this.parseDuration(activity.attemptExperiencedDuration);
+                          if (attemptDurationMs >= attemptLimitMs) {
+                              return true;
+                          }
+                      }
+                  }
+                  if (activity.activityAbsoluteDurationLimit !== null) {
+                      var activityLimitMs = this.parseDuration(activity.activityAbsoluteDurationLimit);
+                      if (activityLimitMs > 0) {
+                          var activityDurationMs = this.parseDuration(activity.activityExperiencedDuration);
+                          if (activityDurationMs >= activityLimitMs) {
+                              return true;
+                          }
+                      }
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Parse ISO 8601 duration to milliseconds
+     * @param {string} duration - ISO 8601 duration string
+     * @return {number} - Duration in milliseconds
+     */ key: "parseDuration",
+              value: function parseDuration(duration) {
+                  if (!duration || typeof duration !== "string") {
+                      return 0;
+                  }
+                  var regex = /^P(?:(\d+(?:\.\d+)?)Y)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)W)?(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/;
+                  var matches = duration.match(regex);
+                  if (!matches || duration === "P" || duration.endsWith("T")) {
+                      return 0;
+                  }
+                  var years = parseFloat(matches[1] || "0");
+                  var months = parseFloat(matches[2] || "0");
+                  var weeks = parseFloat(matches[3] || "0");
+                  var days = parseFloat(matches[4] || "0");
+                  var hours = parseFloat(matches[5] || "0");
+                  var minutes = parseFloat(matches[6] || "0");
+                  var seconds = parseFloat(matches[7] || "0");
+                  var totalMs = 0;
+                  totalMs += years * 365.25 * 24 * 3600 * 1e3;
+                  totalMs += months * 30.44 * 24 * 3600 * 1e3;
+                  totalMs += weeks * 7 * 24 * 3600 * 1e3;
+                  totalMs += days * 24 * 3600 * 1e3;
+                  totalMs += hours * 3600 * 1e3;
+                  totalMs += minutes * 60 * 1e3;
+                  totalMs += seconds * 1e3;
+                  return totalMs;
+              }
+          },
+          {
+              /**
+     * Get elapsed attempt seconds for an activity
+     * @param {Activity} activity - The activity
+     * @return {number} - Elapsed seconds
+     */ key: "getElapsedSeconds",
+              value: function getElapsedSeconds(activity) {
+                  if (this.getAttemptElapsedSecondsHook) {
+                      try {
+                          return this.getAttemptElapsedSecondsHook(activity) || 0;
+                      } catch (unused) {
+                          return 0;
+                      }
+                  }
+                  if (activity.attemptAbsoluteStartTime) {
+                      var start = new Date(activity.attemptAbsoluteStartTime).getTime();
+                      var nowMs = this.now().getTime();
+                      if (!Number.isNaN(start) && nowMs > start) {
+                          return Math.max(0, (nowMs - start) / 1e3);
+                      }
+                  }
+                  return 0;
+              }
+          },
+          {
+              /**
+     * Check if time limit has been exceeded
+     * @param {Activity} activity - The activity to check
+     * @return {boolean} - True if time limit exceeded
+     */ key: "isTimeLimitExceeded",
+              value: function isTimeLimitExceeded(activity) {
+                  var limit = activity.timeLimitDuration;
+                  if (!limit && activity.attemptAbsoluteDurationLimit) {
+                      limit = activity.attemptAbsoluteDurationLimit;
+                  }
+                  if (!limit) {
+                      return false;
+                  }
+                  var limitSeconds = getDurationAsSeconds(limit, scorm2004_regex.CMITimespan);
+                  if (limitSeconds <= 0) {
+                      return false;
+                  }
+                  var elapsedSeconds = this.getElapsedSeconds(activity);
+                  return elapsedSeconds > limitSeconds;
+              }
+          },
+          {
+              /**
+     * Check if activity is outside available time range
+     * @param {Activity} activity - The activity to check
+     * @return {boolean} - True if outside time range
+     */ key: "isOutsideAvailableTimeRange",
+              value: function isOutsideAvailableTimeRange(activity) {
+                  var now = this.now();
+                  if (activity.beginTimeLimit) {
+                      try {
+                          var beginDate = new Date(activity.beginTimeLimit);
+                          if (!Number.isNaN(beginDate.getTime()) && now < beginDate) {
+                              return true;
+                          }
+                      } catch (unused) {}
+                  }
+                  if (activity.endTimeLimit) {
+                      try {
+                          var endDate = new Date(activity.endTimeLimit);
+                          if (!Number.isNaN(endDate.getTime()) && now > endDate) {
+                              return true;
+                          }
+                      } catch (unused) {}
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Evaluate pre-condition rules and check if activity can be delivered
+     * @param {Activity} activity - The activity to check
+     * @return {{ canDeliver: boolean; wasSkipped: boolean }} - Delivery check result
+     */ key: "canDeliverActivity",
+              value: function canDeliverActivity(activity) {
+                  if (this.checkLimitConditions(activity)) {
+                      return {
+                          canDeliver: false,
+                          wasSkipped: false
+                      };
+                  }
+                  return this.evaluateDeliveryPreconditions(activity);
+              }
+          },
+          {
+              /** Evaluate only the preconditions once UP.1 has accepted the activity. */ key: "evaluateDeliveryPreconditions",
+              value: function evaluateDeliveryPreconditions(activity) {
+                  var preConditionResult = this.checkSequencingRules(activity, activity.sequencingRules.preConditionRules);
+                  var wasSkipped = preConditionResult === RuleActionType.SKIP;
+                  return {
+                      canDeliver: preConditionResult !== RuleActionType.SKIP && preConditionResult !== RuleActionType.DISABLED,
+                      wasSkipped: wasSkipped
+                  };
+              }
+          }
+      ]);
+      return RuleEvaluationEngine;
+  }();
+
+  function _array_like_to_array$i(arr, len) {
+      if (len == null || len > arr.length) len = arr.length;
+      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
+      return arr2;
+  }
+  function _array_without_holes$b(arr) {
+      if (Array.isArray(arr)) return _array_like_to_array$i(arr);
+  }
+  function _class_call_check$12(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$12(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$12(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$12(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _iterable_to_array$b(iter) {
+      if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
+          return Array.from(iter);
+      }
+  }
+  function _non_iterable_spread$b() {
+      throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  function _to_consumable_array$b(arr) {
+      return _array_without_holes$b(arr) || _iterable_to_array$b(arr) || _unsupported_iterable_to_array$i(arr) || _non_iterable_spread$b();
+  }
+  function _type_of$Z(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  function _unsupported_iterable_to_array$i(o, minLen) {
+      if (!o) return;
+      if (typeof o === "string") return _array_like_to_array$i(o, minLen);
+      var n = Object.prototype.toString.call(o).slice(8, -1);
+      if (n === "Object" && o.constructor) n = o.constructor.name;
+      if (n === "Map" || n === "Set") return Array.from(o);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$i(o, minLen);
+  }
+  var __defProp$Y = Object.defineProperty;
+  var __defNormalProp$Y = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$Y(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$Y = function __publicField(obj, key, value) {
+      return __defNormalProp$Y(obj, (typeof key === "undefined" ? "undefined" : _type_of$Z(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var DeliveryValidator = /*#__PURE__*/ function() {
+      function DeliveryValidator(activityTree) {
+          var eventCallback = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, options = arguments.length > 2 ? arguments[2] : void 0, ruleEngineProvider = arguments.length > 3 ? arguments[3] : void 0;
+          _class_call_check$12(this, DeliveryValidator);
+          __publicField$Y(this, "activityTree");
+          __publicField$Y(this, "eventCallback");
+          __publicField$Y(this, "now");
+          __publicField$Y(this, "contentDeliveredGetter", null);
+          __publicField$Y(this, "ruleEngineProvider");
+          this.activityTree = activityTree;
+          this.eventCallback = eventCallback;
+          this.now = (options === null || options === void 0 ? void 0 : options.now) || function() {
+              return /* @__PURE__ */ new Date();
+          };
+          if (ruleEngineProvider) {
+              this.ruleEngineProvider = ruleEngineProvider;
+          } else {
+              var ruleEngine = new RuleEvaluationEngine({
+                  now: this.now
+              });
+              this.ruleEngineProvider = function() {
+                  return ruleEngine;
+              };
+          }
+      }
+      _create_class$12(DeliveryValidator, [
+          {
+              /**
+     * Set getter for content delivered flag
+     */ key: "setContentDeliveredGetter",
+              value: function setContentDeliveredGetter(getter) {
+                  this.contentDeliveredGetter = getter;
+              }
+          },
+          {
+              /**
+     * Validate Activity Tree State Consistency
+     * @param {Activity} activity - Activity to validate
+     * @return {StateConsistencyResult} - Consistency result
+     */ key: "validateTreeConsistency",
+              value: function validateTreeConsistency(activity) {
+                  if (!this.activityTree.root) {
+                      return {
+                          consistent: false,
+                          exception: "DB.1.1-4"
+                      };
+                  }
+                  if (!this.isActivityPartOfTree(activity, this.activityTree.root)) {
+                      return {
+                          consistent: false,
+                          exception: "DB.1.1-5"
+                      };
+                  }
+                  var activeActivities = this.getActiveActivities();
+                  if (activeActivities.length > 1) {
+                      this.fireEvent("onStateInconsistency", {
+                          activeActivities: activeActivities.map(function(a) {
+                              return a.id;
+                          }),
+                          targetActivity: activity.id
+                      });
+                      return {
+                          consistent: false,
+                          exception: "DB.1.1-6"
+                      };
+                  }
+                  var current = activity;
+                  while(current === null || current === void 0 ? void 0 : current.parent){
+                      if (!current.parent.children.includes(current)) {
+                          return {
+                              consistent: false,
+                              exception: "DB.1.1-7"
+                          };
+                      }
+                      current = current.parent;
+                  }
+                  return {
+                      consistent: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate Resource Constraints
+     * @param {Activity} activity - Activity to validate
+     * @return {ResourceConstraintResult} - Resource availability result
+     */ key: "validateResources",
+              value: function validateResources(activity) {
+                  var requiredResources = this.getRequiredResources(activity);
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = requiredResources[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var resource = _step.value;
+                          if (!this.isResourceAvailable(resource)) {
+                              return {
+                                  available: false,
+                                  exception: "DB.1.1-8"
+                              };
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  var systemResourceCheck = this.checkSystemLimits();
+                  if (!systemResourceCheck.adequate) {
+                      return {
+                          available: false,
+                          exception: "DB.1.1-9"
+                      };
+                  }
+                  return {
+                      available: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate Concurrent Delivery Prevention
+     * @param {Activity} activity - Activity to validate
+     * @return {ConcurrentDeliveryResult} - Concurrency check result
+     */ key: "validateConcurrentDelivery",
+              value: function validateConcurrentDelivery(activity) {
+                  var contentDelivered = this.contentDeliveredGetter ? this.contentDeliveredGetter() : false;
+                  if (contentDelivered && this.activityTree.currentActivity && this.activityTree.currentActivity !== activity) {
+                      return {
+                          allowed: false,
+                          exception: "DB.1.1-10"
+                      };
+                  }
+                  if (this.hasPendingDeliveryRequests()) {
+                      return {
+                          allowed: false,
+                          exception: "DB.1.1-11"
+                      };
+                  }
+                  if (this.isDeliveryLocked()) {
+                      return {
+                          allowed: false,
+                          exception: "DB.1.1-12"
+                      };
+                  }
+                  return {
+                      allowed: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate Activity Dependencies
+     * @param {Activity} activity - Activity to validate
+     * @return {DependencyResult} - Dependency check result
+     */ key: "validateDependencies",
+              value: function validateDependencies(activity) {
+                  var prerequisites = this.getPrerequisites(activity);
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = prerequisites[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var prerequisite = _step.value;
+                          if (!this.isPrerequisiteSatisfied(prerequisite, activity)) {
+                              return {
+                                  satisfied: false,
+                                  exception: "DB.1.1-13"
+                              };
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  var objectiveDependencies = this.getObjectiveDependencies(activity);
+                  var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                  try {
+                      for(var _iterator1 = objectiveDependencies[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                          var dependency = _step1.value;
+                          if (!this.isObjectiveDependencySatisfied(dependency)) {
+                              return {
+                                  satisfied: false,
+                                  exception: "DB.1.1-14"
+                              };
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError1 = true;
+                      _iteratorError1 = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                              _iterator1.return();
+                          }
+                      } finally{
+                          if (_didIteratorError1) {
+                              throw _iteratorError1;
+                          }
+                      }
+                  }
+                  var sequencingDependencies = this.getSequencingRuleDependencies(activity);
+                  if (!sequencingDependencies.satisfied) {
+                      return {
+                          satisfied: false,
+                          exception: "DB.1.1-15"
+                      };
+                  }
+                  return {
+                      satisfied: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Check Activity Process (UP.5)
+     * Validates if an activity can be delivered based on sequencing rules and limit conditions
+     * Note: Cluster/leaf validation is handled in DB.1.1 Step 1, not here
+     * @param {Activity} activity - The activity to check
+     * @return {boolean} - True if activity is valid (not disabled, limits not violated)
+     */ key: "checkActivity",
+              value: function checkActivity(activity) {
+                  var evaluationActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : activity, emitEvent = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : true;
+                  if (!activity.isAvailable) {
+                      return false;
+                  }
+                  var disabledRules = activity.sequencingRules.preConditionRules.filter(function(rule) {
+                      return rule.action === RuleActionType.DISABLED;
+                  });
+                  if (this.ruleEngineProvider().checkSequencingRules(evaluationActivity, disabledRules) !== null) {
+                      return false;
+                  }
+                  if (!this.checkLimitConditions(activity, emitEvent)) {
+                      return false;
+                  }
+                  return true;
+              }
+          },
+          {
+              /**
+     * Limit Conditions Check Process (UP.1)
+     * Checks if any limit conditions are violated for the activity
+     * @param {Activity} activity - The activity to check limit conditions for
+     * @return {boolean} - True if limit conditions are met, false if violated
+     */ key: "checkLimitConditions",
+              value: function checkLimitConditions(activity) {
+                  var emitEvent = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : true;
+                  var result = true;
+                  var failureReason = "";
+                  var attempt = checkAttemptLimit(activity);
+                  if (attempt === "continuing" || attempt === "untracked") {
+                      if (emitEvent) this.fireEvent("onLimitConditionCheck", {
+                          activity: activity,
+                          result: true,
+                          failureReason: "",
+                          attemptInProgress: attempt === "continuing"
+                      });
+                      return true;
+                  }
+                  if (attempt === "blocked") {
+                      result = false;
+                      failureReason = "Attempt limit exceeded";
+                  }
+                  if (result && activity.attemptAbsoluteDurationLimit) {
+                      var limitDuration = getDurationAsSeconds(activity.attemptAbsoluteDurationLimit, scorm2004_regex.CMITimespan);
+                      if (limitDuration > 0) {
+                          var currentDuration = getDurationAsSeconds(activity.attemptAbsoluteDurationValue || "PT0H0M0S", scorm2004_regex.CMITimespan);
+                          if (currentDuration >= limitDuration) {
+                              result = false;
+                              failureReason = "Attempt duration limit exceeded";
+                          }
+                      }
+                  }
+                  if (result && activity.activityAbsoluteDurationLimit) {
+                      var limitDuration1 = getDurationAsSeconds(activity.activityAbsoluteDurationLimit, scorm2004_regex.CMITimespan);
+                      if (limitDuration1 > 0) {
+                          var currentDuration1 = getDurationAsSeconds(activity.activityAbsoluteDurationValue || "PT0H0M0S", scorm2004_regex.CMITimespan);
+                          if (currentDuration1 >= limitDuration1) {
+                              result = false;
+                              failureReason = "Activity duration limit exceeded";
+                          }
+                      }
+                  }
+                  if (result && activity.beginTimeLimit) {
+                      var currentTime = this.now();
+                      var beginTime = new Date(activity.beginTimeLimit);
+                      if (currentTime < beginTime) {
+                          result = false;
+                          failureReason = "Not yet time to begin";
+                      }
+                  }
+                  if (result && activity.endTimeLimit) {
+                      var currentTime1 = this.now();
+                      var endTime = new Date(activity.endTimeLimit);
+                      if (currentTime1 > endTime) {
+                          result = false;
+                          failureReason = "Time limit expired";
+                      }
+                  }
+                  if (emitEvent) this.fireEvent("onLimitConditionCheck", {
+                      activity: activity,
+                      result: result,
+                      failureReason: failureReason,
+                      checks: {
+                          attemptLimit: activity.attemptLimit,
+                          attemptCount: activity.attemptCount,
+                          attemptDurationLimit: activity.attemptAbsoluteDurationLimit,
+                          activityDurationLimit: activity.activityAbsoluteDurationLimit,
+                          beginTimeLimit: activity.beginTimeLimit,
+                          endTimeLimit: activity.endTimeLimit
+                      }
+                  });
+                  return result;
+              }
+          },
+          {
+              /**
+     * Check if activity is part of tree
+     */ key: "isActivityPartOfTree",
+              value: function isActivityPartOfTree(activity, root) {
+                  if (activity === root) {
+                      return true;
+                  }
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = root.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var child = _step.value;
+                          if (this.isActivityPartOfTree(activity, child)) {
+                              return true;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Get all active activities in the tree
+     */ key: "getActiveActivities",
+              value: function getActiveActivities() {
+                  var activeActivities = [];
+                  if (this.activityTree.root) {
+                      this.collectActiveActivities(this.activityTree.root, activeActivities);
+                  }
+                  return activeActivities;
+              }
+          },
+          {
+              key: "collectActiveActivities",
+              value: function collectActiveActivities(activity, activeActivities) {
+                  if (activity.isActive) {
+                      activeActivities.push(activity);
+                  }
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var child = _step.value;
+                          this.collectActiveActivities(child, activeActivities);
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              /**
+     * Get required resources for activity
+     */ key: "getRequiredResources",
+              value: function getRequiredResources(activity) {
+                  var resources = [];
+                  var activityInfo = (activity.title + " " + activity.location).toLowerCase();
+                  if (activityInfo.includes("video") || activityInfo.includes("multimedia")) {
+                      resources.push("video-codec");
+                  }
+                  if (activityInfo.includes("audio") || activityInfo.includes("sound")) {
+                      resources.push("audio-codec");
+                  }
+                  if (activityInfo.includes("flash") || activityInfo.includes(".swf")) {
+                      resources.push("flash-plugin");
+                  }
+                  if (activityInfo.includes("java") || activityInfo.includes("applet")) {
+                      resources.push("java-runtime");
+                  }
+                  if (activity.children && activity.children.length > 0) {
+                      resources.push("high-bandwidth");
+                  }
+                  if (activity.attemptAbsoluteDurationLimit && this.parseDurationToMinutes(activity.attemptAbsoluteDurationLimit) > 60) {
+                      resources.push("extended-storage");
+                  }
+                  if (activity.attemptLimit && activity.attemptLimit > 1) {
+                      resources.push("persistent-storage");
+                  }
+                  return resources;
+              }
+          },
+          {
+              /**
+     * Check if resource is available
+     */ key: "isResourceAvailable",
+              value: function isResourceAvailable(resource) {
+                  try {
+                      switch(resource){
+                          case "video-codec":
+                              return !!document.createElement("video").canPlayType;
+                          case "audio-codec":
+                              return !!document.createElement("audio").canPlayType;
+                          case "flash-plugin":
+                              return navigator.plugins && Array.from(navigator.plugins).some(function(plugin) {
+                                  return plugin.name === "Shockwave Flash";
+                              });
+                          case "java-runtime":
+                              return navigator.plugins && Array.from(navigator.plugins).some(function(plugin) {
+                                  return plugin.name === "Java";
+                              });
+                          case "high-bandwidth":
+                              if ("connection" in navigator) {
+                                  var connection = navigator.connection;
+                                  return connection.effectiveType === "4g" || connection.downlink > 5;
+                              }
+                              return true;
+                          // Assume available if can't detect
+                          case "extended-storage":
+                              return true;
+                          case "persistent-storage":
+                              return "localStorage" in window && "sessionStorage" in window;
+                          default:
+                              return true;
+                      }
+                  } catch (error) {
+                      return false;
+                  }
+              }
+          },
+          {
+              /**
+     * Check system resource limits
+     */ key: "checkSystemLimits",
+              value: function checkSystemLimits() {
+                  try {
+                      var adequate = true;
+                      if ("memory" in performance) {
+                          var memory = performance.memory;
+                          var memoryUsagePercent = memory.usedJSHeapSize / memory.jsHeapSizeLimit;
+                          if (memoryUsagePercent > 0.8) {
+                              adequate = false;
+                          }
+                      }
+                      if ("deviceMemory" in navigator) {
+                          var deviceMemory = navigator.deviceMemory;
+                          if (deviceMemory < 2) {
+                              adequate = false;
+                          }
+                      }
+                      if ("hardwareConcurrency" in navigator) {
+                          var cores = navigator.hardwareConcurrency;
+                          if (cores < 2) {
+                              adequate = false;
+                          }
+                      }
+                      if ("connection" in navigator) {
+                          var connection = navigator.connection;
+                          if (connection.saveData || connection.effectiveType === "slow-2g") {
+                              adequate = false;
+                          }
+                      }
+                      return {
+                          adequate: adequate
+                      };
+                  } catch (error) {
+                      return {
+                          adequate: true
+                      };
+                  }
+              }
+          },
+          {
+              key: "hasPendingDeliveryRequests",
+              value: function hasPendingDeliveryRequests() {
+                  if (this.activityTree && this.activityTree.pendingRequests) {
+                      return this.activityTree.pendingRequests.length > 0;
+                  }
+                  if (typeof window !== "undefined" && window.pendingScormRequests) {
+                      return window.pendingScormRequests > 0;
+                  }
+                  return false;
+              }
+          },
+          {
+              key: "isDeliveryLocked",
+              value: function isDeliveryLocked() {
+                  if (this.activityTree && this.activityTree.navigationLocked) {
+                      return true;
+                  }
+                  if (this.activityTree && this.activityTree.terminationInProgress) {
+                      return true;
+                  }
+                  var resourceCheck = this.checkSystemLimits();
+                  if (!resourceCheck.adequate) {
+                      return true;
+                  }
+                  return !!(typeof window !== "undefined" && window.scormMaintenanceMode);
+              }
+          },
+          {
+              /**
+     * Get activity prerequisites
+     */ key: "getPrerequisites",
+              value: function getPrerequisites(activity) {
+                  var prerequisites = [];
+                  if (activity.sequencingRules && activity.sequencingRules.preConditionRules) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = activity.sequencingRules.preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var rule = _step.value;
+                              if (rule.conditions && rule.conditions.length > 0) {
+                                  var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                                  try {
+                                      for(var _iterator1 = rule.conditions[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                                          var condition = _step1.value;
+                                          if (condition.referencedObjectiveID && condition.referencedObjectiveID !== activity.id) {
+                                              prerequisites.push(condition.referencedObjectiveID);
+                                          }
+                                      }
+                                  } catch (err) {
+                                      _didIteratorError1 = true;
+                                      _iteratorError1 = err;
+                                  } finally{
+                                      try {
+                                          if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                                              _iterator1.return();
+                                          }
+                                      } finally{
+                                          if (_didIteratorError1) {
+                                              throw _iteratorError1;
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
+                  if (activity.parent && activity.sequencingControls && !activity.sequencingControls.choiceExit) {
+                      var siblings = activity.parent.children;
+                      if (siblings) {
+                          var activityIndex = siblings.indexOf(activity);
+                          for(var i = 0; i < activityIndex; i++){
+                              var sibling = siblings[i];
+                              if (sibling) {
+                                  prerequisites.push(sibling.id);
+                              }
+                          }
+                      }
+                  }
+                  if (activity.prerequisiteActivities) {
+                      var _prerequisites;
+                      (_prerequisites = prerequisites).push.apply(_prerequisites, _to_consumable_array$b(activity.prerequisiteActivities));
+                  }
+                  return Array.from(new Set(prerequisites));
+              }
+          },
+          {
+              /**
+     * Check if prerequisite is satisfied
+     */ key: "isPrerequisiteSatisfied",
+              value: function isPrerequisiteSatisfied(prerequisiteId, _activity) {
+                  var prerequisite = this.activityTree.getActivity(prerequisiteId);
+                  if (!prerequisite) {
+                      return false;
+                  }
+                  return prerequisite.completionStatus === "completed";
+              }
+          },
+          {
+              /**
+     * Get objective dependencies
+     */ key: "getObjectiveDependencies",
+              value: function getObjectiveDependencies(activity) {
+                  var dependencies = [];
+                  var objectives = activity.objectives;
+                  if (objectives && objectives.length > 0) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = objectives[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var objective = _step.value;
+                              if (objective.globalObjectiveID) {
+                                  dependencies.push(objective.globalObjectiveID);
+                              }
+                              if (!objective.satisfiedByMeasure && objective.readNormalizedMeasure) {
+                                  dependencies.push(objective.id + "_measure");
+                              }
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
+                  if (activity.sequencingRules) {
+                      var allRules = _to_consumable_array$b(activity.sequencingRules.preConditionRules || []).concat(_to_consumable_array$b(activity.sequencingRules.exitConditionRules || []), _to_consumable_array$b(activity.sequencingRules.postConditionRules || []));
+                      var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                      try {
+                          for(var _iterator1 = allRules[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                              var rule = _step1.value;
+                              if (rule.conditions && rule.conditions.length > 0) {
+                                  var _iteratorNormalCompletion2 = true, _didIteratorError2 = false, _iteratorError2 = undefined;
+                                  try {
+                                      for(var _iterator2 = rule.conditions[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true){
+                                          var condition = _step2.value;
+                                          if (condition.objectiveReference && condition.objectiveReference !== activity.id) {
+                                              dependencies.push(condition.objectiveReference);
+                                          }
+                                      }
+                                  } catch (err) {
+                                      _didIteratorError2 = true;
+                                      _iteratorError2 = err;
+                                  } finally{
+                                      try {
+                                          if (!_iteratorNormalCompletion2 && _iterator2.return != null) {
+                                              _iterator2.return();
+                                          }
+                                      } finally{
+                                          if (_didIteratorError2) {
+                                              throw _iteratorError2;
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      } catch (err) {
+                          _didIteratorError1 = true;
+                          _iteratorError1 = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                                  _iterator1.return();
+                              }
+                          } finally{
+                              if (_didIteratorError1) {
+                                  throw _iteratorError1;
+                              }
+                          }
+                      }
+                  }
+                  return Array.from(new Set(dependencies));
+              }
+          },
+          {
+              /**
+     * Check if objective dependency is satisfied
+     */ key: "isObjectiveDependencySatisfied",
+              value: function isObjectiveDependencySatisfied(objectiveId) {
+                  if (this.activityTree && this.activityTree.globalObjectives) {
+                      var globalObjectives = this.activityTree.globalObjectives;
+                      var globalObjective = globalObjectives[objectiveId];
+                      if (globalObjective) {
+                          return globalObjective.satisfied === true && globalObjective.statusKnown === true;
+                      }
+                  }
+                  if (objectiveId.endsWith("_measure")) {
+                      var baseObjectiveId = objectiveId.replace("_measure", "");
+                      if (this.activityTree && this.activityTree.globalObjectives) {
+                          var globalObjectives1 = this.activityTree.globalObjectives;
+                          var globalObjective1 = globalObjectives1[baseObjectiveId];
+                          if (globalObjective1) {
+                              return globalObjective1.measureKnown === true && globalObjective1.normalizedMeasure >= 0;
+                          }
+                      }
+                  }
+                  var referencedActivity = this.activityTree.getActivity(objectiveId);
+                  if (referencedActivity) {
+                      return referencedActivity.objectiveSatisfiedStatus && referencedActivity.objectiveMeasureStatus;
+                  }
+                  return false;
+              }
+          },
+          {
+              key: "getSequencingRuleDependencies",
+              value: function getSequencingRuleDependencies(activity) {
+                  var satisfied = true;
+                  try {
+                      if (activity.sequencingRules && activity.sequencingRules.preConditionRules) {
+                          var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                          try {
+                              for(var _iterator = activity.sequencingRules.preConditionRules[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                                  var rule = _step.value;
+                                  if (rule.conditions && rule.conditions.length > 0) {
+                                      var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                                      try {
+                                          for(var _iterator1 = rule.conditions[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                                              var condition = _step1.value;
+                                              var conditionType = condition.conditionType || condition.condition;
+                                              switch(conditionType){
+                                                  case "activityProgressKnown":
+                                                      if (!activity.progressMeasureStatus) satisfied = false;
+                                                      break;
+                                                  case "objectiveStatusKnown":
+                                                  case "objectiveSatisfied":
+                                                      {
+                                                          var objectiveId = condition.referencedObjectiveID || activity.id;
+                                                          if (!this.isObjectiveDependencySatisfied(objectiveId)) satisfied = false;
+                                                          break;
+                                                      }
+                                                  case "attemptLimitExceeded":
+                                                      if (activity.attemptLimit === null) satisfied = false;
+                                                      break;
+                                                  case "timeLimitExceeded":
+                                                      if (!activity.attemptAbsoluteDurationLimit && !activity.activityAbsoluteDurationLimit) satisfied = false;
+                                                      break;
+                                                  case "always":
+                                                  case "never":
+                                                      break;
+                                                  default:
+                                                      satisfied = false;
+                                              }
+                                          }
+                                      } catch (err) {
+                                          _didIteratorError1 = true;
+                                          _iteratorError1 = err;
+                                      } finally{
+                                          try {
+                                              if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                                                  _iterator1.return();
+                                              }
+                                          } finally{
+                                              if (_didIteratorError1) {
+                                                  throw _iteratorError1;
+                                              }
+                                          }
+                                      }
+                                  }
+                              }
+                          } catch (err) {
+                              _didIteratorError = true;
+                              _iteratorError = err;
+                          } finally{
+                              try {
+                                  if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                      _iterator.return();
+                                  }
+                              } finally{
+                                  if (_didIteratorError) {
+                                      throw _iteratorError;
+                                  }
+                              }
+                          }
+                      }
+                      if (activity.sequencingRules && activity.sequencingRules.exitConditionRules) {
+                          var _iteratorNormalCompletion2 = true, _didIteratorError2 = false, _iteratorError2 = undefined;
+                          try {
+                              for(var _iterator2 = activity.sequencingRules.exitConditionRules[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true){
+                                  var rule1 = _step2.value;
+                                  if (rule1.conditions && rule1.conditions.length > 0) {
+                                      var _iteratorNormalCompletion3 = true, _didIteratorError3 = false, _iteratorError3 = undefined;
+                                      try {
+                                          for(var _iterator3 = rule1.conditions[Symbol.iterator](), _step3; !(_iteratorNormalCompletion3 = (_step3 = _iterator3.next()).done); _iteratorNormalCompletion3 = true){
+                                              var condition1 = _step3.value;
+                                              var conditionType1 = condition1.conditionType || condition1.condition;
+                                              if ([
+                                                  "objectiveStatusKnown",
+                                                  "objectiveSatisfied"
+                                              ].includes(conditionType1)) {
+                                                  var objectiveId1 = condition1.referencedObjectiveID || activity.id;
+                                                  if (!this.isObjectiveDependencySatisfied(objectiveId1)) satisfied = false;
+                                              }
+                                          }
+                                      } catch (err) {
+                                          _didIteratorError3 = true;
+                                          _iteratorError3 = err;
+                                      } finally{
+                                          try {
+                                              if (!_iteratorNormalCompletion3 && _iterator3.return != null) {
+                                                  _iterator3.return();
+                                              }
+                                          } finally{
+                                              if (_didIteratorError3) {
+                                                  throw _iteratorError3;
+                                              }
+                                          }
+                                      }
+                                  }
+                              }
+                          } catch (err) {
+                              _didIteratorError2 = true;
+                              _iteratorError2 = err;
+                          } finally{
+                              try {
+                                  if (!_iteratorNormalCompletion2 && _iterator2.return != null) {
+                                      _iterator2.return();
+                                  }
+                              } finally{
+                                  if (_didIteratorError2) {
+                                      throw _iteratorError2;
+                                  }
+                              }
+                          }
+                      }
+                      if (activity.rollupRules && activity.rollupRules.rules) {
+                          var _iteratorNormalCompletion4 = true, _didIteratorError4 = false, _iteratorError4 = undefined;
+                          try {
+                              for(var _iterator4 = activity.rollupRules.rules[Symbol.iterator](), _step4; !(_iteratorNormalCompletion4 = (_step4 = _iterator4.next()).done); _iteratorNormalCompletion4 = true){
+                                  var rule2 = _step4.value;
+                                  if (rule2.conditions && rule2.conditions.length > 0) {
+                                      if (activity.children && activity.children.length > 0) {
+                                          var _iteratorNormalCompletion5 = true, _didIteratorError5 = false, _iteratorError5 = undefined;
+                                          try {
+                                              for(var _iterator5 = activity.children[Symbol.iterator](), _step5; !(_iteratorNormalCompletion5 = (_step5 = _iterator5.next()).done); _iteratorNormalCompletion5 = true){
+                                                  var child = _step5.value;
+                                                  if (!child.isCompleted) {
+                                                      satisfied = false;
+                                                      break;
+                                                  }
+                                              }
+                                          } catch (err) {
+                                              _didIteratorError5 = true;
+                                              _iteratorError5 = err;
+                                          } finally{
+                                              try {
+                                                  if (!_iteratorNormalCompletion5 && _iterator5.return != null) {
+                                                      _iterator5.return();
+                                                  }
+                                              } finally{
+                                                  if (_didIteratorError5) {
+                                                      throw _iteratorError5;
+                                                  }
+                                              }
+                                          }
+                                      }
+                                  }
+                              }
+                          } catch (err) {
+                              _didIteratorError4 = true;
+                              _iteratorError4 = err;
+                          } finally{
+                              try {
+                                  if (!_iteratorNormalCompletion4 && _iterator4.return != null) {
+                                      _iterator4.return();
+                                  }
+                              } finally{
+                                  if (_didIteratorError4) {
+                                      throw _iteratorError4;
+                                  }
+                              }
+                          }
+                      }
+                  } catch (error) {
+                      satisfied = false;
+                  }
+                  return {
+                      satisfied: satisfied
+                  };
+              }
+          },
+          {
+              /**
+     * Helper method to parse ISO 8601 duration to minutes
+     */ key: "parseDurationToMinutes",
+              value: function parseDurationToMinutes(duration) {
+                  return getDurationAsSeconds(duration, scorm2004_regex.CMITimespan) / 60;
+              }
+          },
+          {
+              /**
+     * Fire a sequencing event
+     * @param {string} eventType - The type of event
+     * @param {any} data - Event data
+     */ key: "fireEvent",
+              value: function fireEvent(eventType, data) {
+                  try {
+                      if (this.eventCallback) {
+                          this.eventCallback(eventType, data);
+                      }
+                  } catch (error) {
+                      console.warn("Failed to fire delivery validator event ".concat(eventType, ": ").concat(error));
+                  }
+              }
+          }
+      ]);
+      return DeliveryValidator;
   }();
 
   function _array_like_to_array$h(arr, len) {
@@ -13636,7 +13632,7 @@
      */ key: "handleChoice",
               value: function handleChoice(targetActivityId, currentActivity) {
                   var _this = this;
-                  var predictOnly = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+                  var predictOnly = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, deferActiveStops = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false, ending = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null;
                   var result = new SequencingResult();
                   var targetActivity = this.activityTree.getActivity(targetActivityId);
                   if (!targetActivity) {
@@ -13691,7 +13687,7 @@
                           }
                       }
                   }
-                  if (this.stopsForwardTraversal(currentActivity, targetActivity)) {
+                  if (this.stopsForwardTraversal(currentActivity, targetActivity, deferActiveStops, ending)) {
                       result.exception = "SB.2.4-1";
                       return result;
                   }
@@ -13717,14 +13713,15 @@
               /** @spec SN SB.2.9 steps 7-11 and SB.2.4: only forward Choice tests stops. */ key: "stopsForwardTraversal",
               value: function stopsForwardTraversal(current, target) {
                   var _this = this;
-                  var beforeEndAttempt = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+                  var beforeEndAttempt = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, ending = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
                   if (current === target) return false;
                   var stops = function stops(activity) {
                       return activity.configuredAvailable && activity.sequencingRules.preConditionRules.some(function(rule) {
                           var _ref, _ref1;
                           var _this_getNow, _this1, _this_getElapsedSeconds, _this2;
                           return rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && // End Attempt can still change the other conditions of an active activity.
-                          (!beforeEndAttempt || !activity.isActive || rule.conditions.every(function(param) {
+                          // `ending` is the SCO whose isActive a prediction cleared to model its End Attempt.
+                          (!beforeEndAttempt || !(activity.isActive || activity === ending) || rule.conditions.every(function(param) {
                               var condition = param.condition;
                               return condition === RuleConditionType.ALWAYS;
                           })) && rule.evaluate(_this.traversalService.getActivityForEvaluation(activity, target), (_ref = (_this_getNow = (_this1 = _this).getNow) === null || _this_getNow === void 0 ? void 0 : _this_getNow.call(_this1)) !== null && _ref !== void 0 ? _ref : function() {
@@ -14468,11 +14465,12 @@
      * @param {SequencingRequestType} request - The navigation request
      * @param {string | null} targetActivityId - Target activity ID
      * @param {Activity | null} currentActivity - Current activity
+     * @param {boolean} deferActiveStops - Leave out Choice stops that End Attempt can still change
      * @return {{valid: boolean, exception: string | null}} - Validation result
      */ key: "validateNavigationRequest",
               value: function validateNavigationRequest(request) {
                   var _this = this;
-                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, currentActivity = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null;
+                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, currentActivity = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, deferActiveStops = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
                   var validRequestTypes = Object.values(SequencingRequestType);
                   if (!validRequestTypes.includes(request)) {
                       return {
@@ -14530,7 +14528,7 @@
                               var ending = (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) && !currentActivity.children.length;
                               if (ending) currentActivity.isActive = false;
                               try {
-                                  return this.predictChoiceDelivery(targetActivityId, currentActivity);
+                                  return this.predictChoiceDelivery(targetActivityId, currentActivity, deferActiveStops, ending ? currentActivity : null);
                               } finally{
                                   if (ending) currentActivity.isActive = true;
                               }
@@ -14603,7 +14601,8 @@
               /** SB.2.9 and DB.1.1 for a Choice prediction, without side effects. */ key: "predictChoiceDelivery",
               value: function predictChoiceDelivery(targetActivityId, currentActivity) {
                   var _this = this;
-                  var prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
+                  var deferActiveStops = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, ending = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
+                  var prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true, deferActiveStops, ending);
                   var leaf = prediction.targetActivity;
                   if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
                       return {
@@ -14622,7 +14621,9 @@
                   try {
                       for(var _iterator = this.treeQueries.getPathToRoot(leaf).reverse()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var activity = _step.value;
-                          var projected = this.traversalService.getActivityForEvaluation(activity, leaf);
+                          var projected = this.activityEvaluationCallback && isObjectiveProjection(this.activityEvaluationCallback) && !activity.getAllObjectives().some(function(objective) {
+                              return objective.mapInfo.length;
+                          }) ? activity : this.traversalService.getActivityForEvaluation(activity, leaf);
                           if (!validator.checkActivity(projected, projected, false)) {
                               return {
                                   valid: false,
