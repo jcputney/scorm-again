@@ -159,6 +159,17 @@ describe("primary objective reports (SN 4.5.4)", () => {
     expect(activity.completionStatus).toBe("unknown");
     expect(shared).toMatchObject({ satisfiedStatusKnown: false, completionStatusKnown: false });
   });
+  it("computes the measure from the winning score components", () => {
+    const api = start(true);
+    set(api, "cmi.score.raw", "80");
+    set(api, "cmi.objectives.0.score.raw", "50");
+    set(api, "cmi.objectives.0.score.min", "0");
+    set(api, "cmi.objectives.0.score.max", "100");
+    const { activity, shared } = finish(api);
+    expect(activity.objectiveNormalizedMeasure).toBe(0.8);
+    expect(activity.successStatus).toBe("passed");
+    expect(shared).toMatchObject({ normalizedMeasure: 0.8, rawScore: "80", maxScore: "100" });
+  });
   it("selects score components independently for write maps", () => {
     const api = start();
     for (const [field, value] of Object.entries({ scaled: "0.2", raw: "20", min: "0", max: "100" }))

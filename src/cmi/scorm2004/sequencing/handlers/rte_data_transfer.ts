@@ -424,10 +424,13 @@ export class RteDataTransferService {
           isPrimaryObjective &&
           (cmiData.reportedScoreFields?.includes(field) ??
             (cmiData.score_was_set !== false && !!cmiData.score?.[field]));
-        const score = { ...cmiObjective.score };
-        if (coreReported("raw")) delete score.raw;
-        if (coreReported("min")) delete score.min;
-        if (coreReported("max")) delete score.max;
+        // Each component comes from whichever report wins it, so agreeing or
+        // complementary reports still combine into a measure.
+        const score: ScoreData = { ...cmiObjective.score };
+        for (const field of ["raw", "min", "max"] as const) {
+          const coreValue = cmiData.score?.[field];
+          if (coreReported(field) && coreValue !== undefined) score[field] = coreValue;
+        }
         activityObjective.initializeScoreFromCMI(this.getObjectiveScoreState(score));
 
         const normalized = coreReported("scaled") ? null : this.normalizeScore(score);
