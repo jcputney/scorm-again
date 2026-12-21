@@ -13285,7 +13285,9 @@ this.Scorm2004API = (function () {
                       result.exception = "SB.2.5-2";
                       return result;
                   }
-                  var children = this.activityTree.root.children;
+                  var children = this.activityTree.root.children.filter(function(child) {
+                      return child.configuredAvailable;
+                  });
                   var leaf = children[0];
                   if (children.length === 1 && leaf && leaf.children.length === 0) {
                       if (!leaf.isAvailable) {
@@ -17680,6 +17682,14 @@ this.Scorm2004API = (function () {
       if (protoProps) _defineProperties$G(Constructor.prototype, protoProps);
       return Constructor;
   }
+  function hasEnabledLeaf(activity) {
+      return activity.children.length === 0 || activity.children.some(function(child) {
+          return child.configuredAvailable && hasEnabledLeaf(child);
+      });
+  }
+  function isAvailableForRollup(child) {
+      return child.isAvailable && hasEnabledLeaf(child);
+  }
   var RollupChildFilter = /*#__PURE__*/ function() {
       function RollupChildFilter() {
           _class_call_check$G(this, RollupChildFilter);
@@ -17747,10 +17757,7 @@ this.Scorm2004API = (function () {
                           }
                       }
                   }
-                  if (included && !child.isAvailable) {
-                      return false;
-                  }
-                  return included;
+                  return included && isAvailableForRollup(child);
               }
           },
           {
@@ -20610,6 +20617,9 @@ this.Scorm2004API = (function () {
                           return child.isSuspended;
                       });
                       activity.isSuspended = hasSuspendedChildren;
+                  }
+                  if (!activity.isSuspended && !activity.configuredAvailable) {
+                      activity.isAvailable = false;
                   }
                   if (activity.children.length === 0 && activity.completionStatus === "unknown") {
                       var _activity_primaryObjective;

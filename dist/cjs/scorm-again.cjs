@@ -9514,7 +9514,7 @@ class FlowRequestHandler {
       result.exception = "SB.2.5-2";
       return result;
     }
-    const children = this.activityTree.root.children;
+    const children = this.activityTree.root.children.filter((child) => child.configuredAvailable);
     const leaf = children[0];
     if (children.length === 1 && leaf && leaf.children.length === 0) {
       if (!leaf.isAvailable) {
@@ -12300,6 +12300,12 @@ class OfflineStorageService {
   }
 }
 
+function hasEnabledLeaf(activity) {
+  return activity.children.length === 0 || activity.children.some((child) => child.configuredAvailable && hasEnabledLeaf(child));
+}
+function isAvailableForRollup(child) {
+  return child.isAvailable && hasEnabledLeaf(child);
+}
 class RollupChildFilter {
   /**
    * Check Child For Rollup Subprocess
@@ -12362,10 +12368,7 @@ class RollupChildFilter {
         }
       }
     }
-    if (included && !child.isAvailable) {
-      return false;
-    }
-    return included;
+    return included && isAvailableForRollup(child);
   }
   /**
    * Filter children based on rollup type and mode
@@ -14429,6 +14432,9 @@ class TerminationHandler {
     } else {
       const hasSuspendedChildren = activity.children.some((child) => child.isSuspended);
       activity.isSuspended = hasSuspendedChildren;
+    }
+    if (!activity.isSuspended && !activity.configuredAvailable) {
+      activity.isAvailable = false;
     }
     if (activity.children.length === 0 && activity.completionStatus === "unknown") {
       activity.primaryObjective?.clearDirty("completionStatus");
