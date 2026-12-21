@@ -233,6 +233,18 @@ A SCO that has opened but reported no completion has unknown progress in the sam
 sequencing rules and in rollup rules, as it had before it opened. This holds while it is open, after
 it is suspended, and after its attempt ends when `completionSetByContent` is `true`.
 
+A SCO can report its result in two places: in `cmi.success_status`, `cmi.completion_status`,
+`cmi.score.*` and `cmi.progress_measure`, and in the `cmi.objectives` row of its primary objective.
+When they disagree, each field comes from the `cmi.*` element if the SCO set that element in the
+current session, whatever the order of the writes (SCORM 2004 SN 4.5.4). This includes an explicit
+`unknown`. The score components `scaled`, `raw`, `min` and `max` are decided one by one. A field
+the SCO set only in the row comes from the row. A value restored from saved data on resume does not
+count as set. With `satisfiedByMeasure` or `completedByMeasure`, the winning score or progress
+decides the status. The values the SCO reads back from `cmi.objectives` do not change.
+Before 3.9.2 the row won. Content that sets `cmi.success_status` to `failed` or
+`cmi.completion_status` to `incomplete` when it starts, and later marks only the primary objective
+row `passed` or `completed`, now ends `failed` or `incomplete`.
+
 With `onEachNewAttempt`, the children are selected and shuffled before the first one is delivered, and
 the list stays the same for that attempt. Selection never includes children that have
 `isAvailable: false` in the activity tree settings.
