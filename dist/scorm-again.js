@@ -3387,6 +3387,18 @@
   function isProgressKnown(status) {
       return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
   }
+  function deferMeasureStatus(activity) {
+      return activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
+  }
+  function deferCompletion(activity) {
+      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      return activity.completedByMeasure && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+  }
+  function deferSatisfaction(activity) {
+      var objective = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      var _activity_primaryObjective;
+      return ((_activity_primaryObjective = activity.primaryObjective) === null || _activity_primaryObjective === void 0 ? void 0 : _activity_primaryObjective.satisfiedByMeasure) === true && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+  }
   function kleeneNot(value) {
       if (value === "unknown") {
           return "unknown";
@@ -3584,6 +3596,8 @@
                       case "objectiveSatisfied" /* OBJECTIVE_SATISFIED */ :
                           if (hasReferencedObjective && !referencedObjective) {
                               result = false;
+                          } else if (deferSatisfaction(activity, referencedObjective)) {
+                              result = "unknown";
                           } else if (referencedObjective) {
                               result = referencedObjective.satisfiedStatusKnown || referencedObjective.progressStatus ? referencedObjective.satisfiedStatus === true : "unknown";
                           } else if (activity.objectiveSatisfiedStatusKnown) {
@@ -3595,7 +3609,7 @@
                           }
                           break;
                       case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ :
-                          result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
+                          result = hasReferencedObjective && !referencedObjective || deferSatisfaction(activity, referencedObjective) ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
                           break;
                       case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ :
                           result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.measureStatus : !!activity.objectiveMeasureStatus;
@@ -3629,7 +3643,7 @@
                           if (hasReferencedObjective && !referencedObjective) {
                               result = false;
                           } else {
-                              var status = (referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus;
+                              var status = deferCompletion(activity, referencedObjective) ? CompletionStatus.UNKNOWN : (referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus;
                               result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
                           }
                           break;
@@ -3638,7 +3652,7 @@
                           if (hasReferencedObjective && !referencedObjective) {
                               result = false;
                           } else {
-                              result = isProgressKnown((referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus);
+                              result = !deferCompletion(activity, referencedObjective) && isProgressKnown((referencedObjective !== null && referencedObjective !== void 0 ? referencedObjective : activity).completionStatus);
                           }
                           break;
                       case "attempted" /* ATTEMPTED */ :
@@ -7791,7 +7805,7 @@
                   var result;
                   switch(this._condition){
                       case "satisfied" /* SATISFIED */ :
-                          if (!objectiveInfoAvailable) {
+                          if (!objectiveInfoAvailable || deferSatisfaction(activity)) {
                               result = "unknown";
                           } else if (activity.objectiveSatisfiedStatusKnown) {
                               result = activity.objectiveSatisfiedStatus === true;
@@ -7802,7 +7816,7 @@
                           }
                           break;
                       case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */ :
-                          result = objectiveInfoAvailable && activity.objectiveSatisfiedStatusKnown;
+                          result = objectiveInfoAvailable && !deferSatisfaction(activity) && activity.objectiveSatisfiedStatusKnown;
                           break;
                       case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */ :
                           result = objectiveInfoAvailable && activity.objectiveMeasureStatus;
@@ -7820,11 +7834,11 @@
                               break;
                           }
                       case "completed" /* COMPLETED */ :
-                          result = progressInfoAvailable && isProgressKnown(activity.completionStatus) ? activity.isCompleted : "unknown";
+                          result = progressInfoAvailable && !deferCompletion(activity) && isProgressKnown(activity.completionStatus) ? activity.isCompleted : "unknown";
                           break;
                       case "progressKnown" /* PROGRESS_KNOWN */ :
                       case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */ :
-                          result = progressInfoAvailable && isProgressKnown(activity.completionStatus);
+                          result = progressInfoAvailable && !deferCompletion(activity) && isProgressKnown(activity.completionStatus);
                           break;
                       case "attempted" /* ATTEMPTED */ :
                           result = progressInfoAvailable && activity.attemptCount > 0;
@@ -8200,14 +8214,14 @@
      */ key: "_defaultCompletionRollup",
               value: function _defaultCompletionRollup(activity, children) {
                   var allCompleted = children.every(function(child) {
-                      return child.isCompleted;
+                      return !deferCompletion(child) && child.isCompleted;
                   });
                   if (allCompleted) {
                       activity.completionStatus = CompletionStatus.COMPLETED;
                       activity.isCompleted = true;
                   } else {
                       var anyIncomplete = children.some(function(child) {
-                          return child.completionStatus === CompletionStatus.INCOMPLETE;
+                          return !deferCompletion(child) && child.completionStatus === CompletionStatus.INCOMPLETE;
                       });
                       if (anyIncomplete) {
                           activity.completionStatus = CompletionStatus.INCOMPLETE;
@@ -8292,13 +8306,13 @@
      */ key: "_defaultSuccessRollup",
               value: function _defaultSuccessRollup(activity, children) {
                   var allSatisfied = children.every(function(child) {
-                      return child.successStatus === SuccessStatus.PASSED;
+                      return !deferSatisfaction(child) && child.successStatus === SuccessStatus.PASSED;
                   });
                   if (allSatisfied) {
                       activity.successStatus = SuccessStatus.PASSED;
                   } else {
                       var anyNotSatisfied = children.some(function(child) {
-                          return child.successStatus === SuccessStatus.FAILED;
+                          return !deferSatisfaction(child) && child.successStatus === SuccessStatus.FAILED;
                       });
                       if (anyNotSatisfied) {
                           activity.successStatus = SuccessStatus.FAILED;
@@ -17964,7 +17978,7 @@
      * @returns True if child is considered satisfied
      */ key: "isChildSatisfiedForRollup",
               value: function isChildSatisfiedForRollup(child) {
-                  if (child.objectiveInfoAvailableInCurrentParentAttempt === false) {
+                  if (child.objectiveInfoAvailableInCurrentParentAttempt === false || deferSatisfaction(child)) {
                       return false;
                   }
                   return child.objectiveSatisfiedStatus;
@@ -17992,7 +18006,7 @@
      * @returns True if the child's objective satisfaction status is known for this parent attempt
      */ key: "isChildObjectiveStatusKnownForRollup",
               value: function isChildObjectiveStatusKnownForRollup(child) {
-                  if (child.objectiveInfoAvailableInCurrentParentAttempt === false) {
+                  if (child.objectiveInfoAvailableInCurrentParentAttempt === false || deferSatisfaction(child)) {
                       return false;
                   }
                   return child.objectiveSatisfiedStatusKnown;
@@ -18007,7 +18021,7 @@
      * @returns True if child is considered completed
      */ key: "isChildCompletedForRollup",
               value: function isChildCompletedForRollup(child) {
-                  if (child.progressInfoAvailableInCurrentParentAttempt === false) {
+                  if (child.progressInfoAvailableInCurrentParentAttempt === false || deferCompletion(child)) {
                       return false;
                   }
                   if (child.completionStatus === "completed" || child.isCompleted) {
@@ -18032,7 +18046,7 @@
      * @returns True if the child's completion status is known for this parent attempt
      */ key: "isChildCompletionStatusKnownForRollup",
               value: function isChildCompletionStatusKnownForRollup(child) {
-                  if (child.progressInfoAvailableInCurrentParentAttempt === false) {
+                  if (child.progressInfoAvailableInCurrentParentAttempt === false || deferCompletion(child)) {
                       return false;
                   }
                   return child.completionStatus !== CompletionStatus.UNKNOWN && child.completionStatus !== "not attempted";

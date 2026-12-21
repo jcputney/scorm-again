@@ -2135,6 +2135,15 @@ const TRACKING_CONDITIONS = /* @__PURE__ */ new Set([
 function isProgressKnown(status) {
   return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
 }
+function deferMeasureStatus(activity) {
+  return activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
+}
+function deferCompletion(activity, objective = null) {
+  return activity.completedByMeasure && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+}
+function deferSatisfaction(activity, objective = null) {
+  return activity.primaryObjective?.satisfiedByMeasure === true && (!objective || objective === activity.primaryObjective) && deferMeasureStatus(activity);
+}
 function kleeneNot(value) {
   if (value === "unknown") {
     return "unknown";
@@ -2297,6 +2306,8 @@ class RuleCondition extends BaseCMI {
         case "objectiveSatisfied" /* OBJECTIVE_SATISFIED */:
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
+          } else if (deferSatisfaction(activity, referencedObjective)) {
+            result = "unknown";
           } else if (referencedObjective) {
             result = referencedObjective.satisfiedStatusKnown || referencedObjective.progressStatus ? referencedObjective.satisfiedStatus === true : "unknown";
           } else if (activity.objectiveSatisfiedStatusKnown) {
@@ -2308,7 +2319,7 @@ class RuleCondition extends BaseCMI {
           }
           break;
         case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */:
-          result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
+          result = hasReferencedObjective && !referencedObjective || deferSatisfaction(activity, referencedObjective) ? false : referencedObjective ? !!referencedObjective.satisfiedStatusKnown : !!activity.objectiveSatisfiedStatusKnown;
           break;
         case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */:
           result = hasReferencedObjective && !referencedObjective ? false : referencedObjective ? !!referencedObjective.measureStatus : !!activity.objectiveMeasureStatus;
@@ -2340,7 +2351,7 @@ class RuleCondition extends BaseCMI {
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
           } else {
-            const status = (referencedObjective ?? activity).completionStatus;
+            const status = deferCompletion(activity, referencedObjective) ? CompletionStatus.UNKNOWN : (referencedObjective ?? activity).completionStatus;
             result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
           }
           break;
@@ -2349,7 +2360,7 @@ class RuleCondition extends BaseCMI {
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
           } else {
-            result = isProgressKnown((referencedObjective ?? activity).completionStatus);
+            result = !deferCompletion(activity, referencedObjective) && isProgressKnown((referencedObjective ?? activity).completionStatus);
           }
           break;
         case "attempted" /* ATTEMPTED */:
@@ -5304,7 +5315,7 @@ class RollupCondition extends BaseCMI {
     let result;
     switch (this._condition) {
       case "satisfied" /* SATISFIED */:
-        if (!objectiveInfoAvailable) {
+        if (!objectiveInfoAvailable || deferSatisfaction(activity)) {
           result = "unknown";
         } else if (activity.objectiveSatisfiedStatusKnown) {
           result = activity.objectiveSatisfiedStatus === true;
@@ -5315,7 +5326,7 @@ class RollupCondition extends BaseCMI {
         }
         break;
       case "objectiveStatusKnown" /* OBJECTIVE_STATUS_KNOWN */:
-        result = objectiveInfoAvailable && activity.objectiveSatisfiedStatusKnown;
+        result = objectiveInfoAvailable && !deferSatisfaction(activity) && activity.objectiveSatisfiedStatusKnown;
         break;
       case "objectiveMeasureKnown" /* OBJECTIVE_MEASURE_KNOWN */:
         result = objectiveInfoAvailable && activity.objectiveMeasureStatus;
@@ -5331,11 +5342,11 @@ class RollupCondition extends BaseCMI {
         break;
       }
       case "completed" /* COMPLETED */:
-        result = progressInfoAvailable && isProgressKnown(activity.completionStatus) ? activity.isCompleted : "unknown";
+        result = progressInfoAvailable && !deferCompletion(activity) && isProgressKnown(activity.completionStatus) ? activity.isCompleted : "unknown";
         break;
       case "progressKnown" /* PROGRESS_KNOWN */:
       case "activityProgressKnown" /* ACTIVITY_PROGRESS_KNOWN */:
-        result = progressInfoAvailable && isProgressKnown(activity.completionStatus);
+        result = progressInfoAvailable && !deferCompletion(activity) && isProgressKnown(activity.completionStatus);
         break;
       case "attempted" /* ATTEMPTED */:
         result = progressInfoAvailable && activity.attemptCount > 0;
@@ -5655,13 +5666,13 @@ class RollupRules extends BaseCMI {
    * @private
    */
   _defaultCompletionRollup(activity, children) {
-    const allCompleted = children.every((child) => child.isCompleted);
+    const allCompleted = children.every((child) => !deferCompletion(child) && child.isCompleted);
     if (allCompleted) {
       activity.completionStatus = CompletionStatus.COMPLETED;
       activity.isCompleted = true;
     } else {
       const anyIncomplete = children.some(
-        (child) => child.completionStatus === CompletionStatus.INCOMPLETE
+        (child) => !deferCompletion(child) && child.completionStatus === CompletionStatus.INCOMPLETE
       );
       if (anyIncomplete) {
         activity.completionStatus = CompletionStatus.INCOMPLETE;
@@ -5723,12 +5734,14 @@ class RollupRules extends BaseCMI {
    * @private
    */
   _defaultSuccessRollup(activity, children) {
-    const allSatisfied = children.every((child) => child.successStatus === SuccessStatus.PASSED);
+    const allSatisfied = children.every(
+      (child) => !deferSatisfaction(child) && child.successStatus === SuccessStatus.PASSED
+    );
     if (allSatisfied) {
       activity.successStatus = SuccessStatus.PASSED;
     } else {
       const anyNotSatisfied = children.some(
-        (child) => child.successStatus === SuccessStatus.FAILED
+        (child) => !deferSatisfaction(child) && child.successStatus === SuccessStatus.FAILED
       );
       if (anyNotSatisfied) {
         activity.successStatus = SuccessStatus.FAILED;
@@ -12398,7 +12411,7 @@ class RollupChildFilter {
    * @returns True if child is considered satisfied
    */
   isChildSatisfiedForRollup(child) {
-    if (child.objectiveInfoAvailableInCurrentParentAttempt === false) {
+    if (child.objectiveInfoAvailableInCurrentParentAttempt === false || deferSatisfaction(child)) {
       return false;
     }
     return child.objectiveSatisfiedStatus;
@@ -12424,7 +12437,7 @@ class RollupChildFilter {
    * @returns True if the child's objective satisfaction status is known for this parent attempt
    */
   isChildObjectiveStatusKnownForRollup(child) {
-    if (child.objectiveInfoAvailableInCurrentParentAttempt === false) {
+    if (child.objectiveInfoAvailableInCurrentParentAttempt === false || deferSatisfaction(child)) {
       return false;
     }
     return child.objectiveSatisfiedStatusKnown;
@@ -12437,7 +12450,7 @@ class RollupChildFilter {
    * @returns True if child is considered completed
    */
   isChildCompletedForRollup(child) {
-    if (child.progressInfoAvailableInCurrentParentAttempt === false) {
+    if (child.progressInfoAvailableInCurrentParentAttempt === false || deferCompletion(child)) {
       return false;
     }
     if (child.completionStatus === "completed" || child.isCompleted) {
@@ -12460,7 +12473,7 @@ class RollupChildFilter {
    * @returns True if the child's completion status is known for this parent attempt
    */
   isChildCompletionStatusKnownForRollup(child) {
-    if (child.progressInfoAvailableInCurrentParentAttempt === false) {
+    if (child.progressInfoAvailableInCurrentParentAttempt === false || deferCompletion(child)) {
       return false;
     }
     return child.completionStatus !== CompletionStatus.UNKNOWN && child.completionStatus !== "not attempted";

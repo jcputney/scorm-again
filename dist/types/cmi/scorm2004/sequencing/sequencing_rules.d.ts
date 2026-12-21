@@ -1,5 +1,5 @@
 import { BaseCMI } from "../../common/base_cmi.js";
-import { Activity } from "./activity.js";
+import { Activity, ActivityObjective } from "./activity.js";
 import { CompletionStatus } from "../../../constants/enums.js";
 export declare enum RuleConditionOperator {
     NO_OP = "noOp",
@@ -40,6 +40,8 @@ export declare enum RuleActionType {
 }
 export type RuleConditionEvaluation = boolean | "unknown";
 export declare function isProgressKnown(status: CompletionStatus): boolean;
+export declare function deferCompletion(activity: Activity, objective?: ActivityObjective | null): boolean;
+export declare function deferSatisfaction(activity: Activity, objective?: ActivityObjective | null): boolean;
 export declare function kleeneNot(value: RuleConditionEvaluation): RuleConditionEvaluation;
 export declare function kleeneAnd(values: RuleConditionEvaluation[]): RuleConditionEvaluation;
 export declare function kleeneOr(values: RuleConditionEvaluation[]): RuleConditionEvaluation;
