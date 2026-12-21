@@ -47,6 +47,38 @@ describe("constrained Choice in a course that draws its activities", () => {
 
   const select = (count: number) => ({ selectCount: count, selectionTiming: "once" });
 
+  it("flows past an undrawn sibling when the current branch is exhausted", () => {
+    vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValue(0.9);
+    const opened: string[] = [];
+    const api = new Scorm2004API({
+      logLevel: LogLevelEnum.NONE,
+      sequencing: {
+        activityTree: {
+          ...leaf("root"),
+          sequencingControls: { flow: true, choice: true, constrainChoice: true, ...select(2) },
+          children: [
+            {
+              ...group,
+              sequencingControls: { flow: true, choice: true },
+              children: [{ ...leaf("a"), attemptLimit: 1 }],
+            },
+            leaf("x"),
+            leaf("c"),
+          ],
+        },
+        eventListeners: { onActivityDelivery: (activity) => opened.push(activity.id) },
+      },
+    });
+    expect(api.processNavigationRequest("start")).toBe(true);
+    expect(api.Initialize("")).toBe("true");
+    expect(api.adl.sequencing.activityTree.root!.getAvailableChildren().map((x) => x.id)).toEqual([
+      "group",
+      "c",
+    ]);
+    expect(opened).toEqual(["a"]);
+    expect(choose(api, opened, "root")).toEqual({ predicted: "true", opened: "c" });
+  });
+
   it("opens the next drawn activity when one left out of the draw sits between", () => {
     const { api, opened } = startInGroup([group, leaf("x"), leaf("c")], select(2), [0, 0.5]);
     expect(choose(api, opened, "c")).toEqual({ predicted: "true", opened: "c" });

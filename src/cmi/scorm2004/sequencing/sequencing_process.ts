@@ -1,3 +1,4 @@
+import { isObjectiveProjection } from "./objectives/objective_evaluation_context";
 import { NavigationValidityService } from "./services/navigation_validity_service";
 import { DeliveryValidator } from "./validation/delivery_validator";
 import { Activity } from "./activity";
@@ -301,12 +302,14 @@ export class SequencingProcess {
    * @param {SequencingRequestType} request - The navigation request
    * @param {string | null} targetActivityId - Target activity ID
    * @param {Activity | null} currentActivity - Current activity
+   * @param {boolean} deferActiveStops - Leave out Choice stops that End Attempt can still change
    * @return {{valid: boolean, exception: string | null}} - Validation result
    */
   public validateNavigationRequest(
     request: SequencingRequestType,
     targetActivityId: string | null = null,
     currentActivity: Activity | null = null,
+    deferActiveStops = false,
   ): { valid: boolean; exception: string | null } {
     // Basic request type validation
     const validRequestTypes = Object.values(SequencingRequestType);
@@ -359,7 +362,12 @@ export class SequencingProcess {
         const ending = currentActivity?.isActive && !currentActivity.children.length;
         if (ending) currentActivity.isActive = false;
         try {
-          return this.predictChoiceDelivery(targetActivityId, currentActivity);
+          return this.predictChoiceDelivery(
+            targetActivityId,
+            currentActivity,
+            deferActiveStops,
+            ending ? currentActivity : null,
+          );
         } finally {
           if (ending) currentActivity.isActive = true;
         }
@@ -424,8 +432,16 @@ export class SequencingProcess {
   private predictChoiceDelivery(
     targetActivityId: string,
     currentActivity: Activity | null,
+    deferActiveStops = false,
+    ending: Activity | null = null,
   ): { valid: boolean; exception: string | null } {
-    const prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
+    const prediction = this.choiceHandler.handleChoice(
+      targetActivityId,
+      currentActivity,
+      true,
+      deferActiveStops,
+      ending,
+    );
     const leaf = prediction.targetActivity;
     if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
       return { valid: false, exception: prediction.exception };
@@ -439,7 +455,14 @@ export class SequencingProcess {
       () => this.ruleEngine,
     );
     for (const activity of this.treeQueries.getPathToRoot(leaf).reverse()) {
-      const projected = this.traversalService.getActivityForEvaluation(activity, leaf);
+      // SM.7 cannot change an unmapped activity. Avoid copying the departing branch
+      // for each such DB.1.1 check, but always honor custom evaluation callbacks.
+      const projected =
+        this.activityEvaluationCallback &&
+        isObjectiveProjection(this.activityEvaluationCallback) &&
+        !activity.getAllObjectives().some((objective) => objective.mapInfo.length)
+          ? activity
+          : this.traversalService.getActivityForEvaluation(activity, leaf);
       if (!validator.checkActivity(projected, projected, false)) {
         return { valid: false, exception: "DB.1.1-3" };
       }

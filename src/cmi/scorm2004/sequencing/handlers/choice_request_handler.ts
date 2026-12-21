@@ -41,6 +41,8 @@ export class ChoiceRequestHandler {
     targetActivityId: string,
     currentActivity: Activity | null,
     predictOnly: boolean = false,
+    deferActiveStops: boolean = false,
+    ending: Activity | null = null,
   ): SequencingResult {
     const result = new SequencingResult();
 
@@ -91,7 +93,7 @@ export class ChoiceRequestHandler {
       }
     }
 
-    if (this.stopsForwardTraversal(currentActivity, targetActivity)) {
+    if (this.stopsForwardTraversal(currentActivity, targetActivity, deferActiveStops, ending)) {
       result.exception = "SB.2.4-1";
       return result;
     }
@@ -134,6 +136,7 @@ export class ChoiceRequestHandler {
     current: Activity | null,
     target: Activity,
     beforeEndAttempt = false,
+    ending: Activity | null = null,
   ): boolean {
     if (current === target) return false;
 
@@ -143,8 +146,9 @@ export class ChoiceRequestHandler {
         (rule) =>
           rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL &&
           // End Attempt can still change the other conditions of an active activity.
+          // `ending` is the SCO whose isActive a prediction cleared to model its End Attempt.
           (!beforeEndAttempt ||
-            !activity.isActive ||
+            !(activity.isActive || activity === ending) ||
             rule.conditions.every(({ condition }) => condition === RuleConditionType.ALWAYS)) &&
           rule.evaluate(
             this.traversalService.getActivityForEvaluation(activity, target),

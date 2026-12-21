@@ -319,27 +319,20 @@ export class ChoiceConstraintValidator {
       return true;
     }
 
-    const children = parent.children;
-    if (!children || children.length === 0) {
-      return true;
-    }
-
+    const available = parent.getAvailableChildren();
+    const currentActivity = available.find((child) => child.isActive);
+    const children = available.filter((child) => child === currentActivity || !child.isSwitchedOff);
     const targetIndex = children.indexOf(activity);
     if (targetIndex === -1) {
       return false;
     }
 
-    // Get the current activity within this parent's children
-    const currentActivity = this.treeQueries.getCurrentInParent(parent);
     if (!currentActivity) {
       // No current activity in this cluster, allow choice to first available
       return this.isAvailableForChoice(activity);
     }
 
     const currentIndex = children.indexOf(currentActivity);
-    if (currentIndex === -1) {
-      return true;
-    }
 
     // Check flow direction constraints
     if (parent.sequencingControls.flow) {

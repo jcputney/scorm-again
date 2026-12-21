@@ -780,14 +780,15 @@ export class NavigationValidityService {
 
     // Compute per-target choice/jump validity and emit an event snapshot
     const allActivities = this.activityTree.getAllActivities();
-    const { currentActivity } = this.activityTree;
-    const choiceHandler = this.sequencingProcess.getChoiceHandler();
     const choiceMap: Record<string, "true" | "false"> = {};
     const jumpMap: Record<string, "true" | "false"> = {};
     for (const act of allActivities) {
-      const choiceRes = this.validateRequest(NavigationRequestType.CHOICE, act.id);
-      const stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
-      choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
+      // The same prediction as GetValue, without the End Attempt preview for stop rules,
+      // which would copy the activity tree once per target. Stops that End Attempt can
+      // still change are left out, as documented.
+      choiceMap[act.id] = this.navigationLookAhead.predictChoiceEnabled(act.id, true)
+        ? "true"
+        : "false";
       jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     // Get effective hideLmsUi
