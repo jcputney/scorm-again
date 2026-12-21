@@ -2347,7 +2347,7 @@ describe("Overall Sequencing Process (OP.1)", () => {
     });
 
     describe("Unknown status normalization", () => {
-      it("should set unknown completion to incomplete on exit", () => {
+      it("should leave unknown completion unknown on exit (UP.4)", () => {
         const result = overallProcess.processNavigationRequest(NavigationRequestType.START);
         const activity = result.targetActivity!;
 
@@ -2358,7 +2358,7 @@ describe("Overall Sequencing Process (OP.1)", () => {
         activity.isActive = true;
         overallProcess.processNavigationRequest(NavigationRequestType.EXIT);
 
-        expect(activity.completionStatus).toBe("incomplete");
+        expect(activity.completionStatus).toBe("unknown");
       });
     });
 

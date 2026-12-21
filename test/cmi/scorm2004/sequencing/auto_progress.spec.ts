@@ -402,8 +402,8 @@ describe("Auto-Progress Integration Tests (REQ-NAV-058)", () => {
       const endAttemptProcess = (overallSequencingProcess as any).endAttemptProcess;
       endAttemptProcess.call(overallSequencingProcess, childActivity1);
 
-      // Should default to incomplete (not auto-complete)
-      expect(childActivity1.completionStatus).toBe("incomplete");
+      // UP.4 does not auto-complete it and leaves it unknown
+      expect(childActivity1.completionStatus).toBe("unknown");
 
       // Post-condition should NOT trigger continue
       const result = sequencingProcess.evaluatePostConditionRules(childActivity1);

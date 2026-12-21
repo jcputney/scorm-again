@@ -96,8 +96,8 @@ describe("Auto-Completion and Auto-Satisfaction Logic", () => {
       const endAttemptProcess = (overallSequencingProcess as any).endAttemptProcess;
       endAttemptProcess.call(overallSequencingProcess, leafActivity);
 
-      // Verify: Should NOT auto-complete, should default to incomplete
-      expect(leafActivity.completionStatus).toBe("incomplete");
+      // Verify: UP.4 does not auto-complete it and leaves it unknown
+      expect(leafActivity.completionStatus).toBe("unknown");
       expect(leafActivity.wasAutoCompleted).toBe(false);
     });
 
@@ -113,7 +113,7 @@ describe("Auto-Completion and Auto-Satisfaction Logic", () => {
       endAttemptProcess.call(overallSequencingProcess, leafActivity);
 
       // Verify: Suspended activities should NOT be auto-completed
-      expect(leafActivity.completionStatus).toBe("incomplete");
+      expect(leafActivity.completionStatus).toBe("unknown");
       expect(leafActivity.wasAutoCompleted).toBe(false);
     });
 

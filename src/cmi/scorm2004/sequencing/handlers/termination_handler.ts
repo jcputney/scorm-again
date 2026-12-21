@@ -966,12 +966,9 @@ export class TerminationHandler {
       activity.isSuspended = hasSuspendedChildren;
     }
 
-    // Handle unknown statuses for activities that weren't auto-completed/satisfied
-    // Update attempt completion status if not already set. A cluster gets its status from
-    // rollup alone.
-    // @spec SN Book: UP.4 step 2 (End Attempt Process)
+    // @spec SN Book UP.4 (SN-C-68 to C-69): step 1.1.1.1 is the only completion default, so
+    // an unknown completion stays unknown.
     if (activity.children.length === 0 && activity.completionStatus === "unknown") {
-      activity.completionStatus = "incomplete";
       // Nobody reported this value, so a write map must not publish it.
       activity.primaryObjective?.clearDirty("completionStatus");
     }

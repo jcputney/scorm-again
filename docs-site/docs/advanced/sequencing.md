@@ -218,6 +218,17 @@ sequencing: {
 `forwardOnly` applies to a cluster's own children. In a forward-only course, Previous works
 inside an ordinary module, but learners cannot go back to an earlier module.
 
+When an attempt ends and `completionSetByContent` is `false`, a SCO that has not reported
+completion counts as completed, unless it is suspended. The library sets no other default, so an
+`unknown` completion stays `unknown` when the attempt ends. A SCO that completes by progress amount
+(`completedByMeasure`) and reports no `cmi.progress_measure` in its attempt has an `unknown`
+completion. It keeps that value when `completionSetByContent` is `true` or when the SCO is
+suspended. A cluster that rolls up from it can stay `unknown` too. Saved state from an earlier
+version keeps the completion it stored.
+Sequencing rules see its progress as unknown: `activityProgressKnown` is false, and a `completed`
+condition, with or without `not`, is unknown and does not match. A rule that combines it with `all`
+does not fire. A rule that combines it with `any` fires if another of its conditions is true.
+
 With `onEachNewAttempt`, the children are selected and shuffled before the first one is delivered, and
 the list stays the same for that attempt. Selection never includes children that have
 `isAvailable: false` in the activity tree settings.

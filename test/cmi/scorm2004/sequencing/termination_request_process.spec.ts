@@ -85,7 +85,7 @@ describe("Termination Request Process (TB.2.3)", () => {
 
       expect(result.valid).toBe(true);
       expect(grandchild1.isActive).toBe(false);
-      expect(grandchild1.completionStatus).toBe("incomplete"); // Should be set by UP.4
+      expect(grandchild1.completionStatus).toBe("unknown"); // UP.4 sets no default here
     });
 
     it("should trigger rollup after termination", () => {
