@@ -882,6 +882,9 @@ export class SequencingService {
    * @return {Object} - CMI data formatted for transfer
    */
   private getCMIDataForTransfer(): any {
+    const reportedScoreFields = ["scaled", "raw", "min", "max"].filter(
+      (field) => this.configuration.wasCMIElementSetByContent?.(`cmi.score.${field}`) === true,
+    );
     const cmiData: any = {
       completion_status: this.cmi.completion_status,
       completion_status_was_set:
@@ -893,9 +896,8 @@ export class SequencingService {
         this.configuration.wasCMIElementSetByContent?.("cmi.success_status") === true,
       // @spec SCORM 2004 4th Ed. TR OB-03b / SN UP.4 - a SCO-provided
       // primary score is objective information for the End Attempt process.
-      score_was_set: ["scaled", "raw", "min", "max"].some(
-        (field) => this.configuration.wasCMIElementSetByContent?.(`cmi.score.${field}`) === true,
-      ),
+      score_was_set: reportedScoreFields.length > 0,
+      reportedScoreFields,
       progress_measure: this.cmi.progress_measure,
       progress_measure_was_set:
         this.configuration.wasCMIElementSetByContent?.("cmi.progress_measure") === true,

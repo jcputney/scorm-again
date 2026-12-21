@@ -11,6 +11,7 @@ export interface CMIDataForTransfer {
   success_status?: string;
   success_status_was_set?: boolean;
   score_was_set?: boolean;
+  reportedScoreFields?: (keyof ScoreData)[];
   score?: {
     scaled?: string;
     raw?: string;
@@ -370,25 +371,16 @@ export class RteDataTransferService {
         (cmiData.success_status_was_set === undefined &&
           topLevelSuccessStatus !== null &&
           topLevelSuccessStatus !== SuccessStatus.UNKNOWN);
-      const topLevelPrimaryScoreWasSet =
-        cmiData.score_was_set === true ||
-        (cmiData.score_was_set === undefined &&
-          cmiData.score !== undefined &&
-          this.normalizeScore(cmiData.score) !== null);
-
-      // Transfer success status. Read-mapped values remain valid write-map
-      // sources even when the SCO leaves them untouched. The one conflicting
-      // case is a seeded primary objective row after content explicitly writes
-      // the top-level primary status; the content write is authoritative.
-      // @spec SCORM 2004 4th Ed. RTE 4.2.17 / SN 3.10.3
-      const validatedObjSuccessStatus = validateSuccessStatus(cmiObjective.success_status);
+      // SN 4.5.4: a core report takes precedence over the corresponding
+      // primary row field in either write order, including explicit unknown.
+      const validatedObjSuccessStatus =
+        isPrimaryObjective && topLevelPrimarySuccessWasSet
+          ? null
+          : validateSuccessStatus(cmiObjective.success_status);
       if (
         !activityObjective.satisfiedByMeasure &&
         validatedObjSuccessStatus &&
-        validatedObjSuccessStatus !== SuccessStatus.UNKNOWN &&
-        (cmiObjective.success_status_was_set !== false ||
-          !isPrimaryObjective ||
-          !topLevelPrimarySuccessWasSet)
+        validatedObjSuccessStatus !== SuccessStatus.UNKNOWN
       ) {
         successStatus = validatedObjSuccessStatus === SuccessStatus.PASSED;
         hasSuccessStatus = true;
@@ -406,7 +398,10 @@ export class RteDataTransferService {
       }
 
       // Transfer completion status
-      const validatedObjCompletionStatus = validateCompletionStatus(cmiObjective.completion_status);
+      const validatedObjCompletionStatus =
+        isPrimaryObjective && topLevelPrimaryCompletionWasSet
+          ? null
+          : validateCompletionStatus(cmiObjective.completion_status);
       if (validatedObjCompletionStatus === CompletionStatus.UNKNOWN) {
         if (cmiObjective.completion_status_was_set === true) {
           // A fresh local attempt starts unknown even when its RTE view was
@@ -416,31 +411,29 @@ export class RteDataTransferService {
           activityObjective.initializeUnknownCompletionStatusFromCMI();
           hasCompletionStatus = true;
         }
-      } else if (
-        validatedObjCompletionStatus !== null &&
-        (cmiObjective.completion_status_was_set !== false ||
-          !isPrimaryObjective ||
-          !topLevelPrimaryCompletionWasSet)
-      ) {
-        // @spec SCORM 2004 4th Ed. RTE 4.2.17 / SN 3.10.3 - an objective
-        // completion status changed to unknown removes a previously known local
-        // status; an untouched default unknown does not create a mapped write.
-        // A launch-seeded primary objective row likewise cannot replace a later
-        // content write to the top-level primary completion status.
+      } else if (validatedObjCompletionStatus !== null) {
         activityObjective.completionStatus = validatedObjCompletionStatus;
         if (cmiObjective.completion_status_was_set) activityObjective.markLocal("completionStatus");
         hasCompletionStatus = true;
       }
 
-      // Transfer score (with normalization)
-      const objectiveScoreMayOverridePrimary =
-        cmiObjective.score_was_set !== false || !isPrimaryObjective || !topLevelPrimaryScoreWasSet;
-      if (cmiObjective.score && objectiveScoreMayOverridePrimary) {
-        // @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - raw/min/max
-        // score write maps use the RTE objective score values, independent of scaled score.
-        activityObjective.initializeScoreFromCMI(this.getObjectiveScoreState(cmiObjective.score));
+      if (cmiObjective.score) {
+        // RTE 4.2.20: scaled controls the normalized measure independently
+        // of the raw/min/max components published by ADLSEQ write maps.
+        const coreReported = (field: keyof ScoreData) =>
+          isPrimaryObjective &&
+          (cmiData.reportedScoreFields?.includes(field) ??
+            (cmiData.score_was_set !== false && !!cmiData.score?.[field]));
+        // Each component comes from whichever report wins it, so agreeing or
+        // complementary reports still combine into a measure.
+        const score: ScoreData = { ...cmiObjective.score };
+        for (const field of ["raw", "min", "max"] as const) {
+          const coreValue = cmiData.score?.[field];
+          if (coreReported(field) && coreValue !== undefined) score[field] = coreValue;
+        }
+        activityObjective.initializeScoreFromCMI(this.getObjectiveScoreState(score));
 
-        const normalized = this.normalizeScore(cmiObjective.score);
+        const normalized = coreReported("scaled") ? null : this.normalizeScore(score);
         if (normalized !== null) {
           normalizedScore = normalized;
           hasNormalizedMeasure = true;
@@ -479,19 +472,12 @@ export class RteDataTransferService {
         }
       }
 
-      // Transfer progress measure
-      // @spec SCORM 2004 4th Ed. RTE 4.2.17 / SN 4.2.1.2 - an untouched
-      // launch-seeded primary row must not replace top-level progress. An explicit
-      // row write in this attempt takes precedence, including after a resumed launch.
-      const topLevelPrimaryProgressWasSet =
-        cmiData.progress_measure !== undefined && cmiData.progress_measure !== "";
-      if (
-        cmiObjective.progress_measure &&
-        cmiObjective.progress_measure !== "" &&
-        (cmiObjective.progress_measure_was_set === true ||
-          !isPrimaryObjective ||
-          !topLevelPrimaryProgressWasSet)
-      ) {
+      // Keep restored core progress over an untouched seed, but allow a
+      // row report to replace it when content did not report core progress.
+      const keepCoreProgress =
+        cmiData.progress_measure_was_set === true ||
+        (!!cmiData.progress_measure && cmiObjective.progress_measure_was_set !== true);
+      if (cmiObjective.progress_measure && (!isPrimaryObjective || !keepCoreProgress)) {
         const progressMeasure = parseFloat(cmiObjective.progress_measure);
         if (!isNaN(progressMeasure)) {
           if (cmiObjective.progress_measure_was_set !== false)
