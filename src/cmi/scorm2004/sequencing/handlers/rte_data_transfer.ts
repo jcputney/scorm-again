@@ -219,6 +219,15 @@ export class RteDataTransferService {
           activity.primaryObjective?.markLocal("completionStatus");
         }
         activity.attemptProgressStatus = true;
+      } else if (
+        validatedCompletionStatus === CompletionStatus.UNKNOWN &&
+        cmiData.completion_status_was_set
+      ) {
+        // An explicit unknown takes back a reported completion (Attempt Progress Status
+        // false). UP.4 can still apply the LMS default when the attempt ends unsuspended.
+        activity.completionStatus = CompletionStatus.UNKNOWN;
+        activity.attemptProgressStatus = false;
+        activity.primaryObjective?.initializeUnknownCompletionStatusFromCMI();
       }
     }
 
@@ -244,10 +253,12 @@ export class RteDataTransferService {
     } else if (
       !satisfiedByMeasure &&
       validatedSuccessStatus === SuccessStatus.UNKNOWN &&
-      cmiData.success_status_was_set &&
-      !activity.objectiveSatisfiedStatusKnown
+      cmiData.success_status_was_set
     ) {
-      // @spec SN-4-19: only an explicit unknown clears the mapped status.
+      // @spec SN-4-19: an explicit unknown clears both local and mapped satisfaction.
+      activity.objectiveSatisfiedStatus = false;
+      activity.objectiveSatisfiedStatusKnown = false;
+      activity.successStatus = SuccessStatus.UNKNOWN;
       activity.primaryObjective?.initializeUnknownSatisfiedStatusFromCMI();
     }
 

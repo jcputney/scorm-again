@@ -284,7 +284,7 @@ describe("shared results on a new attempt", () => {
     },
   );
   it.each([
-    ["cmi", "not attempted", "unknown"],
+    ["cmi", "unknown", "unknown"],
     ["cmi.objectives.0", "unknown", "unknown"],
   ])("clears shared completion but no status of the course on %s", (prefix, own, parent) => {
     const map = [
