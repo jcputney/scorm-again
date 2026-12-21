@@ -45,7 +45,7 @@ export declare class SequencingService {
     private rollupClock;
     private createSequencingProcesses;
     initialize(): string;
-    terminate(): string;
+    terminate(suspended?: boolean): string;
     processNavigationRequest(request: string, targetActivityId?: string, exitType?: string): boolean;
     previewChoiceWithStops(target: string): boolean | undefined;
     previewNavigationRequest(request: "continue" | "previous" | "choice", target?: string | null): NavigationPreview;

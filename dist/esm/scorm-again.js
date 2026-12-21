@@ -13577,6 +13577,10 @@ class RteDataTransferService {
           activity.primaryObjective?.markLocal("completionStatus");
         }
         activity.attemptProgressStatus = true;
+      } else if (validatedCompletionStatus === CompletionStatus.UNKNOWN && cmiData.completion_status_was_set) {
+        activity.completionStatus = CompletionStatus.UNKNOWN;
+        activity.attemptProgressStatus = false;
+        activity.primaryObjective?.initializeUnknownCompletionStatusFromCMI();
       }
     }
     let hasSuccessStatus = false;
@@ -13591,7 +13595,10 @@ class RteDataTransferService {
       activity.objectiveSatisfiedStatus = successStatus;
       activity.objectiveSatisfiedStatusKnown = true;
       activity.successStatus = validatedSuccessStatus;
-    } else if (!satisfiedByMeasure && validatedSuccessStatus === SuccessStatus.UNKNOWN && cmiData.success_status_was_set && !activity.objectiveSatisfiedStatusKnown) {
+    } else if (!satisfiedByMeasure && validatedSuccessStatus === SuccessStatus.UNKNOWN && cmiData.success_status_was_set) {
+      activity.objectiveSatisfiedStatus = false;
+      activity.objectiveSatisfiedStatusKnown = false;
+      activity.successStatus = SuccessStatus.UNKNOWN;
       activity.primaryObjective?.initializeUnknownSatisfiedStatusFromCMI();
     }
     if (cmiData.score) {
@@ -16717,12 +16724,12 @@ class SequencingService {
    * Terminate the sequencing service
    * Called when SCORM API Terminate() is called
    */
-  terminate() {
+  terminate(suspended = false) {
     try {
       this.log("info", "Terminating sequencing service");
       this.triggerFinalRollup();
       this.endSequencing();
-      this.isInitialized = false;
+      if (!suspended) this.isInitialized = false;
       this.fireEvent("onSequencingEnd");
       this.log("info", "Sequencing service terminated successfully");
       return global_constants.SCORM_TRUE;
@@ -27801,7 +27808,7 @@ class Scorm2004API extends BaseAPI {
         }
       }
       if (this._sequencingService && processedSequencingRequest && ["exitAll", "abandonAll", "suspendAll"].includes(processedSequencingRequest)) {
-        this._sequencingService.terminate();
+        this._sequencingService.terminate(processedSequencingRequest === "suspendAll");
       }
       this.adl.nav.request = "_none_";
     }

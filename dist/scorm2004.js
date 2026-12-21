@@ -19457,6 +19457,11 @@ this.Scorm2004API = (function () {
                               (_activity_primaryObjective1 = activity.primaryObjective) === null || _activity_primaryObjective1 === void 0 ? void 0 : _activity_primaryObjective1.markLocal("completionStatus");
                           }
                           activity.attemptProgressStatus = true;
+                      } else if (validatedCompletionStatus === CompletionStatus.UNKNOWN && cmiData.completion_status_was_set) {
+                          var _activity_primaryObjective2;
+                          activity.completionStatus = CompletionStatus.UNKNOWN;
+                          activity.attemptProgressStatus = false;
+                          (_activity_primaryObjective2 = activity.primaryObjective) === null || _activity_primaryObjective2 === void 0 ? void 0 : _activity_primaryObjective2.initializeUnknownCompletionStatusFromCMI();
                       }
                   }
                   var hasSuccessStatus = false;
@@ -19471,13 +19476,16 @@ this.Scorm2004API = (function () {
                       activity.objectiveSatisfiedStatus = successStatus;
                       activity.objectiveSatisfiedStatusKnown = true;
                       activity.successStatus = validatedSuccessStatus;
-                  } else if (!satisfiedByMeasure && validatedSuccessStatus === SuccessStatus.UNKNOWN && cmiData.success_status_was_set && !activity.objectiveSatisfiedStatusKnown) {
-                      var _activity_primaryObjective2;
-                      (_activity_primaryObjective2 = activity.primaryObjective) === null || _activity_primaryObjective2 === void 0 ? void 0 : _activity_primaryObjective2.initializeUnknownSatisfiedStatusFromCMI();
+                  } else if (!satisfiedByMeasure && validatedSuccessStatus === SuccessStatus.UNKNOWN && cmiData.success_status_was_set) {
+                      var _activity_primaryObjective3;
+                      activity.objectiveSatisfiedStatus = false;
+                      activity.objectiveSatisfiedStatusKnown = false;
+                      activity.successStatus = SuccessStatus.UNKNOWN;
+                      (_activity_primaryObjective3 = activity.primaryObjective) === null || _activity_primaryObjective3 === void 0 ? void 0 : _activity_primaryObjective3.initializeUnknownSatisfiedStatusFromCMI();
                   }
                   if (cmiData.score) {
-                      var _activity_primaryObjective3;
-                      (_activity_primaryObjective3 = activity.primaryObjective) === null || _activity_primaryObjective3 === void 0 ? void 0 : _activity_primaryObjective3.initializeScoreFromCMI(this.getObjectiveScoreState(cmiData.score));
+                      var _activity_primaryObjective4;
+                      (_activity_primaryObjective4 = activity.primaryObjective) === null || _activity_primaryObjective4 === void 0 ? void 0 : _activity_primaryObjective4.initializeScoreFromCMI(this.getObjectiveScoreState(cmiData.score));
                       var normalized = this.normalizeScore(cmiData.score);
                       if (normalized !== null) {
                           normalizedScore = normalized;
@@ -19488,8 +19496,8 @@ this.Scorm2004API = (function () {
                   }
                   if (satisfiedByMeasure && hasNormalizedMeasure) {
                       var _ref;
-                      var _activity_primaryObjective4;
-                      successStatus = normalizedScore >= ((_ref = (_activity_primaryObjective4 = activity.primaryObjective) === null || _activity_primaryObjective4 === void 0 ? void 0 : _activity_primaryObjective4.minNormalizedMeasure) !== null && _ref !== void 0 ? _ref : 1);
+                      var _activity_primaryObjective5;
+                      successStatus = normalizedScore >= ((_ref = (_activity_primaryObjective5 = activity.primaryObjective) === null || _activity_primaryObjective5 === void 0 ? void 0 : _activity_primaryObjective5.minNormalizedMeasure) !== null && _ref !== void 0 ? _ref : 1);
                       hasSuccessStatus = true;
                       activity.objectiveSatisfiedStatus = successStatus;
                       activity.objectiveSatisfiedStatusKnown = true;
@@ -24185,11 +24193,12 @@ this.Scorm2004API = (function () {
      * Called when SCORM API Terminate() is called
      */ key: "terminate",
               value: function terminate() {
+                  var suspended = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : false;
                   try {
                       this.log("info", "Terminating sequencing service");
                       this.triggerFinalRollup();
                       this.endSequencing();
-                      this.isInitialized = false;
+                      if (!suspended) this.isInitialized = false;
                       this.fireEvent("onSequencingEnd");
                       this.log("info", "Sequencing service terminated successfully");
                       return global_constants.SCORM_TRUE;
@@ -37133,7 +37142,7 @@ this.Scorm2004API = (function () {
                           "abandonAll",
                           "suspendAll"
                       ].includes(processedSequencingRequest)) {
-                          this._sequencingService.terminate();
+                          this._sequencingService.terminate(processedSequencingRequest === "suspendAll");
                       }
                       this.adl.nav.request = "_none_";
                   }
