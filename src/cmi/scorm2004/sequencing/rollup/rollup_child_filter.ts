@@ -1,6 +1,18 @@
 import { Activity } from "../activity";
 import { CompletionStatus } from "../../../../constants/enums";
 
+// A draw can hide descendants without changing which leaves the LMS enabled.
+function hasEnabledLeaf(activity: Activity): boolean {
+  return (
+    activity.children.length === 0 ||
+    activity.children.some((child) => child.configuredAvailable && hasEnabledLeaf(child))
+  );
+}
+
+function isAvailableForRollup(child: Activity): boolean {
+  return child.isAvailable && hasEnabledLeaf(child);
+}
+
 /**
  * Type of rollup operation being performed
  */
@@ -142,12 +154,7 @@ export class RollupChildFilter {
       // "always" is the default - activity is included
     }
 
-    // Check if child is available for rollup (additional safety check)
-    if (included && !child.isAvailable) {
-      return false;
-    }
-
-    return included;
+    return included && isAvailableForRollup(child);
   }
 
   /**
