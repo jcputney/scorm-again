@@ -446,7 +446,7 @@ describe("Navigation Validity - Complex Activity States", () => {
         "a",
         null,
       );
-      expect(validation2.exception).toBe("SB.2.9-4");
+      expect(validation2.exception).toBe("NB.2.1-11");
     });
 
     it("should handle Continue/Previous across forwardOnly boundaries", () => {

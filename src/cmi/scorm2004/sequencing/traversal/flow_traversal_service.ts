@@ -396,7 +396,7 @@ export class FlowTraversalService {
    * @return {boolean} - True when the Skipped rule set applies
    * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - evaluates only the Skipped sequencing rule set before cluster descent.
    */
-  public checkSkippedRuleSet(activity: Activity): boolean {
+  public checkSkippedRuleSet(activity: Activity, predictOnly = false): boolean {
     const skippedRules = activity.sequencingRules.preConditionRules.filter(
       (rule) => rule.action === RuleActionType.SKIP,
     );
@@ -406,7 +406,7 @@ export class FlowTraversalService {
         skippedRules,
       ) === RuleActionType.SKIP;
 
-    activity.wasSkipped = wasSkipped;
+    if (!predictOnly) activity.wasSkipped = wasSkipped;
 
     return wasSkipped;
   }
@@ -417,7 +417,11 @@ export class FlowTraversalService {
    * @param {Activity} activity - The activity to check
    * @return {boolean} - True if activity can be delivered
    */
-  public checkActivityProcess(activity: Activity, ignoreSkip: boolean = false): boolean {
+  public checkActivityProcess(
+    activity: Activity,
+    ignoreSkip: boolean = false,
+    predictOnly = false,
+  ): boolean {
     // Check availability
     if (!activity.isAvailable) {
       return false;
@@ -447,7 +451,7 @@ export class FlowTraversalService {
       : callback && !isObjectiveProjection(callback)
         ? this.ruleEngine.canDeliverActivity(evaluationActivity)
         : this.ruleEngine.evaluateDeliveryPreconditions(evaluationActivity);
-    activity.wasSkipped = deliveryCheck.wasSkipped;
+    if (!predictOnly) activity.wasSkipped = deliveryCheck.wasSkipped;
 
     return deliveryCheck.canDeliver;
   }

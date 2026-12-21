@@ -89,7 +89,7 @@ describe("sequencing navigation validation", () => {
     expect(process.canActivityBeDelivered(lesson)).toBe(false);
     expect(process.validateNavigationRequest(SequencingRequestType.CHOICE, lesson.id)).toEqual({
       valid: false,
-      exception: "SB.2.9-6",
+      exception: "NB.2.1-11",
     });
   });
 });
