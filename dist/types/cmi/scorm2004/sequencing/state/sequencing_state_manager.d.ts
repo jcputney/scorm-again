@@ -11,6 +11,7 @@ export interface ActivityStateData {
     isSuspended: boolean;
     isCompleted: boolean;
     completionStatus: string;
+    attemptProgressStatus?: boolean;
     successStatus: string;
     attemptCount: number;
     objectiveInfoAvailableInCurrentParentAttempt?: boolean;

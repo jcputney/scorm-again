@@ -22290,6 +22290,7 @@
                           isSuspended: activity.isSuspended,
                           isCompleted: activity.isCompleted,
                           completionStatus: activity.completionStatus,
+                          attemptProgressStatus: activity.attemptProgressStatus,
                           successStatus: activity.successStatus,
                           attemptCount: activity.attemptCount,
                           objectiveInfoAvailableInCurrentParentAttempt: activity.objectiveInfoAvailableInCurrentParentAttempt,
@@ -22367,11 +22368,12 @@
                   var restoreActivity = function restoreActivity1(activity) {
                       var state = states[activity.id];
                       if (state) {
-                          var _state_objectiveInfoAvailableInCurrentParentAttempt, _state_progressInfoAvailableInCurrentParentAttempt, _state_attemptCompletionAmountStatus, _state_objectiveSatisfiedStatusKnown, _state_progressMeasure;
+                          var _state_attemptProgressStatus, _state_objectiveInfoAvailableInCurrentParentAttempt, _state_progressInfoAvailableInCurrentParentAttempt, _state_attemptCompletionAmountStatus, _state_objectiveSatisfiedStatusKnown, _state_progressMeasure;
                           activity.isActive = state.isActive || false;
                           activity.isSuspended = state.isSuspended || false;
                           activity.isCompleted = state.isCompleted || false;
                           activity.completionStatus = state.completionStatus || "unknown";
+                          activity.attemptProgressStatus = (_state_attemptProgressStatus = state.attemptProgressStatus) !== null && _state_attemptProgressStatus !== void 0 ? _state_attemptProgressStatus : activity.attemptProgressStatus;
                           activity.attemptCount = state.attemptCount || 0;
                           activity.objectiveInfoAvailableInCurrentParentAttempt = (_state_objectiveInfoAvailableInCurrentParentAttempt = state.objectiveInfoAvailableInCurrentParentAttempt) !== null && _state_objectiveInfoAvailableInCurrentParentAttempt !== void 0 ? _state_objectiveInfoAvailableInCurrentParentAttempt : true;
                           activity.progressInfoAvailableInCurrentParentAttempt = (_state_progressInfoAvailableInCurrentParentAttempt = state.progressInfoAvailableInCurrentParentAttempt) !== null && _state_progressInfoAvailableInCurrentParentAttempt !== void 0 ? _state_progressInfoAvailableInCurrentParentAttempt : true;

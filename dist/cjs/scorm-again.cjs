@@ -15315,6 +15315,7 @@ class SequencingStateManager {
         isSuspended: activity.isSuspended,
         isCompleted: activity.isCompleted,
         completionStatus: activity.completionStatus,
+        attemptProgressStatus: activity.attemptProgressStatus,
         successStatus: activity.successStatus,
         attemptCount: activity.attemptCount,
         objectiveInfoAvailableInCurrentParentAttempt: activity.objectiveInfoAvailableInCurrentParentAttempt,
@@ -15367,6 +15368,7 @@ class SequencingStateManager {
         activity.isSuspended = state.isSuspended || false;
         activity.isCompleted = state.isCompleted || false;
         activity.completionStatus = state.completionStatus || "unknown";
+        activity.attemptProgressStatus = state.attemptProgressStatus ?? activity.attemptProgressStatus;
         activity.attemptCount = state.attemptCount || 0;
         activity.objectiveInfoAvailableInCurrentParentAttempt = state.objectiveInfoAvailableInCurrentParentAttempt ?? true;
         activity.progressInfoAvailableInCurrentParentAttempt = state.progressInfoAvailableInCurrentParentAttempt ?? true;
