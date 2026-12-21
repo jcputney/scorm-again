@@ -238,11 +238,13 @@ everything inside a cluster with that setting. Choice and Jump cannot open them.
 off an activity after the learner suspended in it, the learner can still resume it. When the learner
 leaves it without suspending, it is switched off again.
 
-Status rollup leaves out an activity with `isAvailable: false`, and a cluster with no SCO inside it
-that the LMS left on, so the course status comes from the rest. The score rollup still counts them,
-as children with no score. If exactly one child of the root is
-left on and it is a SCO, Start opens it directly, as in a course with only one SCO. This also works
-with Flow off, and a Skip rule on that SCO does not apply at Start.
+Status rollup leaves out an activity with `isAvailable: false`, and a cluster whose SCOs the LMS has
+all switched off, also through nested clusters, so the course status comes from the rest. A cluster
+with no children still counts. The score rollup still counts switched-off activities, as children
+with no score.
+
+If exactly one child of the root is left on and it is a SCO, Start opens it directly, as in a course
+with only one SCO. This also works with Flow off, and a Skip rule on that SCO does not apply at Start.
 
 If a learner opens one question directly with Choice or Jump, the new list always includes that
 question. The other places are filled at random.
