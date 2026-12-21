@@ -883,7 +883,7 @@ class Scorm2004API extends BaseAPI {
         processedSequencingRequest &&
         ["exitAll", "abandonAll", "suspendAll"].includes(processedSequencingRequest)
       ) {
-        this._sequencingService.terminate();
+        this._sequencingService.terminate(processedSequencingRequest === "suspendAll");
       }
 
       this.adl.nav.request = "_none_";

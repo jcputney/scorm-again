@@ -958,6 +958,11 @@ When resetting with these options:
 
 The options apply to one call only. With no options, `reset()` continues to clear runtime listeners and retain total time.
 
+After Suspend All, whether the SCO or the LMS requested it, the same instance can resume the course.
+Call `reset()`, then `processNavigationRequest("resumeAll")`, and load the suspended SCO's data before
+it calls `Initialize()`. Shared objectives keep their values. You can also load the saved state into a
+new API instance.
+
 #### Recommended Implementation
 
 ```javascript

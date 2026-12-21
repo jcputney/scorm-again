@@ -280,7 +280,7 @@ export class SequencingService {
    * Terminate the sequencing service
    * Called when SCORM API Terminate() is called
    */
-  public terminate(): string {
+  public terminate(suspended = false): string {
     try {
       this.log("info", "Terminating sequencing service");
 
@@ -290,7 +290,8 @@ export class SequencingService {
       // End sequencing session
       this.endSequencing();
 
-      this.isInitialized = false;
+      // Suspend All ends delivery, but resumeAll needs the existing process and shared objectives.
+      if (!suspended) this.isInitialized = false;
       this.fireEvent("onSequencingEnd");
 
       this.log("info", "Sequencing service terminated successfully");
