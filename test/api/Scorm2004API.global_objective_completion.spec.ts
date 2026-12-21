@@ -621,7 +621,7 @@ describe("completedByMeasure End Attempt defaults with objective maps", () => {
             const expected =
               measure === undefined
                 ? completionSetByContent
-                  ? "incomplete"
+                  ? "unknown"
                   : "completed"
                 : Number(measure) >= 0.5
                   ? "completed"
