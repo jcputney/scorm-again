@@ -44,7 +44,7 @@ export class FlowRequestHandler {
     }
 
     // @spec SN Book: 4.8.6.1 ADL Note - bypass Flow for a lone leaf. DB.1.1 still checks delivery.
-    const children = this.activityTree.root.children;
+    const children = this.activityTree.root.children.filter((child) => child.configuredAvailable);
     const leaf = children[0];
     if (children.length === 1 && leaf && leaf.children.length === 0) {
       if (!leaf.isAvailable) {

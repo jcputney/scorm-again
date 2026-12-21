@@ -966,6 +966,11 @@ export class TerminationHandler {
       activity.isSuspended = hasSuspendedChildren;
     }
 
+    // Resume temporarily allows delivery despite the current LMS setting.
+    if (!activity.isSuspended && !activity.configuredAvailable) {
+      activity.isAvailable = false;
+    }
+
     // @spec SN Book UP.4 (SN-C-68 to C-69): step 1.1.1.1 is the only completion default, so
     // an unknown completion stays unknown.
     if (activity.children.length === 0 && activity.completionStatus === "unknown") {
