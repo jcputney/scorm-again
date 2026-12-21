@@ -58,6 +58,39 @@ describe("LMS switched-off activities", () => {
     expect([root.completionStatus, root.successStatus]).toEqual([completionStatus, successStatus]);
   });
 
+  it("omits a bank with no enabled leaves from both measure denominators", () => {
+    const { api } = create([a, bank]);
+    api.processNavigationRequest("start");
+    expect(api.Initialize("")).toBe("true");
+    expect(api.SetValue("cmi.score.scaled", "0.8")).toBe("true");
+    expect(api.SetValue("cmi.progress_measure", "0.6")).toBe("true");
+    finish(api, "exitAll");
+    const root = api.adl.sequencing.activityTree.root!;
+    expect([root.objectiveNormalizedMeasure, root.attemptCompletionAmount]).toEqual([0.8, 0.6]);
+  });
+
+  it.each(["never", "once"] as const)(
+    "omits a switched-off SCO from the score with selectionTiming %s",
+    (selectionTiming) => {
+      const api = new Scorm2004API({
+        logLevel: LogLevelEnum.NONE,
+        sequencing: {
+          activityTree: {
+            ...cluster("root", [a, off]),
+            sequencingControls: { flow: true, choice: true, selectionTiming },
+          },
+        },
+      });
+      expect(api.processNavigationRequest("start")).toBe(true);
+      expect(api.Initialize("")).toBe("true");
+      expect(api.SetValue("cmi.score.scaled", "0.8")).toBe("true");
+      expect(api.SetValue("cmi.progress_measure", "0.6")).toBe("true");
+      finish(api, "exitAll");
+      const root = api.adl.sequencing.activityTree.root!;
+      expect([root.objectiveNormalizedMeasure, root.attemptCompletionAmount]).toEqual([0.8, 0.6]);
+    },
+  );
+
   it("starts the second SCO with Flow off when the first is switched off", () => {
     const { api, delivered } = create([off, a], false);
     api.processNavigationRequest("start");

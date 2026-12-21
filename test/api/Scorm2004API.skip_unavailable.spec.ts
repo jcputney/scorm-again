@@ -71,7 +71,7 @@ describe("flow past activities switched off by the LMS", () => {
     expect(api.SetValue("adl.nav.request", "continue")).toBe("true");
     expect(api.Terminate("")).toBe("true");
     expect(ended).toHaveBeenCalledOnce();
-    expect(root.objectiveNormalizedMeasure).toBeCloseTo(0.3);
+    expect(root.objectiveNormalizedMeasure).toBeCloseTo(0.9);
     expect(root).toMatchObject({ completionStatus: "completed", successStatus: "passed" });
   });
 

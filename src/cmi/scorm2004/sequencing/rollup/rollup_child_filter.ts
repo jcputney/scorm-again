@@ -10,7 +10,7 @@ function hasEnabledLeaf(activity: Activity): boolean {
   );
 }
 
-function isAvailableForRollup(child: Activity): boolean {
+export function isAvailableForRollup(child: Activity): boolean {
   return child.isAvailable && hasEnabledLeaf(child);
 }
 
