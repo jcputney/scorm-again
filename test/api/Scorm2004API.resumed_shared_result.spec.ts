@@ -303,3 +303,42 @@ describe("shared results on a resumed attempt", () => {
     expect(shared(api)?.completionStatusKnown).toBeFalsy();
   });
 });
+
+/** SN-4-19 note: a SCO writes only what it reports. Without a progress amount it reports no completion. */
+describe("Suspend All in a SCO that completes by progress amount", () => {
+  it.each([
+    [true, undefined, "completed"],
+    [false, undefined, "completed"],
+    [true, "0.3", "incomplete"],
+    [true, "0.9", "completed"],
+  ])("content=%s progress %s leaves the shared completion %s", (content, progress, expected) => {
+    const api = new Scorm2004API({
+      logLevel: LogLevelEnum.NONE,
+      sequencing: {
+        activityTree: {
+          id: "root",
+          title: "root",
+          sequencingControls: { flow: true, choice: true },
+          children: [
+            { id: "x", title: "x", primaryObjective: { objectiveID: "x", mapInfo: [write] } },
+            {
+              id: "a",
+              title: "a",
+              completionThreshold: { completedByMeasure: true, minProgressMeasure: 0.8 },
+              deliveryControls: { completionSetByContent: content },
+              primaryObjective: { objectiveID: "a", mapInfo: [write] },
+            },
+          ],
+        },
+      },
+    });
+    expect(api.processNavigationRequest("start")).toBe(true);
+    expect(api.Initialize("")).toBe("true");
+    set(api, "cmi.completion_status", "completed");
+    finish(api, "continue");
+    launch(api, "a");
+    if (progress) set(api, "cmi.progress_measure", progress);
+    finish(api, "suspendAll");
+    expect(shared(api)).toMatchObject({ completionStatusKnown: true, completionStatus: expected });
+  });
+});

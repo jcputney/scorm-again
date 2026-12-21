@@ -205,6 +205,10 @@ export class RteDataTransferService {
 
       activity.completionStatus = completionStatus as CompletionStatus;
       activity.attemptProgressStatus = completionStatus !== CompletionStatus.UNKNOWN;
+      // Without a progress amount nobody reported this value, so a write map must not publish it.
+      if (completionStatus === CompletionStatus.UNKNOWN) {
+        activity.primaryObjective?.clearDirty("completionStatus");
+      }
     } else {
       const validatedCompletionStatus = validateCompletionStatus(cmiData.completion_status);
       if (validatedCompletionStatus && validatedCompletionStatus !== CompletionStatus.UNKNOWN) {
