@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import Scorm2004API from "../../src/Scorm2004API";
 import {
   RuleActionType,
+  RuleConditionOperator,
   RuleConditionType,
 } from "../../src/cmi/scorm2004/sequencing/sequencing_rules";
 import type { ActivitySettings } from "../../src/types/sequencing_types";
@@ -140,6 +141,43 @@ describe("Choice validity events", () => {
       selectionTiming: "once",
     };
     checkChoices(root);
+  });
+
+  it.each([
+    ["leaves out", RuleConditionType.COMPLETED, RuleConditionOperator.NOT, "true"],
+    ["applies", RuleConditionType.ALWAYS, RuleConditionOperator.NO_OP, "false"],
+  ])("%s a stop on the open SCO with %s in the event", (_, condition, operator, expected) => {
+    const api = new Scorm2004API({
+      logLevel: 5,
+      sequencing: {
+        activityTree: node("root", [
+          {
+            ...node("a"),
+            sequencingRules: {
+              preConditionRules: [
+                {
+                  action: RuleActionType.STOP_FORWARD_TRAVERSAL,
+                  conditions: [{ condition, operator }],
+                },
+              ],
+            },
+          },
+          node("b"),
+        ]),
+        // Copies the SCO's status to the open activity, so the stop can see it.
+        autoRollupOnCMIChange: true,
+      },
+    });
+    expect(api.processNavigationRequest("start")).toBe(true);
+    expect(api.Initialize("")).toBe("true");
+    expect(api.SetValue("cmi.completion_status", "incomplete")).toBe("true");
+    expect(api.adl.sequencing.activityTree.getActivity("a")!.completionStatus).toBe("incomplete");
+    const update = vi.fn();
+    api.setSequencingEventListeners({ onNavigationValidityUpdate: update });
+    api.adl.sequencing.overallSequencingProcess!.updateNavigationValidity();
+    // GetValue counts the stop with the status the SCO will end with.
+    expect(api.GetValue("adl.nav.request_valid.choice.{target=b}")).toBe("false");
+    expect(update.mock.calls[0]?.[0].choice.b).toBe(expected);
   });
 
   function checkChoices(activityTree: ActivitySettings) {

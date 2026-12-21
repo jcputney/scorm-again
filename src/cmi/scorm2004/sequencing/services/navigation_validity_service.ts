@@ -784,8 +784,11 @@ export class NavigationValidityService {
     const jumpMap: Record<string, "true" | "false"> = {};
     for (const act of allActivities) {
       // The same prediction as GetValue, without the End Attempt preview for stop rules,
-      // which would copy the activity tree once per target.
-      choiceMap[act.id] = this.predictChoiceEnabled(act.id) ? "true" : "false";
+      // which would copy the activity tree once per target. Stops that End Attempt can
+      // still change are left out, as documented.
+      choiceMap[act.id] = this.navigationLookAhead.predictChoiceEnabled(act.id, true)
+        ? "true"
+        : "false";
       jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     // Get effective hideLmsUi

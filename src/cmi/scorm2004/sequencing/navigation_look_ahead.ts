@@ -69,12 +69,13 @@ export class NavigationLookAhead {
    * @param {string} activityId - Target activity ID
    * @return {boolean} - True if choice would succeed, false otherwise
    */
-  public predictChoiceEnabled(activityId: string): boolean {
+  public predictChoiceEnabled(activityId: string, deferActiveStops = false): boolean {
     // Check only this target. Delivery windows can change without a tree change.
     return this.sequencingProcess.validateNavigationRequest(
       SequencingRequestType.CHOICE,
       activityId,
       this.activityTree.currentActivity,
+      deferActiveStops,
     ).valid;
   }
 
