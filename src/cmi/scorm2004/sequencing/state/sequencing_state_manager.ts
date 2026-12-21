@@ -15,6 +15,7 @@ export interface ActivityStateData {
   isSuspended: boolean;
   isCompleted: boolean;
   completionStatus: string;
+  attemptProgressStatus?: boolean;
   successStatus: string;
   attemptCount: number;
   objectiveInfoAvailableInCurrentParentAttempt?: boolean;
@@ -294,6 +295,7 @@ export class SequencingStateManager {
         isSuspended: activity.isSuspended,
         isCompleted: activity.isCompleted,
         completionStatus: activity.completionStatus,
+        attemptProgressStatus: activity.attemptProgressStatus,
         successStatus: activity.successStatus,
         attemptCount: activity.attemptCount,
         objectiveInfoAvailableInCurrentParentAttempt:
@@ -357,6 +359,9 @@ export class SequencingStateManager {
         activity.isSuspended = state.isSuspended || false;
         activity.isCompleted = state.isCompleted || false;
         activity.completionStatus = state.completionStatus || "unknown";
+        // Older saved states have no attemptProgressStatus; keep the current value for them.
+        activity.attemptProgressStatus =
+          state.attemptProgressStatus ?? activity.attemptProgressStatus;
         activity.attemptCount = state.attemptCount || 0;
         activity.objectiveInfoAvailableInCurrentParentAttempt =
           state.objectiveInfoAvailableInCurrentParentAttempt ?? true;
