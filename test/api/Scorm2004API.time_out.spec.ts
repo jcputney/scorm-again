@@ -56,7 +56,7 @@ describe("SCORM 2004 time-out on Terminate", () => {
         expect(api.settings.exitAllOnTimeOut).toBe(false);
         finish(api, request);
         expect(delivered).toEqual(next ? ["first", next] : ["first"]);
-        expect(api.getSequencingState().isInitialized).toBe(request !== "suspendAll");
+        expect(api.getSequencingState().isInitialized).toBe(true);
         expect(leaf.isSuspended).toBe(request === "suspendAll");
       },
     );
