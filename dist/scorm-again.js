@@ -1470,7 +1470,7 @@
       return Scorm2004ValidationError;
   }(ValidationError);
 
-  function _define_property$n(obj, key, value) {
+  function _define_property$o(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -1481,7 +1481,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$n(target) {
+  function _object_spread$o(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -1491,7 +1491,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$n(target, key, source[key]);
+              _define_property$o(target, key, source[key]);
           });
       }
       return target;
@@ -1544,7 +1544,7 @@
       VALUE_OUT_OF_RANGE: 101,
       DEPENDENCY_NOT_ESTABLISHED: 101
   };
-  var scorm12_errors = _object_spread_props$c(_object_spread$n({}, global_errors), {
+  var scorm12_errors = _object_spread_props$c(_object_spread$o({}, global_errors), {
       TERMINATION_BEFORE_INIT: 301,
       RETRIEVE_BEFORE_INIT: 301,
       STORE_BEFORE_INIT: 301,
@@ -1565,7 +1565,7 @@
       VALUE_OUT_OF_RANGE: 405,
       DEPENDENCY_NOT_ESTABLISHED: 408
   });
-  var scorm2004_errors = _object_spread_props$c(_object_spread$n({}, global_errors), {
+  var scorm2004_errors = _object_spread_props$c(_object_spread$o({}, global_errors), {
       INITIALIZATION_FAILED: 102,
       INITIALIZED: 103,
       TERMINATED: 104,
@@ -1807,7 +1807,7 @@
           });
       };
   }
-  function _define_property$m(obj, key, value) {
+  function _define_property$n(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -1818,7 +1818,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$m(target) {
+  function _object_spread$n(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -1828,7 +1828,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$m(target, key, source[key]);
+              _define_property$n(target, key, source[key]);
           });
       }
       return target;
@@ -2090,12 +2090,12 @@
                       navRequest: navRequest
                   } : {};
                   if (httpResult === null || !({}).hasOwnProperty.call(httpResult, "result")) {
-                      return _object_spread$m({
+                      return _object_spread$n({
                           result: global_constants.SCORM_TRUE,
                           errorCode: 0
                       }, navigation);
                   }
-                  return _object_spread_props$b(_object_spread$m({}, navigation), {
+                  return _object_spread_props$b(_object_spread$n({}, navigation), {
                       result: httpResult.result,
                       errorCode: typeof httpResult.errorCode === "number" ? httpResult.errorCode : httpResult.result === true || httpResult.result === global_constants.SCORM_TRUE ? 0 : 101
                   });
@@ -2330,7 +2330,7 @@
       }
   };
 
-  function _define_property$l(obj, key, value) {
+  function _define_property$m(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -2341,7 +2341,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$l(target) {
+  function _object_spread$m(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -2351,7 +2351,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$l(target, key, source[key]);
+              _define_property$m(target, key, source[key]);
           });
       }
       return target;
@@ -2447,7 +2447,7 @@
   var SuspendExceptions = {
       "SB.2.15-1": "Cannot suspend root"
   };
-  _object_spread$l({}, NavigationExceptions, TerminationExceptions, FlowTreeTraversalExceptions, FlowActivityTraversalExceptions, ContinueExceptions, PreviousExceptions, ChoiceExceptions, ChoiceTraversalExceptions, RetryExceptions, ExitExceptions, SequencingRequestExceptions, JumpExceptions, StartExceptions, ResumeExceptions, SuspendExceptions);
+  _object_spread$m({}, NavigationExceptions, TerminationExceptions, FlowTreeTraversalExceptions, FlowActivityTraversalExceptions, ContinueExceptions, PreviousExceptions, ChoiceExceptions, ChoiceTraversalExceptions, RetryExceptions, ExitExceptions, SequencingRequestExceptions, JumpExceptions, StartExceptions, ResumeExceptions, SuspendExceptions);
 
   function _class_call_check$1f(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
@@ -8371,7 +8371,7 @@
       if (staticProps) _defineProperties$14(Constructor, staticProps);
       return Constructor;
   }
-  function _define_property$k(obj, key, value) {
+  function _define_property$l(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -8436,7 +8436,7 @@
   function _non_iterable_spread$b() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$k(target) {
+  function _object_spread$l(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -8446,7 +8446,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$k(target, key, source[key]);
+              _define_property$l(target, key, source[key]);
           });
       }
       return target;
@@ -10335,16 +10335,16 @@
           {
               key: "rollupConsiderations",
               get: function get() {
-                  return _object_spread$k({}, this._rollupConsiderations);
+                  return _object_spread$l({}, this._rollupConsiderations);
               },
               set: function set(config) {
-                  this._rollupConsiderations = _object_spread$k({}, config);
+                  this._rollupConsiderations = _object_spread$l({}, config);
               }
           },
           {
               key: "applyRollupConsiderations",
               value: function applyRollupConsiderations(settings) {
-                  this._rollupConsiderations = _object_spread$k({}, this._rollupConsiderations, settings);
+                  this._rollupConsiderations = _object_spread$l({}, this._rollupConsiderations, settings);
               }
           },
           {
@@ -10984,7 +10984,7 @@
                       isHiddenFromChoice: this._isHiddenFromChoice,
                       isAvailable: this._isAvailable,
                       sharedDataMaps: this.sharedDataMaps,
-                      rollupConsiderations: _object_spread$k({}, this._rollupConsiderations),
+                      rollupConsiderations: _object_spread$l({}, this._rollupConsiderations),
                       wasSkipped: this._wasSkipped,
                       attemptProgressStatus: this._attemptProgressStatus,
                       wasAutoCompleted: this._wasAutoCompleted,
@@ -11092,7 +11092,7 @@
                   this._isHiddenFromChoice = (_state_isHiddenFromChoice = state.isHiddenFromChoice) !== null && _state_isHiddenFromChoice !== void 0 ? _state_isHiddenFromChoice : this._isHiddenFromChoice;
                   this._isAvailable = (_state_isAvailable = state.isAvailable) !== null && _state_isAvailable !== void 0 ? _state_isAvailable : this._isAvailable;
                   if (state.rollupConsiderations) {
-                      this._rollupConsiderations = _object_spread$k({}, state.rollupConsiderations);
+                      this._rollupConsiderations = _object_spread$l({}, state.rollupConsiderations);
                   }
                   this._wasSkipped = (_state_wasSkipped = state.wasSkipped) !== null && _state_wasSkipped !== void 0 ? _state_wasSkipped : this._wasSkipped;
                   this._attemptProgressStatus = (_state_attemptProgressStatus = state.attemptProgressStatus) !== null && _state_attemptProgressStatus !== void 0 ? _state_attemptProgressStatus : this._attemptProgressStatus;
@@ -11250,7 +11250,7 @@
                       objectiveSatisfiedStatusKnown: this._objectiveSatisfiedStatusKnown,
                       objectiveMeasureStatus: this._objectiveMeasureStatus,
                       objectiveNormalizedMeasure: this._objectiveNormalizedMeasure,
-                      rollupConsiderations: _object_spread$k({}, this._rollupConsiderations),
+                      rollupConsiderations: _object_spread$l({}, this._rollupConsiderations),
                       wasSkipped: this._wasSkipped,
                       completedByMeasure: this._completedByMeasure,
                       minProgressMeasure: this._minProgressMeasure,
@@ -11258,7 +11258,7 @@
                       attemptCompletionAmountStatus: this._attemptCompletionAmountStatus,
                       hideLmsUi: _to_consumable_array$b(this._hideLmsUi),
                       auxiliaryResources: this._auxiliaryResources.map(function(resource) {
-                          return _object_spread$k({}, resource);
+                          return _object_spread$l({}, resource);
                       }),
                       sharedDataMaps: this.sharedDataMaps,
                       children: this._children.map(function(child) {
@@ -11273,7 +11273,7 @@
               key: "auxiliaryResources",
               get: function get() {
                   return this._auxiliaryResources.map(function(resource) {
-                      return _object_spread$k({}, resource);
+                      return _object_spread$l({}, resource);
                   });
               },
               set: function set(resources) {
@@ -11316,7 +11316,7 @@
               key: "sharedDataMaps",
               get: /** SCORM 2004 shared-data bucket mappings for this activity. */ function get() {
                   return this._sharedDataMaps.map(function(map) {
-                      return _object_spread$k({}, map);
+                      return _object_spread$l({}, map);
                   });
               },
               set: function set(maps) {
@@ -12351,7 +12351,7 @@
       if (protoProps) _defineProperties$12(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$j(obj, key, value) {
+  function _define_property$k(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -12362,7 +12362,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$j(target) {
+  function _object_spread$k(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -12372,7 +12372,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$j(target, key, source[key]);
+              _define_property$k(target, key, source[key]);
           });
       }
       return target;
@@ -12450,7 +12450,7 @@
                                           var map = _step2.value;
                                           var targetId = map.targetObjectiveID || objective.id;
                                           var entry = projectedGlobals.get(targetId);
-                                          if (entry) projectedGlobals.set(targetId, _object_spread$j({}, entry));
+                                          if (entry) projectedGlobals.set(targetId, _object_spread$k({}, entry));
                                       }
                                   } catch (err) {
                                       _didIteratorError2 = true;
@@ -14725,7 +14725,7 @@
       if (protoProps) _defineProperties$W(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$i(obj, key, value) {
+  function _define_property$j(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -14736,7 +14736,7 @@
       } else obj[key] = value;
       return obj;
   }
-  function _object_spread$i(target) {
+  function _object_spread$j(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -14746,7 +14746,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$i(target, key, source[key]);
+              _define_property$j(target, key, source[key]);
           });
       }
       return target;
@@ -14868,7 +14868,7 @@
      * @param {ActivityDeliveryCallbacks} callbacks - The new callbacks
      */ key: "updateCallbacks",
               value: function updateCallbacks(callbacks) {
-                  this.callbacks = _object_spread$i({}, this.callbacks, callbacks);
+                  this.callbacks = _object_spread$j({}, this.callbacks, callbacks);
               }
           },
           {
@@ -14931,7 +14931,7 @@
       if (protoProps) _defineProperties$V(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$h(obj, key, value) {
+  function _define_property$i(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -14948,7 +14948,7 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _object_spread$h(target) {
+  function _object_spread$i(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -14958,7 +14958,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$h(target, key, source[key]);
+              _define_property$i(target, key, source[key]);
           });
       }
       return target;
@@ -15275,7 +15275,7 @@
                       method: "POST",
                       mode: this.settings.fetchMode,
                       body: body,
-                      headers: _object_spread_props$a(_object_spread$h({}, this.settings.xhrHeaders), {
+                      headers: _object_spread_props$a(_object_spread$i({}, this.settings.xhrHeaders), {
                           "Content-Type": contentType
                       }),
                       keepalive: true
@@ -15438,7 +15438,7 @@
                                       result.errorCode = this._isSuccessResponse(response, result) ? 0 : this.error_codes.GENERAL_COMMIT_FAILURE || 391;
                                   }
                                   if (!this._isSuccessResponse(response, result)) {
-                                      result.errorDetails = _object_spread$h({
+                                      result.errorDetails = _object_spread$i({
                                           status: response.status,
                                           statusText: response.statusText,
                                           url: response.url
@@ -16686,7 +16686,7 @@
       if (protoProps) _defineProperties$Q(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$g(obj, key, value) {
+  function _define_property$h(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -16730,7 +16730,7 @@
   function _non_iterable_rest$d() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _object_spread$g(target) {
+  function _object_spread$h(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -16740,7 +16740,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$g(target, key, source[key]);
+              _define_property$h(target, key, source[key]);
           });
       }
       return target;
@@ -16888,7 +16888,7 @@
                   var _this = this;
                   return new Promise(function(resolve) {
                       var failure = function failure(error) {
-                          return resolve(_object_spread$g({
+                          return resolve(_object_spread$h({
                               result: global_constants.SCORM_FALSE,
                               errorCode: _this.error_codes.GENERAL_COMMIT_FAILURE || 391
                           }, _instanceof$9(error, Error) ? {
@@ -17000,7 +17000,7 @@
       if (protoProps) _defineProperties$P(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _define_property$f(obj, key, value) {
+  function _define_property$g(obj, key, value) {
       if (key in obj) {
           Object.defineProperty(obj, key, {
               value: value,
@@ -17017,7 +17017,7 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _object_spread$f(target) {
+  function _object_spread$g(target) {
       for(var i = 1; i < arguments.length; i++){
           var source = arguments[i] != null ? arguments[i] : {};
           var ownKeys = Object.keys(source);
@@ -17027,7 +17027,7 @@
               }));
           }
           ownKeys.forEach(function(key) {
-              _define_property$f(target, key, source[key]);
+              _define_property$g(target, key, source[key]);
           });
       }
       return target;
@@ -17265,7 +17265,7 @@
               value: function storeOffline(courseId, commitData, metadata) {
                   try {
                       var _ref;
-                      var queueItem = _object_spread$f(_object_spread_props$9(_object_spread$f({
+                      var queueItem = _object_spread$g(_object_spread_props$9(_object_spread$g({
                           id: "".concat(courseId, "_").concat(Date.now(), "_").concat(Math.random().toString(36).substring(2, 9)),
                           courseId: courseId,
                           learnerId: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.learnerId) !== null && _ref !== void 0 ? _ref : this.getLearnerId()
@@ -17339,7 +17339,7 @@
                       return item.courseId === courseId && item.learnerId === learnerId;
                   }).map(function(param) {
                       var data = param.data, writableSharedData = param.writableSharedData;
-                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$9(_object_spread$f({}, data), {
+                      return writableSharedData === void 0 || Array.isArray(data) ? data : _object_spread_props$9(_object_spread$g({}, data), {
                           sharedData: writableSharedData
                       });
                   });
@@ -17434,7 +17434,7 @@
                                   ]);
                                   return [
                                       4,
-                                      this.sendDataToLMS(item.data, _object_spread$f({}, item.isTerminateCommit !== void 0 ? {
+                                      this.sendDataToLMS(item.data, _object_spread$g({}, item.isTerminateCommit !== void 0 ? {
                                           isTerminateCommit: item.isTerminateCommit
                                       } : {}, item.sequence !== void 0 ? {
                                           sequence: item.sequence
@@ -17593,7 +17593,7 @@
                                   ]);
                                   lmsCommitUrl = String(configuredCommitUrl);
                                   requestUrl = (metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) && this.settings.terminateCommitParam ? appendQueryParam(lmsCommitUrl, this.settings.terminateCommitParam, "true") : lmsCommitUrl;
-                                  commitMetadata = _object_spread$f({
+                                  commitMetadata = _object_spread$g({
                                       isTerminateCommit: (_ref = metadata === null || metadata === void 0 ? void 0 : metadata.isTerminateCommit) !== null && _ref !== void 0 ? _ref : false,
                                       trigger: "offline-replay"
                                   }, (metadata === null || metadata === void 0 ? void 0 : metadata.sequence) !== void 0 ? {
@@ -17656,7 +17656,7 @@
                                       method: "POST",
                                       mode: this.settings.fetchMode,
                                       body: Array.isArray(processedData) ? processedData.join("&") : JSON.stringify(processedData),
-                                      headers: _object_spread_props$9(_object_spread$f({}, this.settings.xhrHeaders), {
+                                      headers: _object_spread_props$9(_object_spread$g({}, this.settings.xhrHeaders), {
                                           "Content-Type": Array.isArray(processedData) ? "application/x-www-form-urlencoded" : this.settings.commitRequestDataType
                                       })
                                   };
@@ -18300,7 +18300,7 @@
      * @param activity - The parent activity
      */ key: "measureRollupProcess",
               value: function measureRollupProcess(activity) {
-                  var children = activity.getAvailableChildren();
+                  var children = activity.getAvailableChildren().filter(isAvailableForRollup);
                   if (children.length === 0) {
                       activity.objectiveMeasureStatus = false;
                       return;
@@ -18362,8 +18362,9 @@
      * @param activity - The parent activity
      */ key: "completionMeasureRollupProcess",
               value: function completionMeasureRollupProcess(activity) {
-                  var children = activity.getAvailableChildren();
+                  var children = activity.getAvailableChildren().filter(isAvailableForRollup);
                   if (children.length === 0) {
+                      activity.attemptCompletionAmountStatus = false;
                       return;
                   }
                   var trackedChildren = children.filter(function(child) {
@@ -18404,6 +18405,8 @@
                   if (totalWeight > 0) {
                       activity.attemptCompletionAmount = totalWeightedMeasure / totalWeight;
                       activity.attemptCompletionAmountStatus = true;
+                  } else {
+                      activity.attemptCompletionAmountStatus = false;
                   }
               }
           }
@@ -19524,6 +19527,32 @@
       if (protoProps) _defineProperties$G(Constructor.prototype, protoProps);
       return Constructor;
   }
+  function _define_property$f(obj, key, value) {
+      if (key in obj) {
+          Object.defineProperty(obj, key, {
+              value: value,
+              enumerable: true,
+              configurable: true,
+              writable: true
+          });
+      } else obj[key] = value;
+      return obj;
+  }
+  function _object_spread$f(target) {
+      for(var i = 1; i < arguments.length; i++){
+          var source = arguments[i] != null ? arguments[i] : {};
+          var ownKeys = Object.keys(source);
+          if (typeof Object.getOwnPropertySymbols === "function") {
+              ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+                  return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+              }));
+          }
+          ownKeys.forEach(function(key) {
+              _define_property$f(target, key, source[key]);
+          });
+      }
+      return target;
+  }
   function _type_of$E(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
@@ -19721,14 +19750,14 @@
                   }
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
-                      for(var _iterator = cmiData.objectives[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                      var _this, _loop = function() {
                           var cmiObjective = _step.value;
                           if (!cmiObjective.id) {
-                              continue;
+                              return "continue";
                           }
                           var activityObjectiveMatch = activity.getObjectiveById(cmiObjective.id);
                           if (!activityObjectiveMatch) {
-                              continue;
+                              return "continue";
                           }
                           var activityObjective = activityObjectiveMatch.objective;
                           var isPrimaryObjective = activityObjectiveMatch.isPrimary;
@@ -19743,9 +19772,8 @@
                           var topLevelPrimaryCompletionWasSet = cmiData.completion_status_was_set === true || cmiData.completion_status_was_set === void 0 && topLevelCompletionStatus !== null && topLevelCompletionStatus !== CompletionStatus.UNKNOWN;
                           var topLevelSuccessStatus = validateSuccessStatus(cmiData.success_status);
                           var topLevelPrimarySuccessWasSet = cmiData.success_status_was_set === true || cmiData.success_status_was_set === void 0 && topLevelSuccessStatus !== null && topLevelSuccessStatus !== SuccessStatus.UNKNOWN;
-                          var topLevelPrimaryScoreWasSet = cmiData.score_was_set === true || cmiData.score_was_set === void 0 && cmiData.score !== void 0 && this.normalizeScore(cmiData.score) !== null;
-                          var validatedObjSuccessStatus = validateSuccessStatus(cmiObjective.success_status);
-                          if (!activityObjective.satisfiedByMeasure && validatedObjSuccessStatus && validatedObjSuccessStatus !== SuccessStatus.UNKNOWN && (cmiObjective.success_status_was_set !== false || !isPrimaryObjective || !topLevelPrimarySuccessWasSet)) {
+                          var validatedObjSuccessStatus = isPrimaryObjective && topLevelPrimarySuccessWasSet ? null : validateSuccessStatus(cmiObjective.success_status);
+                          if (!activityObjective.satisfiedByMeasure && validatedObjSuccessStatus && validatedObjSuccessStatus !== SuccessStatus.UNKNOWN) {
                               successStatus = validatedObjSuccessStatus === SuccessStatus.PASSED;
                               hasSuccessStatus = true;
                               activityObjective.progressStatus = true;
@@ -19753,21 +19781,36 @@
                               activityObjective.initializeUnknownSatisfiedStatusFromCMI();
                               hasExplicitUnknownSuccessStatus = true;
                           }
-                          var validatedObjCompletionStatus = validateCompletionStatus(cmiObjective.completion_status);
+                          var validatedObjCompletionStatus = isPrimaryObjective && topLevelPrimaryCompletionWasSet ? null : validateCompletionStatus(cmiObjective.completion_status);
                           if (validatedObjCompletionStatus === CompletionStatus.UNKNOWN) {
                               if (cmiObjective.completion_status_was_set === true) {
                                   activityObjective.initializeUnknownCompletionStatusFromCMI();
                                   hasCompletionStatus = true;
                               }
-                          } else if (validatedObjCompletionStatus !== null && (cmiObjective.completion_status_was_set !== false || !isPrimaryObjective || !topLevelPrimaryCompletionWasSet)) {
+                          } else if (validatedObjCompletionStatus !== null) {
                               activityObjective.completionStatus = validatedObjCompletionStatus;
                               if (cmiObjective.completion_status_was_set) activityObjective.markLocal("completionStatus");
                               hasCompletionStatus = true;
                           }
-                          var objectiveScoreMayOverridePrimary = cmiObjective.score_was_set !== false || !isPrimaryObjective || !topLevelPrimaryScoreWasSet;
-                          if (cmiObjective.score && objectiveScoreMayOverridePrimary) {
-                              activityObjective.initializeScoreFromCMI(this.getObjectiveScoreState(cmiObjective.score));
-                              var normalized = this.normalizeScore(cmiObjective.score);
+                          if (cmiObjective.score) {
+                              var coreReported = function coreReported(field) {
+                                  var _ref;
+                                  var _cmiData_reportedScoreFields, _cmiData_score;
+                                  return isPrimaryObjective && ((_ref = (_cmiData_reportedScoreFields = cmiData.reportedScoreFields) === null || _cmiData_reportedScoreFields === void 0 ? void 0 : _cmiData_reportedScoreFields.includes(field)) !== null && _ref !== void 0 ? _ref : cmiData.score_was_set !== false && !!((_cmiData_score = cmiData.score) === null || _cmiData_score === void 0 ? void 0 : _cmiData_score[field]));
+                              };
+                              var score = _object_spread$f({}, cmiObjective.score);
+                              for(var _i = 0, _iter = [
+                                  "raw",
+                                  "min",
+                                  "max"
+                              ]; _i < _iter.length; _i++){
+                                  var field = _iter[_i];
+                                  var _cmiData_score;
+                                  var coreValue = (_cmiData_score = cmiData.score) === null || _cmiData_score === void 0 ? void 0 : _cmiData_score[field];
+                                  if (coreReported(field) && coreValue !== void 0) score[field] = coreValue;
+                              }
+                              activityObjective.initializeScoreFromCMI(_this.getObjectiveScoreState(score));
+                              var normalized = coreReported("scaled") ? null : _this.normalizeScore(score);
                               if (normalized !== null) {
                                   normalizedScore = normalized;
                                   hasNormalizedMeasure = true;
@@ -19788,8 +19831,8 @@
                                   activityObjective.satisfiedStatusKnown = true;
                               }
                           }
-                          var topLevelPrimaryProgressWasSet = cmiData.progress_measure !== void 0 && cmiData.progress_measure !== "";
-                          if (cmiObjective.progress_measure && cmiObjective.progress_measure !== "" && (cmiObjective.progress_measure_was_set === true || !isPrimaryObjective || !topLevelPrimaryProgressWasSet)) {
+                          var keepCoreProgress = cmiData.progress_measure_was_set === true || !!cmiData.progress_measure && cmiObjective.progress_measure_was_set !== true;
+                          if (cmiObjective.progress_measure && (!isPrimaryObjective || !keepCoreProgress)) {
                               var progressMeasure = parseFloat(cmiObjective.progress_measure);
                               if (!isNaN(progressMeasure)) {
                                   if (cmiObjective.progress_measure_was_set !== false) activityObjective.markLocal("progressMeasure");
@@ -19816,7 +19859,8 @@
                                   activity.attemptCompletionAmountStatus = true;
                               }
                           }
-                      }
+                      };
+                      for(var _iterator = cmiData.objectives[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_this = this, _loop();
                   } catch (err) {
                       _didIteratorError = true;
                       _iteratorError = err;
@@ -24890,6 +24934,15 @@
               value: function getCMIDataForTransfer() {
                   var _this = this;
                   var _this_configuration_wasCMIElementSetByContent, _this_configuration, _this_configuration_wasCMIElementSetByContent1, _this_configuration1, _this_configuration_wasCMIElementSetByContent2, _this_configuration2, _this_cmi_score, _this_cmi_score1, _this_cmi_score2, _this_cmi_score3;
+                  var reportedScoreFields = [
+                      "scaled",
+                      "raw",
+                      "min",
+                      "max"
+                  ].filter(function(field) {
+                      var _this_configuration_wasCMIElementSetByContent, _this_configuration;
+                      return ((_this_configuration_wasCMIElementSetByContent = (_this_configuration = _this.configuration).wasCMIElementSetByContent) === null || _this_configuration_wasCMIElementSetByContent === void 0 ? void 0 : _this_configuration_wasCMIElementSetByContent.call(_this_configuration, "cmi.score.".concat(field))) === true;
+                  });
                   var cmiData = {
                       completion_status: this.cmi.completion_status,
                       completion_status_was_set: ((_this_configuration_wasCMIElementSetByContent = (_this_configuration = this.configuration).wasCMIElementSetByContent) === null || _this_configuration_wasCMIElementSetByContent === void 0 ? void 0 : _this_configuration_wasCMIElementSetByContent.call(_this_configuration, "cmi.completion_status")) === true,
@@ -24899,15 +24952,8 @@
                       success_status_was_set: ((_this_configuration_wasCMIElementSetByContent1 = (_this_configuration1 = this.configuration).wasCMIElementSetByContent) === null || _this_configuration_wasCMIElementSetByContent1 === void 0 ? void 0 : _this_configuration_wasCMIElementSetByContent1.call(_this_configuration1, "cmi.success_status")) === true,
                       // @spec SCORM 2004 4th Ed. TR OB-03b / SN UP.4 - a SCO-provided
                       // primary score is objective information for the End Attempt process.
-                      score_was_set: [
-                          "scaled",
-                          "raw",
-                          "min",
-                          "max"
-                      ].some(function(field) {
-                          var _this_configuration_wasCMIElementSetByContent, _this_configuration;
-                          return ((_this_configuration_wasCMIElementSetByContent = (_this_configuration = _this.configuration).wasCMIElementSetByContent) === null || _this_configuration_wasCMIElementSetByContent === void 0 ? void 0 : _this_configuration_wasCMIElementSetByContent.call(_this_configuration, "cmi.score.".concat(field))) === true;
-                      }),
+                      score_was_set: reportedScoreFields.length > 0,
+                      reportedScoreFields: reportedScoreFields,
                       progress_measure: this.cmi.progress_measure,
                       progress_measure_was_set: ((_this_configuration_wasCMIElementSetByContent2 = (_this_configuration2 = this.configuration).wasCMIElementSetByContent) === null || _this_configuration_wasCMIElementSetByContent2 === void 0 ? void 0 : _this_configuration_wasCMIElementSetByContent2.call(_this_configuration2, "cmi.progress_measure")) === true,
                       score: {

@@ -1,4 +1,5 @@
 import { Activity } from "../activity.js";
+export declare function isAvailableForRollup(child: Activity): boolean;
 export type RollupType = "objective" | "progress";
 export type RollupAction = "satisfied" | "notSatisfied" | "completed" | "incomplete";
 export declare class RollupChildFilter {

@@ -5,6 +5,7 @@ export interface CMIDataForTransfer {
     success_status?: string;
     success_status_was_set?: boolean;
     score_was_set?: boolean;
+    reportedScoreFields?: (keyof ScoreData)[];
     score?: {
         scaled?: string;
         raw?: string;

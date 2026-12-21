@@ -12644,7 +12644,7 @@ class MeasureRollupProcessor {
    * @param activity - The parent activity
    */
   measureRollupProcess(activity) {
-    const children = activity.getAvailableChildren();
+    const children = activity.getAvailableChildren().filter(isAvailableForRollup);
     if (children.length === 0) {
       activity.objectiveMeasureStatus = false;
       return;
@@ -12686,8 +12686,9 @@ class MeasureRollupProcessor {
    * @param activity - The parent activity
    */
   completionMeasureRollupProcess(activity) {
-    const children = activity.getAvailableChildren();
+    const children = activity.getAvailableChildren().filter(isAvailableForRollup);
     if (children.length === 0) {
+      activity.attemptCompletionAmountStatus = false;
       return;
     }
     const trackedChildren = children.filter((child) => child.sequencingControls.tracked);
@@ -12709,6 +12710,8 @@ class MeasureRollupProcessor {
     if (totalWeight > 0) {
       activity.attemptCompletionAmount = totalWeightedMeasure / totalWeight;
       activity.attemptCompletionAmountStatus = true;
+    } else {
+      activity.attemptCompletionAmountStatus = false;
     }
   }
 }
@@ -13688,9 +13691,8 @@ class RteDataTransferService {
       const topLevelPrimaryCompletionWasSet = cmiData.completion_status_was_set === true || cmiData.completion_status_was_set === void 0 && topLevelCompletionStatus !== null && topLevelCompletionStatus !== CompletionStatus.UNKNOWN;
       const topLevelSuccessStatus = validateSuccessStatus(cmiData.success_status);
       const topLevelPrimarySuccessWasSet = cmiData.success_status_was_set === true || cmiData.success_status_was_set === void 0 && topLevelSuccessStatus !== null && topLevelSuccessStatus !== SuccessStatus.UNKNOWN;
-      const topLevelPrimaryScoreWasSet = cmiData.score_was_set === true || cmiData.score_was_set === void 0 && cmiData.score !== void 0 && this.normalizeScore(cmiData.score) !== null;
-      const validatedObjSuccessStatus = validateSuccessStatus(cmiObjective.success_status);
-      if (!activityObjective.satisfiedByMeasure && validatedObjSuccessStatus && validatedObjSuccessStatus !== SuccessStatus.UNKNOWN && (cmiObjective.success_status_was_set !== false || !isPrimaryObjective || !topLevelPrimarySuccessWasSet)) {
+      const validatedObjSuccessStatus = isPrimaryObjective && topLevelPrimarySuccessWasSet ? null : validateSuccessStatus(cmiObjective.success_status);
+      if (!activityObjective.satisfiedByMeasure && validatedObjSuccessStatus && validatedObjSuccessStatus !== SuccessStatus.UNKNOWN) {
         successStatus = validatedObjSuccessStatus === SuccessStatus.PASSED;
         hasSuccessStatus = true;
         activityObjective.progressStatus = true;
@@ -13698,21 +13700,26 @@ class RteDataTransferService {
         activityObjective.initializeUnknownSatisfiedStatusFromCMI();
         hasExplicitUnknownSuccessStatus = true;
       }
-      const validatedObjCompletionStatus = validateCompletionStatus(cmiObjective.completion_status);
+      const validatedObjCompletionStatus = isPrimaryObjective && topLevelPrimaryCompletionWasSet ? null : validateCompletionStatus(cmiObjective.completion_status);
       if (validatedObjCompletionStatus === CompletionStatus.UNKNOWN) {
         if (cmiObjective.completion_status_was_set === true) {
           activityObjective.initializeUnknownCompletionStatusFromCMI();
           hasCompletionStatus = true;
         }
-      } else if (validatedObjCompletionStatus !== null && (cmiObjective.completion_status_was_set !== false || !isPrimaryObjective || !topLevelPrimaryCompletionWasSet)) {
+      } else if (validatedObjCompletionStatus !== null) {
         activityObjective.completionStatus = validatedObjCompletionStatus;
         if (cmiObjective.completion_status_was_set) activityObjective.markLocal("completionStatus");
         hasCompletionStatus = true;
       }
-      const objectiveScoreMayOverridePrimary = cmiObjective.score_was_set !== false || !isPrimaryObjective || !topLevelPrimaryScoreWasSet;
-      if (cmiObjective.score && objectiveScoreMayOverridePrimary) {
-        activityObjective.initializeScoreFromCMI(this.getObjectiveScoreState(cmiObjective.score));
-        const normalized = this.normalizeScore(cmiObjective.score);
+      if (cmiObjective.score) {
+        const coreReported = (field) => isPrimaryObjective && (cmiData.reportedScoreFields?.includes(field) ?? (cmiData.score_was_set !== false && !!cmiData.score?.[field]));
+        const score = { ...cmiObjective.score };
+        for (const field of ["raw", "min", "max"]) {
+          const coreValue = cmiData.score?.[field];
+          if (coreReported(field) && coreValue !== void 0) score[field] = coreValue;
+        }
+        activityObjective.initializeScoreFromCMI(this.getObjectiveScoreState(score));
+        const normalized = coreReported("scaled") ? null : this.normalizeScore(score);
         if (normalized !== null) {
           normalizedScore = normalized;
           hasNormalizedMeasure = true;
@@ -13738,8 +13745,8 @@ class RteDataTransferService {
           activityObjective.satisfiedStatusKnown = true;
         }
       }
-      const topLevelPrimaryProgressWasSet = cmiData.progress_measure !== void 0 && cmiData.progress_measure !== "";
-      if (cmiObjective.progress_measure && cmiObjective.progress_measure !== "" && (cmiObjective.progress_measure_was_set === true || !isPrimaryObjective || !topLevelPrimaryProgressWasSet)) {
+      const keepCoreProgress = cmiData.progress_measure_was_set === true || !!cmiData.progress_measure && cmiObjective.progress_measure_was_set !== true;
+      if (cmiObjective.progress_measure && (!isPrimaryObjective || !keepCoreProgress)) {
         const progressMeasure = parseFloat(cmiObjective.progress_measure);
         if (!isNaN(progressMeasure)) {
           if (cmiObjective.progress_measure_was_set !== false)
@@ -17186,6 +17193,9 @@ class SequencingService {
    * @return {Object} - CMI data formatted for transfer
    */
   getCMIDataForTransfer() {
+    const reportedScoreFields = ["scaled", "raw", "min", "max"].filter(
+      (field) => this.configuration.wasCMIElementSetByContent?.(`cmi.score.${field}`) === true
+    );
     const cmiData = {
       completion_status: this.cmi.completion_status,
       completion_status_was_set: this.configuration.wasCMIElementSetByContent?.("cmi.completion_status") === true,
@@ -17195,9 +17205,8 @@ class SequencingService {
       success_status_was_set: this.configuration.wasCMIElementSetByContent?.("cmi.success_status") === true,
       // @spec SCORM 2004 4th Ed. TR OB-03b / SN UP.4 - a SCO-provided
       // primary score is objective information for the End Attempt process.
-      score_was_set: ["scaled", "raw", "min", "max"].some(
-        (field) => this.configuration.wasCMIElementSetByContent?.(`cmi.score.${field}`) === true
-      ),
+      score_was_set: reportedScoreFields.length > 0,
+      reportedScoreFields,
       progress_measure: this.cmi.progress_measure,
       progress_measure_was_set: this.configuration.wasCMIElementSetByContent?.("cmi.progress_measure") === true,
       score: {
