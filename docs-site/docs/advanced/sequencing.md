@@ -765,7 +765,7 @@ SCORM 2004 introduces the concept of **global objectives** - objectives that are
    - Map targets are discovered from `primaryObjective` and `objectives` in the activity tree
    - `globalObjectiveIds` is only for host-defined rows exposed directly to CMI outside manifest maps
    - When a SCO sets data for a global objective, it affects all SCOs that reference it
-   - A write map changes a shared value only if the SCO reported that value, or if the LMS set it by default at the end of the attempt. A SCO that reports success or completion as `unknown` makes that value unknown, also if it was known before, and a write map clears the shared value. If `completionSetByContent` is `false`, the LMS still sets completion to completed when the attempt ends without suspension
+   - A write map changes a shared value only if the SCO reported that value, or if the LMS set it by default at the end of the attempt. A SCO that reports success or completion as `unknown` makes that value unknown, also if it was known before, and a write map clears the shared value. If `completionSetByContent` is `false`, the LMS still sets completion to completed when the attempt ends without suspension. With `satisfiedByMeasure`, the score sets the success status, and with `completedByMeasure`, `cmi.progress_measure` sets the completion. A reported `unknown` does not change those
    - Suspend All writes everything the SCO reported. If `measureSatisfactionIfActive` is `false`, a status that depends on the score is written when the attempt ends, also if the resumed SCO does not report it again
    - After a resume, the SCO writes only what it reports from then on and what the LMS sets when the attempt ends
    - A cluster always writes its rollup result, including unknown
