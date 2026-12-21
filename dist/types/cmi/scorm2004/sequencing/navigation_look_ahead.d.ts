@@ -1,6 +1,6 @@
 import { Activity } from "./activity.js";
 import { ActivityTree } from "./activity_tree.js";
-import { SequencingProcess } from "./sequencing_process.js";
+import type { SequencingProcess } from "./sequencing_process.js";
 export interface NavigationPredictions {
     continueEnabled: boolean;
     previousEnabled: boolean;

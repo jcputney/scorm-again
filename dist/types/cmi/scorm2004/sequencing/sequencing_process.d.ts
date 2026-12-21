@@ -19,6 +19,7 @@ export interface SequencingProcessOptions {
 }
 export declare class SequencingProcess {
     private activityTree;
+    private readonly predictionValidity;
     private treeQueries;
     private constraintValidator;
     private ruleEngine;
@@ -42,6 +43,7 @@ export declare class SequencingProcess {
         valid: boolean;
         exception: string | null;
     };
+    private predictChoiceDelivery;
     getAvailableChoices(): Activity[];
     getTreeQueries(): ActivityTreeQueries;
     getConstraintValidator(): ChoiceConstraintValidator;

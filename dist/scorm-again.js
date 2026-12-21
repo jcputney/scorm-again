@@ -193,23 +193,23 @@
       }
   };
 
-  function _array_like_to_array$m(arr, len) {
+  function _array_like_to_array$l(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$g(arr) {
+  function _array_with_holes$f(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$e(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$m(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$l(arr);
   }
   function _iterable_to_array$e(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$g(arr, i) {
+  function _iterable_to_array_limit$f(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -233,28 +233,28 @@
       }
       return _arr;
   }
-  function _non_iterable_rest$g() {
+  function _non_iterable_rest$f() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$e() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$g(arr, i) {
-      return _array_with_holes$g(arr) || _iterable_to_array_limit$g(arr, i) || _unsupported_iterable_to_array$m(arr, i) || _non_iterable_rest$g();
+  function _sliced_to_array$f(arr, i) {
+      return _array_with_holes$f(arr) || _iterable_to_array_limit$f(arr, i) || _unsupported_iterable_to_array$l(arr, i) || _non_iterable_rest$f();
   }
   function _to_array(arr) {
-      return _array_with_holes$g(arr) || _iterable_to_array$e(arr) || _unsupported_iterable_to_array$m(arr) || _non_iterable_rest$g();
+      return _array_with_holes$f(arr) || _iterable_to_array$e(arr) || _unsupported_iterable_to_array$l(arr) || _non_iterable_rest$f();
   }
   function _to_consumable_array$e(arr) {
-      return _array_without_holes$e(arr) || _iterable_to_array$e(arr) || _unsupported_iterable_to_array$m(arr) || _non_iterable_spread$e();
+      return _array_without_holes$e(arr) || _iterable_to_array$e(arr) || _unsupported_iterable_to_array$l(arr) || _non_iterable_spread$e();
   }
-  function _unsupported_iterable_to_array$m(o, minLen) {
+  function _unsupported_iterable_to_array$l(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$m(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$l(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$m(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$l(o, minLen);
   }
   var TARGET_ATTRIBUTE_PREFIX = "{target=";
   function splitCMIElement(element) {
@@ -275,7 +275,7 @@
       var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
       try {
           for(var _iterator = Object.entries(constants)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-              var _step_value = _sliced_to_array$g(_step.value, 2), key = _step_value[0], value = _step_value[1];
+              var _step_value = _sliced_to_array$f(_step.value, 2), key = _step_value[0], value = _step_value[1];
               if (key.endsWith("_children") && typeof value === "string") {
                   var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
                   try {
@@ -584,23 +584,23 @@
       /** progress_range - Progress measure range 0 to 1 (RTE 4.1.8) */ progress_range: "0#1"
   };
 
-  function _array_like_to_array$l(arr, len) {
+  function _array_like_to_array$k(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
-  function _array_with_holes$f(arr) {
+  function _array_with_holes$e(arr) {
       if (Array.isArray(arr)) return arr;
   }
   function _array_without_holes$d(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$l(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$k(arr);
   }
   function _iterable_to_array$d(iter) {
       if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) {
           return Array.from(iter);
       }
   }
-  function _iterable_to_array_limit$f(arr, i) {
+  function _iterable_to_array_limit$e(arr, i) {
       var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
       if (_i == null) return;
       var _arr = [];
@@ -624,25 +624,25 @@
       }
       return _arr;
   }
-  function _non_iterable_rest$f() {
+  function _non_iterable_rest$e() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _non_iterable_spread$d() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
-  function _sliced_to_array$f(arr, i) {
-      return _array_with_holes$f(arr) || _iterable_to_array_limit$f(arr, i) || _unsupported_iterable_to_array$l(arr, i) || _non_iterable_rest$f();
+  function _sliced_to_array$e(arr, i) {
+      return _array_with_holes$e(arr) || _iterable_to_array_limit$e(arr, i) || _unsupported_iterable_to_array$k(arr, i) || _non_iterable_rest$e();
   }
   function _to_consumable_array$d(arr) {
-      return _array_without_holes$d(arr) || _iterable_to_array$d(arr) || _unsupported_iterable_to_array$l(arr) || _non_iterable_spread$d();
+      return _array_without_holes$d(arr) || _iterable_to_array$d(arr) || _unsupported_iterable_to_array$k(arr) || _non_iterable_spread$d();
   }
-  function _unsupported_iterable_to_array$l(o, minLen) {
+  function _unsupported_iterable_to_array$k(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$l(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$k(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$l(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$k(o, minLen);
   }
   var SECONDS_PER_SECOND = 1;
   var SECONDS_PER_MINUTE = 60;
@@ -700,7 +700,7 @@
       var remainder = seconds;
       var designationEntries = Object.entries(designations);
       designationEntries.forEach(function(param) {
-          var _param = _sliced_to_array$f(param, 2), designationsKey = _param[0], current_seconds = _param[1];
+          var _param = _sliced_to_array$e(param, 2), designationsKey = _param[0], current_seconds = _param[1];
           var value = Math.floor(remainder / current_seconds);
           remainder = remainder % current_seconds;
           if (countDecimals(remainder) > 2) {
@@ -760,7 +760,7 @@
       if (!duration || !(duration === null || duration === void 0 ? void 0 : (_duration_match = duration.match) === null || _duration_match === void 0 ? void 0 : _duration_match.call(duration, durationRegex))) {
           return 0;
       }
-      var _ref1 = _sliced_to_array$f((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
+      var _ref1 = _sliced_to_array$e((_ref = (_exec = (_this = new RegExp(durationRegex)).exec) === null || _exec === void 0 ? void 0 : _exec.call(_this, duration)) !== null && _ref !== void 0 ? _ref : [], 8), years = _ref1[1], months = _ref1[2], weeks = _ref1[3], days = _ref1[4], hours = _ref1[5], minutes = _ref1[6], seconds = _ref1[7];
       var result = 0;
       result += Number(seconds) || 0;
       result += Number(minutes) * 60 || 0;
@@ -2539,11 +2539,649 @@
       deliveryGenerations.set(activity, getDeliveryGeneration(activity) + 1);
   }
 
-  function checkAttemptLimit(activity) {
-      if (activity.isActive || activity.isSuspended) return "continuing";
-      if (!activity.sequencingControls.tracked) return "untracked";
-      return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
+  function _class_call_check$1e(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
+  function _defineProperties$1d(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$1d(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1d(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$1a(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$18 = Object.defineProperty;
+  var __defNormalProp$18 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$18(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$18 = function __publicField(obj, key, value) {
+      return __defNormalProp$18(obj, (typeof key === "undefined" ? "undefined" : _type_of$1a(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var ChoiceConstraintValidator = /*#__PURE__*/ function() {
+      function ChoiceConstraintValidator(activityTree, treeQueries) {
+          _class_call_check$1e(this, ChoiceConstraintValidator);
+          __publicField$18(this, "activityTree", activityTree);
+          __publicField$18(this, "treeQueries", treeQueries);
+      }
+      _create_class$1d(ChoiceConstraintValidator, [
+          {
+              /**
+     * Main entry point - consolidates ALL constraint validation for choice navigation
+     * @param {Activity | null} currentActivity - Current activity (may be null if no session started)
+     * @param {Activity} targetActivity - Target activity for the choice
+     * @param {ChoiceValidationOptions} options - Validation options
+     * @return {ConstraintValidationResult} - Validation result with exception if invalid
+     */ key: "validateChoice",
+              value: function validateChoice(currentActivity, targetActivity) {
+                  var options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
+                  if (!this.treeQueries.isInTree(targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-2"
+                      };
+                  }
+                  var pathValidation = this.validatePathToRoot(targetActivity);
+                  if (!pathValidation.valid) {
+                      return pathValidation;
+                  }
+                  if (options.checkAvailability && !targetActivity.isAvailable) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-7"
+                      };
+                  }
+                  if (!currentActivity) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var choiceExitValidation = this.validateChoiceExit(currentActivity, targetActivity);
+                  if (!choiceExitValidation.valid) {
+                      return choiceExitValidation;
+                  }
+                  var ancestorValidation = this.validateAncestorConstraints(currentActivity, targetActivity);
+                  if (!ancestorValidation.valid) {
+                      return ancestorValidation;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate path to root - check hidden from choice and choice control
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validatePathToRoot",
+              value: function validatePathToRoot(targetActivity) {
+                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-5"
+                      };
+                  }
+                  var preventingAncestor = findPreventingActivationAncestor(targetActivity);
+                  var activity = targetActivity;
+                  while(activity){
+                      if (activity.isHiddenFromChoice) {
+                          return {
+                              valid: false,
+                              exception: "SB.2.9-4"
+                          };
+                      }
+                      if (activity.parent && activity.parent === preventingAncestor) {
+                          return {
+                              valid: false,
+                              exception: "SB.2.9-6"
+                          };
+                      }
+                      activity = activity.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate choiceExit constraint at all ancestor levels
+     * Per SCORM spec: choiceExit only applies when we're actively IN that ancestor's subtree
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validateChoiceExit",
+              value: function validateChoiceExit(currentActivity, targetActivity) {
+                  var currentAncestor = currentActivity.parent;
+                  while(currentAncestor){
+                      if (currentAncestor.isActive && !currentAncestor.sequencingControls.choiceExit) {
+                          if (!this.treeQueries.isAncestorOf(currentAncestor, targetActivity)) {
+                              return {
+                                  valid: false,
+                                  exception: "SB.2.9-8"
+                              };
+                          }
+                          break;
+                      }
+                      currentAncestor = currentAncestor.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate constraints at all ancestor levels
+     * Checks forwardOnly, constrainChoice, preventActivation
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validateAncestorConstraints",
+              value: function validateAncestorConstraints(currentActivity, targetActivity) {
+                  var constrained = validateConstrainedChoice(currentActivity, targetActivity);
+                  if (!constrained) return {
+                      valid: false,
+                      exception: "SB.2.9-7"
+                  };
+                  var ancestorActivity = targetActivity.parent;
+                  while(ancestorActivity){
+                      var validation = this.validateConstraintsAtLevel(ancestorActivity, currentActivity, targetActivity);
+                      if (!validation.valid) {
+                          return validation;
+                      }
+                      ancestorActivity = ancestorActivity.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate constraints at a specific ancestor level
+     * @param {Activity} ancestor - The ancestor to check
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {ConstraintValidationResult} - Validation result
+     */ key: "validateConstraintsAtLevel",
+              value: function validateConstraintsAtLevel(ancestor, currentActivity, targetActivity) {
+                  var targetChild = this.treeQueries.findChildInPath(ancestor, targetActivity);
+                  var currentChild = this.treeQueries.findChildInPath(ancestor, currentActivity);
+                  if (!targetChild || !currentChild) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var siblings = ancestor.children;
+                  var targetIndex = siblings.indexOf(targetChild);
+                  var currentIndex = siblings.indexOf(currentChild);
+                  if (targetIndex === -1 || currentIndex === -1) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-5"
+                      };
+                  }
+                  if (targetIndex > currentIndex) {
+                      for(var i = currentIndex + 1; i < targetIndex; i++){
+                          var intermediateChild = siblings[i];
+                          if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
+                              return {
+                                  valid: false,
+                                  exception: "SB.2.9-6"
+                              };
+                          }
+                      }
+                  }
+                  if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
+                      if (targetActivity.attemptCount === 0 && !targetActivity.isActive) {
+                          return {
+                              valid: false,
+                              exception: "SB.2.9-6"
+                          };
+                      }
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Check whether Forward Only blocks a Previous request
+     * @param {Activity} fromActivity - The activity to check from
+     * @return {ConstraintValidationResult} - Violation info or valid result
+     */ key: "checkForwardOnlyViolation",
+              value: function checkForwardOnlyViolation(fromActivity) {
+                  if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
+                      return {
+                          valid: false,
+                          exception: "SB.2.9-5"
+                      };
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Validate activity is available for choice navigation
+     * @param {Activity} activity - Activity to check
+     * @return {boolean} - True if available for choice
+     */ key: "isAvailableForChoice",
+              value: function isAvailableForChoice(activity) {
+                  return this.treeQueries.isAvailableForChoice(activity);
+              }
+          },
+          {
+              /**
+     * Validate choice flow constraints for flow tree traversal
+     * @param {Activity} fromActivity - Activity to traverse from
+     * @param {Activity[]} children - Available children
+     * @return {{ valid: boolean; validChildren: Activity[] }} - Valid children that meet constraints
+     */ key: "validateFlowConstraints",
+              value: function validateFlowConstraints(fromActivity, children) {
+                  var validChildren = [];
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var child = _step.value;
+                          if (this.meetsFlowConstraints(child, fromActivity)) {
+                              validChildren.push(child);
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return {
+                      valid: validChildren.length > 0,
+                      validChildren: validChildren
+                  };
+              }
+          },
+          {
+              /**
+     * Check if activity meets flow constraints
+     * @param {Activity} activity - Activity to check
+     * @param {Activity} parent - Parent activity
+     * @return {boolean} - True if constraints are met
+     */ key: "meetsFlowConstraints",
+              value: function meetsFlowConstraints(activity, parent) {
+                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
+                      return false;
+                  }
+                  if (parent.sequencingControls.constrainChoice) {
+                      return this.validateConstrainChoiceForFlow(activity, parent);
+                  }
+                  return true;
+              }
+          },
+          {
+              /**
+     * Validate constrainChoice for flow scenarios
+     * @param {Activity} activity - Activity to validate
+     * @param {Activity} parent - Parent activity
+     * @return {boolean} - True if valid
+     */ key: "validateConstrainChoiceForFlow",
+              value: function validateConstrainChoiceForFlow(activity, parent) {
+                  if (!parent.sequencingControls || !parent.sequencingControls.constrainChoice) {
+                      return true;
+                  }
+                  var children = parent.children;
+                  if (!children || children.length === 0) {
+                      return true;
+                  }
+                  var targetIndex = children.indexOf(activity);
+                  if (targetIndex === -1) {
+                      return false;
+                  }
+                  var currentActivity = this.treeQueries.getCurrentInParent(parent);
+                  if (!currentActivity) {
+                      return this.isAvailableForChoice(activity);
+                  }
+                  var currentIndex = children.indexOf(currentActivity);
+                  if (currentIndex === -1) {
+                      return true;
+                  }
+                  if (parent.sequencingControls.flow) {
+                      if (parent.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+                          if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
+                              return true;
+                          }
+                          return false;
+                      }
+                      if (targetIndex >= currentIndex) {
+                          if (targetIndex === currentIndex || targetIndex === currentIndex + 1) {
+                              return this.isAvailableForChoice(activity);
+                          }
+                          return false;
+                      }
+                      if (targetIndex < currentIndex) {
+                          return (activity.completionStatus === "completed" || activity.completionStatus === "passed") && this.isAvailableForChoice(activity);
+                      }
+                      return false;
+                  } else {
+                      return this.isAvailableForChoice(activity) && (activity.completionStatus === "completed" || activity.completionStatus === "unknown" || activity.completionStatus === "incomplete");
+                  }
+              }
+          },
+          {
+              /**
+     * Validate traversal constraints for choice navigation
+     * @param {Activity} activity - Activity to validate
+     * @return {{ canTraverse: boolean; canTraverseInto: boolean }} - Traversal permissions
+     */ key: "validateTraversalConstraints",
+              value: function validateTraversalConstraints(activity) {
+                  var _activity_parent, _activity_parent1;
+                  var canTraverse = true;
+                  var canTraverseInto = true;
+                  if ((_activity_parent = activity.parent) === null || _activity_parent === void 0 ? void 0 : _activity_parent.sequencingControls.constrainChoice) {
+                      canTraverse = this.evaluateConstrainChoiceForTraversal(activity);
+                  }
+                  if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
+                      canTraverseInto = false;
+                  }
+                  if ((_activity_parent1 = activity.parent) === null || _activity_parent1 === void 0 ? void 0 : _activity_parent1.sequencingControls.forwardOnly) {
+                      canTraverseInto = this.evaluateForwardOnlyForChoice(activity);
+                  }
+                  return {
+                      canTraverse: canTraverse,
+                      canTraverseInto: canTraverseInto
+                  };
+              }
+          },
+          {
+              /**
+     * Evaluate constrainChoice for traversal
+     * @param {Activity} activity - Activity to evaluate
+     * @return {boolean} - True if traversal is allowed
+     */ key: "evaluateConstrainChoiceForTraversal",
+              value: function evaluateConstrainChoiceForTraversal(activity) {
+                  if (!activity.parent) {
+                      return true;
+                  }
+                  var currentAncestor = activity.parent;
+                  while(currentAncestor){
+                      if (currentAncestor.sequencingControls && currentAncestor.sequencingControls.constrainChoice) {
+                          var ancestorChildren = currentAncestor.children;
+                          var childInPath = this.treeQueries.findChildInPath(currentAncestor, activity);
+                          if (childInPath) {
+                              var childIndex = ancestorChildren.indexOf(childInPath);
+                              var currentAtLevel = this.treeQueries.getCurrentInParent(currentAncestor);
+                              if (currentAtLevel) {
+                                  var currentIndex = ancestorChildren.indexOf(currentAtLevel);
+                                  if (currentIndex !== -1 && childIndex !== -1) {
+                                      if (currentIndex < childIndex) {
+                                          for(var i = currentIndex + 1; i < childIndex; i++){
+                                              var intermediateActivity = ancestorChildren[i];
+                                              if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
+                                                  return false;
+                                              }
+                                          }
+                                      }
+                                      if (currentAncestor.sequencingControls.forwardOnly && childIndex < currentIndex) {
+                                          if (!this.treeQueries.isCompleted(activity)) {
+                                              return false;
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                      currentAncestor = currentAncestor.parent;
+                  }
+                  return this.isAvailableForChoice(activity);
+              }
+          },
+          {
+              /**
+     * Evaluate forwardOnly for choice scenarios
+     * @param {Activity} activity - Activity to evaluate
+     * @return {boolean} - True if allowed
+     */ key: "evaluateForwardOnlyForChoice",
+              value: function evaluateForwardOnlyForChoice(activity) {
+                  if (!activity.parent) {
+                      return true;
+                  }
+                  var parent = activity.parent;
+                  if (!parent.sequencingControls || !parent.sequencingControls.forwardOnly) {
+                      return true;
+                  }
+                  var siblings = parent.children;
+                  if (!siblings || siblings.length === 0) {
+                      return true;
+                  }
+                  var targetIndex = siblings.indexOf(activity);
+                  if (targetIndex === -1) {
+                      return false;
+                  }
+                  var currentActivity = this.treeQueries.getCurrentInParent(parent);
+                  if (!currentActivity) {
+                      return this.isAvailableForChoice(activity);
+                  }
+                  var currentIndex = siblings.indexOf(currentActivity);
+                  if (currentIndex === -1) {
+                      return true;
+                  }
+                  if (targetIndex < currentIndex) {
+                      if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
+                          if (activity.sequencingControls && activity.sequencingControls.choice) {
+                              return true;
+                          }
+                      }
+                      return false;
+                  }
+                  return this.isAvailableForChoice(activity);
+              }
+          },
+          {
+              /**
+     * Check for time-based constraint boundary violations
+     * @param {Activity} targetActivity - Target activity
+     * @param {Date} now - Current time
+     * @return {boolean} - True if there is a boundary violation
+     */ key: "hasTimeBoundaryViolation",
+              value: function hasTimeBoundaryViolation(targetActivity, now) {
+                  if (targetActivity.beginTimeLimit) {
+                      try {
+                          var beginTime = new Date(targetActivity.beginTimeLimit);
+                          if (now < beginTime) {
+                              return true;
+                          }
+                      } catch (unused) {}
+                  }
+                  if (targetActivity.endTimeLimit) {
+                      try {
+                          var endTime = new Date(targetActivity.endTimeLimit);
+                          if (now > endTime) {
+                              return true;
+                          }
+                      } catch (unused) {}
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Check for attempt limit violations
+     * @param {Activity} targetActivity - Target activity
+     * @return {boolean} - True if attempt limit exceeded
+     */ key: "hasAttemptLimitViolation",
+              value: function hasAttemptLimitViolation(targetActivity) {
+                  return !!(targetActivity.attemptLimit && targetActivity.attemptCount >= targetActivity.attemptLimit);
+              }
+          }
+      ]);
+      return ChoiceConstraintValidator;
+  }();
+  function validateConstrainedChoice(current, target) {
+      var currentPath = [];
+      var node = current;
+      while(node){
+          currentPath.push(node);
+          node = node.parent;
+      }
+      var common = target;
+      while(common && !currentPath.includes(common))common = common.parent;
+      if (!common) return false;
+      var contains = function contains(ancestor, activity) {
+          var cursor = activity;
+          while(cursor){
+              if (cursor === ancestor) return true;
+              cursor = cursor.parent;
+          }
+          return false;
+      };
+      var constrained = currentPath.slice(1, currentPath.indexOf(common)).find(function(activity) {
+          return activity.sequencingControls.constrainChoice;
+      });
+      if (!constrained || contains(constrained, target) || contains(target, constrained)) return true;
+      var branch = function branch(activity) {
+          while(activity.parent && activity.parent !== common)activity = activity.parent;
+          return activity;
+      };
+      var order = common.getAvailableChildren();
+      var forward = order.indexOf(branch(target)) > order.indexOf(branch(current));
+      node = constrained;
+      while(node === null || node === void 0 ? void 0 : node.parent){
+          var siblings = node.parent.getAvailableChildren().filter(function(sibling) {
+              return sibling === node || !sibling.isSwitchedOff;
+          });
+          var neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
+          if (neighbour) return contains(neighbour, target);
+          node = node.parent;
+      }
+      return false;
+  }
+  function findPreventingActivationAncestor(target) {
+      var ancestor = target.parent;
+      while(ancestor){
+          if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
+              return ancestor;
+          }
+          ancestor = ancestor.parent;
+      }
+      return null;
+  }
+
+  function _class_call_check$1d(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _type_of$19(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$17 = Object.defineProperty;
+  var __defNormalProp$17 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$17(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$17 = function __publicField(obj, key, value) {
+      return __defNormalProp$17(obj, (typeof key === "undefined" ? "undefined" : _type_of$19(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var SequencingRequestType = /* @__PURE__ */ function(SequencingRequestType2) {
+      SequencingRequestType2["START"] = "start";
+      SequencingRequestType2["RESUME_ALL"] = "resumeAll";
+      SequencingRequestType2["CONTINUE"] = "continue";
+      SequencingRequestType2["PREVIOUS"] = "previous";
+      SequencingRequestType2["CHOICE"] = "choice";
+      SequencingRequestType2["JUMP"] = "jump";
+      SequencingRequestType2["EXIT"] = "exit";
+      SequencingRequestType2["EXIT_PARENT"] = "exitParent";
+      SequencingRequestType2["EXIT_ALL"] = "exitAll";
+      SequencingRequestType2["ABANDON"] = "abandon";
+      SequencingRequestType2["ABANDON_ALL"] = "abandonAll";
+      SequencingRequestType2["SUSPEND_ALL"] = "suspendAll";
+      SequencingRequestType2["RETRY"] = "retry";
+      SequencingRequestType2["RETRY_ALL"] = "retryAll";
+      return SequencingRequestType2;
+  }(SequencingRequestType || {});
+  var DeliveryRequestType = /* @__PURE__ */ function(DeliveryRequestType2) {
+      DeliveryRequestType2["DELIVER"] = "deliver";
+      DeliveryRequestType2["DO_NOT_DELIVER"] = "doNotDeliver";
+      return DeliveryRequestType2;
+  }(DeliveryRequestType || {});
+  var SequencingResult = function SequencingResult() {
+      var deliveryRequest = arguments.length > 0 && arguments[0] !== void 0 /* DO_NOT_DELIVER */  ? arguments[0] : "doNotDeliver", targetActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
+      _class_call_check$1d(this, SequencingResult);
+      __publicField$17(this, "deliveryRequest");
+      __publicField$17(this, "targetActivity");
+      __publicField$17(this, "exception");
+      __publicField$17(this, "endSequencingSession");
+      this.deliveryRequest = deliveryRequest;
+      this.targetActivity = targetActivity;
+      this.exception = exception;
+      this.endSequencingSession = endSequencingSession;
+  };
+  var FlowSubprocessResult = function FlowSubprocessResult(identifiedActivity, deliverable) {
+      var exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
+      _class_call_check$1d(this, FlowSubprocessResult);
+      __publicField$17(this, "identifiedActivity");
+      __publicField$17(this, "deliverable");
+      __publicField$17(this, "exception");
+      __publicField$17(this, "endSequencingSession");
+      this.identifiedActivity = identifiedActivity;
+      this.deliverable = deliverable;
+      this.exception = exception;
+      this.endSequencingSession = endSequencingSession;
+  };
+  var ChoiceTraversalResult = function ChoiceTraversalResult(activity) {
+      var exception = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+      _class_call_check$1d(this, ChoiceTraversalResult);
+      __publicField$17(this, "activity");
+      __publicField$17(this, "exception");
+      this.activity = activity;
+      this.exception = exception;
+  };
+  var FlowSubprocessMode = /* @__PURE__ */ function(FlowSubprocessMode2) {
+      FlowSubprocessMode2["FORWARD"] = "forward";
+      FlowSubprocessMode2["BACKWARD"] = "backward";
+      return FlowSubprocessMode2;
+  }(FlowSubprocessMode || {});
 
   function compareMeasure(measure, threshold) {
       var difference = measure - threshold;
@@ -2624,10 +3262,10 @@
       derived = _get_prototype_of$t(derived);
       return _possible_constructor_return$t(_this, _is_native_reflect_construct$t() ? Reflect.construct(derived, args || [], _get_prototype_of$t(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$1e(instance, Constructor) {
+  function _class_call_check$1c(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$1d(target, props) {
+  function _defineProperties$1c(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -2636,9 +3274,9 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$1d(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$1d(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$1d(Constructor, staticProps);
+  function _create_class$1c(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1c(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$1c(Constructor, staticProps);
       return Constructor;
   }
   function _get_prototype_of$t(o) {
@@ -2675,7 +3313,7 @@
       })();
   }
   function _possible_constructor_return$t(self, call) {
-      if (call && (_type_of$1a(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$18(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$t(self);
   }
   function _set_prototype_of$t(o, p) {
@@ -2685,21 +3323,21 @@
       };
       return _set_prototype_of$t(o, p);
   }
-  function _type_of$1a(obj) {
+  function _type_of$18(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$18 = Object.defineProperty;
-  var __defNormalProp$18 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$18(obj, key, {
+  var __defProp$16 = Object.defineProperty;
+  var __defNormalProp$16 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$16(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$18 = function __publicField(obj, key, value) {
-      return __defNormalProp$18(obj, (typeof key === "undefined" ? "undefined" : _type_of$1a(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$16 = function __publicField(obj, key, value) {
+      return __defNormalProp$16(obj, (typeof key === "undefined" ? "undefined" : _type_of$18(key)) !== "symbol" ? key + "" : key, value);
   };
   var RuleConditionType = /* @__PURE__ */ function(RuleConditionType2) {
       RuleConditionType2["SATISFIED"] = "satisfied";
@@ -2826,21 +3464,21 @@
       _inherits$t(_RuleCondition, BaseCMI);
       function _RuleCondition() {
           var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", operator = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, parameters = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : /* @__PURE__ */ new Map();
-          _class_call_check$1e(this, _RuleCondition);
+          _class_call_check$1c(this, _RuleCondition);
           var _this;
           _this = _call_super$t(this, _RuleCondition, [
               "ruleCondition"
           ]);
-          __publicField$18(_this, "_condition", "always" /* ALWAYS */ );
-          __publicField$18(_this, "_operator", null);
-          __publicField$18(_this, "_parameters", /* @__PURE__ */ new Map());
-          __publicField$18(_this, "_referencedObjective", null);
+          __publicField$16(_this, "_condition", "always" /* ALWAYS */ );
+          __publicField$16(_this, "_operator", null);
+          __publicField$16(_this, "_parameters", /* @__PURE__ */ new Map());
+          __publicField$16(_this, "_referencedObjective", null);
           _this._condition = condition;
           _this._operator = operator;
           _this._parameters = parameters;
           return _this;
       }
-      _create_class$1d(_RuleCondition, [
+      _create_class$1c(_RuleCondition, [
           {
               /**
      * Called when the API needs to be reset
@@ -3086,29 +3724,29 @@
       return _RuleCondition;
   }(BaseCMI);
   // Optional, overridable provider for current time (LMS may set via SequencingService)
-  __publicField$18(_RuleCondition, "_now", function() {
+  __publicField$16(_RuleCondition, "_now", function() {
       return /* @__PURE__ */ new Date();
   });
   // Optional, overridable hook for getting elapsed seconds
-  __publicField$18(_RuleCondition, "_getElapsedSecondsHook");
+  __publicField$16(_RuleCondition, "_getElapsedSecondsHook");
   var RuleCondition = _RuleCondition;
   var SequencingRule = /*#__PURE__*/ function(BaseCMI) {
       _inherits$t(SequencingRule, BaseCMI);
       function SequencingRule() {
           var action = arguments.length > 0 && arguments[0] !== void 0 /* SKIP */  ? arguments[0] : "skip", conditionCombination = arguments.length > 1 && arguments[1] !== void 0 /* AND */  ? arguments[1] : "and";
-          _class_call_check$1e(this, SequencingRule);
+          _class_call_check$1c(this, SequencingRule);
           var _this;
           _this = _call_super$t(this, SequencingRule, [
               "sequencingRule"
           ]);
-          __publicField$18(_this, "_conditions", []);
-          __publicField$18(_this, "_action", "skip" /* SKIP */ );
-          __publicField$18(_this, "_conditionCombination", "and" /* AND */ );
+          __publicField$16(_this, "_conditions", []);
+          __publicField$16(_this, "_action", "skip" /* SKIP */ );
+          __publicField$16(_this, "_conditionCombination", "and" /* AND */ );
           _this._action = action;
           _this._conditionCombination = conditionCombination;
           return _this;
       }
-      _create_class$1d(SequencingRule, [
+      _create_class$1c(SequencingRule, [
           {
               /**
      * Called when the API needs to be reset
@@ -3225,17 +3863,17 @@
   var SequencingRules = /*#__PURE__*/ function(BaseCMI) {
       _inherits$t(SequencingRules, BaseCMI);
       function SequencingRules() {
-          _class_call_check$1e(this, SequencingRules);
+          _class_call_check$1c(this, SequencingRules);
           var _this;
           _this = _call_super$t(this, SequencingRules, [
               "sequencingRules"
           ]);
-          __publicField$18(_this, "_preConditionRules", []);
-          __publicField$18(_this, "_exitConditionRules", []);
-          __publicField$18(_this, "_postConditionRules", []);
+          __publicField$16(_this, "_preConditionRules", []);
+          __publicField$16(_this, "_exitConditionRules", []);
+          __publicField$16(_this, "_postConditionRules", []);
           return _this;
       }
-      _create_class$1d(SequencingRules, [
+      _create_class$1c(SequencingRules, [
           {
               /**
      * Called when the API needs to be reset
@@ -3426,89 +4064,10 @@
       return SequencingRules;
   }(BaseCMI);
 
-  function _class_call_check$1d(instance, Constructor) {
+  function _class_call_check$1b(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _type_of$19(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$17 = Object.defineProperty;
-  var __defNormalProp$17 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$17(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$17 = function __publicField(obj, key, value) {
-      return __defNormalProp$17(obj, (typeof key === "undefined" ? "undefined" : _type_of$19(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var SequencingRequestType = /* @__PURE__ */ function(SequencingRequestType2) {
-      SequencingRequestType2["START"] = "start";
-      SequencingRequestType2["RESUME_ALL"] = "resumeAll";
-      SequencingRequestType2["CONTINUE"] = "continue";
-      SequencingRequestType2["PREVIOUS"] = "previous";
-      SequencingRequestType2["CHOICE"] = "choice";
-      SequencingRequestType2["JUMP"] = "jump";
-      SequencingRequestType2["EXIT"] = "exit";
-      SequencingRequestType2["EXIT_PARENT"] = "exitParent";
-      SequencingRequestType2["EXIT_ALL"] = "exitAll";
-      SequencingRequestType2["ABANDON"] = "abandon";
-      SequencingRequestType2["ABANDON_ALL"] = "abandonAll";
-      SequencingRequestType2["SUSPEND_ALL"] = "suspendAll";
-      SequencingRequestType2["RETRY"] = "retry";
-      SequencingRequestType2["RETRY_ALL"] = "retryAll";
-      return SequencingRequestType2;
-  }(SequencingRequestType || {});
-  var DeliveryRequestType = /* @__PURE__ */ function(DeliveryRequestType2) {
-      DeliveryRequestType2["DELIVER"] = "deliver";
-      DeliveryRequestType2["DO_NOT_DELIVER"] = "doNotDeliver";
-      return DeliveryRequestType2;
-  }(DeliveryRequestType || {});
-  var SequencingResult = function SequencingResult() {
-      var deliveryRequest = arguments.length > 0 && arguments[0] !== void 0 /* DO_NOT_DELIVER */  ? arguments[0] : "doNotDeliver", targetActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
-      _class_call_check$1d(this, SequencingResult);
-      __publicField$17(this, "deliveryRequest");
-      __publicField$17(this, "targetActivity");
-      __publicField$17(this, "exception");
-      __publicField$17(this, "endSequencingSession");
-      this.deliveryRequest = deliveryRequest;
-      this.targetActivity = targetActivity;
-      this.exception = exception;
-      this.endSequencingSession = endSequencingSession;
-  };
-  var FlowSubprocessResult = function FlowSubprocessResult(identifiedActivity, deliverable) {
-      var exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, endSequencingSession = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
-      _class_call_check$1d(this, FlowSubprocessResult);
-      __publicField$17(this, "identifiedActivity");
-      __publicField$17(this, "deliverable");
-      __publicField$17(this, "exception");
-      __publicField$17(this, "endSequencingSession");
-      this.identifiedActivity = identifiedActivity;
-      this.deliverable = deliverable;
-      this.exception = exception;
-      this.endSequencingSession = endSequencingSession;
-  };
-  var ChoiceTraversalResult = function ChoiceTraversalResult(activity) {
-      var exception = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-      _class_call_check$1d(this, ChoiceTraversalResult);
-      __publicField$17(this, "activity");
-      __publicField$17(this, "exception");
-      this.activity = activity;
-      this.exception = exception;
-  };
-  var FlowSubprocessMode = /* @__PURE__ */ function(FlowSubprocessMode2) {
-      FlowSubprocessMode2["FORWARD"] = "forward";
-      FlowSubprocessMode2["BACKWARD"] = "backward";
-      return FlowSubprocessMode2;
-  }(FlowSubprocessMode || {});
-
-  function _class_call_check$1c(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$1c(target, props) {
+  function _defineProperties$1b(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -3517,38 +4076,1272 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$1c(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$1c(Constructor.prototype, protoProps);
+  function _create_class$1b(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1b(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$18(obj) {
+  function _type_of$17(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$16 = Object.defineProperty;
-  var __defNormalProp$16 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$16(obj, key, {
+  var __defProp$15 = Object.defineProperty;
+  var __defNormalProp$15 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$15(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$16 = function __publicField(obj, key, value) {
-      return __defNormalProp$16(obj, (typeof key === "undefined" ? "undefined" : _type_of$18(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$15 = function __publicField(obj, key, value) {
+      return __defNormalProp$15(obj, (typeof key === "undefined" ? "undefined" : _type_of$17(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var NavigationLookAhead = /*#__PURE__*/ function() {
+      function NavigationLookAhead(activityTree, sequencingProcess) {
+          _class_call_check$1b(this, NavigationLookAhead);
+          __publicField$15(this, "activityTree");
+          __publicField$15(this, "sequencingProcess");
+          __publicField$15(this, "cache", null);
+          __publicField$15(this, "isDirty", true);
+          __publicField$15(this, "checkDeliveryLimits", function() {
+              return true;
+          });
+          this.activityTree = activityTree;
+          this.sequencingProcess = sequencingProcess;
+      }
+      _create_class$1b(NavigationLookAhead, [
+          {
+              key: "setCheckDeliveryLimitsCallback",
+              value: function setCheckDeliveryLimitsCallback(check) {
+                  this.checkDeliveryLimits = check;
+              }
+          },
+          {
+              /**
+     * Predict if Continue navigation would succeed from current activity
+     * @return {boolean} - True if Continue would succeed, false otherwise
+     */ key: "predictContinueEnabled",
+              value: function predictContinueEnabled() {
+                  var _ref;
+                  var _this_cache;
+                  this.ensureCacheValid();
+                  return (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false;
+              }
+          },
+          {
+              /**
+     * Predict if Previous navigation would succeed from current activity
+     * @return {boolean} - True if Previous would succeed, false otherwise
+     */ key: "predictPreviousEnabled",
+              value: function predictPreviousEnabled() {
+                  var currentActivity = this.activityTree.currentActivity;
+                  return currentActivity !== null && this.predictPreviousInternal(currentActivity);
+              }
+          },
+          {
+              /**
+     * Predict if choice to specific activity would succeed
+     * @param {string} activityId - Target activity ID
+     * @return {boolean} - True if choice would succeed, false otherwise
+     */ key: "predictChoiceEnabled",
+              value: function predictChoiceEnabled(activityId) {
+                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.CHOICE, activityId, this.activityTree.currentActivity).valid;
+              }
+          },
+          {
+              /** Predict jump validity on demand because limit conditions can change over time. */ key: "predictJumpEnabled",
+              value: function predictJumpEnabled(activityId) {
+                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.JUMP, activityId, this.activityTree.currentActivity).valid;
+              }
+          },
+          {
+              /**
+     * Get list of all activity IDs that can be chosen
+     * @return {string[]} - Array of activity IDs that can be chosen
+     */ key: "getAvailableChoices",
+              value: function getAvailableChoices() {
+                  var _ref;
+                  var _this_cache;
+                  this.ensureCacheValid();
+                  return Array.from((_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.availableChoices) !== null && _ref !== void 0 ? _ref : []);
+              }
+          },
+          {
+              /**
+     * Get all navigation predictions at once
+     * @return {NavigationPredictions} - Navigation predictions object
+     */ key: "getAllPredictions",
+              value: function getAllPredictions() {
+                  var _ref, _ref1;
+                  var _this_cache, _this_cache1;
+                  this.ensureCacheValid();
+                  return {
+                      continueEnabled: (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false,
+                      previousEnabled: this.predictPreviousEnabled(),
+                      availableChoices: Array.from((_ref1 = (_this_cache1 = this.cache) === null || _this_cache1 === void 0 ? void 0 : _this_cache1.availableChoices) !== null && _ref1 !== void 0 ? _ref1 : [])
+                  };
+              }
+          },
+          {
+              /**
+     * Invalidate the cache to force recalculation on next access
+     * Should be called after:
+     * - Activity change
+     * - Rollup process
+     * - Objective changes
+     * - Attempt changes
+     */ key: "invalidateCache",
+              value: function invalidateCache() {
+                  this.isDirty = true;
+              }
+          },
+          {
+              /**
+     * Force immediate cache update (useful for testing)
+     */ key: "updateCache",
+              value: function updateCache() {
+                  this.isDirty = true;
+                  this.ensureCacheValid();
+              }
+          },
+          {
+              /**
+     * Ensure cache is valid, recalculating if needed
+     * @private
+     */ key: "ensureCacheValid",
+              value: function ensureCacheValid() {
+                  var currentTreeHash = this.calculateTreeStateHash();
+                  if (this.isDirty || !this.cache || this.cache.treeStateHash !== currentTreeHash) {
+                      this.recalculateCache(currentTreeHash);
+                      this.isDirty = false;
+                  }
+              }
+          },
+          {
+              /**
+     * Recalculate all navigation predictions
+     * @param {string} treeStateHash - Current tree state hash
+     * @private
+     */ key: "recalculateCache",
+              value: function recalculateCache(treeStateHash) {
+                  var currentActivity = this.activityTree.currentActivity;
+                  this.cache = {
+                      continueEnabled: false,
+                      availableChoices: /* @__PURE__ */ new Set(),
+                      treeStateHash: treeStateHash
+                  };
+                  if (!currentActivity) {
+                      this.calculateAvailableChoicesFromRoot();
+                      return;
+                  }
+                  this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
+                  this.calculateAvailableChoices();
+              }
+          },
+          {
+              /**
+     * Predict if Continue would succeed from the given activity
+     * @param {Activity} currentActivity - Current activity
+     * @return {boolean} - True if Continue would succeed
+     * @private
+     */ key: "predictContinueInternal",
+              value: function predictContinueInternal(currentActivity) {
+                  if (!currentActivity.parent) {
+                      return false;
+                  }
+                  return currentActivity.parent.sequencingControls.flow;
+              }
+          },
+          {
+              /**
+     * Predict if Previous would succeed from the given activity
+     * @param {Activity} currentActivity - Current activity
+     * @return {boolean} - True if Previous would succeed
+     * @private
+     */ key: "predictPreviousInternal",
+              value: function predictPreviousInternal(currentActivity) {
+                  if (!currentActivity.parent) {
+                      return false;
+                  }
+                  if (!currentActivity.parent.sequencingControls.flow) {
+                      return false;
+                  }
+                  return this.hasAvailablePreviousActivity(currentActivity);
+              }
+          },
+          {
+              /**
+     * Check if there's an available previous activity in flow
+     * @param {Activity} currentActivity - Current activity
+     * @return {boolean} - True if previous activity exists
+     * @private
+     */ key: "hasAvailablePreviousActivity",
+              value: function hasAvailablePreviousActivity(currentActivity) {
+                  var parent = currentActivity.parent;
+                  if (!parent || parent.sequencingControls.forwardOnly) {
+                      return false;
+                  }
+                  var siblings = parent.children;
+                  var currentIndex = siblings.indexOf(currentActivity);
+                  if (currentIndex === -1) {
+                      return false;
+                  }
+                  if (currentIndex > 0) {
+                      for(var i = currentIndex - 1; i >= 0; i--){
+                          var sibling = siblings[i];
+                          if (sibling) {
+                              var deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
+                              if (deliverable === null) return false;
+                              if (deliverable) return true;
+                          }
+                      }
+                  }
+                  return this.hasAvailablePreviousActivity(parent);
+              }
+          },
+          {
+              /**
+     * Calculate available choices from root (when no current activity)
+     * @private
+     */ key: "calculateAvailableChoicesFromRoot",
+              value: function calculateAvailableChoicesFromRoot() {
+                  if (!this.cache || !this.activityTree.root) {
+                      return;
+                  }
+              }
+          },
+          {
+              /**
+     * Calculate all available choices in the tree
+     * @private
+     */ key: "calculateAvailableChoices",
+              value: function calculateAvailableChoices() {
+                  if (!this.cache || !this.activityTree.root) {
+                      return;
+                  }
+                  var root = this.activityTree.root;
+                  this.recursivelyCheckChoiceAvailability(root);
+              }
+          },
+          {
+              /**
+     * Recursively check choice availability for activity and its descendants
+     * @param {Activity} activity - Activity to check
+     * @private
+     */ key: "recursivelyCheckChoiceAvailability",
+              value: function recursivelyCheckChoiceAvailability(activity) {
+                  if (!this.cache) {
+                      return;
+                  }
+                  if (this.predictChoiceEnabled(activity.id)) {
+                      this.cache.availableChoices.add(activity.id);
+                  }
+                  if (activity.children) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var child = _step.value;
+                              this.recursivelyCheckChoiceAvailability(child);
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
+              }
+          },
+          {
+              /**
+     * Check if activity is potentially deliverable for backward navigation (Previous)
+     * @param {Activity} activity - Activity to check
+     * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
+     * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
+     * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
+     * @private
+     */ key: "isActivityPotentiallyDeliverableBackward",
+              value: function isActivityPotentiallyDeliverableBackward(activity, forward) {
+                  var _this = this;
+                  if (activity.parent && !activity.parent.sequencingControls.flow) {
+                      return null;
+                  }
+                  if (!activity.isAvailable) {
+                      return false;
+                  }
+                  var children = activity.getAvailableChildren();
+                  var reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+                  var matches = function matches(action) {
+                      return activity.sequencingRules.preConditionRules.some(function(rule) {
+                          return rule.action === action && rule.evaluate(activity, _this.sequencingProcess.now, _this.sequencingProcess.getAttemptElapsedSecondsHook);
+                      });
+                  };
+                  if (matches(RuleActionType.SKIP)) return false;
+                  if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+                  if (matches(RuleActionType.DISABLED)) return null;
+                  if (!this.checkDeliveryLimits(activity)) return null;
+                  if (activity.children.length === 0) {
+                      return true;
+                  }
+                  var childForward = forward || reversesDirection;
+                  for(var i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1){
+                      var child = children[i];
+                      if (!child) continue;
+                      var deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
+                      if (deliverable === null) return null;
+                      if (deliverable) return true;
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Calculate a hash of the tree state for cache invalidation
+     * @return {string} - Hash representing current tree state
+     * @private
+     */ key: "calculateTreeStateHash",
+              value: function calculateTreeStateHash() {
+                  var _ref, _ref1;
+                  var currentActivity = this.activityTree.currentActivity;
+                  var suspendedActivity = this.activityTree.suspendedActivity;
+                  var parts = [
+                      (_ref = currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.id) !== null && _ref !== void 0 ? _ref : "none",
+                      (_ref1 = suspendedActivity === null || suspendedActivity === void 0 ? void 0 : suspendedActivity.id) !== null && _ref1 !== void 0 ? _ref1 : "none",
+                      this.getActivityTreeStateSignature()
+                  ];
+                  return parts.join("|");
+              }
+          },
+          {
+              /**
+     * Get a signature of the activity tree state
+     * @return {string} - Signature of tree state
+     * @private
+     */ key: "getActivityTreeStateSignature",
+              value: function getActivityTreeStateSignature() {
+                  if (!this.activityTree.root) {
+                      return "empty";
+                  }
+                  var signatures = [];
+                  this.collectActivitySignatures(this.activityTree.root, signatures);
+                  return signatures.join(":");
+              }
+          },
+          {
+              /**
+     * Recursively collect activity signatures
+     * @param {Activity} activity - Activity to process
+     * @param {string[]} signatures - Array to collect signatures
+     * @private
+     */ key: "collectActivitySignatures",
+              value: function collectActivitySignatures(activity, signatures) {
+                  var sig = [
+                      activity.id,
+                      activity.isActive ? "A" : "-",
+                      activity.isSuspended ? "S" : "-",
+                      activity.completionStatus,
+                      activity.successStatus,
+                      activity.attemptCount.toString()
+                  ].join("");
+                  signatures.push(sig);
+                  if (activity.children) {
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var child = _step.value;
+                              this.collectActivitySignatures(child, signatures);
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+      ]);
+      return NavigationLookAhead;
+  }();
+
+  function _class_call_check$1a(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$1a(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$1a(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$1a(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$16(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$14 = Object.defineProperty;
+  var __defNormalProp$14 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$14(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$14 = function __publicField(obj, key, value) {
+      return __defNormalProp$14(obj, (typeof key === "undefined" ? "undefined" : _type_of$16(key)) !== "symbol" ? key + "" : key, value);
+  };
+  var NavigationRequestType = /* @__PURE__ */ function(NavigationRequestType2) {
+      NavigationRequestType2["START"] = "start";
+      NavigationRequestType2["RESUME_ALL"] = "resumeAll";
+      NavigationRequestType2["CONTINUE"] = "continue";
+      NavigationRequestType2["PREVIOUS"] = "previous";
+      NavigationRequestType2["CHOICE"] = "choice";
+      NavigationRequestType2["JUMP"] = "jump";
+      NavigationRequestType2["EXIT"] = "exit";
+      NavigationRequestType2["EXIT_ALL"] = "exitAll";
+      NavigationRequestType2["ABANDON"] = "abandon";
+      NavigationRequestType2["ABANDON_ALL"] = "abandonAll";
+      NavigationRequestType2["SUSPEND_ALL"] = "suspendAll";
+      NavigationRequestType2["NOT_VALID"] = "_none_";
+      return NavigationRequestType2;
+  }(NavigationRequestType || {});
+  var NavigationRequestResult = function NavigationRequestResult() {
+      var valid = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : false, terminationRequest = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, sequencingRequest = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, targetActivityId = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, exception = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null;
+      _class_call_check$1a(this, NavigationRequestResult);
+      __publicField$14(this, "valid");
+      __publicField$14(this, "terminationRequest");
+      __publicField$14(this, "sequencingRequest");
+      __publicField$14(this, "targetActivityId");
+      __publicField$14(this, "exception");
+      this.valid = valid;
+      this.terminationRequest = terminationRequest;
+      this.sequencingRequest = sequencingRequest;
+      this.targetActivityId = targetActivityId;
+      this.exception = exception;
+  };
+  var NavigationValidityService = /*#__PURE__*/ function() {
+      function NavigationValidityService(activityTree, sequencingProcess) {
+          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
+          _class_call_check$1a(this, NavigationValidityService);
+          __publicField$14(this, "activityTree");
+          __publicField$14(this, "sequencingProcess");
+          __publicField$14(this, "adlNav");
+          __publicField$14(this, "eventCallback");
+          __publicField$14(this, "navigationLookAhead");
+          __publicField$14(this, "getEffectiveHideLmsUiCallback", null);
+          __publicField$14(this, "getEffectiveAuxiliaryResourcesCallback", null);
+          this.activityTree = activityTree;
+          this.sequencingProcess = sequencingProcess;
+          this.adlNav = adlNav;
+          this.eventCallback = eventCallback;
+          this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
+      }
+      _create_class$1a(NavigationValidityService, [
+          {
+              /**
+     * Set the navigation model for the current activity tree.
+     * @param {ADLNav | null} adlNav Replacement navigation model
+     */ key: "setAdlNav",
+              value: function setAdlNav(adlNav) {
+                  this.adlNav = adlNav;
+              }
+          },
+          {
+              /**
+     * Set callback to get effective hideLmsUi
+     */ key: "setGetEffectiveHideLmsUiCallback",
+              value: function setGetEffectiveHideLmsUiCallback(callback) {
+                  this.getEffectiveHideLmsUiCallback = callback;
+              }
+          },
+          {
+              /** Set callback used to resolve inherited auxiliary resources for the current activity. */ key: "setGetEffectiveAuxiliaryResourcesCallback",
+              value: function setGetEffectiveAuxiliaryResourcesCallback(callback) {
+                  this.getEffectiveAuxiliaryResourcesCallback = callback;
+              }
+          },
+          {
+              /**
+     * Get the navigation look-ahead instance
+     */ key: "getNavigationLookAhead",
+              value: function getNavigationLookAhead() {
+                  return this.navigationLookAhead;
+              }
+          },
+          {
+              /**
+     * Navigation Request Process
+     * Validates navigation requests and converts them to termination/sequencing requests
+     * @spec SN Book: NB.2.1 (Navigation Request Process)
+     * @param {NavigationRequestType} request - The navigation request
+     * @param {string | null} targetActivityId - Target activity for choice/jump
+     * @return {NavigationRequestResult} - The validation result
+     */ key: "validateRequest",
+              value: function validateRequest(request) {
+                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
+                  this.fireEvent("onNavigationRequestProcessing", {
+                      request: request,
+                      targetActivityId: targetActivityId
+                  });
+                  var currentActivity = this.activityTree.currentActivity;
+                  switch(request){
+                      case "start" /* START */ :
+                          return this.validateStartRequest(currentActivity);
+                      case "resumeAll" /* RESUME_ALL */ :
+                          return this.validateResumeRequest(currentActivity);
+                      case "continue" /* CONTINUE */ :
+                          return this.validateContinueRequest(currentActivity);
+                      case "previous" /* PREVIOUS */ :
+                          return this.validatePreviousRequest(currentActivity);
+                      case "choice" /* CHOICE */ :
+                          return this.validateChoiceRequest(currentActivity, targetActivityId);
+                      case "jump" /* JUMP */ :
+                          return this.validateJumpRequest(currentActivity, targetActivityId);
+                      case "exit" /* EXIT */ :
+                          return this.validateExitRequest(currentActivity);
+                      case "exitAll" /* EXIT_ALL */ :
+                          return this.validateExitAllRequest(currentActivity);
+                      case "abandon" /* ABANDON */ :
+                          return this.validateAbandonRequest(currentActivity);
+                      case "abandonAll" /* ABANDON_ALL */ :
+                          return this.validateAbandonAllRequest(currentActivity);
+                      case "suspendAll" /* SUSPEND_ALL */ :
+                          return this.validateSuspendAllRequest(currentActivity);
+                      default:
+                          return new NavigationRequestResult(false, null, null, null, "NB.2.1-18");
+                  }
+              }
+          },
+          {
+              /**
+     * Validate START request
+     */ key: "validateStartRequest",
+              value: function validateStartRequest(currentActivity) {
+                  if (currentActivity !== null) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-1");
+                  }
+                  return new NavigationRequestResult(true, null, SequencingRequestType.START, null);
+              }
+          },
+          {
+              /**
+     * Validate RESUME_ALL request
+     */ key: "validateResumeRequest",
+              value: function validateResumeRequest(currentActivity) {
+                  if (currentActivity !== null) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-2");
+                  }
+                  if (this.activityTree.suspendedActivity === null) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-3");
+                  }
+                  return new NavigationRequestResult(true, null, SequencingRequestType.RESUME_ALL, null);
+              }
+          },
+          {
+              /**
+     * Validate CONTINUE request
+     */ key: "validateContinueRequest",
+              value: function validateContinueRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-4");
+                  }
+                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-5");
+                  }
+                  var continueTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
+                  return new NavigationRequestResult(true, continueTerminationRequest, SequencingRequestType.CONTINUE, null);
+              }
+          },
+          {
+              /**
+     * Validate PREVIOUS request
+     */ key: "validatePreviousRequest",
+              value: function validatePreviousRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-6");
+                  }
+                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-7");
+                  }
+                  var forwardOnlyValidation = this.validateForwardOnlyConstraints(currentActivity);
+                  if (!forwardOnlyValidation.valid) {
+                      return new NavigationRequestResult(false, null, null, null, forwardOnlyValidation.exception);
+                  }
+                  var previousTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
+                  return new NavigationRequestResult(true, previousTerminationRequest, SequencingRequestType.PREVIOUS, null);
+              }
+          },
+          {
+              /**
+     * Validate CHOICE request
+     */ key: "validateChoiceRequest",
+              value: function validateChoiceRequest(currentActivity, targetActivityId) {
+                  if (!targetActivityId) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-9");
+                  }
+                  var targetActivity = this.activityTree.getActivity(targetActivityId);
+                  if (!targetActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-10");
+                  }
+                  var choiceValidation = this.validateChoicePath(currentActivity, targetActivity);
+                  if (!choiceValidation.valid) {
+                      return new NavigationRequestResult(false, null, null, null, choiceValidation.exception);
+                  }
+                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.CHOICE, targetActivityId);
+              }
+          },
+          {
+              /**
+     * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
+     */ key: "validateJumpRequest",
+              value: function validateJumpRequest(currentActivity, targetActivityId) {
+                  if (!targetActivityId) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
+                  }
+                  var target = this.activityTree.getActivity(targetActivityId);
+                  if (!(target === null || target === void 0 ? void 0 : target.isAvailable) || target.parent && !target.parent.getAvailableChildren().includes(target)) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
+                  }
+                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.JUMP, targetActivityId);
+              }
+          },
+          {
+              /**
+     * Validate EXIT request
+     */ key: "validateExitRequest",
+              value: function validateExitRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-13");
+                  }
+                  if (currentActivity === this.activityTree.root) {
+                      return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.EXIT, null, null);
+              }
+          },
+          {
+              /**
+     * Validate EXIT_ALL request
+     */ key: "validateExitAllRequest",
+              value: function validateExitAllRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-14");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
+              }
+          },
+          {
+              /**
+     * Validate ABANDON request
+     */ key: "validateAbandonRequest",
+              value: function validateAbandonRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-15");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON, null, null);
+              }
+          },
+          {
+              /**
+     * Validate ABANDON_ALL request
+     */ key: "validateAbandonAllRequest",
+              value: function validateAbandonAllRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-16");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON_ALL, null, null);
+              }
+          },
+          {
+              /**
+     * Validate SUSPEND_ALL request
+     */ key: "validateSuspendAllRequest",
+              value: function validateSuspendAllRequest(currentActivity) {
+                  if (!currentActivity) {
+                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-17");
+                  }
+                  return new NavigationRequestResult(true, SequencingRequestType.SUSPEND_ALL, null, null);
+              }
+          },
+          {
+              /**
+     * Enhanced Complex Choice Path Validation
+     * Implements comprehensive choice validation with nested hierarchy support
+     * @param {Activity | null} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity for choice
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateChoicePath",
+              value: function validateChoicePath(currentActivity, targetActivity) {
+                  if (targetActivity.isHiddenFromChoice) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (!targetActivity.isAvailable) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (this.isActivityDisabled(targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (findPreventingActivationAncestor(targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (currentActivity) {
+                      var commonAncestor = this.findCommonAncestor(currentActivity, targetActivity);
+                      if (!commonAncestor) {
+                          return {
+                              valid: false,
+                              exception: "NB.2.1-11"
+                          };
+                      }
+                      var node = currentActivity;
+                      while(node && node !== commonAncestor){
+                          if (node.isActive === true && node.sequencingControls && node.sequencingControls.choiceExit === false) {
+                              if (targetActivity !== node && !this.activityContains(node, targetActivity)) {
+                                  return {
+                                      valid: false,
+                                      exception: "NB.2.1-11"
+                                  };
+                              }
+                          }
+                          node = node.parent;
+                      }
+                      var constrainChoiceValidation = this.validateConstrainChoice(currentActivity, targetActivity, commonAncestor);
+                      if (!constrainChoiceValidation.valid) {
+                          return constrainChoiceValidation;
+                      }
+                      var choiceSetValidation = this.validateChoiceSet(currentActivity, targetActivity, commonAncestor);
+                      if (!choiceSetValidation.valid) {
+                          return choiceSetValidation;
+                      }
+                  }
+                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Enhanced Forward-Only Navigation Constraints
+     * Handles forward-only constraints at different cluster levels
+     * @param {Activity} currentActivity - Current activity
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateForwardOnlyConstraints",
+              value: function validateForwardOnlyConstraints(currentActivity) {
+                  if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-8"
+                      };
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Enhanced constrainChoice Control Validation
+     * Implements proper constrainChoice validation in nested hierarchies
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @param {Activity} commonAncestor - Common ancestor
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateConstrainChoice",
+              value: function validateConstrainChoice(currentActivity, targetActivity, commonAncestor) {
+                  if (!validateConstrainedChoice(currentActivity, targetActivity)) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  return this.validateAncestors(commonAncestor, currentActivity, targetActivity);
+              }
+          },
+          {
+              /**
+     * Validate Choice Set Constraints
+     * Validates choice sets with multiple targets
+     * @param {Activity} _currentActivity - Current activity (unused but part of interface)
+     * @param {Activity} targetActivity - Target activity
+     * @param {Activity} commonAncestor - Common ancestor
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateChoiceSet",
+              value: function validateChoiceSet(_currentActivity, targetActivity, commonAncestor) {
+                  if (!this.activityContains(commonAncestor, targetActivity) && targetActivity !== commonAncestor) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  var node = targetActivity;
+                  while(node && node !== commonAncestor){
+                      if (!node.isAvailable || node.isHiddenFromChoice || this.isActivityDisabled(node)) {
+                          return {
+                              valid: false,
+                              exception: "NB.2.1-11"
+                          };
+                      }
+                      node = node.parent;
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /**
+     * Check if activity is disabled
+     * @param {Activity} activity - Activity to check
+     * @return {boolean} - True if disabled
+     */ key: "isActivityDisabled",
+              value: function isActivityDisabled(activity) {
+                  if (!activity.isAvailable) {
+                      return true;
+                  }
+                  if (activity.isHiddenFromChoice) {
+                      return true;
+                  }
+                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+                  if (!preConditionResult) {
+                      return false;
+                  }
+                  return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE;
+              }
+          },
+          {
+              /**
+     * Find child activity that contains the target activity
+     * @param {Activity} parent - Parent activity
+     * @param {Activity} target - Target activity to find
+     * @return {Activity | null} - Child activity containing target
+     */ key: "findChildContaining",
+              value: function findChildContaining(parent, target) {
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = parent.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var child = _step.value;
+                          if (child === target) {
+                              return child;
+                          }
+                          if (this.activityContains(child, target)) {
+                              return child;
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Check if an activity contains another activity in its hierarchy
+     * @param {Activity} container - Container activity
+     * @param {Activity} target - Target activity
+     * @return {boolean} - True if container contains target
+     */ key: "activityContains",
+              value: function activityContains(container, target) {
+                  var current = target;
+                  while(current){
+                      if (current === container) {
+                          return true;
+                      }
+                      current = current.parent;
+                  }
+                  return false;
+              }
+          },
+          {
+              /**
+     * Find common ancestor between two activities
+     */ key: "findCommonAncestor",
+              value: function findCommonAncestor(activity1, activity2) {
+                  var ancestors1 = [];
+                  var current = activity1;
+                  while(current){
+                      ancestors1.push(current);
+                      current = current.parent;
+                  }
+                  current = activity2;
+                  while(current){
+                      if (ancestors1.includes(current)) {
+                          return current;
+                      }
+                      current = current.parent;
+                  }
+                  return null;
+              }
+          },
+          {
+              /**
+     * Validate ancestor-level constraints
+     * @param {Activity} ancestor - Ancestor activity
+     * @param {Activity} currentActivity - Current activity
+     * @param {Activity} targetActivity - Target activity
+     * @return {{valid: boolean, exception: string | null}} - Validation result
+     */ key: "validateAncestors",
+              value: function validateAncestors(ancestor, currentActivity, targetActivity) {
+                  if (targetActivity === ancestor) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var children = ancestor.children;
+                  if (!children || children.length === 0) {
+                      return {
+                          valid: true,
+                          exception: null
+                      };
+                  }
+                  var currentTop = this.findChildContaining(ancestor, currentActivity);
+                  var targetTop = this.findChildContaining(ancestor, targetActivity);
+                  if (!currentTop || !targetTop) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  var currentIndex = children.indexOf(currentTop);
+                  var targetIndex = children.indexOf(targetTop);
+                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-8"
+                      };
+                  }
+                  var traversalStopIndex = children.findIndex(function(child) {
+                      return child === null || child === void 0 ? void 0 : child.sequencingControls.stopForwardTraversal;
+                  });
+                  if (currentTop.sequencingControls.stopForwardTraversal && targetIndex > currentIndex) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (traversalStopIndex !== -1 && targetIndex > traversalStopIndex) {
+                      return {
+                          valid: false,
+                          exception: "NB.2.1-11"
+                      };
+                  }
+                  if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
+                      for(var i = currentIndex + 1; i < targetIndex; i++){
+                          var between = children[i];
+                          if (!between) {
+                              continue;
+                          }
+                          if (between.sequencingControls.stopForwardTraversal) {
+                              return {
+                                  valid: false,
+                                  exception: "NB.2.1-11"
+                              };
+                          }
+                          if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
+                              return {
+                                  valid: false,
+                                  exception: "NB.2.1-11"
+                              };
+                          }
+                      }
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
+              /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */ key: "isActivityMandatory",
+              value: function isActivityMandatory(activity) {
+                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
+                      return false;
+                  }
+                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
+                      return false;
+                  }
+                  if (this.isActivityDisabled(activity)) {
+                      return false;
+                  }
+                  return activity.mandatory !== false;
+              }
+          },
+          {
+              /** Helper: completed-state check (mirrors SequencingProcess behavior) */ key: "isActivityCompleted",
+              value: function isActivityCompleted(activity) {
+                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
+                      return true;
+                  }
+                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
+                      return true;
+                  }
+                  if (this.isActivityDisabled(activity)) {
+                      return true;
+                  }
+                  return activity.completionStatus === "completed" || activity.successStatus === "passed" || activity.successStatus === "passed";
+              }
+          },
+          {
+              /**
+     * Evaluate pre-condition rules for choice navigation
+     * @param {Activity} activity - Activity to evaluate
+     * @return {string | null} - Rule result or null
+     */ key: "evaluatePreConditionRulesForChoice",
+              value: function evaluatePreConditionRulesForChoice(activity) {
+                  if (!activity.sequencingRules) {
+                      return null;
+                  }
+                  return this.sequencingProcess.getRuleEngine().checkSequencingRules(activity, activity.sequencingRules.preConditionRules.filter(function(rule) {
+                      return rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL;
+                  }));
+              }
+          },
+          {
+              /**
+     * Update navigation validity in ADL nav
+     * Called after activity delivery and after rollup to update navigation button states
+     */ key: "updateNavigationValidity",
+              value: function updateNavigationValidity() {
+                  if (!this.adlNav || !this.activityTree.currentActivity) {
+                      return;
+                  }
+                  this.navigationLookAhead.invalidateCache();
+                  var continueValid = this.navigationLookAhead.predictContinueEnabled();
+                  try {
+                      this.adlNav.request_valid.continue = continueValid ? "true" : "false";
+                  } catch (e) {}
+                  var previousValid = this.navigationLookAhead.predictPreviousEnabled();
+                  try {
+                      this.adlNav.request_valid.previous = previousValid ? "true" : "false";
+                  } catch (e) {}
+                  var allActivities = this.activityTree.getAllActivities();
+                  var currentActivity = this.activityTree.currentActivity;
+                  var choiceHandler = this.sequencingProcess.getChoiceHandler();
+                  var choiceMap = {};
+                  var jumpMap = {};
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = allActivities[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var act = _step.value;
+                          var choiceRes = this.validateRequest("choice" /* CHOICE */ , act.id);
+                          var stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
+                          choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
+                          jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  var hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
+                  var auxiliaryResources = this.getEffectiveAuxiliaryResourcesCallback ? this.getEffectiveAuxiliaryResourcesCallback(this.activityTree.currentActivity) : [];
+                  var update = {
+                      continue: continueValid,
+                      previous: previousValid,
+                      choice: choiceMap,
+                      jump: jumpMap,
+                      hideLmsUi: hideLmsUi,
+                      auxiliaryResources: auxiliaryResources
+                  };
+                  this.fireEvent("onNavigationValidityUpdate", update);
+              }
+          },
+          {
+              /**
+     * Get navigation look-ahead predictions
+     * Provides UI with navigation button states before user interaction
+     * @return {NavigationPredictions} - Current navigation predictions
+     */ key: "getAllPredictions",
+              value: function getAllPredictions() {
+                  return this.navigationLookAhead.getAllPredictions();
+              }
+          },
+          {
+              /**
+     * Predict if Continue navigation would succeed
+     * @return {boolean} - True if Continue would succeed
+     */ key: "predictContinueEnabled",
+              value: function predictContinueEnabled() {
+                  return this.navigationLookAhead.predictContinueEnabled();
+              }
+          },
+          {
+              /**
+     * Predict if Previous navigation would succeed
+     * @return {boolean} - True if Previous would succeed
+     */ key: "predictPreviousEnabled",
+              value: function predictPreviousEnabled() {
+                  return this.navigationLookAhead.predictPreviousEnabled();
+              }
+          },
+          {
+              /** Predict if jump to the target leaf would succeed. */ key: "predictJumpEnabled",
+              value: function predictJumpEnabled(activityId) {
+                  return this.navigationLookAhead.predictJumpEnabled(activityId);
+              }
+          },
+          {
+              /**
+     * Predict if choice to specific activity would succeed
+     * @param {string} activityId - Target activity ID
+     * @return {boolean} - True if choice would succeed
+     */ key: "predictChoiceEnabled",
+              value: function predictChoiceEnabled(activityId) {
+                  return this.navigationLookAhead.predictChoiceEnabled(activityId);
+              }
+          },
+          {
+              /**
+     * Get list of all activities that can be chosen
+     * @return {string[]} - Array of activity IDs available for choice
+     */ key: "getAvailableChoices",
+              value: function getAvailableChoices() {
+                  return this.navigationLookAhead.getAvailableChoices();
+              }
+          },
+          {
+              /**
+     * Invalidate navigation prediction cache
+     * Called when state changes that affect navigation
+     */ key: "invalidateCache",
+              value: function invalidateCache() {
+                  this.navigationLookAhead.invalidateCache();
+              }
+          },
+          {
+              /**
+     * Fire a sequencing event
+     * @param {string} eventType - The type of event
+     * @param {any} data - Event data
+     */ key: "fireEvent",
+              value: function fireEvent(eventType, data) {
+                  try {
+                      if (this.eventCallback) {
+                          this.eventCallback(eventType, data);
+                      }
+                  } catch (error) {
+                      console.warn("Failed to fire sequencing event ".concat(eventType, ": ").concat(error));
+                  }
+              }
+          }
+      ]);
+      return NavigationValidityService;
+  }();
+
+  function checkAttemptLimit(activity) {
+      if (activity.isActive || activity.isSuspended) return "continuing";
+      if (!activity.sequencingControls.tracked) return "untracked";
+      return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
+  }
+
+  function _class_call_check$19(instance, Constructor) {
+      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+  }
+  function _defineProperties$19(target, props) {
+      for(var i = 0; i < props.length; i++){
+          var descriptor = props[i];
+          descriptor.enumerable = descriptor.enumerable || false;
+          descriptor.configurable = true;
+          if ("value" in descriptor) descriptor.writable = true;
+          Object.defineProperty(target, descriptor.key, descriptor);
+      }
+  }
+  function _create_class$19(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$19(Constructor.prototype, protoProps);
+      return Constructor;
+  }
+  function _type_of$15(obj) {
+      "@swc/helpers - typeof";
+      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+  }
+  var __defProp$13 = Object.defineProperty;
+  var __defNormalProp$13 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$13(obj, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: value
+      }) : obj[key] = value;
+  };
+  var __publicField$13 = function __publicField(obj, key, value) {
+      return __defNormalProp$13(obj, (typeof key === "undefined" ? "undefined" : _type_of$15(key)) !== "symbol" ? key + "" : key, value);
   };
   var RuleEvaluationEngine = /*#__PURE__*/ function() {
       function RuleEvaluationEngine() {
           var options = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-          _class_call_check$1c(this, RuleEvaluationEngine);
-          __publicField$16(this, "now");
-          __publicField$16(this, "getAttemptElapsedSecondsHook");
+          _class_call_check$19(this, RuleEvaluationEngine);
+          __publicField$13(this, "now");
+          __publicField$13(this, "getAttemptElapsedSecondsHook");
           this.now = options.now || function() {
               return /* @__PURE__ */ new Date();
           };
           this.getAttemptElapsedSecondsHook = options.getAttemptElapsedSecondsHook || null;
       }
-      _create_class$1c(RuleEvaluationEngine, [
+      _create_class$19(RuleEvaluationEngine, [
           {
               /**
      * Sequencing Rules Check Process (UP.2)
@@ -3861,18 +5654,18 @@
       return RuleEvaluationEngine;
   }();
 
-  function _array_like_to_array$k(arr, len) {
+  function _array_like_to_array$j(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
   function _array_without_holes$c(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$k(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$j(arr);
   }
-  function _class_call_check$1b(instance, Constructor) {
+  function _class_call_check$18(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$1b(target, props) {
+  function _defineProperties$18(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -3881,8 +5674,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$1b(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$1b(Constructor.prototype, protoProps);
+  function _create_class$18(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$18(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _iterable_to_array$c(iter) {
@@ -3894,41 +5687,41 @@
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _to_consumable_array$c(arr) {
-      return _array_without_holes$c(arr) || _iterable_to_array$c(arr) || _unsupported_iterable_to_array$k(arr) || _non_iterable_spread$c();
+      return _array_without_holes$c(arr) || _iterable_to_array$c(arr) || _unsupported_iterable_to_array$j(arr) || _non_iterable_spread$c();
   }
-  function _type_of$17(obj) {
+  function _type_of$14(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$k(o, minLen) {
+  function _unsupported_iterable_to_array$j(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$k(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$j(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$k(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$j(o, minLen);
   }
-  var __defProp$15 = Object.defineProperty;
-  var __defNormalProp$15 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$15(obj, key, {
+  var __defProp$12 = Object.defineProperty;
+  var __defNormalProp$12 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$12(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$15 = function __publicField(obj, key, value) {
-      return __defNormalProp$15(obj, (typeof key === "undefined" ? "undefined" : _type_of$17(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$12 = function __publicField(obj, key, value) {
+      return __defNormalProp$12(obj, (typeof key === "undefined" ? "undefined" : _type_of$14(key)) !== "symbol" ? key + "" : key, value);
   };
   var DeliveryValidator = /*#__PURE__*/ function() {
       function DeliveryValidator(activityTree) {
           var eventCallback = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, options = arguments.length > 2 ? arguments[2] : void 0, ruleEngineProvider = arguments.length > 3 ? arguments[3] : void 0;
-          _class_call_check$1b(this, DeliveryValidator);
-          __publicField$15(this, "activityTree");
-          __publicField$15(this, "eventCallback");
-          __publicField$15(this, "now");
-          __publicField$15(this, "contentDeliveredGetter", null);
-          __publicField$15(this, "ruleEngineProvider");
+          _class_call_check$18(this, DeliveryValidator);
+          __publicField$12(this, "activityTree");
+          __publicField$12(this, "eventCallback");
+          __publicField$12(this, "now");
+          __publicField$12(this, "contentDeliveredGetter", null);
+          __publicField$12(this, "ruleEngineProvider");
           this.activityTree = activityTree;
           this.eventCallback = eventCallback;
           this.now = (options === null || options === void 0 ? void 0 : options.now) || function() {
@@ -3945,7 +5738,7 @@
               };
           }
       }
-      _create_class$1b(DeliveryValidator, [
+      _create_class$18(DeliveryValidator, [
           {
               /**
      * Set getter for content delivered flag
@@ -4865,10 +6658,10 @@
       return DeliveryValidator;
   }();
 
-  function _class_call_check$1a(instance, Constructor) {
+  function _class_call_check$17(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$1a(target, props) {
+  function _defineProperties$17(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -4877,32 +6670,32 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$1a(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$1a(Constructor.prototype, protoProps);
+  function _create_class$17(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$17(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$16(obj) {
+  function _type_of$13(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$14 = Object.defineProperty;
-  var __defNormalProp$14 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$14(obj, key, {
+  var __defProp$11 = Object.defineProperty;
+  var __defNormalProp$11 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$11(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$14 = function __publicField(obj, key, value) {
-      return __defNormalProp$14(obj, (_type_of$16(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$11 = function __publicField(obj, key, value) {
+      return __defNormalProp$11(obj, (_type_of$13(key)) !== "symbol" ? key + "" : key, value);
   };
   var ActivityTreeQueries = /*#__PURE__*/ function() {
       function ActivityTreeQueries(activityTree) {
-          _class_call_check$1a(this, ActivityTreeQueries);
-          __publicField$14(this, "activityTree", activityTree);
+          _class_call_check$17(this, ActivityTreeQueries);
+          __publicField$11(this, "activityTree", activityTree);
       }
-      _create_class$1a(ActivityTreeQueries, [
+      _create_class$17(ActivityTreeQueries, [
           {
               /**
      * Check if activity is in the activity tree
@@ -5163,571 +6956,7 @@
       return ActivityTreeQueries;
   }();
 
-  function _class_call_check$19(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$19(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$19(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$19(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$15(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$13 = Object.defineProperty;
-  var __defNormalProp$13 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$13(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$13 = function __publicField(obj, key, value) {
-      return __defNormalProp$13(obj, (typeof key === "undefined" ? "undefined" : _type_of$15(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var ChoiceConstraintValidator = /*#__PURE__*/ function() {
-      function ChoiceConstraintValidator(activityTree, treeQueries) {
-          _class_call_check$19(this, ChoiceConstraintValidator);
-          __publicField$13(this, "activityTree", activityTree);
-          __publicField$13(this, "treeQueries", treeQueries);
-      }
-      _create_class$19(ChoiceConstraintValidator, [
-          {
-              /**
-     * Main entry point - consolidates ALL constraint validation for choice navigation
-     * @param {Activity | null} currentActivity - Current activity (may be null if no session started)
-     * @param {Activity} targetActivity - Target activity for the choice
-     * @param {ChoiceValidationOptions} options - Validation options
-     * @return {ConstraintValidationResult} - Validation result with exception if invalid
-     */ key: "validateChoice",
-              value: function validateChoice(currentActivity, targetActivity) {
-                  var options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
-                  if (!this.treeQueries.isInTree(targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-2"
-                      };
-                  }
-                  var pathValidation = this.validatePathToRoot(targetActivity);
-                  if (!pathValidation.valid) {
-                      return pathValidation;
-                  }
-                  if (options.checkAvailability && !targetActivity.isAvailable) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-7"
-                      };
-                  }
-                  if (!currentActivity) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var choiceExitValidation = this.validateChoiceExit(currentActivity, targetActivity);
-                  if (!choiceExitValidation.valid) {
-                      return choiceExitValidation;
-                  }
-                  var ancestorValidation = this.validateAncestorConstraints(currentActivity, targetActivity);
-                  if (!ancestorValidation.valid) {
-                      return ancestorValidation;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate path to root - check hidden from choice and choice control
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validatePathToRoot",
-              value: function validatePathToRoot(targetActivity) {
-                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-5"
-                      };
-                  }
-                  var preventingAncestor = findPreventingActivationAncestor(targetActivity);
-                  var activity = targetActivity;
-                  while(activity){
-                      if (activity.isHiddenFromChoice) {
-                          return {
-                              valid: false,
-                              exception: "SB.2.9-4"
-                          };
-                      }
-                      if (activity.parent && activity.parent === preventingAncestor) {
-                          return {
-                              valid: false,
-                              exception: "SB.2.9-6"
-                          };
-                      }
-                      activity = activity.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate choiceExit constraint at all ancestor levels
-     * Per SCORM spec: choiceExit only applies when we're actively IN that ancestor's subtree
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validateChoiceExit",
-              value: function validateChoiceExit(currentActivity, targetActivity) {
-                  var currentAncestor = currentActivity.parent;
-                  while(currentAncestor){
-                      if (currentAncestor.isActive && !currentAncestor.sequencingControls.choiceExit) {
-                          if (!this.treeQueries.isAncestorOf(currentAncestor, targetActivity)) {
-                              return {
-                                  valid: false,
-                                  exception: "SB.2.9-8"
-                              };
-                          }
-                          break;
-                      }
-                      currentAncestor = currentAncestor.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate constraints at all ancestor levels
-     * Checks forwardOnly, constrainChoice, preventActivation
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validateAncestorConstraints",
-              value: function validateAncestorConstraints(currentActivity, targetActivity) {
-                  var constrained = validateConstrainedChoice(currentActivity, targetActivity);
-                  if (!constrained) return {
-                      valid: false,
-                      exception: "SB.2.9-7"
-                  };
-                  var ancestorActivity = targetActivity.parent;
-                  while(ancestorActivity){
-                      var validation = this.validateConstraintsAtLevel(ancestorActivity, currentActivity, targetActivity);
-                      if (!validation.valid) {
-                          return validation;
-                      }
-                      ancestorActivity = ancestorActivity.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate constraints at a specific ancestor level
-     * @param {Activity} ancestor - The ancestor to check
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {ConstraintValidationResult} - Validation result
-     */ key: "validateConstraintsAtLevel",
-              value: function validateConstraintsAtLevel(ancestor, currentActivity, targetActivity) {
-                  var targetChild = this.treeQueries.findChildInPath(ancestor, targetActivity);
-                  var currentChild = this.treeQueries.findChildInPath(ancestor, currentActivity);
-                  if (!targetChild || !currentChild) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var siblings = ancestor.children;
-                  var targetIndex = siblings.indexOf(targetChild);
-                  var currentIndex = siblings.indexOf(currentChild);
-                  if (targetIndex === -1 || currentIndex === -1) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-5"
-                      };
-                  }
-                  if (targetIndex > currentIndex) {
-                      for(var i = currentIndex + 1; i < targetIndex; i++){
-                          var intermediateChild = siblings[i];
-                          if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
-                              return {
-                                  valid: false,
-                                  exception: "SB.2.9-6"
-                              };
-                          }
-                      }
-                  }
-                  if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
-                      if (targetActivity.attemptCount === 0 && !targetActivity.isActive) {
-                          return {
-                              valid: false,
-                              exception: "SB.2.9-6"
-                          };
-                      }
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Check whether Forward Only blocks a Previous request
-     * @param {Activity} fromActivity - The activity to check from
-     * @return {ConstraintValidationResult} - Violation info or valid result
-     */ key: "checkForwardOnlyViolation",
-              value: function checkForwardOnlyViolation(fromActivity) {
-                  if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
-                      return {
-                          valid: false,
-                          exception: "SB.2.9-5"
-                      };
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Validate activity is available for choice navigation
-     * @param {Activity} activity - Activity to check
-     * @return {boolean} - True if available for choice
-     */ key: "isAvailableForChoice",
-              value: function isAvailableForChoice(activity) {
-                  return this.treeQueries.isAvailableForChoice(activity);
-              }
-          },
-          {
-              /**
-     * Validate choice flow constraints for flow tree traversal
-     * @param {Activity} fromActivity - Activity to traverse from
-     * @param {Activity[]} children - Available children
-     * @return {{ valid: boolean; validChildren: Activity[] }} - Valid children that meet constraints
-     */ key: "validateFlowConstraints",
-              value: function validateFlowConstraints(fromActivity, children) {
-                  var validChildren = [];
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          if (this.meetsFlowConstraints(child, fromActivity)) {
-                              validChildren.push(child);
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return {
-                      valid: validChildren.length > 0,
-                      validChildren: validChildren
-                  };
-              }
-          },
-          {
-              /**
-     * Check if activity meets flow constraints
-     * @param {Activity} activity - Activity to check
-     * @param {Activity} parent - Parent activity
-     * @return {boolean} - True if constraints are met
-     */ key: "meetsFlowConstraints",
-              value: function meetsFlowConstraints(activity, parent) {
-                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
-                      return false;
-                  }
-                  if (parent.sequencingControls.constrainChoice) {
-                      return this.validateConstrainChoiceForFlow(activity, parent);
-                  }
-                  return true;
-              }
-          },
-          {
-              /**
-     * Validate constrainChoice for flow scenarios
-     * @param {Activity} activity - Activity to validate
-     * @param {Activity} parent - Parent activity
-     * @return {boolean} - True if valid
-     */ key: "validateConstrainChoiceForFlow",
-              value: function validateConstrainChoiceForFlow(activity, parent) {
-                  if (!parent.sequencingControls || !parent.sequencingControls.constrainChoice) {
-                      return true;
-                  }
-                  var children = parent.children;
-                  if (!children || children.length === 0) {
-                      return true;
-                  }
-                  var targetIndex = children.indexOf(activity);
-                  if (targetIndex === -1) {
-                      return false;
-                  }
-                  var currentActivity = this.treeQueries.getCurrentInParent(parent);
-                  if (!currentActivity) {
-                      return this.isAvailableForChoice(activity);
-                  }
-                  var currentIndex = children.indexOf(currentActivity);
-                  if (currentIndex === -1) {
-                      return true;
-                  }
-                  if (parent.sequencingControls.flow) {
-                      if (parent.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-                          if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
-                              return true;
-                          }
-                          return false;
-                      }
-                      if (targetIndex >= currentIndex) {
-                          if (targetIndex === currentIndex || targetIndex === currentIndex + 1) {
-                              return this.isAvailableForChoice(activity);
-                          }
-                          return false;
-                      }
-                      if (targetIndex < currentIndex) {
-                          return (activity.completionStatus === "completed" || activity.completionStatus === "passed") && this.isAvailableForChoice(activity);
-                      }
-                      return false;
-                  } else {
-                      return this.isAvailableForChoice(activity) && (activity.completionStatus === "completed" || activity.completionStatus === "unknown" || activity.completionStatus === "incomplete");
-                  }
-              }
-          },
-          {
-              /**
-     * Validate traversal constraints for choice navigation
-     * @param {Activity} activity - Activity to validate
-     * @return {{ canTraverse: boolean; canTraverseInto: boolean }} - Traversal permissions
-     */ key: "validateTraversalConstraints",
-              value: function validateTraversalConstraints(activity) {
-                  var _activity_parent, _activity_parent1;
-                  var canTraverse = true;
-                  var canTraverseInto = true;
-                  if ((_activity_parent = activity.parent) === null || _activity_parent === void 0 ? void 0 : _activity_parent.sequencingControls.constrainChoice) {
-                      canTraverse = this.evaluateConstrainChoiceForTraversal(activity);
-                  }
-                  if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
-                      canTraverseInto = false;
-                  }
-                  if ((_activity_parent1 = activity.parent) === null || _activity_parent1 === void 0 ? void 0 : _activity_parent1.sequencingControls.forwardOnly) {
-                      canTraverseInto = this.evaluateForwardOnlyForChoice(activity);
-                  }
-                  return {
-                      canTraverse: canTraverse,
-                      canTraverseInto: canTraverseInto
-                  };
-              }
-          },
-          {
-              /**
-     * Evaluate constrainChoice for traversal
-     * @param {Activity} activity - Activity to evaluate
-     * @return {boolean} - True if traversal is allowed
-     */ key: "evaluateConstrainChoiceForTraversal",
-              value: function evaluateConstrainChoiceForTraversal(activity) {
-                  if (!activity.parent) {
-                      return true;
-                  }
-                  var currentAncestor = activity.parent;
-                  while(currentAncestor){
-                      if (currentAncestor.sequencingControls && currentAncestor.sequencingControls.constrainChoice) {
-                          var ancestorChildren = currentAncestor.children;
-                          var childInPath = this.treeQueries.findChildInPath(currentAncestor, activity);
-                          if (childInPath) {
-                              var childIndex = ancestorChildren.indexOf(childInPath);
-                              var currentAtLevel = this.treeQueries.getCurrentInParent(currentAncestor);
-                              if (currentAtLevel) {
-                                  var currentIndex = ancestorChildren.indexOf(currentAtLevel);
-                                  if (currentIndex !== -1 && childIndex !== -1) {
-                                      if (currentIndex < childIndex) {
-                                          for(var i = currentIndex + 1; i < childIndex; i++){
-                                              var intermediateActivity = ancestorChildren[i];
-                                              if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
-                                                  return false;
-                                              }
-                                          }
-                                      }
-                                      if (currentAncestor.sequencingControls.forwardOnly && childIndex < currentIndex) {
-                                          if (!this.treeQueries.isCompleted(activity)) {
-                                              return false;
-                                          }
-                                      }
-                                  }
-                              }
-                          }
-                      }
-                      currentAncestor = currentAncestor.parent;
-                  }
-                  return this.isAvailableForChoice(activity);
-              }
-          },
-          {
-              /**
-     * Evaluate forwardOnly for choice scenarios
-     * @param {Activity} activity - Activity to evaluate
-     * @return {boolean} - True if allowed
-     */ key: "evaluateForwardOnlyForChoice",
-              value: function evaluateForwardOnlyForChoice(activity) {
-                  if (!activity.parent) {
-                      return true;
-                  }
-                  var parent = activity.parent;
-                  if (!parent.sequencingControls || !parent.sequencingControls.forwardOnly) {
-                      return true;
-                  }
-                  var siblings = parent.children;
-                  if (!siblings || siblings.length === 0) {
-                      return true;
-                  }
-                  var targetIndex = siblings.indexOf(activity);
-                  if (targetIndex === -1) {
-                      return false;
-                  }
-                  var currentActivity = this.treeQueries.getCurrentInParent(parent);
-                  if (!currentActivity) {
-                      return this.isAvailableForChoice(activity);
-                  }
-                  var currentIndex = siblings.indexOf(currentActivity);
-                  if (currentIndex === -1) {
-                      return true;
-                  }
-                  if (targetIndex < currentIndex) {
-                      if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
-                          if (activity.sequencingControls && activity.sequencingControls.choice) {
-                              return true;
-                          }
-                      }
-                      return false;
-                  }
-                  return this.isAvailableForChoice(activity);
-              }
-          },
-          {
-              /**
-     * Check for time-based constraint boundary violations
-     * @param {Activity} targetActivity - Target activity
-     * @param {Date} now - Current time
-     * @return {boolean} - True if there is a boundary violation
-     */ key: "hasTimeBoundaryViolation",
-              value: function hasTimeBoundaryViolation(targetActivity, now) {
-                  if (targetActivity.beginTimeLimit) {
-                      try {
-                          var beginTime = new Date(targetActivity.beginTimeLimit);
-                          if (now < beginTime) {
-                              return true;
-                          }
-                      } catch (unused) {}
-                  }
-                  if (targetActivity.endTimeLimit) {
-                      try {
-                          var endTime = new Date(targetActivity.endTimeLimit);
-                          if (now > endTime) {
-                              return true;
-                          }
-                      } catch (unused) {}
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Check for attempt limit violations
-     * @param {Activity} targetActivity - Target activity
-     * @return {boolean} - True if attempt limit exceeded
-     */ key: "hasAttemptLimitViolation",
-              value: function hasAttemptLimitViolation(targetActivity) {
-                  return !!(targetActivity.attemptLimit && targetActivity.attemptCount >= targetActivity.attemptLimit);
-              }
-          }
-      ]);
-      return ChoiceConstraintValidator;
-  }();
-  function validateConstrainedChoice(current, target) {
-      var currentPath = [];
-      var node = current;
-      while(node){
-          currentPath.push(node);
-          node = node.parent;
-      }
-      var common = target;
-      while(common && !currentPath.includes(common))common = common.parent;
-      if (!common) return false;
-      var contains = function contains(ancestor, activity) {
-          var cursor = activity;
-          while(cursor){
-              if (cursor === ancestor) return true;
-              cursor = cursor.parent;
-          }
-          return false;
-      };
-      var constrained = currentPath.slice(1, currentPath.indexOf(common)).find(function(activity) {
-          return activity.sequencingControls.constrainChoice;
-      });
-      if (!constrained || contains(constrained, target) || contains(target, constrained)) return true;
-      var branch = function branch(activity) {
-          while(activity.parent && activity.parent !== common)activity = activity.parent;
-          return activity;
-      };
-      var forward = common.children.indexOf(branch(target)) > common.children.indexOf(branch(current));
-      node = constrained;
-      while(node === null || node === void 0 ? void 0 : node.parent){
-          var siblings = node.parent.children.filter(function(sibling) {
-              return sibling === node || !sibling.isSwitchedOff;
-          });
-          var neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
-          if (neighbour) return contains(neighbour, target);
-          node = node.parent;
-      }
-      return false;
-  }
-  function findPreventingActivationAncestor(target) {
-      var ancestor = target.parent;
-      while(ancestor){
-          if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
-              return ancestor;
-          }
-          ancestor = ancestor.parent;
-      }
-      return null;
-  }
-
-  function _type_of$14(obj) {
+  function _type_of$12(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
@@ -5747,7 +6976,7 @@
   }, // Custom key function that excludes the error class from the cache key
   // since it can't be stringified and doesn't affect the validation result
   function(CMIElement, value, regexPattern, errorCode, _errorClass, allowEmptyString) {
-      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$14(value), "]");
+      var valueKey = typeof value === "string" ? value : "[".concat(typeof value === "undefined" ? "undefined" : _type_of$12(value), "]");
       return "".concat(CMIElement, ":").concat(valueKey, ":").concat(regexPattern, ":").concat(errorCode, ":").concat(allowEmptyString || false);
   }, // Normal capped CMI values and regexes fit within 2000 characters; large uncapped values bypass caching.
   {
@@ -5794,10 +7023,10 @@
       derived = _get_prototype_of$s(derived);
       return _possible_constructor_return$s(_this, _is_native_reflect_construct$s() ? Reflect.construct(derived, args || [], _get_prototype_of$s(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$18(instance, Constructor) {
+  function _class_call_check$16(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$18(target, props) {
+  function _defineProperties$16(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -5806,8 +7035,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$18(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$18(Constructor.prototype, protoProps);
+  function _create_class$16(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$16(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _get_prototype_of$s(o) {
@@ -5838,7 +7067,7 @@
       })();
   }
   function _possible_constructor_return$s(self, call) {
-      if (call && (_type_of$13(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$11(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$s(self);
   }
   function _set_prototype_of$s(o, p) {
@@ -5848,21 +7077,21 @@
       };
       return _set_prototype_of$s(o, p);
   }
-  function _type_of$13(obj) {
+  function _type_of$11(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$12 = Object.defineProperty;
-  var __defNormalProp$12 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$12(obj, key, {
+  var __defProp$10 = Object.defineProperty;
+  var __defNormalProp$10 = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$10(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$12 = function __publicField(obj, key, value) {
-      return __defNormalProp$12(obj, (typeof key === "undefined" ? "undefined" : _type_of$13(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$10 = function __publicField(obj, key, value) {
+      return __defNormalProp$10(obj, (typeof key === "undefined" ? "undefined" : _type_of$11(key)) !== "symbol" ? key + "" : key, value);
   };
   var SelectionTiming = /* @__PURE__ */ function(SelectionTiming2) {
       SelectionTiming2["NEVER"] = "never";
@@ -5879,45 +7108,45 @@
   var SequencingControls = /*#__PURE__*/ function(BaseCMI) {
       _inherits$s(SequencingControls, BaseCMI);
       function SequencingControls() {
-          _class_call_check$18(this, SequencingControls);
+          _class_call_check$16(this, SequencingControls);
           var _this;
           _this = _call_super$s(this, SequencingControls, [
               "sequencingControls"
           ]);
           // Sequencing Control Modes
-          __publicField$12(_this, "_enabled", true);
-          __publicField$12(_this, "_choice", true);
-          __publicField$12(_this, "_choiceExit", true);
+          __publicField$10(_this, "_enabled", true);
+          __publicField$10(_this, "_choice", true);
+          __publicField$10(_this, "_choiceExit", true);
           // Per SCORM 2004 Sequencing & Navigation, flow defaults to true
-          __publicField$12(_this, "_flow", true);
-          __publicField$12(_this, "_forwardOnly", false);
-          __publicField$12(_this, "_useCurrentAttemptObjectiveInfo", true);
-          __publicField$12(_this, "_useCurrentAttemptProgressInfo", true);
+          __publicField$10(_this, "_flow", true);
+          __publicField$10(_this, "_forwardOnly", false);
+          __publicField$10(_this, "_useCurrentAttemptObjectiveInfo", true);
+          __publicField$10(_this, "_useCurrentAttemptProgressInfo", true);
           // Constrain Choice Controls
-          __publicField$12(_this, "_preventActivation", false);
-          __publicField$12(_this, "_constrainChoice", false);
+          __publicField$10(_this, "_preventActivation", false);
+          __publicField$10(_this, "_constrainChoice", false);
           // Rule-driven traversal limiter (e.g., post-condition stopForwardTraversal)
-          __publicField$12(_this, "_stopForwardTraversal", false);
+          __publicField$10(_this, "_stopForwardTraversal", false);
           // Rollup Controls
-          __publicField$12(_this, "_rollupObjectiveSatisfied", true);
-          __publicField$12(_this, "_rollupProgressCompletion", true);
-          __publicField$12(_this, "_objectiveMeasureWeight", 1);
+          __publicField$10(_this, "_rollupObjectiveSatisfied", true);
+          __publicField$10(_this, "_rollupProgressCompletion", true);
+          __publicField$10(_this, "_objectiveMeasureWeight", 1);
           // Selection Controls
-          __publicField$12(_this, "_selectionTiming", "never" /* NEVER */ );
-          __publicField$12(_this, "_selectCount", null);
-          __publicField$12(_this, "_selectionCountStatus", false);
-          __publicField$12(_this, "_randomizeChildren", false);
+          __publicField$10(_this, "_selectionTiming", "never" /* NEVER */ );
+          __publicField$10(_this, "_selectCount", null);
+          __publicField$10(_this, "_selectionCountStatus", false);
+          __publicField$10(_this, "_randomizeChildren", false);
           // Randomization Controls
-          __publicField$12(_this, "_randomizationTiming", "never" /* NEVER */ );
-          __publicField$12(_this, "_reorderChildren", false);
+          __publicField$10(_this, "_randomizationTiming", "never" /* NEVER */ );
+          __publicField$10(_this, "_reorderChildren", false);
           // Auto-completion/satisfaction controls
-          __publicField$12(_this, "_completionSetByContent", false);
-          __publicField$12(_this, "_objectiveSetByContent", false);
+          __publicField$10(_this, "_completionSetByContent", false);
+          __publicField$10(_this, "_objectiveSetByContent", false);
           // Delivery Controls
-          __publicField$12(_this, "_tracked", true);
+          __publicField$10(_this, "_tracked", true);
           return _this;
       }
-      _create_class$18(SequencingControls, [
+      _create_class$16(SequencingControls, [
           {
               /**
      * Reset the sequencing controls to their default values
@@ -6365,10 +7594,10 @@
       derived = _get_prototype_of$r(derived);
       return _possible_constructor_return$r(_this, _is_native_reflect_construct$r() ? Reflect.construct(derived, args || [], _get_prototype_of$r(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$17(instance, Constructor) {
+  function _class_call_check$15(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$17(target, props) {
+  function _defineProperties$15(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -6377,8 +7606,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$17(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$17(Constructor.prototype, protoProps);
+  function _create_class$15(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$15(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _get_prototype_of$r(o) {
@@ -6415,7 +7644,7 @@
       })();
   }
   function _possible_constructor_return$r(self, call) {
-      if (call && (_type_of$12(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$10(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$r(self);
   }
   function _set_prototype_of$r(o, p) {
@@ -6425,21 +7654,21 @@
       };
       return _set_prototype_of$r(o, p);
   }
-  function _type_of$12(obj) {
+  function _type_of$10(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$11 = Object.defineProperty;
-  var __defNormalProp$11 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$11(obj, key, {
+  var __defProp$$ = Object.defineProperty;
+  var __defNormalProp$$ = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$$(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$11 = function __publicField(obj, key, value) {
-      return __defNormalProp$11(obj, (typeof key === "undefined" ? "undefined" : _type_of$12(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$$ = function __publicField(obj, key, value) {
+      return __defNormalProp$$(obj, (typeof key === "undefined" ? "undefined" : _type_of$10(key)) !== "symbol" ? key + "" : key, value);
   };
   var RollupActionType = /* @__PURE__ */ function(RollupActionType2) {
       RollupActionType2["SATISFIED"] = "satisfied";
@@ -6468,20 +7697,20 @@
       _inherits$r(RollupCondition, BaseCMI);
       function RollupCondition() {
           var condition = arguments.length > 0 && arguments[0] !== void 0 /* ALWAYS */  ? arguments[0] : "always", parameters = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : /* @__PURE__ */ new Map(), operator = arguments.length > 2 && arguments[2] !== void 0 /* NO_OP */  ? arguments[2] : "noOp";
-          _class_call_check$17(this, RollupCondition);
+          _class_call_check$15(this, RollupCondition);
           var _this;
           _this = _call_super$r(this, RollupCondition, [
               "rollupCondition"
           ]);
-          __publicField$11(_this, "_condition", "always" /* ALWAYS */ );
-          __publicField$11(_this, "_parameters", /* @__PURE__ */ new Map());
-          __publicField$11(_this, "_operator", "noOp" /* NO_OP */ );
+          __publicField$$(_this, "_condition", "always" /* ALWAYS */ );
+          __publicField$$(_this, "_parameters", /* @__PURE__ */ new Map());
+          __publicField$$(_this, "_operator", "noOp" /* NO_OP */ );
           _this._condition = condition;
           _this._parameters = parameters;
           _this._operator = operator;
           return _this;
       }
-      _create_class$17(RollupCondition, [
+      _create_class$15(RollupCondition, [
           {
               /**
      * Called when the API needs to be reset
@@ -6646,17 +7875,17 @@
       _inherits$r(RollupRule, BaseCMI);
       function RollupRule() {
           var action = arguments.length > 0 && arguments[0] !== void 0 /* SATISFIED */  ? arguments[0] : "satisfied", consideration = arguments.length > 1 && arguments[1] !== void 0 /* ALL */  ? arguments[1] : "all", minimumCount = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : 0, minimumPercent = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0, conditionCombination = arguments.length > 4 && arguments[4] !== void 0 /* ANY */  ? arguments[4] : "any";
-          _class_call_check$17(this, RollupRule);
+          _class_call_check$15(this, RollupRule);
           var _this;
           _this = _call_super$r(this, RollupRule, [
               "rollupRule"
           ]);
-          __publicField$11(_this, "_conditions", []);
-          __publicField$11(_this, "_action", "satisfied" /* SATISFIED */ );
-          __publicField$11(_this, "_consideration", "all" /* ALL */ );
-          __publicField$11(_this, "_minimumCount", 0);
-          __publicField$11(_this, "_minimumPercent", 0);
-          __publicField$11(_this, "conditionCombination", "any" /* ANY */ );
+          __publicField$$(_this, "_conditions", []);
+          __publicField$$(_this, "_action", "satisfied" /* SATISFIED */ );
+          __publicField$$(_this, "_consideration", "all" /* ALL */ );
+          __publicField$$(_this, "_minimumCount", 0);
+          __publicField$$(_this, "_minimumPercent", 0);
+          __publicField$$(_this, "conditionCombination", "any" /* ANY */ );
           _this._action = action;
           _this._consideration = consideration;
           _this._minimumCount = minimumCount;
@@ -6664,7 +7893,7 @@
           _this.conditionCombination = conditionCombination;
           return _this;
       }
-      _create_class$17(RollupRule, [
+      _create_class$15(RollupRule, [
           {
               /**
      * Called when the API needs to be reset
@@ -6841,15 +8070,15 @@
   var RollupRules = /*#__PURE__*/ function(BaseCMI) {
       _inherits$r(RollupRules, BaseCMI);
       function RollupRules() {
-          _class_call_check$17(this, RollupRules);
+          _class_call_check$15(this, RollupRules);
           var _this;
           _this = _call_super$r(this, RollupRules, [
               "rollupRules"
           ]);
-          __publicField$11(_this, "_rules", []);
+          __publicField$$(_this, "_rules", []);
           return _this;
       }
-      _create_class$17(RollupRules, [
+      _create_class$15(RollupRules, [
           {
               /**
      * Called when the API needs to be reset
@@ -7097,13 +8326,13 @@
       return RollupRules;
   }(BaseCMI);
 
-  function _array_like_to_array$j(arr, len) {
+  function _array_like_to_array$i(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
   function _array_without_holes$b(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$j(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$i(arr);
   }
   function _assert_this_initialized$q(self) {
       if (self === void 0) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
@@ -7113,10 +8342,10 @@
       derived = _get_prototype_of$q(derived);
       return _possible_constructor_return$q(_this, _is_native_reflect_construct$q() ? Reflect.construct(derived, args || [], _get_prototype_of$q(_this).constructor) : derived.apply(_this, args));
   }
-  function _class_call_check$16(instance, Constructor) {
+  function _class_call_check$14(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$16(target, props) {
+  function _defineProperties$14(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -7125,9 +8354,9 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$16(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$16(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$16(Constructor, staticProps);
+  function _create_class$14(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$14(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$14(Constructor, staticProps);
       return Constructor;
   }
   function _define_property$k(obj, key, value) {
@@ -7211,7 +8440,7 @@
       return target;
   }
   function _possible_constructor_return$q(self, call) {
-      if (call && (_type_of$11(call) === "object" || typeof call === "function")) return call;
+      if (call && (_type_of$$(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$q(self);
   }
   function _set_prototype_of$q(o, p) {
@@ -7229,71 +8458,71 @@
       return object;
   }
   function _to_consumable_array$b(arr) {
-      return _array_without_holes$b(arr) || _iterable_to_array$b(arr) || _unsupported_iterable_to_array$j(arr) || _non_iterable_spread$b();
+      return _array_without_holes$b(arr) || _iterable_to_array$b(arr) || _unsupported_iterable_to_array$i(arr) || _non_iterable_spread$b();
   }
-  function _type_of$11(obj) {
+  function _type_of$$(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$j(o, minLen) {
+  function _unsupported_iterable_to_array$i(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$j(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$i(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$j(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$i(o, minLen);
   }
-  var __defProp$10 = Object.defineProperty;
-  var __defNormalProp$10 = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$10(obj, key, {
+  var __defProp$_ = Object.defineProperty;
+  var __defNormalProp$_ = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$_(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$10 = function __publicField(obj, key, value) {
-      return __defNormalProp$10(obj, (typeof key === "undefined" ? "undefined" : _type_of$11(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$_ = function __publicField(obj, key, value) {
+      return __defNormalProp$_(obj, (typeof key === "undefined" ? "undefined" : _type_of$$(key)) !== "symbol" ? key + "" : key, value);
   };
   var ActivityObjective = /*#__PURE__*/ function() {
       function ActivityObjective(id) {
           var options = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-          _class_call_check$16(this, ActivityObjective);
+          _class_call_check$14(this, ActivityObjective);
           var _options_description, _options_satisfiedByMeasure, _options_minNormalizedMeasure, _options_isPrimary;
-          __publicField$10(this, "_id");
-          __publicField$10(this, "_description");
-          __publicField$10(this, "_satisfiedByMeasure");
-          __publicField$10(this, "_minNormalizedMeasure");
-          __publicField$10(this, "_mapInfo");
-          __publicField$10(this, "_isPrimary");
-          __publicField$10(this, "_satisfiedStatus", false);
-          __publicField$10(this, "_satisfiedStatusKnown", false);
+          __publicField$_(this, "_id");
+          __publicField$_(this, "_description");
+          __publicField$_(this, "_satisfiedByMeasure");
+          __publicField$_(this, "_minNormalizedMeasure");
+          __publicField$_(this, "_mapInfo");
+          __publicField$_(this, "_isPrimary");
+          __publicField$_(this, "_satisfiedStatus", false);
+          __publicField$_(this, "_satisfiedStatusKnown", false);
           // Note: measureStatus has no dirty flag because it is not synchronized to global
           // objectives. It serves as a validity gate for other synced properties.
-          __publicField$10(this, "_measureStatus", false);
-          __publicField$10(this, "_normalizedMeasure", 0);
-          __publicField$10(this, "_rawScore", "");
-          __publicField$10(this, "_rawScoreKnown", false);
-          __publicField$10(this, "_minScore", "");
-          __publicField$10(this, "_minScoreKnown", false);
-          __publicField$10(this, "_maxScore", "");
-          __publicField$10(this, "_maxScoreKnown", false);
-          __publicField$10(this, "_progressMeasure", 0);
-          __publicField$10(this, "_progressMeasureStatus", false);
-          __publicField$10(this, "_completionStatus", CompletionStatus.UNKNOWN);
-          __publicField$10(this, "_progressStatus", false);
+          __publicField$_(this, "_measureStatus", false);
+          __publicField$_(this, "_normalizedMeasure", 0);
+          __publicField$_(this, "_rawScore", "");
+          __publicField$_(this, "_rawScoreKnown", false);
+          __publicField$_(this, "_minScore", "");
+          __publicField$_(this, "_minScoreKnown", false);
+          __publicField$_(this, "_maxScore", "");
+          __publicField$_(this, "_maxScoreKnown", false);
+          __publicField$_(this, "_progressMeasure", 0);
+          __publicField$_(this, "_progressMeasureStatus", false);
+          __publicField$_(this, "_completionStatus", CompletionStatus.UNKNOWN);
+          __publicField$_(this, "_progressStatus", false);
           // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
-          __publicField$10(this, "_mappedSatisfaction", false);
-          __publicField$10(this, "_mappedMeasure", false);
-          __publicField$10(this, "_mappedProgress", false);
+          __publicField$_(this, "_mappedSatisfaction", false);
+          __publicField$_(this, "_mappedMeasure", false);
+          __publicField$_(this, "_mappedProgress", false);
           // Dirty flags for tracking which properties have been modified locally
-          __publicField$10(this, "_satisfiedStatusDirty", false);
-          __publicField$10(this, "_normalizedMeasureDirty", false);
-          __publicField$10(this, "_completionStatusDirty", false);
-          __publicField$10(this, "_progressMeasureDirty", false);
-          __publicField$10(this, "_rawScoreDirty", false);
-          __publicField$10(this, "_minScoreDirty", false);
-          __publicField$10(this, "_maxScoreDirty", false);
+          __publicField$_(this, "_satisfiedStatusDirty", false);
+          __publicField$_(this, "_normalizedMeasureDirty", false);
+          __publicField$_(this, "_completionStatusDirty", false);
+          __publicField$_(this, "_progressMeasureDirty", false);
+          __publicField$_(this, "_rawScoreDirty", false);
+          __publicField$_(this, "_minScoreDirty", false);
+          __publicField$_(this, "_maxScoreDirty", false);
           this._id = id;
           this._description = (_options_description = options.description) !== null && _options_description !== void 0 ? _options_description : null;
           this._satisfiedByMeasure = (_options_satisfiedByMeasure = options.satisfiedByMeasure) !== null && _options_satisfiedByMeasure !== void 0 ? _options_satisfiedByMeasure : false;
@@ -7301,7 +8530,7 @@
           this._mapInfo = options.mapInfo ? _to_consumable_array$b(options.mapInfo) : [];
           this._isPrimary = (_options_isPrimary = options.isPrimary) !== null && _options_isPrimary !== void 0 ? _options_isPrimary : false;
       }
-      _create_class$16(ActivityObjective, [
+      _create_class$14(ActivityObjective, [
           {
               key: "id",
               get: function get() {
@@ -7858,98 +9087,98 @@
       _inherits$q(Activity, BaseCMI);
       function Activity() {
           var id = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", title = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : "";
-          _class_call_check$16(this, Activity);
+          _class_call_check$14(this, Activity);
           var _this;
           _this = _call_super$q(this, Activity, [
               "activity"
           ]);
-          __publicField$10(_this, "_id", "");
-          __publicField$10(_this, "_title", "");
-          __publicField$10(_this, "_children", []);
-          __publicField$10(_this, "_parent", null);
-          __publicField$10(_this, "_isVisible", true);
-          __publicField$10(_this, "_isActive", false);
-          __publicField$10(_this, "_isSuspended", false);
+          __publicField$_(_this, "_id", "");
+          __publicField$_(_this, "_title", "");
+          __publicField$_(_this, "_children", []);
+          __publicField$_(_this, "_parent", null);
+          __publicField$_(_this, "_isVisible", true);
+          __publicField$_(_this, "_isActive", false);
+          __publicField$_(_this, "_isSuspended", false);
           // Transient delivery context. This is deliberately excluded from persisted activity state.
-          __publicField$10(_this, "_deliveryWasResumed", false);
-          __publicField$10(_this, "_statusHeldBack", false);
-          __publicField$10(_this, "_isCompleted", false);
-          __publicField$10(_this, "_completionStatus", CompletionStatus.UNKNOWN);
-          __publicField$10(_this, "_successStatus", SuccessStatus.UNKNOWN);
-          __publicField$10(_this, "_attemptCount", 0);
-          __publicField$10(_this, "_objectiveInfoAvailableInCurrentParentAttempt", true);
-          __publicField$10(_this, "_progressInfoAvailableInCurrentParentAttempt", true);
-          __publicField$10(_this, "_attemptCompletionAmount", 0);
-          __publicField$10(_this, "_attemptAbsoluteDuration", "PT0H0M0S");
-          __publicField$10(_this, "_attemptExperiencedDuration", "PT0H0M0S");
-          __publicField$10(_this, "_activityAbsoluteDuration", "PT0H0M0S");
-          __publicField$10(_this, "_activityExperiencedDuration", "PT0H0M0S");
+          __publicField$_(_this, "_deliveryWasResumed", false);
+          __publicField$_(_this, "_statusHeldBack", false);
+          __publicField$_(_this, "_isCompleted", false);
+          __publicField$_(_this, "_completionStatus", CompletionStatus.UNKNOWN);
+          __publicField$_(_this, "_successStatus", SuccessStatus.UNKNOWN);
+          __publicField$_(_this, "_attemptCount", 0);
+          __publicField$_(_this, "_objectiveInfoAvailableInCurrentParentAttempt", true);
+          __publicField$_(_this, "_progressInfoAvailableInCurrentParentAttempt", true);
+          __publicField$_(_this, "_attemptCompletionAmount", 0);
+          __publicField$_(_this, "_attemptAbsoluteDuration", "PT0H0M0S");
+          __publicField$_(_this, "_attemptExperiencedDuration", "PT0H0M0S");
+          __publicField$_(_this, "_activityAbsoluteDuration", "PT0H0M0S");
+          __publicField$_(_this, "_activityExperiencedDuration", "PT0H0M0S");
           // Duration tracking fields (separate from limits) - actual calculated values
-          __publicField$10(_this, "_attemptAbsoluteDurationValue", "PT0H0M0S");
-          __publicField$10(_this, "_attemptExperiencedDurationValue", "PT0H0M0S");
-          __publicField$10(_this, "_activityAbsoluteDurationValue", "PT0H0M0S");
-          __publicField$10(_this, "_activityExperiencedDurationValue", "PT0H0M0S");
+          __publicField$_(_this, "_attemptAbsoluteDurationValue", "PT0H0M0S");
+          __publicField$_(_this, "_attemptExperiencedDurationValue", "PT0H0M0S");
+          __publicField$_(_this, "_activityAbsoluteDurationValue", "PT0H0M0S");
+          __publicField$_(_this, "_activityExperiencedDurationValue", "PT0H0M0S");
           // Timestamp tracking for duration calculation
-          __publicField$10(_this, "_activityStartTimestampUtc", null);
-          __publicField$10(_this, "_attemptStartTimestampUtc", null);
-          __publicField$10(_this, "_activityEndedDate", null);
-          __publicField$10(_this, "_objectiveSatisfiedStatus", false);
-          __publicField$10(_this, "_objectiveSatisfiedStatusKnown", false);
-          __publicField$10(_this, "_objectiveMeasureStatus", false);
-          __publicField$10(_this, "_objectiveNormalizedMeasure", 0);
-          __publicField$10(_this, "_scaledPassingScore", 1);
+          __publicField$_(_this, "_activityStartTimestampUtc", null);
+          __publicField$_(_this, "_attemptStartTimestampUtc", null);
+          __publicField$_(_this, "_activityEndedDate", null);
+          __publicField$_(_this, "_objectiveSatisfiedStatus", false);
+          __publicField$_(_this, "_objectiveSatisfiedStatusKnown", false);
+          __publicField$_(_this, "_objectiveMeasureStatus", false);
+          __publicField$_(_this, "_objectiveNormalizedMeasure", 0);
+          __publicField$_(_this, "_scaledPassingScore", 1);
           // SCORM default minimum normalized measure
           // Dirty flags for tracking which activity-level objective properties have been modified locally
-          __publicField$10(_this, "_objectiveSatisfiedStatusDirty", false);
-          __publicField$10(_this, "_objectiveNormalizedMeasureDirty", false);
-          __publicField$10(_this, "_objectiveMeasureStatusDirty", false);
-          __publicField$10(_this, "_progressMeasure", 0);
-          __publicField$10(_this, "_progressMeasureStatus", false);
-          __publicField$10(_this, "_location", "");
-          __publicField$10(_this, "_attemptAbsoluteStartTime", "");
-          __publicField$10(_this, "_learnerPrefs", null);
-          __publicField$10(_this, "_activityAttemptActive", false);
-          __publicField$10(_this, "_isHiddenFromChoice", false);
-          __publicField$10(_this, "_isAvailable", true);
+          __publicField$_(_this, "_objectiveSatisfiedStatusDirty", false);
+          __publicField$_(_this, "_objectiveNormalizedMeasureDirty", false);
+          __publicField$_(_this, "_objectiveMeasureStatusDirty", false);
+          __publicField$_(_this, "_progressMeasure", 0);
+          __publicField$_(_this, "_progressMeasureStatus", false);
+          __publicField$_(_this, "_location", "");
+          __publicField$_(_this, "_attemptAbsoluteStartTime", "");
+          __publicField$_(_this, "_learnerPrefs", null);
+          __publicField$_(_this, "_activityAttemptActive", false);
+          __publicField$_(_this, "_isHiddenFromChoice", false);
+          __publicField$_(_this, "_isAvailable", true);
           // The LMS settings, kept apart from the flags that selection changes.
-          __publicField$10(_this, "configuredAvailable", true);
-          __publicField$10(_this, "configuredHidden", false);
-          __publicField$10(_this, "_hideLmsUi", []);
-          __publicField$10(_this, "_auxiliaryResources", []);
-          __publicField$10(_this, "_sharedDataMaps", []);
-          __publicField$10(_this, "_attemptLimit", null);
-          __publicField$10(_this, "_attemptAbsoluteDurationLimit", null);
-          __publicField$10(_this, "_activityAbsoluteDurationLimit", null);
-          __publicField$10(_this, "_timeLimitAction", null);
-          __publicField$10(_this, "_timeLimitDuration", null);
-          __publicField$10(_this, "_beginTimeLimit", null);
-          __publicField$10(_this, "_endTimeLimit", null);
-          __publicField$10(_this, "_launchData", "");
-          __publicField$10(_this, "_credit", "credit");
-          __publicField$10(_this, "_maxTimeAllowed", "");
-          __publicField$10(_this, "_completionThreshold", "");
-          __publicField$10(_this, "_sequencingControls");
-          __publicField$10(_this, "_sequencingRules");
-          __publicField$10(_this, "_rollupRules");
-          __publicField$10(_this, "_processedChildren", null);
-          __publicField$10(_this, "_isNewAttempt", false);
-          __publicField$10(_this, "_primaryObjective", null);
-          __publicField$10(_this, "_objectives", []);
-          __publicField$10(_this, "_rollupConsiderations", {
+          __publicField$_(_this, "configuredAvailable", true);
+          __publicField$_(_this, "configuredHidden", false);
+          __publicField$_(_this, "_hideLmsUi", []);
+          __publicField$_(_this, "_auxiliaryResources", []);
+          __publicField$_(_this, "_sharedDataMaps", []);
+          __publicField$_(_this, "_attemptLimit", null);
+          __publicField$_(_this, "_attemptAbsoluteDurationLimit", null);
+          __publicField$_(_this, "_activityAbsoluteDurationLimit", null);
+          __publicField$_(_this, "_timeLimitAction", null);
+          __publicField$_(_this, "_timeLimitDuration", null);
+          __publicField$_(_this, "_beginTimeLimit", null);
+          __publicField$_(_this, "_endTimeLimit", null);
+          __publicField$_(_this, "_launchData", "");
+          __publicField$_(_this, "_credit", "credit");
+          __publicField$_(_this, "_maxTimeAllowed", "");
+          __publicField$_(_this, "_completionThreshold", "");
+          __publicField$_(_this, "_sequencingControls");
+          __publicField$_(_this, "_sequencingRules");
+          __publicField$_(_this, "_rollupRules");
+          __publicField$_(_this, "_processedChildren", null);
+          __publicField$_(_this, "_isNewAttempt", false);
+          __publicField$_(_this, "_primaryObjective", null);
+          __publicField$_(_this, "_objectives", []);
+          __publicField$_(_this, "_rollupConsiderations", {
               requiredForSatisfied: "always",
               requiredForNotSatisfied: "always",
               requiredForCompleted: "always",
               requiredForIncomplete: "always",
               measureSatisfactionIfActive: true
           });
-          __publicField$10(_this, "_wasSkipped", false);
-          __publicField$10(_this, "_attemptProgressStatus", false);
-          __publicField$10(_this, "_wasAutoCompleted", false);
-          __publicField$10(_this, "_wasAutoSatisfied", false);
-          __publicField$10(_this, "_completedByMeasure", false);
-          __publicField$10(_this, "_minProgressMeasure", 1);
-          __publicField$10(_this, "_progressWeight", 1);
-          __publicField$10(_this, "_attemptCompletionAmountStatus", false);
+          __publicField$_(_this, "_wasSkipped", false);
+          __publicField$_(_this, "_attemptProgressStatus", false);
+          __publicField$_(_this, "_wasAutoCompleted", false);
+          __publicField$_(_this, "_wasAutoSatisfied", false);
+          __publicField$_(_this, "_completedByMeasure", false);
+          __publicField$_(_this, "_minProgressMeasure", 1);
+          __publicField$_(_this, "_progressWeight", 1);
+          __publicField$_(_this, "_attemptCompletionAmountStatus", false);
           _this._id = id;
           _this._title = title;
           _this._sequencingControls = new SequencingControls();
@@ -7959,7 +9188,7 @@
           _this._objectives = [];
           return _this;
       }
-      _create_class$16(Activity, [
+      _create_class$14(Activity, [
           {
               /**
      * Called when the API has been initialized after the CMI has been created
@@ -10176,10 +11405,10 @@
       return Activity;
   }(BaseCMI);
 
-  function _class_call_check$15(instance, Constructor) {
+  function _class_call_check$13(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$15(target, props) {
+  function _defineProperties$13(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -10188,9 +11417,9 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$15(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$15(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$15(Constructor, staticProps);
+  function _create_class$13(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$13(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$13(Constructor, staticProps);
       return Constructor;
   }
   function _instanceof$d(left, right) {
@@ -10199,29 +11428,29 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _type_of$10(obj) {
+  function _type_of$_(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$$ = Object.defineProperty;
-  var __defNormalProp$$ = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$$(obj, key, {
+  var __defProp$Z = Object.defineProperty;
+  var __defNormalProp$Z = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$Z(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$$ = function __publicField(obj, key, value) {
-      return __defNormalProp$$(obj, (_type_of$10(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$Z = function __publicField(obj, key, value) {
+      return __defNormalProp$Z(obj, (_type_of$_(key)) !== "symbol" ? key + "" : key, value);
   };
   var GlobalObjectiveSynchronizer = /*#__PURE__*/ function() {
       function GlobalObjectiveSynchronizer(eventCallback) {
-          _class_call_check$15(this, GlobalObjectiveSynchronizer);
-          __publicField$$(this, "eventCallback");
+          _class_call_check$13(this, GlobalObjectiveSynchronizer);
+          __publicField$Z(this, "eventCallback");
           this.eventCallback = eventCallback || null;
       }
-      _create_class$15(GlobalObjectiveSynchronizer, [
+      _create_class$13(GlobalObjectiveSynchronizer, [
           {
               /**
      * Process global objective mapping for shared objectives
@@ -11094,10 +12323,10 @@
       return GlobalObjectiveSynchronizer;
   }();
 
-  function _class_call_check$14(instance, Constructor) {
+  function _class_call_check$12(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$14(target, props) {
+  function _defineProperties$12(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -11106,8 +12335,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$14(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$14(Constructor.prototype, protoProps);
+  function _create_class$12(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$12(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$j(obj, key, value) {
@@ -11136,21 +12365,21 @@
       }
       return target;
   }
-  function _type_of$$(obj) {
+  function _type_of$Z(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$_ = Object.defineProperty;
-  var __defNormalProp$_ = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$_(obj, key, {
+  var __defProp$Y = Object.defineProperty;
+  var __defNormalProp$Y = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$Y(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$_ = function __publicField(obj, key, value) {
-      return __defNormalProp$_(obj, (typeof key === "undefined" ? "undefined" : _type_of$$(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$Y = function __publicField(obj, key, value) {
+      return __defNormalProp$Y(obj, (typeof key === "undefined" ? "undefined" : _type_of$Z(key)) !== "symbol" ? key + "" : key, value);
   };
   var objectiveProjections = /* @__PURE__ */ new WeakMap();
   function createObjectiveProjection(activityTree, globalObjectives) {
@@ -11166,14 +12395,14 @@
   }
   var ObjectiveEvaluationContext = /*#__PURE__*/ function() {
       function ObjectiveEvaluationContext(activityTree, globalObjectives) {
-          _class_call_check$14(this, ObjectiveEvaluationContext);
-          __publicField$_(this, "activityTree", activityTree);
-          __publicField$_(this, "globalObjectives", globalObjectives);
-          __publicField$_(this, "synchronizer", new GlobalObjectiveSynchronizer());
-          __publicField$_(this, "treeQueries");
+          _class_call_check$12(this, ObjectiveEvaluationContext);
+          __publicField$Y(this, "activityTree", activityTree);
+          __publicField$Y(this, "globalObjectives", globalObjectives);
+          __publicField$Y(this, "synchronizer", new GlobalObjectiveSynchronizer());
+          __publicField$Y(this, "treeQueries");
           this.treeQueries = new ActivityTreeQueries(activityTree);
       }
-      _create_class$14(ObjectiveEvaluationContext, [
+      _create_class$12(ObjectiveEvaluationContext, [
           {
               /**
      * Overlay the old branch's write maps on copied global entries, then read them
@@ -11265,18 +12494,18 @@
       return ObjectiveEvaluationContext;
   }();
 
-  function _array_like_to_array$i(arr, len) {
+  function _array_like_to_array$h(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
   function _array_without_holes$a(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$i(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$h(arr);
   }
-  function _class_call_check$13(instance, Constructor) {
+  function _class_call_check$11(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$13(target, props) {
+  function _defineProperties$11(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -11285,8 +12514,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$13(Constructor, protoProps, staticProps) {
-      if (staticProps) _defineProperties$13(Constructor, staticProps);
+  function _create_class$11(Constructor, protoProps, staticProps) {
+      if (staticProps) _defineProperties$11(Constructor, staticProps);
       return Constructor;
   }
   function _iterable_to_array$a(iter) {
@@ -11298,21 +12527,21 @@
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _to_consumable_array$a(arr) {
-      return _array_without_holes$a(arr) || _iterable_to_array$a(arr) || _unsupported_iterable_to_array$i(arr) || _non_iterable_spread$a();
+      return _array_without_holes$a(arr) || _iterable_to_array$a(arr) || _unsupported_iterable_to_array$h(arr) || _non_iterable_spread$a();
   }
-  function _unsupported_iterable_to_array$i(o, minLen) {
+  function _unsupported_iterable_to_array$h(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$i(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$h(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$i(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$h(o, minLen);
   }
   var SelectionRandomization = /*#__PURE__*/ function() {
       function SelectionRandomization() {
-          _class_call_check$13(this, SelectionRandomization);
+          _class_call_check$11(this, SelectionRandomization);
       }
-      _create_class$13(SelectionRandomization, null, [
+      _create_class$11(SelectionRandomization, null, [
           {
               key: "selectChildrenProcess",
               value: /**
@@ -11577,18 +12806,18 @@
       return SelectionRandomization;
   }();
 
-  function _array_like_to_array$h(arr, len) {
+  function _array_like_to_array$g(arr, len) {
       if (len == null || len > arr.length) len = arr.length;
       for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
       return arr2;
   }
   function _array_without_holes$9(arr) {
-      if (Array.isArray(arr)) return _array_like_to_array$h(arr);
+      if (Array.isArray(arr)) return _array_like_to_array$g(arr);
   }
-  function _class_call_check$12(instance, Constructor) {
+  function _class_call_check$10(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$12(target, props) {
+  function _defineProperties$10(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -11597,8 +12826,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$12(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$12(Constructor.prototype, protoProps);
+  function _create_class$10(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$10(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _iterable_to_array$9(iter) {
@@ -11610,41 +12839,41 @@
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   function _to_consumable_array$9(arr) {
-      return _array_without_holes$9(arr) || _iterable_to_array$9(arr) || _unsupported_iterable_to_array$h(arr) || _non_iterable_spread$9();
+      return _array_without_holes$9(arr) || _iterable_to_array$9(arr) || _unsupported_iterable_to_array$g(arr) || _non_iterable_spread$9();
   }
-  function _type_of$_(obj) {
+  function _type_of$Y(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$h(o, minLen) {
+  function _unsupported_iterable_to_array$g(o, minLen) {
       if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$h(o, minLen);
+      if (typeof o === "string") return _array_like_to_array$g(o, minLen);
       var n = Object.prototype.toString.call(o).slice(8, -1);
       if (n === "Object" && o.constructor) n = o.constructor.name;
       if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$h(o, minLen);
+      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$g(o, minLen);
   }
-  var __defProp$Z = Object.defineProperty;
-  var __defNormalProp$Z = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$Z(obj, key, {
+  var __defProp$X = Object.defineProperty;
+  var __defNormalProp$X = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$X(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$Z = function __publicField(obj, key, value) {
-      return __defNormalProp$Z(obj, (typeof key === "undefined" ? "undefined" : _type_of$_(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$X = function __publicField(obj, key, value) {
+      return __defNormalProp$X(obj, (typeof key === "undefined" ? "undefined" : _type_of$Y(key)) !== "symbol" ? key + "" : key, value);
   };
   var FlowTraversalService = /*#__PURE__*/ function() {
       function FlowTraversalService(activityTree, ruleEngine) {
-          _class_call_check$12(this, FlowTraversalService);
-          __publicField$Z(this, "activityTree", activityTree);
-          __publicField$Z(this, "ruleEngine", ruleEngine);
-          __publicField$Z(this, "pendingDraws", /* @__PURE__ */ new Map());
-          __publicField$Z(this, "activityEvaluationCallback", null);
+          _class_call_check$10(this, FlowTraversalService);
+          __publicField$X(this, "activityTree", activityTree);
+          __publicField$X(this, "ruleEngine", ruleEngine);
+          __publicField$X(this, "pendingDraws", /* @__PURE__ */ new Map());
+          __publicField$X(this, "activityEvaluationCallback", null);
       }
-      _create_class$12(FlowTraversalService, [
+      _create_class$10(FlowTraversalService, [
           {
               /**
      * Supply a disposable objective view for candidate preconditions.
@@ -11947,11 +13176,12 @@
      * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - evaluates only the Skipped sequencing rule set before cluster descent.
      */ key: "checkSkippedRuleSet",
               value: function checkSkippedRuleSet(activity) {
+                  var predictOnly = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
                   var skippedRules = activity.sequencingRules.preConditionRules.filter(function(rule) {
                       return rule.action === RuleActionType.SKIP;
                   });
                   var wasSkipped = this.ruleEngine.checkSequencingRules(this.getActivityForEvaluation(activity), skippedRules) === RuleActionType.SKIP;
-                  activity.wasSkipped = wasSkipped;
+                  if (!predictOnly) activity.wasSkipped = wasSkipped;
                   return wasSkipped;
               }
           },
@@ -11963,7 +13193,7 @@
      * @return {boolean} - True if activity can be delivered
      */ key: "checkActivityProcess",
               value: function checkActivityProcess(activity) {
-                  var ignoreSkip = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+                  var ignoreSkip = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false, predictOnly = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
                   if (!activity.isAvailable) {
                       return false;
                   }
@@ -11978,7 +13208,7 @@
                       })) !== RuleActionType.DISABLED,
                       wasSkipped: false
                   } : callback && !isObjectiveProjection(callback) ? this.ruleEngine.canDeliverActivity(evaluationActivity) : this.ruleEngine.evaluateDeliveryPreconditions(evaluationActivity);
-                  activity.wasSkipped = deliveryCheck.wasSkipped;
+                  if (!predictOnly) activity.wasSkipped = deliveryCheck.wasSkipped;
                   return deliveryCheck.canDeliver;
               }
           },
@@ -12167,10 +13397,10 @@
       return FlowTraversalService;
   }();
 
-  function _class_call_check$11(instance, Constructor) {
+  function _class_call_check$$(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$11(target, props) {
+  function _defineProperties$$(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -12179,33 +13409,33 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$11(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$11(Constructor.prototype, protoProps);
+  function _create_class$$(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$$(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$Z(obj) {
+  function _type_of$X(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$Y = Object.defineProperty;
-  var __defNormalProp$Y = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$Y(obj, key, {
+  var __defProp$W = Object.defineProperty;
+  var __defNormalProp$W = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$W(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$Y = function __publicField(obj, key, value) {
-      return __defNormalProp$Y(obj, (typeof key === "undefined" ? "undefined" : _type_of$Z(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$W = function __publicField(obj, key, value) {
+      return __defNormalProp$W(obj, (typeof key === "undefined" ? "undefined" : _type_of$X(key)) !== "symbol" ? key + "" : key, value);
   };
   var FlowRequestHandler = /*#__PURE__*/ function() {
       function FlowRequestHandler(activityTree, traversalService) {
-          _class_call_check$11(this, FlowRequestHandler);
-          __publicField$Y(this, "activityTree", activityTree);
-          __publicField$Y(this, "traversalService", traversalService);
+          _class_call_check$$(this, FlowRequestHandler);
+          __publicField$W(this, "activityTree", activityTree);
+          __publicField$W(this, "traversalService", traversalService);
       }
-      _create_class$11(FlowRequestHandler, [
+      _create_class$$(FlowRequestHandler, [
           {
               /**
      * Start Sequencing Request Process (SB.2.5)
@@ -12339,18 +13569,10 @@
       return FlowRequestHandler;
   }();
 
-  function _array_like_to_array$g(arr, len) {
-      if (len == null || len > arr.length) len = arr.length;
-      for(var i = 0, arr2 = new Array(len); i < len; i++)arr2[i] = arr[i];
-      return arr2;
-  }
-  function _array_with_holes$e(arr) {
-      if (Array.isArray(arr)) return arr;
-  }
-  function _class_call_check$10(instance, Constructor) {
+  function _class_call_check$_(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$10(target, props) {
+  function _defineProperties$_(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -12359,75 +13581,37 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$10(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$10(Constructor.prototype, protoProps);
+  function _create_class$_(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$_(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _iterable_to_array_limit$e(arr, i) {
-      var _i = arr == null ? null : typeof Symbol !== "undefined" && arr[Symbol.iterator] || arr["@@iterator"];
-      if (_i == null) return;
-      var _arr = [];
-      var _n = true;
-      var _d = false;
-      var _s, _e;
-      try {
-          for(_i = _i.call(arr); !(_n = (_s = _i.next()).done); _n = true){
-              _arr.push(_s.value);
-              if (i && _arr.length === i) break;
-          }
-      } catch (err) {
-          _d = true;
-          _e = err;
-      } finally{
-          try {
-              if (!_n && _i["return"] != null) _i["return"]();
-          } finally{
-              if (_d) throw _e;
-          }
-      }
-      return _arr;
-  }
-  function _non_iterable_rest$e() {
-      throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  function _sliced_to_array$e(arr, i) {
-      return _array_with_holes$e(arr) || _iterable_to_array_limit$e(arr, i) || _unsupported_iterable_to_array$g(arr, i) || _non_iterable_rest$e();
-  }
-  function _type_of$Y(obj) {
+  function _type_of$W(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  function _unsupported_iterable_to_array$g(o, minLen) {
-      if (!o) return;
-      if (typeof o === "string") return _array_like_to_array$g(o, minLen);
-      var n = Object.prototype.toString.call(o).slice(8, -1);
-      if (n === "Object" && o.constructor) n = o.constructor.name;
-      if (n === "Map" || n === "Set") return Array.from(o);
-      if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$g(o, minLen);
-  }
-  var __defProp$X = Object.defineProperty;
-  var __defNormalProp$X = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$X(obj, key, {
+  var __defProp$V = Object.defineProperty;
+  var __defNormalProp$V = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$V(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$X = function __publicField(obj, key, value) {
-      return __defNormalProp$X(obj, (typeof key === "undefined" ? "undefined" : _type_of$Y(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$V = function __publicField(obj, key, value) {
+      return __defNormalProp$V(obj, (typeof key === "undefined" ? "undefined" : _type_of$W(key)) !== "symbol" ? key + "" : key, value);
   };
   var ChoiceRequestHandler = /*#__PURE__*/ function() {
       function ChoiceRequestHandler(activityTree, constraintValidator, traversalService, treeQueries, getNow, getElapsedSeconds) {
-          _class_call_check$10(this, ChoiceRequestHandler);
-          __publicField$X(this, "activityTree", activityTree);
-          __publicField$X(this, "constraintValidator", constraintValidator);
-          __publicField$X(this, "traversalService", traversalService);
-          __publicField$X(this, "treeQueries", treeQueries);
-          __publicField$X(this, "getNow", getNow);
-          __publicField$X(this, "getElapsedSeconds", getElapsedSeconds);
+          _class_call_check$_(this, ChoiceRequestHandler);
+          __publicField$V(this, "activityTree", activityTree);
+          __publicField$V(this, "constraintValidator", constraintValidator);
+          __publicField$V(this, "traversalService", traversalService);
+          __publicField$V(this, "treeQueries", treeQueries);
+          __publicField$V(this, "getNow", getNow);
+          __publicField$V(this, "getElapsedSeconds", getElapsedSeconds);
       }
-      _create_class$10(ChoiceRequestHandler, [
+      _create_class$_(ChoiceRequestHandler, [
           {
               /**
      * Choice Sequencing Request Process (SB.2.9)
@@ -12477,7 +13661,7 @@
                       };
                       for(var _iterator = this.treeQueries.getPathToRoot(targetActivity)[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var _ret = (_this1 = this, _loop());
-                          if (_type_of$Y(_ret) === "object") return _ret.v;
+                          if (_type_of$W(_ret) === "object") return _ret.v;
                       }
                   } catch (err) {
                       _didIteratorError = true;
@@ -12493,11 +13677,11 @@
                           }
                       }
                   }
-                  if (!predictOnly && this.stopsForwardTraversal(currentActivity, targetActivity)) {
+                  if (this.stopsForwardTraversal(currentActivity, targetActivity)) {
                       result.exception = "SB.2.4-1";
                       return result;
                   }
-                  if (!this.traversalService.checkActivityProcess(targetActivity, targetActivity.children.length > 0)) {
+                  if (!this.traversalService.checkActivityProcess(targetActivity, targetActivity.children.length > 0, predictOnly)) {
                       result.exception = "SB.2.9-5";
                       return result;
                   }
@@ -12551,45 +13735,6 @@
                   }
                   var path = this.treeQueries.getPathToRoot(target);
                   return path.slice(1, path.indexOf(common) + 1).reverse().some(stops);
-              }
-          },
-          {
-              /**
-     * Preview cluster choice using the same target checks and descent as execution.
-     * @spec SN Book: SB.2.9 / SB.2.9.1 - ignore the chosen cluster's Skip set,
-     * but require a deliverable descendant.
-     */ key: "predictClusterChoice",
-              value: function predictClusterChoice(targetActivity) {
-                  var skippedState = this.activityTree.getAllActivities().map(function(activity) {
-                      return [
-                          activity,
-                          activity.wasSkipped
-                      ];
-                  });
-                  try {
-                      return this.handleChoice(targetActivity.id, null, true);
-                  } finally{
-                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                      try {
-                          for(var _iterator = skippedState[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var _step_value = _sliced_to_array$e(_step.value, 2), activity = _step_value[0], wasSkipped = _step_value[1];
-                              activity.wasSkipped = wasSkipped;
-                          }
-                      } catch (err) {
-                          _didIteratorError = true;
-                          _iteratorError = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                  _iterator.return();
-                              }
-                          } finally{
-                              if (_didIteratorError) {
-                                  throw _iteratorError;
-                              }
-                          }
-                      }
-                  }
               }
           },
           {
@@ -12744,11 +13889,11 @@
                   if (!traversalValidation.canTraverse) {
                       return new ChoiceTraversalResult(null, null);
                   }
-                  if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity) || !this.traversalService.checkActivityProcess(activity))) {
+                  if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity, predictOnly) || !this.traversalService.checkActivityProcess(activity, false, predictOnly))) {
                       return new ChoiceTraversalResult(null, null);
                   }
                   if (activity.children.length === 0) {
-                      if (this.traversalService.checkActivityProcess(activity)) {
+                      if (this.traversalService.checkActivityProcess(activity, false, predictOnly)) {
                           return new ChoiceTraversalResult(activity, null);
                       }
                       return new ChoiceTraversalResult(null, null);
@@ -12767,10 +13912,10 @@
       return ChoiceRequestHandler;
   }();
 
-  function _class_call_check$$(instance, Constructor) {
+  function _class_call_check$Z(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$$(target, props) {
+  function _defineProperties$Z(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -12779,33 +13924,33 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$$(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$$(Constructor.prototype, protoProps);
+  function _create_class$Z(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$Z(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$X(obj) {
+  function _type_of$V(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$W = Object.defineProperty;
-  var __defNormalProp$W = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$W(obj, key, {
+  var __defProp$U = Object.defineProperty;
+  var __defNormalProp$U = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$U(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$W = function __publicField(obj, key, value) {
-      return __defNormalProp$W(obj, (typeof key === "undefined" ? "undefined" : _type_of$X(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$U = function __publicField(obj, key, value) {
+      return __defNormalProp$U(obj, (typeof key === "undefined" ? "undefined" : _type_of$V(key)) !== "symbol" ? key + "" : key, value);
   };
   var ExitRequestHandler = /*#__PURE__*/ function() {
       function ExitRequestHandler(activityTree, ruleEngine) {
-          _class_call_check$$(this, ExitRequestHandler);
-          __publicField$W(this, "activityTree", activityTree);
-          __publicField$W(this, "ruleEngine", ruleEngine);
+          _class_call_check$Z(this, ExitRequestHandler);
+          __publicField$U(this, "activityTree", activityTree);
+          __publicField$U(this, "ruleEngine", ruleEngine);
       }
-      _create_class$$(ExitRequestHandler, [
+      _create_class$Z(ExitRequestHandler, [
           {
               /**
      * Exit Sequencing Request Process (SB.2.11)
@@ -12952,10 +14097,10 @@
       return ExitRequestHandler;
   }();
 
-  function _class_call_check$_(instance, Constructor) {
+  function _class_call_check$Y(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$_(target, props) {
+  function _defineProperties$Y(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -12964,33 +14109,33 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$_(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$_(Constructor.prototype, protoProps);
+  function _create_class$Y(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$Y(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$W(obj) {
+  function _type_of$U(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$V = Object.defineProperty;
-  var __defNormalProp$V = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$V(obj, key, {
+  var __defProp$T = Object.defineProperty;
+  var __defNormalProp$T = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$T(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$V = function __publicField(obj, key, value) {
-      return __defNormalProp$V(obj, (typeof key === "undefined" ? "undefined" : _type_of$W(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$T = function __publicField(obj, key, value) {
+      return __defNormalProp$T(obj, (typeof key === "undefined" ? "undefined" : _type_of$U(key)) !== "symbol" ? key + "" : key, value);
   };
   var RetryRequestHandler = /*#__PURE__*/ function() {
       function RetryRequestHandler(activityTree, traversalService) {
-          _class_call_check$_(this, RetryRequestHandler);
-          __publicField$V(this, "activityTree", activityTree);
-          __publicField$V(this, "traversalService", traversalService);
+          _class_call_check$Y(this, RetryRequestHandler);
+          __publicField$T(this, "activityTree", activityTree);
+          __publicField$T(this, "traversalService", traversalService);
       }
-      _create_class$_(RetryRequestHandler, [
+      _create_class$Y(RetryRequestHandler, [
           {
               /**
      * Retry Sequencing Request Process (SB.2.10)
@@ -13078,10 +14223,10 @@
       return RetryRequestHandler;
   }();
 
-  function _class_call_check$Z(instance, Constructor) {
+  function _class_call_check$X(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$Z(target, props) {
+  function _defineProperties$X(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -13090,51 +14235,53 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$Z(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$Z(Constructor.prototype, protoProps);
+  function _create_class$X(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$X(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$V(obj) {
+  function _type_of$T(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$U = Object.defineProperty;
-  var __defNormalProp$U = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$U(obj, key, {
+  var __defProp$S = Object.defineProperty;
+  var __defNormalProp$S = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$S(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$U = function __publicField(obj, key, value) {
-      return __defNormalProp$U(obj, (typeof key === "undefined" ? "undefined" : _type_of$V(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$S = function __publicField(obj, key, value) {
+      return __defNormalProp$S(obj, (typeof key === "undefined" ? "undefined" : _type_of$T(key)) !== "symbol" ? key + "" : key, value);
   };
   var SequencingProcess = /*#__PURE__*/ function() {
       function SequencingProcess(activityTree, _sequencingRules, _sequencingControls) {
           var _this = this;
           var options = arguments.length > 4 ? arguments[4] : void 0;
-          _class_call_check$Z(this, SequencingProcess);
-          __publicField$U(this, "activityTree");
+          _class_call_check$X(this, SequencingProcess);
+          __publicField$S(this, "activityTree");
           // Extracted services
-          __publicField$U(this, "treeQueries");
-          __publicField$U(this, "constraintValidator");
-          __publicField$U(this, "ruleEngine");
-          __publicField$U(this, "traversalService");
-          __publicField$U(this, "activityEvaluationCallback", null);
+          __publicField$S(this, "predictionValidity");
+          __publicField$S(this, "treeQueries");
+          __publicField$S(this, "constraintValidator");
+          __publicField$S(this, "ruleEngine");
+          __publicField$S(this, "traversalService");
+          __publicField$S(this, "activityEvaluationCallback", null);
           // Request handlers
-          __publicField$U(this, "flowHandler");
-          __publicField$U(this, "choiceHandler");
-          __publicField$U(this, "exitHandler");
-          __publicField$U(this, "retryHandler");
+          __publicField$S(this, "flowHandler");
+          __publicField$S(this, "choiceHandler");
+          __publicField$S(this, "exitHandler");
+          __publicField$S(this, "retryHandler");
           // Time function (exposed for testing)
-          __publicField$U(this, "_now");
-          __publicField$U(this, "_getAttemptElapsedSecondsHook");
+          __publicField$S(this, "_now");
+          __publicField$S(this, "_getAttemptElapsedSecondsHook");
           this.activityTree = activityTree;
           this._now = (options === null || options === void 0 ? void 0 : options.now) || function() {
               return /* @__PURE__ */ new Date();
           };
           this._getAttemptElapsedSecondsHook = options === null || options === void 0 ? void 0 : options.getAttemptElapsedSeconds;
+          this.predictionValidity = new NavigationValidityService(activityTree, this);
           this.treeQueries = new ActivityTreeQueries(activityTree);
           this.ruleEngine = new RuleEvaluationEngine({
               now: this._now,
@@ -13151,7 +14298,7 @@
           this.exitHandler = new ExitRequestHandler(activityTree, this.ruleEngine);
           this.retryHandler = new RetryRequestHandler(activityTree, this.traversalService);
       }
-      _create_class$Z(SequencingProcess, [
+      _create_class$X(SequencingProcess, [
           {
               key: "now",
               get: /**
@@ -13364,39 +14511,15 @@
                                       exception: "SB.2.9-1"
                                   };
                               }
-                              var choiceValidation = this.constraintValidator.validateChoice(currentActivity, targetActivity, {
-                                  checkAvailability: true
-                              });
-                              if (!choiceValidation.valid) {
-                                  return choiceValidation;
+                              var path = this.predictionValidity.validateChoicePath(currentActivity, targetActivity);
+                              if (!path.valid) return path;
+                              var ending = (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) && !currentActivity.children.length;
+                              if (ending) currentActivity.isActive = false;
+                              try {
+                                  return this.predictChoiceDelivery(targetActivityId, currentActivity);
+                              } finally{
+                                  if (ending) currentActivity.isActive = true;
                               }
-                              if (this.choiceHandler.stopsForwardTraversal(currentActivity, targetActivity)) {
-                                  return {
-                                      valid: false,
-                                      exception: "SB.2.4-1"
-                                  };
-                              }
-                              if (targetActivity.children.length > 0) {
-                                  var prediction = this.choiceHandler.predictClusterChoice(targetActivity);
-                                  return {
-                                      valid: prediction.deliveryRequest === DeliveryRequestType.DELIVER,
-                                      exception: prediction.exception
-                                  };
-                              }
-                              if (!this.traversalService.canDeliver(targetActivity)) {
-                                  return {
-                                      valid: false,
-                                      exception: "SB.2.9-6"
-                                  };
-                              }
-                              var preConditionResult = this.ruleEngine.checkSequencingRules(targetActivity, targetActivity.sequencingRules.preConditionRules);
-                              if (preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-                                  return {
-                                      valid: false,
-                                      exception: "SB.2.9-4"
-                                  };
-                              }
-                              break;
                           }
                       case SequencingRequestType.JUMP:
                           {
@@ -13463,6 +14586,57 @@
               }
           },
           {
+              /** SB.2.9 and DB.1.1 for a Choice prediction, without side effects. */ key: "predictChoiceDelivery",
+              value: function predictChoiceDelivery(targetActivityId, currentActivity) {
+                  var _this = this;
+                  var prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
+                  var leaf = prediction.targetActivity;
+                  if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
+                      return {
+                          valid: false,
+                          exception: prediction.exception
+                      };
+                  }
+                  var validator = new DeliveryValidator(this.activityTree, null, {
+                      now: function now() {
+                          return _this.now();
+                      }
+                  }, function() {
+                      return _this.ruleEngine;
+                  });
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = this.treeQueries.getPathToRoot(leaf).reverse()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var activity = _step.value;
+                          var projected = this.traversalService.getActivityForEvaluation(activity, leaf);
+                          if (!validator.checkActivity(projected, projected, false)) {
+                              return {
+                                  valid: false,
+                                  exception: "DB.1.1-3"
+                              };
+                          }
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
+                  return {
+                      valid: true,
+                      exception: null
+                  };
+              }
+          },
+          {
               /**
      * Get all available activities that can be selected via choice navigation
      * @return {Activity[]} - Array of activities available for choice
@@ -13521,10 +14695,10 @@
       return SequencingProcess;
   }();
 
-  function _class_call_check$Y(instance, Constructor) {
+  function _class_call_check$W(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$Y(target, props) {
+  function _defineProperties$W(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -13533,8 +14707,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$Y(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$Y(Constructor.prototype, protoProps);
+  function _create_class$W(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$W(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$i(obj, key, value) {
@@ -13563,38 +14737,38 @@
       }
       return target;
   }
-  function _type_of$U(obj) {
+  function _type_of$S(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$T = Object.defineProperty;
-  var __defNormalProp$T = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$T(obj, key, {
+  var __defProp$R = Object.defineProperty;
+  var __defNormalProp$R = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$R(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$T = function __publicField(obj, key, value) {
-      return __defNormalProp$T(obj, (typeof key === "undefined" ? "undefined" : _type_of$U(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$R = function __publicField(obj, key, value) {
+      return __defNormalProp$R(obj, (typeof key === "undefined" ? "undefined" : _type_of$S(key)) !== "symbol" ? key + "" : key, value);
   };
   var ActivityDeliveryService = /*#__PURE__*/ function() {
       function ActivityDeliveryService(eventService, loggingService) {
           var callbacks = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
-          _class_call_check$Y(this, ActivityDeliveryService);
-          __publicField$T(this, "eventService");
-          __publicField$T(this, "loggingService");
-          __publicField$T(this, "callbacks");
-          __publicField$T(this, "currentDeliveredActivity", null);
-          __publicField$T(this, "currentDeliveredAttemptCount", null);
-          __publicField$T(this, "currentDeliveredGeneration", null);
-          __publicField$T(this, "pendingDelivery", null);
+          _class_call_check$W(this, ActivityDeliveryService);
+          __publicField$R(this, "eventService");
+          __publicField$R(this, "loggingService");
+          __publicField$R(this, "callbacks");
+          __publicField$R(this, "currentDeliveredActivity", null);
+          __publicField$R(this, "currentDeliveredAttemptCount", null);
+          __publicField$R(this, "currentDeliveredGeneration", null);
+          __publicField$R(this, "pendingDelivery", null);
           this.eventService = eventService;
           this.loggingService = loggingService;
           this.callbacks = callbacks;
       }
-      _create_class$Y(ActivityDeliveryService, [
+      _create_class$W(ActivityDeliveryService, [
           {
               /**
      * Process a sequencing result and handle activity delivery
@@ -13727,10 +14901,10 @@
           });
       };
   }
-  function _class_call_check$X(instance, Constructor) {
+  function _class_call_check$V(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$X(target, props) {
+  function _defineProperties$V(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -13739,8 +14913,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$X(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$X(Constructor.prototype, protoProps);
+  function _create_class$V(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$V(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$h(obj, key, value) {
@@ -13892,32 +15066,32 @@
           };
       }
   }
-  function _type_of$T(obj) {
+  function _type_of$R(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$S = Object.defineProperty;
-  var __defNormalProp$S = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$S(obj, key, {
+  var __defProp$Q = Object.defineProperty;
+  var __defNormalProp$Q = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$Q(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$S = function __publicField(obj, key, value) {
-      return __defNormalProp$S(obj, (typeof key === "undefined" ? "undefined" : _type_of$T(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$Q = function __publicField(obj, key, value) {
+      return __defNormalProp$Q(obj, (typeof key === "undefined" ? "undefined" : _type_of$R(key)) !== "symbol" ? key + "" : key, value);
   };
   var AsynchronousHttpService = /*#__PURE__*/ function() {
       function AsynchronousHttpService(settings, error_codes) {
-          _class_call_check$X(this, AsynchronousHttpService);
-          __publicField$S(this, "reportsRequestCompletion", true);
-          __publicField$S(this, "settings");
-          __publicField$S(this, "error_codes");
+          _class_call_check$V(this, AsynchronousHttpService);
+          __publicField$Q(this, "reportsRequestCompletion", true);
+          __publicField$Q(this, "settings");
+          __publicField$Q(this, "error_codes");
           this.settings = settings;
           this.error_codes = error_codes;
       }
-      _create_class$X(AsynchronousHttpService, [
+      _create_class$V(AsynchronousHttpService, [
           {
               /**
      * Sends HTTP requests asynchronously to the LMS
@@ -14291,10 +15465,10 @@
       return AsynchronousHttpService;
   }();
 
-  function _class_call_check$W(instance, Constructor) {
+  function _class_call_check$U(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$W(target, props) {
+  function _defineProperties$U(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -14303,8 +15477,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$W(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$W(Constructor.prototype, protoProps);
+  function _create_class$U(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$U(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _instanceof$b(left, right) {
@@ -14313,21 +15487,21 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _type_of$S(obj) {
+  function _type_of$Q(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$R = Object.defineProperty;
-  var __defNormalProp$R = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$R(obj, key, {
+  var __defProp$P = Object.defineProperty;
+  var __defNormalProp$P = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$P(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$R = function __publicField(obj, key, value) {
-      return __defNormalProp$R(obj, (_type_of$S(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$P = function __publicField(obj, key, value) {
+      return __defNormalProp$P(obj, (_type_of$Q(key)) !== "symbol" ? key + "" : key, value);
   };
   function getErrorCode(errorCodes, key) {
       var code = errorCodes[key];
@@ -14342,11 +15516,11 @@
   }
   var CMIValueAccessService = /*#__PURE__*/ function() {
       function CMIValueAccessService(context) {
-          _class_call_check$W(this, CMIValueAccessService);
-          __publicField$R(this, "context");
+          _class_call_check$U(this, CMIValueAccessService);
+          __publicField$P(this, "context");
           this.context = context;
       }
-      _create_class$W(CMIValueAccessService, [
+      _create_class$U(CMIValueAccessService, [
           {
               /**
      * Gets the appropriate error code for undefined data model elements.
@@ -14769,10 +15943,10 @@
       return CMIValueAccessService;
   }();
 
-  function _class_call_check$V(instance, Constructor) {
+  function _class_call_check$T(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$V(target, props) {
+  function _defineProperties$T(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -14781,35 +15955,35 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$V(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$V(Constructor.prototype, protoProps);
-      if (staticProps) _defineProperties$V(Constructor, staticProps);
+  function _create_class$T(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$T(Constructor.prototype, protoProps);
+      if (staticProps) _defineProperties$T(Constructor, staticProps);
       return Constructor;
   }
-  function _type_of$R(obj) {
+  function _type_of$P(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$Q = Object.defineProperty;
-  var __defNormalProp$Q = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$Q(obj, key, {
+  var __defProp$O = Object.defineProperty;
+  var __defNormalProp$O = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$O(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$Q = function __publicField(obj, key, value) {
-      return __defNormalProp$Q(obj, (typeof key === "undefined" ? "undefined" : _type_of$R(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$O = function __publicField(obj, key, value) {
+      return __defNormalProp$O(obj, (typeof key === "undefined" ? "undefined" : _type_of$P(key)) !== "symbol" ? key + "" : key, value);
   };
   var _LoggingService = /*#__PURE__*/ function() {
       function _LoggingService() {
-          _class_call_check$V(this, _LoggingService);
-          __publicField$Q(this, "_logLevel", LogLevelEnum.ERROR);
-          __publicField$Q(this, "_logHandler");
+          _class_call_check$T(this, _LoggingService);
+          __publicField$O(this, "_logLevel", LogLevelEnum.ERROR);
+          __publicField$O(this, "_logHandler");
           this._logHandler = defaultLogHandler;
       }
-      _create_class$V(_LoggingService, [
+      _create_class$T(_LoggingService, [
           {
               /**
      * Set the log level
@@ -14982,16 +16156,16 @@
       ]);
       return _LoggingService;
   }();
-  __publicField$Q(_LoggingService, "_instance");
+  __publicField$O(_LoggingService, "_instance");
   var LoggingService = _LoggingService;
   function getLoggingService() {
       return LoggingService.getInstance();
   }
 
-  function _class_call_check$U(instance, Constructor) {
+  function _class_call_check$S(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$U(target, props) {
+  function _defineProperties$S(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -15000,8 +16174,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$U(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$U(Constructor.prototype, protoProps);
+  function _create_class$S(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$S(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _instanceof$a(left, right) {
@@ -15010,37 +16184,37 @@
           return !!right[Symbol.hasInstance](left);
       } else return left instanceof right;
   }
-  function _type_of$Q(obj) {
+  function _type_of$O(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$P = Object.defineProperty;
-  var __defNormalProp$P = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$P(obj, key, {
+  var __defProp$N = Object.defineProperty;
+  var __defNormalProp$N = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$N(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$P = function __publicField(obj, key, value) {
-      return __defNormalProp$P(obj, (typeof key === "undefined" ? "undefined" : _type_of$Q(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$N = function __publicField(obj, key, value) {
+      return __defNormalProp$N(obj, (typeof key === "undefined" ? "undefined" : _type_of$O(key)) !== "symbol" ? key + "" : key, value);
   };
   var ErrorHandlingService = /*#__PURE__*/ function() {
       function ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService) {
-          _class_call_check$U(this, ErrorHandlingService);
-          __publicField$P(this, "_lastErrorCode", "0");
-          __publicField$P(this, "_lastDiagnostic", "");
-          __publicField$P(this, "_errorCodes");
-          __publicField$P(this, "_apiLog");
-          __publicField$P(this, "_getLmsErrorMessageDetails");
-          __publicField$P(this, "_loggingService");
+          _class_call_check$S(this, ErrorHandlingService);
+          __publicField$N(this, "_lastErrorCode", "0");
+          __publicField$N(this, "_lastDiagnostic", "");
+          __publicField$N(this, "_errorCodes");
+          __publicField$N(this, "_apiLog");
+          __publicField$N(this, "_getLmsErrorMessageDetails");
+          __publicField$N(this, "_loggingService");
           this._errorCodes = errorCodes;
           this._apiLog = apiLog;
           this._getLmsErrorMessageDetails = getLmsErrorMessageDetails;
           this._loggingService = loggingService || getLoggingService();
       }
-      _create_class$U(ErrorHandlingService, [
+      _create_class$S(ErrorHandlingService, [
           {
               key: "lastErrorCode",
               get: /**
@@ -15190,10 +16364,10 @@
       return new ErrorHandlingService(errorCodes, apiLog, getLmsErrorMessageDetails, loggingService);
   }
 
-  function _class_call_check$T(instance, Constructor) {
+  function _class_call_check$R(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$T(target, props) {
+  function _defineProperties$R(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -15202,38 +16376,38 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$T(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$T(Constructor.prototype, protoProps);
+  function _create_class$R(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$R(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$P(obj) {
+  function _type_of$N(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$O = Object.defineProperty;
-  var __defNormalProp$O = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$O(obj, key, {
+  var __defProp$M = Object.defineProperty;
+  var __defNormalProp$M = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$M(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$O = function __publicField(obj, key, value) {
-      return __defNormalProp$O(obj, (typeof key === "undefined" ? "undefined" : _type_of$P(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$M = function __publicField(obj, key, value) {
+      return __defNormalProp$M(obj, (typeof key === "undefined" ? "undefined" : _type_of$N(key)) !== "symbol" ? key + "" : key, value);
   };
   var EventService = /*#__PURE__*/ function() {
       function EventService(apiLog) {
-          _class_call_check$T(this, EventService);
+          _class_call_check$R(this, EventService);
           // Map of function names to listeners for faster lookups
-          __publicField$O(this, "listenerMap", /* @__PURE__ */ new Map());
+          __publicField$M(this, "listenerMap", /* @__PURE__ */ new Map());
           // Total count of listeners for logging
-          __publicField$O(this, "listenerCount", 0);
+          __publicField$M(this, "listenerCount", 0);
           // Function to log API messages
-          __publicField$O(this, "apiLog");
+          __publicField$M(this, "apiLog");
           this.apiLog = apiLog;
       }
-      _create_class$T(EventService, [
+      _create_class$R(EventService, [
           {
               /**
      * Parses a listener name into its components
@@ -15482,10 +16656,10 @@
   function _array_with_holes$d(arr) {
       if (Array.isArray(arr)) return arr;
   }
-  function _class_call_check$S(instance, Constructor) {
+  function _class_call_check$Q(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$S(target, props) {
+  function _defineProperties$Q(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -15494,8 +16668,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$S(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$S(Constructor.prototype, protoProps);
+  function _create_class$Q(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$Q(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$g(obj, key, value) {
@@ -15560,7 +16734,7 @@
   function _sliced_to_array$d(arr, i) {
       return _array_with_holes$d(arr) || _iterable_to_array_limit$d(arr, i) || _unsupported_iterable_to_array$f(arr, i) || _non_iterable_rest$d();
   }
-  function _type_of$O(obj) {
+  function _type_of$M(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
@@ -15572,27 +16746,27 @@
       if (n === "Map" || n === "Set") return Array.from(o);
       if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$f(o, minLen);
   }
-  var __defProp$N = Object.defineProperty;
-  var __defNormalProp$N = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$N(obj, key, {
+  var __defProp$L = Object.defineProperty;
+  var __defNormalProp$L = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$L(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$N = function __publicField(obj, key, value) {
-      return __defNormalProp$N(obj, (typeof key === "undefined" ? "undefined" : _type_of$O(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$L = function __publicField(obj, key, value) {
+      return __defNormalProp$L(obj, (typeof key === "undefined" ? "undefined" : _type_of$M(key)) !== "symbol" ? key + "" : key, value);
   };
   var SynchronousHttpService = /*#__PURE__*/ function() {
       function SynchronousHttpService(settings, error_codes) {
-          _class_call_check$S(this, SynchronousHttpService);
-          __publicField$N(this, "settings");
-          __publicField$N(this, "error_codes");
+          _class_call_check$Q(this, SynchronousHttpService);
+          __publicField$L(this, "settings");
+          __publicField$L(this, "error_codes");
           this.settings = settings;
           this.error_codes = error_codes;
       }
-      _create_class$S(SynchronousHttpService, [
+      _create_class$Q(SynchronousHttpService, [
           {
               /**
      * Sends synchronous HTTP requests to the LMS
@@ -15796,10 +16970,10 @@
           });
       };
   }
-  function _class_call_check$R(instance, Constructor) {
+  function _class_call_check$P(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$R(target, props) {
+  function _defineProperties$P(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -15808,8 +16982,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$R(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$R(Constructor.prototype, protoProps);
+  function _create_class$P(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$P(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$f(obj, key, value) {
@@ -15961,40 +17135,40 @@
           };
       }
   }
-  function _type_of$N(obj) {
+  function _type_of$L(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$M = Object.defineProperty;
-  var __defNormalProp$M = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$M(obj, key, {
+  var __defProp$K = Object.defineProperty;
+  var __defNormalProp$K = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$K(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$M = function __publicField(obj, key, value) {
-      return __defNormalProp$M(obj, (typeof key === "undefined" ? "undefined" : _type_of$N(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$K = function __publicField(obj, key, value) {
+      return __defNormalProp$K(obj, (typeof key === "undefined" ? "undefined" : _type_of$L(key)) !== "symbol" ? key + "" : key, value);
   };
   var OfflineStorageService = /*#__PURE__*/ function() {
       function OfflineStorageService(settings, error_codes, apiLog, httpService) {
           var getLearnerId = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : function() {
               return "";
           }, processListeners = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : function() {};
-          _class_call_check$R(this, OfflineStorageService);
-          __publicField$M(this, "apiLog", apiLog);
-          __publicField$M(this, "httpService", httpService);
-          __publicField$M(this, "getLearnerId", getLearnerId);
-          __publicField$M(this, "processListeners", processListeners);
-          __publicField$M(this, "settings");
-          __publicField$M(this, "error_codes");
-          __publicField$M(this, "storeName", "scorm_again_offline_data");
-          __publicField$M(this, "syncQueue", "scorm_again_sync_queue");
-          __publicField$M(this, "isOnline", navigator.onLine);
-          __publicField$M(this, "syncInProgress", false);
-          __publicField$M(this, "boundOnlineStatusChangeHandler");
-          __publicField$M(this, "boundCustomNetworkStatusHandler");
+          _class_call_check$P(this, OfflineStorageService);
+          __publicField$K(this, "apiLog", apiLog);
+          __publicField$K(this, "httpService", httpService);
+          __publicField$K(this, "getLearnerId", getLearnerId);
+          __publicField$K(this, "processListeners", processListeners);
+          __publicField$K(this, "settings");
+          __publicField$K(this, "error_codes");
+          __publicField$K(this, "storeName", "scorm_again_offline_data");
+          __publicField$K(this, "syncQueue", "scorm_again_sync_queue");
+          __publicField$K(this, "isOnline", navigator.onLine);
+          __publicField$K(this, "syncInProgress", false);
+          __publicField$K(this, "boundOnlineStatusChangeHandler");
+          __publicField$K(this, "boundCustomNetworkStatusHandler");
           this.settings = settings;
           this.error_codes = error_codes;
           this.boundOnlineStatusChangeHandler = this.handleOnlineStatusChange.bind(this);
@@ -16003,7 +17177,7 @@
           window.addEventListener("offline", this.boundOnlineStatusChangeHandler);
           window.addEventListener("scorm-again:network-status", this.boundCustomNetworkStatusHandler);
       }
-      _create_class$R(OfflineStorageService, [
+      _create_class$P(OfflineStorageService, [
           {
               /**
      * Handle changes in online status
@@ -16658,10 +17832,10 @@
       return OfflineStorageService;
   }();
 
-  function _class_call_check$Q(instance, Constructor) {
+  function _class_call_check$O(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$Q(target, props) {
+  function _defineProperties$O(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -16670,15 +17844,15 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$Q(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$Q(Constructor.prototype, protoProps);
+  function _create_class$O(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$O(Constructor.prototype, protoProps);
       return Constructor;
   }
   var RollupChildFilter = /*#__PURE__*/ function() {
       function RollupChildFilter() {
-          _class_call_check$Q(this, RollupChildFilter);
+          _class_call_check$O(this, RollupChildFilter);
       }
-      _create_class$Q(RollupChildFilter, [
+      _create_class$O(RollupChildFilter, [
           {
               /**
      * Check Child For Rollup Subprocess
@@ -16877,10 +18051,10 @@
       return RollupChildFilter;
   }();
 
-  function _class_call_check$P(instance, Constructor) {
+  function _class_call_check$N(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$P(target, props) {
+  function _defineProperties$N(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -16889,40 +18063,40 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$P(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$P(Constructor.prototype, protoProps);
+  function _create_class$N(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$N(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$M(obj) {
+  function _type_of$K(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$L = Object.defineProperty;
-  var __defNormalProp$L = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$L(obj, key, {
+  var __defProp$J = Object.defineProperty;
+  var __defNormalProp$J = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$J(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$L = function __publicField(obj, key, value) {
-      return __defNormalProp$L(obj, (typeof key === "undefined" ? "undefined" : _type_of$M(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$J = function __publicField(obj, key, value) {
+      return __defNormalProp$J(obj, (typeof key === "undefined" ? "undefined" : _type_of$K(key)) !== "symbol" ? key + "" : key, value);
   };
   var RollupRuleEvaluator = /*#__PURE__*/ function() {
       function RollupRuleEvaluator(childFilter) {
           var clock = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-          _class_call_check$P(this, RollupRuleEvaluator);
-          __publicField$L(this, "childFilter");
-          __publicField$L(this, "now");
-          __publicField$L(this, "getAttemptElapsedSeconds");
+          _class_call_check$N(this, RollupRuleEvaluator);
+          __publicField$J(this, "childFilter");
+          __publicField$J(this, "now");
+          __publicField$J(this, "getAttemptElapsedSeconds");
           this.childFilter = childFilter;
           this.now = clock.now || function() {
               return /* @__PURE__ */ new Date();
           };
           this.getAttemptElapsedSeconds = clock.getAttemptElapsedSeconds || null;
       }
-      _create_class$P(RollupRuleEvaluator, [
+      _create_class$N(RollupRuleEvaluator, [
           {
               /**
      * Evaluate a rollup rule
@@ -17076,10 +18250,10 @@
       return RollupRuleEvaluator;
   }();
 
-  function _class_call_check$O(instance, Constructor) {
+  function _class_call_check$M(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$O(target, props) {
+  function _defineProperties$M(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -17088,15 +18262,15 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$O(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$O(Constructor.prototype, protoProps);
+  function _create_class$M(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$M(Constructor.prototype, protoProps);
       return Constructor;
   }
   var MeasureRollupProcessor = /*#__PURE__*/ function() {
       function MeasureRollupProcessor(_childFilter, _eventCallback) {
-          _class_call_check$O(this, MeasureRollupProcessor);
+          _class_call_check$M(this, MeasureRollupProcessor);
       }
-      _create_class$O(MeasureRollupProcessor, [
+      _create_class$M(MeasureRollupProcessor, [
           {
               /**
      * Measure Rollup Process
@@ -17218,10 +18392,10 @@
       return MeasureRollupProcessor;
   }();
 
-  function _class_call_check$N(instance, Constructor) {
+  function _class_call_check$L(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$N(target, props) {
+  function _defineProperties$L(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -17230,37 +18404,37 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$N(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$N(Constructor.prototype, protoProps);
+  function _create_class$L(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$L(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$L(obj) {
+  function _type_of$J(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$K = Object.defineProperty;
-  var __defNormalProp$K = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$K(obj, key, {
+  var __defProp$I = Object.defineProperty;
+  var __defNormalProp$I = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$I(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$K = function __publicField(obj, key, value) {
-      return __defNormalProp$K(obj, (typeof key === "undefined" ? "undefined" : _type_of$L(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$I = function __publicField(obj, key, value) {
+      return __defNormalProp$I(obj, (typeof key === "undefined" ? "undefined" : _type_of$J(key)) !== "symbol" ? key + "" : key, value);
   };
   var ObjectiveRollupProcessor = /*#__PURE__*/ function() {
       function ObjectiveRollupProcessor(childFilter, ruleEvaluator, eventCallback) {
-          _class_call_check$N(this, ObjectiveRollupProcessor);
-          __publicField$K(this, "childFilter");
-          __publicField$K(this, "ruleEvaluator");
-          __publicField$K(this, "eventCallback");
+          _class_call_check$L(this, ObjectiveRollupProcessor);
+          __publicField$I(this, "childFilter");
+          __publicField$I(this, "ruleEvaluator");
+          __publicField$I(this, "eventCallback");
           this.childFilter = childFilter;
           this.ruleEvaluator = ruleEvaluator;
           this.eventCallback = eventCallback || null;
       }
-      _create_class$N(ObjectiveRollupProcessor, [
+      _create_class$L(ObjectiveRollupProcessor, [
           {
               /**
      * Objective Rollup Process
@@ -17458,10 +18632,10 @@
       return ObjectiveRollupProcessor;
   }();
 
-  function _class_call_check$M(instance, Constructor) {
+  function _class_call_check$K(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$M(target, props) {
+  function _defineProperties$K(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -17470,39 +18644,39 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$M(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$M(Constructor.prototype, protoProps);
+  function _create_class$K(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$K(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$K(obj) {
+  function _type_of$I(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$J = Object.defineProperty;
-  var __defNormalProp$J = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$J(obj, key, {
+  var __defProp$H = Object.defineProperty;
+  var __defNormalProp$H = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$H(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$J = function __publicField(obj, key, value) {
-      return __defNormalProp$J(obj, (typeof key === "undefined" ? "undefined" : _type_of$K(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$H = function __publicField(obj, key, value) {
+      return __defNormalProp$H(obj, (typeof key === "undefined" ? "undefined" : _type_of$I(key)) !== "symbol" ? key + "" : key, value);
   };
   var ProgressRollupProcessor = /*#__PURE__*/ function() {
       function ProgressRollupProcessor(childFilter, ruleEvaluator, objectiveProcessor, eventCallback) {
-          _class_call_check$M(this, ProgressRollupProcessor);
-          __publicField$J(this, "childFilter");
-          __publicField$J(this, "ruleEvaluator");
-          __publicField$J(this, "objectiveProcessor");
-          __publicField$J(this, "eventCallback");
+          _class_call_check$K(this, ProgressRollupProcessor);
+          __publicField$H(this, "childFilter");
+          __publicField$H(this, "ruleEvaluator");
+          __publicField$H(this, "objectiveProcessor");
+          __publicField$H(this, "eventCallback");
           this.childFilter = childFilter;
           this.ruleEvaluator = ruleEvaluator;
           this.objectiveProcessor = objectiveProcessor;
           this.eventCallback = eventCallback || null;
       }
-      _create_class$M(ProgressRollupProcessor, [
+      _create_class$K(ProgressRollupProcessor, [
           {
               /**
      * Activity Progress Rollup Process
@@ -17634,10 +18808,10 @@
       return ProgressRollupProcessor;
   }();
 
-  function _class_call_check$L(instance, Constructor) {
+  function _class_call_check$J(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$L(target, props) {
+  function _defineProperties$J(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -17646,33 +18820,33 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$L(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$L(Constructor.prototype, protoProps);
+  function _create_class$J(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$J(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$J(obj) {
+  function _type_of$H(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$I = Object.defineProperty;
-  var __defNormalProp$I = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$I(obj, key, {
+  var __defProp$G = Object.defineProperty;
+  var __defNormalProp$G = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$G(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$I = function __publicField(obj, key, value) {
-      return __defNormalProp$I(obj, (_type_of$J(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$G = function __publicField(obj, key, value) {
+      return __defNormalProp$G(obj, (_type_of$H(key)) !== "symbol" ? key + "" : key, value);
   };
   var DurationRollupProcessor = /*#__PURE__*/ function() {
       function DurationRollupProcessor(eventCallback) {
-          _class_call_check$L(this, DurationRollupProcessor);
-          __publicField$I(this, "eventCallback");
+          _class_call_check$J(this, DurationRollupProcessor);
+          __publicField$G(this, "eventCallback");
           this.eventCallback = eventCallback || null;
       }
-      _create_class$L(DurationRollupProcessor, [
+      _create_class$J(DurationRollupProcessor, [
           {
               /**
      * Duration Rollup Process
@@ -17791,10 +18965,10 @@
   function _array_without_holes$8(arr) {
       if (Array.isArray(arr)) return _array_like_to_array$e(arr);
   }
-  function _class_call_check$K(instance, Constructor) {
+  function _class_call_check$I(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$K(target, props) {
+  function _defineProperties$I(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -17803,8 +18977,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$K(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$K(Constructor.prototype, protoProps);
+  function _create_class$I(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$I(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _instanceof$7(left, right) {
@@ -17824,7 +18998,7 @@
   function _to_consumable_array$8(arr) {
       return _array_without_holes$8(arr) || _iterable_to_array$8(arr) || _unsupported_iterable_to_array$e(arr) || _non_iterable_spread$8();
   }
-  function _type_of$I(obj) {
+  function _type_of$G(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
@@ -17836,28 +19010,28 @@
       if (n === "Map" || n === "Set") return Array.from(o);
       if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$e(o, minLen);
   }
-  var __defProp$H = Object.defineProperty;
-  var __defNormalProp$H = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$H(obj, key, {
+  var __defProp$F = Object.defineProperty;
+  var __defNormalProp$F = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$F(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$H = function __publicField(obj, key, value) {
-      return __defNormalProp$H(obj, (typeof key === "undefined" ? "undefined" : _type_of$I(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$F = function __publicField(obj, key, value) {
+      return __defNormalProp$F(obj, (typeof key === "undefined" ? "undefined" : _type_of$G(key)) !== "symbol" ? key + "" : key, value);
   };
   var RollupStateValidator = /*#__PURE__*/ function() {
       function RollupStateValidator(childFilter, eventCallback) {
-          _class_call_check$K(this, RollupStateValidator);
-          __publicField$H(this, "rollupStateLog", []);
-          __publicField$H(this, "childFilter");
-          __publicField$H(this, "eventCallback");
+          _class_call_check$I(this, RollupStateValidator);
+          __publicField$F(this, "rollupStateLog", []);
+          __publicField$F(this, "childFilter");
+          __publicField$F(this, "eventCallback");
           this.childFilter = childFilter;
           this.eventCallback = eventCallback || null;
       }
-      _create_class$K(RollupStateValidator, [
+      _create_class$I(RollupStateValidator, [
           {
               /**
      * Validate rollup state consistency across the activity tree
@@ -18001,10 +19175,10 @@
       return RollupStateValidator;
   }();
 
-  function _class_call_check$J(instance, Constructor) {
+  function _class_call_check$H(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$J(target, props) {
+  function _defineProperties$H(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -18013,44 +19187,44 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$J(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$J(Constructor.prototype, protoProps);
+  function _create_class$H(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$H(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$H(obj) {
+  function _type_of$F(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$G = Object.defineProperty;
-  var __defNormalProp$G = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$G(obj, key, {
+  var __defProp$E = Object.defineProperty;
+  var __defNormalProp$E = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$E(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$G = function __publicField(obj, key, value) {
-      return __defNormalProp$G(obj, (typeof key === "undefined" ? "undefined" : _type_of$H(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$E = function __publicField(obj, key, value) {
+      return __defNormalProp$E(obj, (typeof key === "undefined" ? "undefined" : _type_of$F(key)) !== "symbol" ? key + "" : key, value);
   };
   var RollupProcess = /*#__PURE__*/ function() {
       function RollupProcess(eventCallback) {
           var clock = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-          _class_call_check$J(this, RollupProcess);
+          _class_call_check$H(this, RollupProcess);
           /**
        * Capability flag for hosts that supported older rollup behavior with a compatibility layer.
        * Rollup contribution controls belong to an activity as a child of its parent; they do not gate
        * calculation of the activity's own rolled-up state.
-       */ __publicField$G(this, "childContributionControlsApplyToParent", true);
-          __publicField$G(this, "childFilter");
-          __publicField$G(this, "ruleEvaluator");
-          __publicField$G(this, "measureProcessor");
-          __publicField$G(this, "objectiveProcessor");
-          __publicField$G(this, "progressProcessor");
-          __publicField$G(this, "durationProcessor");
-          __publicField$G(this, "globalObjectiveSynchronizer");
-          __publicField$G(this, "stateValidator");
-          __publicField$G(this, "eventCallback");
+       */ __publicField$E(this, "childContributionControlsApplyToParent", true);
+          __publicField$E(this, "childFilter");
+          __publicField$E(this, "ruleEvaluator");
+          __publicField$E(this, "measureProcessor");
+          __publicField$E(this, "objectiveProcessor");
+          __publicField$E(this, "progressProcessor");
+          __publicField$E(this, "durationProcessor");
+          __publicField$E(this, "globalObjectiveSynchronizer");
+          __publicField$E(this, "stateValidator");
+          __publicField$E(this, "eventCallback");
           this.eventCallback = eventCallback || null;
           this.childFilter = new RollupChildFilter();
           this.ruleEvaluator = new RollupRuleEvaluator(this.childFilter, clock);
@@ -18061,7 +19235,7 @@
           this.globalObjectiveSynchronizer = new GlobalObjectiveSynchronizer(eventCallback);
           this.stateValidator = new RollupStateValidator(this.childFilter, eventCallback);
       }
-      _create_class$J(RollupProcess, [
+      _create_class$H(RollupProcess, [
           {
               /**
      * Roll up one activity without duration rollup, ancestor traversal or global reads.
@@ -18315,10 +19489,10 @@
       return storedCompletionStatus || CompletionStatus.UNKNOWN;
   }
 
-  function _class_call_check$I(instance, Constructor) {
+  function _class_call_check$G(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$I(target, props) {
+  function _defineProperties$G(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -18327,25 +19501,25 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$I(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$I(Constructor.prototype, protoProps);
+  function _create_class$G(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$G(Constructor.prototype, protoProps);
       return Constructor;
   }
-  function _type_of$G(obj) {
+  function _type_of$E(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$F = Object.defineProperty;
-  var __defNormalProp$F = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$F(obj, key, {
+  var __defProp$D = Object.defineProperty;
+  var __defNormalProp$D = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$D(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$F = function __publicField(obj, key, value) {
-      return __defNormalProp$F(obj, (_type_of$G(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$D = function __publicField(obj, key, value) {
+      return __defNormalProp$D(obj, (_type_of$E(key)) !== "symbol" ? key + "" : key, value);
   };
   var VALID_SUCCESS_STATUSES = [
       SuccessStatus.PASSED,
@@ -18372,11 +19546,11 @@
   }
   var RteDataTransferService = /*#__PURE__*/ function() {
       function RteDataTransferService(context) {
-          _class_call_check$I(this, RteDataTransferService);
-          __publicField$F(this, "context");
+          _class_call_check$G(this, RteDataTransferService);
+          __publicField$D(this, "context");
           this.context = context;
       }
-      _create_class$I(RteDataTransferService, [
+      _create_class$G(RteDataTransferService, [
           {
               /**
      * Transfer RTE Data to Activity
@@ -18683,10 +19857,10 @@
       return RteDataTransferService;
   }();
 
-  function _class_call_check$H(instance, Constructor) {
+  function _class_call_check$F(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$H(target, props) {
+  function _defineProperties$F(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -18695,8 +19869,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$H(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$H(Constructor.prototype, protoProps);
+  function _create_class$F(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$F(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$e(obj, key, value) {
@@ -18743,36 +19917,36 @@
       }
       return target;
   }
-  function _type_of$F(obj) {
+  function _type_of$D(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
-  var __defProp$E = Object.defineProperty;
-  var __defNormalProp$E = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$E(obj, key, {
+  var __defProp$C = Object.defineProperty;
+  var __defNormalProp$C = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$C(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$E = function __publicField(obj, key, value) {
-      return __defNormalProp$E(obj, (typeof key === "undefined" ? "undefined" : _type_of$F(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$C = function __publicField(obj, key, value) {
+      return __defNormalProp$C(obj, (typeof key === "undefined" ? "undefined" : _type_of$D(key)) !== "symbol" ? key + "" : key, value);
   };
   var TerminationHandler = /*#__PURE__*/ function() {
       function TerminationHandler(activityTree, sequencingProcess, rollupProcess, globalObjectiveMap) {
           var _this = this;
           var eventCallback = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null, options = arguments.length > 5 ? arguments[5] : void 0;
-          _class_call_check$H(this, TerminationHandler);
-          __publicField$E(this, "activityTree");
-          __publicField$E(this, "sequencingProcess");
-          __publicField$E(this, "rollupProcess");
-          __publicField$E(this, "globalObjectiveMap");
-          __publicField$E(this, "eventCallback");
-          __publicField$E(this, "getCMIData");
-          __publicField$E(this, "is4thEdition");
-          __publicField$E(this, "invalidateCacheCallback", null);
-          __publicField$E(this, "_rteDataTransferService");
+          _class_call_check$F(this, TerminationHandler);
+          __publicField$C(this, "activityTree");
+          __publicField$C(this, "sequencingProcess");
+          __publicField$C(this, "rollupProcess");
+          __publicField$C(this, "globalObjectiveMap");
+          __publicField$C(this, "eventCallback");
+          __publicField$C(this, "getCMIData");
+          __publicField$C(this, "is4thEdition");
+          __publicField$C(this, "invalidateCacheCallback", null);
+          __publicField$C(this, "_rteDataTransferService");
           this.activityTree = activityTree;
           this.sequencingProcess = sequencingProcess;
           this.rollupProcess = rollupProcess;
@@ -18788,7 +19962,7 @@
           };
           this._rteDataTransferService = new RteDataTransferService(rteContext);
       }
-      _create_class$H(TerminationHandler, [
+      _create_class$F(TerminationHandler, [
           {
               /**
      * Set callback to invalidate navigation cache after state changes
@@ -19741,10 +20915,10 @@
   function _array_without_holes$7(arr) {
       if (Array.isArray(arr)) return _array_like_to_array$d(arr);
   }
-  function _class_call_check$G(instance, Constructor) {
+  function _class_call_check$E(instance, Constructor) {
       if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
   }
-  function _defineProperties$G(target, props) {
+  function _defineProperties$E(target, props) {
       for(var i = 0; i < props.length; i++){
           var descriptor = props[i];
           descriptor.enumerable = descriptor.enumerable || false;
@@ -19753,8 +20927,8 @@
           Object.defineProperty(target, descriptor.key, descriptor);
       }
   }
-  function _create_class$G(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$G(Constructor.prototype, protoProps);
+  function _create_class$E(Constructor, protoProps, staticProps) {
+      if (protoProps) _defineProperties$E(Constructor.prototype, protoProps);
       return Constructor;
   }
   function _define_property$d(obj, key, value) {
@@ -19824,7 +20998,7 @@
   function _to_consumable_array$7(arr) {
       return _array_without_holes$7(arr) || _iterable_to_array$7(arr) || _unsupported_iterable_to_array$d(arr) || _non_iterable_spread$7();
   }
-  function _type_of$E(obj) {
+  function _type_of$C(obj) {
       "@swc/helpers - typeof";
       return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
   }
@@ -19836,24 +21010,24 @@
       if (n === "Map" || n === "Set") return Array.from(o);
       if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array$d(o, minLen);
   }
-  var __defProp$D = Object.defineProperty;
-  var __defNormalProp$D = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$D(obj, key, {
+  var __defProp$B = Object.defineProperty;
+  var __defNormalProp$B = function __defNormalProp(obj, key, value) {
+      return key in obj ? __defProp$B(obj, key, {
           enumerable: true,
           configurable: true,
           writable: true,
           value: value
       }) : obj[key] = value;
   };
-  var __publicField$D = function __publicField(obj, key, value) {
-      return __defNormalProp$D(obj, (typeof key === "undefined" ? "undefined" : _type_of$E(key)) !== "symbol" ? key + "" : key, value);
+  var __publicField$B = function __publicField(obj, key, value) {
+      return __defNormalProp$B(obj, (typeof key === "undefined" ? "undefined" : _type_of$C(key)) !== "symbol" ? key + "" : key, value);
   };
   var DeliveryRequest = function DeliveryRequest() {
       var valid = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : false, targetActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, exception = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null;
-      _class_call_check$G(this, DeliveryRequest);
-      __publicField$D(this, "valid");
-      __publicField$D(this, "targetActivity");
-      __publicField$D(this, "exception");
+      _class_call_check$E(this, DeliveryRequest);
+      __publicField$B(this, "valid");
+      __publicField$B(this, "targetActivity");
+      __publicField$B(this, "exception");
       this.valid = valid;
       this.targetActivity = targetActivity;
       this.exception = exception;
@@ -19861,22 +21035,22 @@
   var _DeliveryHandler = /*#__PURE__*/ function() {
       function _DeliveryHandler(activityTree, rollupProcess, globalObjectiveMap) {
           var adlNav = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, eventCallback = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null, options = arguments.length > 5 ? arguments[5] : void 0;
-          _class_call_check$G(this, _DeliveryHandler);
-          __publicField$D(this, "activityTree");
-          __publicField$D(this, "rollupProcess");
-          __publicField$D(this, "globalObjectiveMap");
-          __publicField$D(this, "adlNav");
-          __publicField$D(this, "eventCallback");
-          __publicField$D(this, "now");
-          __publicField$D(this, "defaultHideLmsUi");
-          __publicField$D(this, "defaultAuxiliaryResources");
-          __publicField$D(this, "_deliveryInProgress", false);
-          __publicField$D(this, "contentDelivered", false);
-          __publicField$D(this, "endAttemptCallback", null);
-          __publicField$D(this, "checkActivityCallback", null);
-          __publicField$D(this, "invalidateCacheCallback", null);
-          __publicField$D(this, "updateNavigationValidityCallback", null);
-          __publicField$D(this, "clearSuspendedActivityCallback", null);
+          _class_call_check$E(this, _DeliveryHandler);
+          __publicField$B(this, "activityTree");
+          __publicField$B(this, "rollupProcess");
+          __publicField$B(this, "globalObjectiveMap");
+          __publicField$B(this, "adlNav");
+          __publicField$B(this, "eventCallback");
+          __publicField$B(this, "now");
+          __publicField$B(this, "defaultHideLmsUi");
+          __publicField$B(this, "defaultAuxiliaryResources");
+          __publicField$B(this, "_deliveryInProgress", false);
+          __publicField$B(this, "contentDelivered", false);
+          __publicField$B(this, "endAttemptCallback", null);
+          __publicField$B(this, "checkActivityCallback", null);
+          __publicField$B(this, "invalidateCacheCallback", null);
+          __publicField$B(this, "updateNavigationValidityCallback", null);
+          __publicField$B(this, "clearSuspendedActivityCallback", null);
           this.activityTree = activityTree;
           this.rollupProcess = rollupProcess;
           this.globalObjectiveMap = globalObjectiveMap;
@@ -19890,7 +21064,7 @@
               return _object_spread$d({}, resource);
           }) : [];
       }
-      _create_class$G(_DeliveryHandler, [
+      _create_class$E(_DeliveryHandler, [
           {
               /**
      * Set the navigation model for the current activity tree.
@@ -20462,1244 +21636,8 @@
       ]);
       return _DeliveryHandler;
   }();
-  __publicField$D(_DeliveryHandler, "HIDE_LMS_UI_ORDER", _to_consumable_array$7(HIDE_LMS_UI_TOKENS));
+  __publicField$B(_DeliveryHandler, "HIDE_LMS_UI_ORDER", _to_consumable_array$7(HIDE_LMS_UI_TOKENS));
   var DeliveryHandler = _DeliveryHandler;
-
-  function _class_call_check$F(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$F(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$F(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$F(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$D(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$C = Object.defineProperty;
-  var __defNormalProp$C = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$C(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$C = function __publicField(obj, key, value) {
-      return __defNormalProp$C(obj, (typeof key === "undefined" ? "undefined" : _type_of$D(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var NavigationLookAhead = /*#__PURE__*/ function() {
-      function NavigationLookAhead(activityTree, sequencingProcess) {
-          _class_call_check$F(this, NavigationLookAhead);
-          __publicField$C(this, "activityTree");
-          __publicField$C(this, "sequencingProcess");
-          __publicField$C(this, "cache", null);
-          __publicField$C(this, "isDirty", true);
-          __publicField$C(this, "checkDeliveryLimits", function() {
-              return true;
-          });
-          this.activityTree = activityTree;
-          this.sequencingProcess = sequencingProcess;
-      }
-      _create_class$F(NavigationLookAhead, [
-          {
-              key: "setCheckDeliveryLimitsCallback",
-              value: function setCheckDeliveryLimitsCallback(check) {
-                  this.checkDeliveryLimits = check;
-              }
-          },
-          {
-              /**
-     * Predict if Continue navigation would succeed from current activity
-     * @return {boolean} - True if Continue would succeed, false otherwise
-     */ key: "predictContinueEnabled",
-              value: function predictContinueEnabled() {
-                  var _ref;
-                  var _this_cache;
-                  this.ensureCacheValid();
-                  return (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false;
-              }
-          },
-          {
-              /**
-     * Predict if Previous navigation would succeed from current activity
-     * @return {boolean} - True if Previous would succeed, false otherwise
-     */ key: "predictPreviousEnabled",
-              value: function predictPreviousEnabled() {
-                  var currentActivity = this.activityTree.currentActivity;
-                  return currentActivity !== null && this.predictPreviousInternal(currentActivity);
-              }
-          },
-          {
-              /**
-     * Predict if choice to specific activity would succeed
-     * @param {string} activityId - Target activity ID
-     * @return {boolean} - True if choice would succeed, false otherwise
-     */ key: "predictChoiceEnabled",
-              value: function predictChoiceEnabled(activityId) {
-                  var _ref;
-                  var _this_cache;
-                  this.ensureCacheValid();
-                  return (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.choiceEnabledMap.get(activityId)) !== null && _ref !== void 0 ? _ref : false;
-              }
-          },
-          {
-              /** Predict jump validity on demand because limit conditions can change over time. */ key: "predictJumpEnabled",
-              value: function predictJumpEnabled(activityId) {
-                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.JUMP, activityId, this.activityTree.currentActivity).valid;
-              }
-          },
-          {
-              /**
-     * Get list of all activity IDs that can be chosen
-     * @return {string[]} - Array of activity IDs that can be chosen
-     */ key: "getAvailableChoices",
-              value: function getAvailableChoices() {
-                  var _ref;
-                  var _this_cache;
-                  this.ensureCacheValid();
-                  return Array.from((_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.availableChoices) !== null && _ref !== void 0 ? _ref : []);
-              }
-          },
-          {
-              /**
-     * Get all navigation predictions at once
-     * @return {NavigationPredictions} - Navigation predictions object
-     */ key: "getAllPredictions",
-              value: function getAllPredictions() {
-                  var _ref, _ref1;
-                  var _this_cache, _this_cache1;
-                  this.ensureCacheValid();
-                  return {
-                      continueEnabled: (_ref = (_this_cache = this.cache) === null || _this_cache === void 0 ? void 0 : _this_cache.continueEnabled) !== null && _ref !== void 0 ? _ref : false,
-                      previousEnabled: this.predictPreviousEnabled(),
-                      availableChoices: Array.from((_ref1 = (_this_cache1 = this.cache) === null || _this_cache1 === void 0 ? void 0 : _this_cache1.availableChoices) !== null && _ref1 !== void 0 ? _ref1 : [])
-                  };
-              }
-          },
-          {
-              /**
-     * Invalidate the cache to force recalculation on next access
-     * Should be called after:
-     * - Activity change
-     * - Rollup process
-     * - Objective changes
-     * - Attempt changes
-     */ key: "invalidateCache",
-              value: function invalidateCache() {
-                  this.isDirty = true;
-              }
-          },
-          {
-              /**
-     * Force immediate cache update (useful for testing)
-     */ key: "updateCache",
-              value: function updateCache() {
-                  this.isDirty = true;
-                  this.ensureCacheValid();
-              }
-          },
-          {
-              /**
-     * Ensure cache is valid, recalculating if needed
-     * @private
-     */ key: "ensureCacheValid",
-              value: function ensureCacheValid() {
-                  var currentTreeHash = this.calculateTreeStateHash();
-                  if (this.isDirty || !this.cache || this.cache.treeStateHash !== currentTreeHash) {
-                      this.recalculateCache(currentTreeHash);
-                      this.isDirty = false;
-                  }
-              }
-          },
-          {
-              /**
-     * Recalculate all navigation predictions
-     * @param {string} treeStateHash - Current tree state hash
-     * @private
-     */ key: "recalculateCache",
-              value: function recalculateCache(treeStateHash) {
-                  var currentActivity = this.activityTree.currentActivity;
-                  this.cache = {
-                      continueEnabled: false,
-                      availableChoices: /* @__PURE__ */ new Set(),
-                      choiceEnabledMap: /* @__PURE__ */ new Map(),
-                      treeStateHash: treeStateHash
-                  };
-                  if (!currentActivity) {
-                      this.calculateAvailableChoicesFromRoot();
-                      return;
-                  }
-                  this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
-                  this.calculateAvailableChoices();
-              }
-          },
-          {
-              /**
-     * Predict if Continue would succeed from the given activity
-     * @param {Activity} currentActivity - Current activity
-     * @return {boolean} - True if Continue would succeed
-     * @private
-     */ key: "predictContinueInternal",
-              value: function predictContinueInternal(currentActivity) {
-                  if (!currentActivity.parent) {
-                      return false;
-                  }
-                  return currentActivity.parent.sequencingControls.flow;
-              }
-          },
-          {
-              /**
-     * Predict if Previous would succeed from the given activity
-     * @param {Activity} currentActivity - Current activity
-     * @return {boolean} - True if Previous would succeed
-     * @private
-     */ key: "predictPreviousInternal",
-              value: function predictPreviousInternal(currentActivity) {
-                  if (!currentActivity.parent) {
-                      return false;
-                  }
-                  if (!currentActivity.parent.sequencingControls.flow) {
-                      return false;
-                  }
-                  return this.hasAvailablePreviousActivity(currentActivity);
-              }
-          },
-          {
-              /**
-     * Check if there's an available previous activity in flow
-     * @param {Activity} currentActivity - Current activity
-     * @return {boolean} - True if previous activity exists
-     * @private
-     */ key: "hasAvailablePreviousActivity",
-              value: function hasAvailablePreviousActivity(currentActivity) {
-                  var parent = currentActivity.parent;
-                  if (!parent || parent.sequencingControls.forwardOnly) {
-                      return false;
-                  }
-                  var siblings = parent.children;
-                  var currentIndex = siblings.indexOf(currentActivity);
-                  if (currentIndex === -1) {
-                      return false;
-                  }
-                  if (currentIndex > 0) {
-                      for(var i = currentIndex - 1; i >= 0; i--){
-                          var sibling = siblings[i];
-                          if (sibling) {
-                              var deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
-                              if (deliverable === null) return false;
-                              if (deliverable) return true;
-                          }
-                      }
-                  }
-                  return this.hasAvailablePreviousActivity(parent);
-              }
-          },
-          {
-              /**
-     * Calculate available choices from root (when no current activity)
-     * @private
-     */ key: "calculateAvailableChoicesFromRoot",
-              value: function calculateAvailableChoicesFromRoot() {
-                  if (!this.cache || !this.activityTree.root) {
-                      return;
-                  }
-              }
-          },
-          {
-              /**
-     * Calculate all available choices in the tree
-     * @private
-     */ key: "calculateAvailableChoices",
-              value: function calculateAvailableChoices() {
-                  if (!this.cache || !this.activityTree.root) {
-                      return;
-                  }
-                  var root = this.activityTree.root;
-                  this.recursivelyCheckChoiceAvailability(root);
-              }
-          },
-          {
-              /**
-     * Recursively check choice availability for activity and its descendants
-     * @param {Activity} activity - Activity to check
-     * @private
-     */ key: "recursivelyCheckChoiceAvailability",
-              value: function recursivelyCheckChoiceAvailability(activity) {
-                  if (!this.cache) {
-                      return;
-                  }
-                  var currentActivity = this.activityTree.currentActivity;
-                  var validation = this.sequencingProcess.validateNavigationRequest(SequencingRequestType.CHOICE, activity.id, currentActivity);
-                  var isChoiceEnabled = validation.valid;
-                  this.cache.choiceEnabledMap.set(activity.id, isChoiceEnabled);
-                  if (isChoiceEnabled) {
-                      this.cache.availableChoices.add(activity.id);
-                  }
-                  if (activity.children) {
-                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                      try {
-                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var child = _step.value;
-                              this.recursivelyCheckChoiceAvailability(child);
-                          }
-                      } catch (err) {
-                          _didIteratorError = true;
-                          _iteratorError = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                  _iterator.return();
-                              }
-                          } finally{
-                              if (_didIteratorError) {
-                                  throw _iteratorError;
-                              }
-                          }
-                      }
-                  }
-              }
-          },
-          {
-              /**
-     * Check if activity is potentially deliverable for backward navigation (Previous)
-     * @param {Activity} activity - Activity to check
-     * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
-     * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
-     * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
-     * @private
-     */ key: "isActivityPotentiallyDeliverableBackward",
-              value: function isActivityPotentiallyDeliverableBackward(activity, forward) {
-                  var _this = this;
-                  if (activity.parent && !activity.parent.sequencingControls.flow) {
-                      return null;
-                  }
-                  if (!activity.isAvailable) {
-                      return false;
-                  }
-                  var children = activity.getAvailableChildren();
-                  var reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
-                  var matches = function matches(action) {
-                      return activity.sequencingRules.preConditionRules.some(function(rule) {
-                          return rule.action === action && rule.evaluate(activity, _this.sequencingProcess.now, _this.sequencingProcess.getAttemptElapsedSecondsHook);
-                      });
-                  };
-                  if (matches(RuleActionType.SKIP)) return false;
-                  if (forward && activity.sequencingControls.stopForwardTraversal) return null;
-                  if (matches(RuleActionType.DISABLED)) return null;
-                  if (!this.checkDeliveryLimits(activity)) return null;
-                  if (activity.children.length === 0) {
-                      return true;
-                  }
-                  var childForward = forward || reversesDirection;
-                  for(var i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1){
-                      var child = children[i];
-                      if (!child) continue;
-                      var deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
-                      if (deliverable === null) return null;
-                      if (deliverable) return true;
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Calculate a hash of the tree state for cache invalidation
-     * @return {string} - Hash representing current tree state
-     * @private
-     */ key: "calculateTreeStateHash",
-              value: function calculateTreeStateHash() {
-                  var _ref, _ref1;
-                  var currentActivity = this.activityTree.currentActivity;
-                  var suspendedActivity = this.activityTree.suspendedActivity;
-                  var parts = [
-                      (_ref = currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.id) !== null && _ref !== void 0 ? _ref : "none",
-                      (_ref1 = suspendedActivity === null || suspendedActivity === void 0 ? void 0 : suspendedActivity.id) !== null && _ref1 !== void 0 ? _ref1 : "none",
-                      this.getActivityTreeStateSignature()
-                  ];
-                  return parts.join("|");
-              }
-          },
-          {
-              /**
-     * Get a signature of the activity tree state
-     * @return {string} - Signature of tree state
-     * @private
-     */ key: "getActivityTreeStateSignature",
-              value: function getActivityTreeStateSignature() {
-                  if (!this.activityTree.root) {
-                      return "empty";
-                  }
-                  var signatures = [];
-                  this.collectActivitySignatures(this.activityTree.root, signatures);
-                  return signatures.join(":");
-              }
-          },
-          {
-              /**
-     * Recursively collect activity signatures
-     * @param {Activity} activity - Activity to process
-     * @param {string[]} signatures - Array to collect signatures
-     * @private
-     */ key: "collectActivitySignatures",
-              value: function collectActivitySignatures(activity, signatures) {
-                  var sig = [
-                      activity.id,
-                      activity.isActive ? "A" : "-",
-                      activity.isSuspended ? "S" : "-",
-                      activity.completionStatus,
-                      activity.successStatus,
-                      activity.attemptCount.toString()
-                  ].join("");
-                  signatures.push(sig);
-                  if (activity.children) {
-                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                      try {
-                          for(var _iterator = activity.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                              var child = _step.value;
-                              this.collectActivitySignatures(child, signatures);
-                          }
-                      } catch (err) {
-                          _didIteratorError = true;
-                          _iteratorError = err;
-                      } finally{
-                          try {
-                              if (!_iteratorNormalCompletion && _iterator.return != null) {
-                                  _iterator.return();
-                              }
-                          } finally{
-                              if (_didIteratorError) {
-                                  throw _iteratorError;
-                              }
-                          }
-                      }
-                  }
-              }
-          }
-      ]);
-      return NavigationLookAhead;
-  }();
-
-  function _class_call_check$E(instance, Constructor) {
-      if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
-  }
-  function _defineProperties$E(target, props) {
-      for(var i = 0; i < props.length; i++){
-          var descriptor = props[i];
-          descriptor.enumerable = descriptor.enumerable || false;
-          descriptor.configurable = true;
-          if ("value" in descriptor) descriptor.writable = true;
-          Object.defineProperty(target, descriptor.key, descriptor);
-      }
-  }
-  function _create_class$E(Constructor, protoProps, staticProps) {
-      if (protoProps) _defineProperties$E(Constructor.prototype, protoProps);
-      return Constructor;
-  }
-  function _type_of$C(obj) {
-      "@swc/helpers - typeof";
-      return obj && typeof Symbol !== "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
-  }
-  var __defProp$B = Object.defineProperty;
-  var __defNormalProp$B = function __defNormalProp(obj, key, value) {
-      return key in obj ? __defProp$B(obj, key, {
-          enumerable: true,
-          configurable: true,
-          writable: true,
-          value: value
-      }) : obj[key] = value;
-  };
-  var __publicField$B = function __publicField(obj, key, value) {
-      return __defNormalProp$B(obj, (typeof key === "undefined" ? "undefined" : _type_of$C(key)) !== "symbol" ? key + "" : key, value);
-  };
-  var NavigationRequestType = /* @__PURE__ */ function(NavigationRequestType2) {
-      NavigationRequestType2["START"] = "start";
-      NavigationRequestType2["RESUME_ALL"] = "resumeAll";
-      NavigationRequestType2["CONTINUE"] = "continue";
-      NavigationRequestType2["PREVIOUS"] = "previous";
-      NavigationRequestType2["CHOICE"] = "choice";
-      NavigationRequestType2["JUMP"] = "jump";
-      NavigationRequestType2["EXIT"] = "exit";
-      NavigationRequestType2["EXIT_ALL"] = "exitAll";
-      NavigationRequestType2["ABANDON"] = "abandon";
-      NavigationRequestType2["ABANDON_ALL"] = "abandonAll";
-      NavigationRequestType2["SUSPEND_ALL"] = "suspendAll";
-      NavigationRequestType2["NOT_VALID"] = "_none_";
-      return NavigationRequestType2;
-  }(NavigationRequestType || {});
-  var NavigationRequestResult = function NavigationRequestResult() {
-      var valid = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : false, terminationRequest = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, sequencingRequest = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, targetActivityId = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, exception = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null;
-      _class_call_check$E(this, NavigationRequestResult);
-      __publicField$B(this, "valid");
-      __publicField$B(this, "terminationRequest");
-      __publicField$B(this, "sequencingRequest");
-      __publicField$B(this, "targetActivityId");
-      __publicField$B(this, "exception");
-      this.valid = valid;
-      this.terminationRequest = terminationRequest;
-      this.sequencingRequest = sequencingRequest;
-      this.targetActivityId = targetActivityId;
-      this.exception = exception;
-  };
-  var NavigationValidityService = /*#__PURE__*/ function() {
-      function NavigationValidityService(activityTree, sequencingProcess) {
-          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
-          _class_call_check$E(this, NavigationValidityService);
-          __publicField$B(this, "activityTree");
-          __publicField$B(this, "sequencingProcess");
-          __publicField$B(this, "adlNav");
-          __publicField$B(this, "eventCallback");
-          __publicField$B(this, "navigationLookAhead");
-          __publicField$B(this, "getEffectiveHideLmsUiCallback", null);
-          __publicField$B(this, "getEffectiveAuxiliaryResourcesCallback", null);
-          this.activityTree = activityTree;
-          this.sequencingProcess = sequencingProcess;
-          this.adlNav = adlNav;
-          this.eventCallback = eventCallback;
-          this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
-      }
-      _create_class$E(NavigationValidityService, [
-          {
-              /**
-     * Set the navigation model for the current activity tree.
-     * @param {ADLNav | null} adlNav Replacement navigation model
-     */ key: "setAdlNav",
-              value: function setAdlNav(adlNav) {
-                  this.adlNav = adlNav;
-              }
-          },
-          {
-              /**
-     * Set callback to get effective hideLmsUi
-     */ key: "setGetEffectiveHideLmsUiCallback",
-              value: function setGetEffectiveHideLmsUiCallback(callback) {
-                  this.getEffectiveHideLmsUiCallback = callback;
-              }
-          },
-          {
-              /** Set callback used to resolve inherited auxiliary resources for the current activity. */ key: "setGetEffectiveAuxiliaryResourcesCallback",
-              value: function setGetEffectiveAuxiliaryResourcesCallback(callback) {
-                  this.getEffectiveAuxiliaryResourcesCallback = callback;
-              }
-          },
-          {
-              /**
-     * Get the navigation look-ahead instance
-     */ key: "getNavigationLookAhead",
-              value: function getNavigationLookAhead() {
-                  return this.navigationLookAhead;
-              }
-          },
-          {
-              /**
-     * Navigation Request Process
-     * Validates navigation requests and converts them to termination/sequencing requests
-     * @spec SN Book: NB.2.1 (Navigation Request Process)
-     * @param {NavigationRequestType} request - The navigation request
-     * @param {string | null} targetActivityId - Target activity for choice/jump
-     * @return {NavigationRequestResult} - The validation result
-     */ key: "validateRequest",
-              value: function validateRequest(request) {
-                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-                  this.fireEvent("onNavigationRequestProcessing", {
-                      request: request,
-                      targetActivityId: targetActivityId
-                  });
-                  var currentActivity = this.activityTree.currentActivity;
-                  switch(request){
-                      case "start" /* START */ :
-                          return this.validateStartRequest(currentActivity);
-                      case "resumeAll" /* RESUME_ALL */ :
-                          return this.validateResumeRequest(currentActivity);
-                      case "continue" /* CONTINUE */ :
-                          return this.validateContinueRequest(currentActivity);
-                      case "previous" /* PREVIOUS */ :
-                          return this.validatePreviousRequest(currentActivity);
-                      case "choice" /* CHOICE */ :
-                          return this.validateChoiceRequest(currentActivity, targetActivityId);
-                      case "jump" /* JUMP */ :
-                          return this.validateJumpRequest(currentActivity, targetActivityId);
-                      case "exit" /* EXIT */ :
-                          return this.validateExitRequest(currentActivity);
-                      case "exitAll" /* EXIT_ALL */ :
-                          return this.validateExitAllRequest(currentActivity);
-                      case "abandon" /* ABANDON */ :
-                          return this.validateAbandonRequest(currentActivity);
-                      case "abandonAll" /* ABANDON_ALL */ :
-                          return this.validateAbandonAllRequest(currentActivity);
-                      case "suspendAll" /* SUSPEND_ALL */ :
-                          return this.validateSuspendAllRequest(currentActivity);
-                      default:
-                          return new NavigationRequestResult(false, null, null, null, "NB.2.1-18");
-                  }
-              }
-          },
-          {
-              /**
-     * Validate START request
-     */ key: "validateStartRequest",
-              value: function validateStartRequest(currentActivity) {
-                  if (currentActivity !== null) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-1");
-                  }
-                  return new NavigationRequestResult(true, null, SequencingRequestType.START, null);
-              }
-          },
-          {
-              /**
-     * Validate RESUME_ALL request
-     */ key: "validateResumeRequest",
-              value: function validateResumeRequest(currentActivity) {
-                  if (currentActivity !== null) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-2");
-                  }
-                  if (this.activityTree.suspendedActivity === null) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-3");
-                  }
-                  return new NavigationRequestResult(true, null, SequencingRequestType.RESUME_ALL, null);
-              }
-          },
-          {
-              /**
-     * Validate CONTINUE request
-     */ key: "validateContinueRequest",
-              value: function validateContinueRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-4");
-                  }
-                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-5");
-                  }
-                  var continueTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
-                  return new NavigationRequestResult(true, continueTerminationRequest, SequencingRequestType.CONTINUE, null);
-              }
-          },
-          {
-              /**
-     * Validate PREVIOUS request
-     */ key: "validatePreviousRequest",
-              value: function validatePreviousRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-6");
-                  }
-                  if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-7");
-                  }
-                  var forwardOnlyValidation = this.validateForwardOnlyConstraints(currentActivity);
-                  if (!forwardOnlyValidation.valid) {
-                      return new NavigationRequestResult(false, null, null, null, forwardOnlyValidation.exception);
-                  }
-                  var previousTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
-                  return new NavigationRequestResult(true, previousTerminationRequest, SequencingRequestType.PREVIOUS, null);
-              }
-          },
-          {
-              /**
-     * Validate CHOICE request
-     */ key: "validateChoiceRequest",
-              value: function validateChoiceRequest(currentActivity, targetActivityId) {
-                  if (!targetActivityId) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-9");
-                  }
-                  var targetActivity = this.activityTree.getActivity(targetActivityId);
-                  if (!targetActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-10");
-                  }
-                  var choiceValidation = this.validateChoicePath(currentActivity, targetActivity);
-                  if (!choiceValidation.valid) {
-                      return new NavigationRequestResult(false, null, null, null, choiceValidation.exception);
-                  }
-                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.CHOICE, targetActivityId);
-              }
-          },
-          {
-              /**
-     * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
-     */ key: "validateJumpRequest",
-              value: function validateJumpRequest(currentActivity, targetActivityId) {
-                  if (!targetActivityId) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
-                  }
-                  var target = this.activityTree.getActivity(targetActivityId);
-                  if (!(target === null || target === void 0 ? void 0 : target.isAvailable) || target.parent && !target.parent.getAvailableChildren().includes(target)) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
-                  }
-                  return new NavigationRequestResult(true, (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) ? SequencingRequestType.EXIT : null, SequencingRequestType.JUMP, targetActivityId);
-              }
-          },
-          {
-              /**
-     * Validate EXIT request
-     */ key: "validateExitRequest",
-              value: function validateExitRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-13");
-                  }
-                  if (currentActivity === this.activityTree.root) {
-                      return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.EXIT, null, null);
-              }
-          },
-          {
-              /**
-     * Validate EXIT_ALL request
-     */ key: "validateExitAllRequest",
-              value: function validateExitAllRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-14");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
-              }
-          },
-          {
-              /**
-     * Validate ABANDON request
-     */ key: "validateAbandonRequest",
-              value: function validateAbandonRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-15");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON, null, null);
-              }
-          },
-          {
-              /**
-     * Validate ABANDON_ALL request
-     */ key: "validateAbandonAllRequest",
-              value: function validateAbandonAllRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-16");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.ABANDON_ALL, null, null);
-              }
-          },
-          {
-              /**
-     * Validate SUSPEND_ALL request
-     */ key: "validateSuspendAllRequest",
-              value: function validateSuspendAllRequest(currentActivity) {
-                  if (!currentActivity) {
-                      return new NavigationRequestResult(false, null, null, null, "NB.2.1-17");
-                  }
-                  return new NavigationRequestResult(true, SequencingRequestType.SUSPEND_ALL, null, null);
-              }
-          },
-          {
-              /**
-     * Enhanced Complex Choice Path Validation
-     * Implements comprehensive choice validation with nested hierarchy support
-     * @param {Activity | null} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity for choice
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateChoicePath",
-              value: function validateChoicePath(currentActivity, targetActivity) {
-                  if (targetActivity.isHiddenFromChoice) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (!targetActivity.isAvailable) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (this.isActivityDisabled(targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (findPreventingActivationAncestor(targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (currentActivity) {
-                      var commonAncestor = this.findCommonAncestor(currentActivity, targetActivity);
-                      if (!commonAncestor) {
-                          return {
-                              valid: false,
-                              exception: "NB.2.1-11"
-                          };
-                      }
-                      var node = currentActivity;
-                      while(node && node !== commonAncestor){
-                          if (node.isActive === true && node.sequencingControls && node.sequencingControls.choiceExit === false) {
-                              if (targetActivity !== node && !this.activityContains(node, targetActivity)) {
-                                  return {
-                                      valid: false,
-                                      exception: "NB.2.1-11"
-                                  };
-                              }
-                          }
-                          node = node.parent;
-                      }
-                      var constrainChoiceValidation = this.validateConstrainChoice(currentActivity, targetActivity, commonAncestor);
-                      if (!constrainChoiceValidation.valid) {
-                          return constrainChoiceValidation;
-                      }
-                      var choiceSetValidation = this.validateChoiceSet(currentActivity, targetActivity, commonAncestor);
-                      if (!choiceSetValidation.valid) {
-                          return choiceSetValidation;
-                      }
-                  }
-                  if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Enhanced Forward-Only Navigation Constraints
-     * Handles forward-only constraints at different cluster levels
-     * @param {Activity} currentActivity - Current activity
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateForwardOnlyConstraints",
-              value: function validateForwardOnlyConstraints(currentActivity) {
-                  if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-8"
-                      };
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Enhanced constrainChoice Control Validation
-     * Implements proper constrainChoice validation in nested hierarchies
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @param {Activity} commonAncestor - Common ancestor
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateConstrainChoice",
-              value: function validateConstrainChoice(currentActivity, targetActivity, commonAncestor) {
-                  if (!validateConstrainedChoice(currentActivity, targetActivity)) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  return this.validateAncestors(commonAncestor, currentActivity, targetActivity);
-              }
-          },
-          {
-              /**
-     * Validate Choice Set Constraints
-     * Validates choice sets with multiple targets
-     * @param {Activity} _currentActivity - Current activity (unused but part of interface)
-     * @param {Activity} targetActivity - Target activity
-     * @param {Activity} commonAncestor - Common ancestor
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateChoiceSet",
-              value: function validateChoiceSet(_currentActivity, targetActivity, commonAncestor) {
-                  if (!this.activityContains(commonAncestor, targetActivity) && targetActivity !== commonAncestor) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  var node = targetActivity;
-                  while(node && node !== commonAncestor){
-                      if (!node.isAvailable || node.isHiddenFromChoice || this.isActivityDisabled(node)) {
-                          return {
-                              valid: false,
-                              exception: "NB.2.1-11"
-                          };
-                      }
-                      node = node.parent;
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /**
-     * Check if activity is disabled
-     * @param {Activity} activity - Activity to check
-     * @return {boolean} - True if disabled
-     */ key: "isActivityDisabled",
-              value: function isActivityDisabled(activity) {
-                  if (!activity.isAvailable) {
-                      return true;
-                  }
-                  if (activity.isHiddenFromChoice) {
-                      return true;
-                  }
-                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-                  if (!preConditionResult) {
-                      return false;
-                  }
-                  return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE;
-              }
-          },
-          {
-              /**
-     * Find child activity that contains the target activity
-     * @param {Activity} parent - Parent activity
-     * @param {Activity} target - Target activity to find
-     * @return {Activity | null} - Child activity containing target
-     */ key: "findChildContaining",
-              value: function findChildContaining(parent, target) {
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = parent.children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var child = _step.value;
-                          if (child === target) {
-                              return child;
-                          }
-                          if (this.activityContains(child, target)) {
-                              return child;
-                          }
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Check if an activity contains another activity in its hierarchy
-     * @param {Activity} container - Container activity
-     * @param {Activity} target - Target activity
-     * @return {boolean} - True if container contains target
-     */ key: "activityContains",
-              value: function activityContains(container, target) {
-                  var current = target;
-                  while(current){
-                      if (current === container) {
-                          return true;
-                      }
-                      current = current.parent;
-                  }
-                  return false;
-              }
-          },
-          {
-              /**
-     * Find common ancestor between two activities
-     */ key: "findCommonAncestor",
-              value: function findCommonAncestor(activity1, activity2) {
-                  var ancestors1 = [];
-                  var current = activity1;
-                  while(current){
-                      ancestors1.push(current);
-                      current = current.parent;
-                  }
-                  current = activity2;
-                  while(current){
-                      if (ancestors1.includes(current)) {
-                          return current;
-                      }
-                      current = current.parent;
-                  }
-                  return null;
-              }
-          },
-          {
-              /**
-     * Validate ancestor-level constraints
-     * @param {Activity} ancestor - Ancestor activity
-     * @param {Activity} currentActivity - Current activity
-     * @param {Activity} targetActivity - Target activity
-     * @return {{valid: boolean, exception: string | null}} - Validation result
-     */ key: "validateAncestors",
-              value: function validateAncestors(ancestor, currentActivity, targetActivity) {
-                  if (targetActivity === ancestor) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var children = ancestor.children;
-                  if (!children || children.length === 0) {
-                      return {
-                          valid: true,
-                          exception: null
-                      };
-                  }
-                  var currentTop = this.findChildContaining(ancestor, currentActivity);
-                  var targetTop = this.findChildContaining(ancestor, targetActivity);
-                  if (!currentTop || !targetTop) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  var currentIndex = children.indexOf(currentTop);
-                  var targetIndex = children.indexOf(targetTop);
-                  if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-8"
-                      };
-                  }
-                  var traversalStopIndex = children.findIndex(function(child) {
-                      return child === null || child === void 0 ? void 0 : child.sequencingControls.stopForwardTraversal;
-                  });
-                  if (currentTop.sequencingControls.stopForwardTraversal && targetIndex > currentIndex) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (traversalStopIndex !== -1 && targetIndex > traversalStopIndex) {
-                      return {
-                          valid: false,
-                          exception: "NB.2.1-11"
-                      };
-                  }
-                  if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
-                      for(var i = currentIndex + 1; i < targetIndex; i++){
-                          var between = children[i];
-                          if (!between) {
-                              continue;
-                          }
-                          if (between.sequencingControls.stopForwardTraversal) {
-                              return {
-                                  valid: false,
-                                  exception: "NB.2.1-11"
-                              };
-                          }
-                          if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
-                              return {
-                                  valid: false,
-                                  exception: "NB.2.1-11"
-                              };
-                          }
-                      }
-                  }
-                  return {
-                      valid: true,
-                      exception: null
-                  };
-              }
-          },
-          {
-              /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */ key: "isActivityMandatory",
-              value: function isActivityMandatory(activity) {
-                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
-                      return false;
-                  }
-                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-                      return false;
-                  }
-                  if (this.isActivityDisabled(activity)) {
-                      return false;
-                  }
-                  return activity.mandatory !== false;
-              }
-          },
-          {
-              /** Helper: completed-state check (mirrors SequencingProcess behavior) */ key: "isActivityCompleted",
-              value: function isActivityCompleted(activity) {
-                  if (!activity.isAvailable || activity.isHiddenFromChoice) {
-                      return true;
-                  }
-                  var preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-                  if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-                      return true;
-                  }
-                  if (this.isActivityDisabled(activity)) {
-                      return true;
-                  }
-                  return activity.completionStatus === "completed" || activity.successStatus === "passed" || activity.successStatus === "passed";
-              }
-          },
-          {
-              /**
-     * Evaluate pre-condition rules for choice navigation
-     * @param {Activity} activity - Activity to evaluate
-     * @return {string | null} - Rule result or null
-     */ key: "evaluatePreConditionRulesForChoice",
-              value: function evaluatePreConditionRulesForChoice(activity) {
-                  if (!activity.sequencingRules) {
-                      return null;
-                  }
-                  return this.sequencingProcess.getRuleEngine().checkSequencingRules(activity, activity.sequencingRules.preConditionRules.filter(function(rule) {
-                      return rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL;
-                  }));
-              }
-          },
-          {
-              /**
-     * Update navigation validity in ADL nav
-     * Called after activity delivery and after rollup to update navigation button states
-     */ key: "updateNavigationValidity",
-              value: function updateNavigationValidity() {
-                  if (!this.adlNav || !this.activityTree.currentActivity) {
-                      return;
-                  }
-                  this.navigationLookAhead.invalidateCache();
-                  var continueValid = this.navigationLookAhead.predictContinueEnabled();
-                  try {
-                      this.adlNav.request_valid.continue = continueValid ? "true" : "false";
-                  } catch (e) {}
-                  var previousValid = this.navigationLookAhead.predictPreviousEnabled();
-                  try {
-                      this.adlNav.request_valid.previous = previousValid ? "true" : "false";
-                  } catch (e) {}
-                  var allActivities = this.activityTree.getAllActivities();
-                  var currentActivity = this.activityTree.currentActivity;
-                  var choiceHandler = this.sequencingProcess.getChoiceHandler();
-                  var choiceMap = {};
-                  var jumpMap = {};
-                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
-                  try {
-                      for(var _iterator = allActivities[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
-                          var act = _step.value;
-                          var choiceRes = this.validateRequest("choice" /* CHOICE */ , act.id);
-                          var stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
-                          choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
-                          jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
-                      }
-                  } catch (err) {
-                      _didIteratorError = true;
-                      _iteratorError = err;
-                  } finally{
-                      try {
-                          if (!_iteratorNormalCompletion && _iterator.return != null) {
-                              _iterator.return();
-                          }
-                      } finally{
-                          if (_didIteratorError) {
-                              throw _iteratorError;
-                          }
-                      }
-                  }
-                  var hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
-                  var auxiliaryResources = this.getEffectiveAuxiliaryResourcesCallback ? this.getEffectiveAuxiliaryResourcesCallback(this.activityTree.currentActivity) : [];
-                  var update = {
-                      continue: continueValid,
-                      previous: previousValid,
-                      choice: choiceMap,
-                      jump: jumpMap,
-                      hideLmsUi: hideLmsUi,
-                      auxiliaryResources: auxiliaryResources
-                  };
-                  this.fireEvent("onNavigationValidityUpdate", update);
-              }
-          },
-          {
-              /**
-     * Get navigation look-ahead predictions
-     * Provides UI with navigation button states before user interaction
-     * @return {NavigationPredictions} - Current navigation predictions
-     */ key: "getAllPredictions",
-              value: function getAllPredictions() {
-                  return this.navigationLookAhead.getAllPredictions();
-              }
-          },
-          {
-              /**
-     * Predict if Continue navigation would succeed
-     * @return {boolean} - True if Continue would succeed
-     */ key: "predictContinueEnabled",
-              value: function predictContinueEnabled() {
-                  return this.navigationLookAhead.predictContinueEnabled();
-              }
-          },
-          {
-              /**
-     * Predict if Previous navigation would succeed
-     * @return {boolean} - True if Previous would succeed
-     */ key: "predictPreviousEnabled",
-              value: function predictPreviousEnabled() {
-                  return this.navigationLookAhead.predictPreviousEnabled();
-              }
-          },
-          {
-              /** Predict if jump to the target leaf would succeed. */ key: "predictJumpEnabled",
-              value: function predictJumpEnabled(activityId) {
-                  return this.navigationLookAhead.predictJumpEnabled(activityId);
-              }
-          },
-          {
-              /**
-     * Predict if choice to specific activity would succeed
-     * @param {string} activityId - Target activity ID
-     * @return {boolean} - True if choice would succeed
-     */ key: "predictChoiceEnabled",
-              value: function predictChoiceEnabled(activityId) {
-                  return this.navigationLookAhead.predictChoiceEnabled(activityId);
-              }
-          },
-          {
-              /**
-     * Get list of all activities that can be chosen
-     * @return {string[]} - Array of activity IDs available for choice
-     */ key: "getAvailableChoices",
-              value: function getAvailableChoices() {
-                  return this.navigationLookAhead.getAvailableChoices();
-              }
-          },
-          {
-              /**
-     * Invalidate navigation prediction cache
-     * Called when state changes that affect navigation
-     */ key: "invalidateCache",
-              value: function invalidateCache() {
-                  this.navigationLookAhead.invalidateCache();
-              }
-          },
-          {
-              /**
-     * Fire a sequencing event
-     * @param {string} eventType - The type of event
-     * @param {any} data - Event data
-     */ key: "fireEvent",
-              value: function fireEvent(eventType, data) {
-                  try {
-                      if (this.eventCallback) {
-                          this.eventCallback(eventType, data);
-                      }
-                  } catch (error) {
-                      console.warn("Failed to fire sequencing event ".concat(eventType, ": ").concat(error));
-                  }
-              }
-          }
-      ]);
-      return NavigationValidityService;
-  }();
 
   function _array_like_to_array$c(arr, len) {
       if (len == null || len > arr.length) len = arr.length;

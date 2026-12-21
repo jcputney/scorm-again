@@ -1534,11 +1534,486 @@ function advanceDeliveryGeneration(activity) {
   deliveryGenerations.set(activity, getDeliveryGeneration(activity) + 1);
 }
 
-function checkAttemptLimit(activity) {
-  if (activity.isActive || activity.isSuspended) return "continuing";
-  if (!activity.sequencingControls.tracked) return "untracked";
-  return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
+class ChoiceConstraintValidator {
+  constructor(activityTree, treeQueries) {
+    this.activityTree = activityTree;
+    this.treeQueries = treeQueries;
+  }
+  activityTree;
+  treeQueries;
+  /**
+   * Main entry point - consolidates ALL constraint validation for choice navigation
+   * @param {Activity | null} currentActivity - Current activity (may be null if no session started)
+   * @param {Activity} targetActivity - Target activity for the choice
+   * @param {ChoiceValidationOptions} options - Validation options
+   * @return {ConstraintValidationResult} - Validation result with exception if invalid
+   */
+  validateChoice(currentActivity, targetActivity, options = {}) {
+    if (!this.treeQueries.isInTree(targetActivity)) {
+      return { valid: false, exception: "SB.2.9-2" };
+    }
+    const pathValidation = this.validatePathToRoot(targetActivity);
+    if (!pathValidation.valid) {
+      return pathValidation;
+    }
+    if (options.checkAvailability && !targetActivity.isAvailable) {
+      return { valid: false, exception: "SB.2.9-7" };
+    }
+    if (!currentActivity) {
+      return { valid: true, exception: null };
+    }
+    const choiceExitValidation = this.validateChoiceExit(currentActivity, targetActivity);
+    if (!choiceExitValidation.valid) {
+      return choiceExitValidation;
+    }
+    const ancestorValidation = this.validateAncestorConstraints(currentActivity, targetActivity);
+    if (!ancestorValidation.valid) {
+      return ancestorValidation;
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Validate path to root - check hidden from choice and choice control
+   * @param {Activity} targetActivity - Target activity
+   * @return {ConstraintValidationResult} - Validation result
+   */
+  validatePathToRoot(targetActivity) {
+    if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
+      return { valid: false, exception: "SB.2.9-5" };
+    }
+    const preventingAncestor = findPreventingActivationAncestor(targetActivity);
+    let activity = targetActivity;
+    while (activity) {
+      if (activity.isHiddenFromChoice) {
+        return { valid: false, exception: "SB.2.9-4" };
+      }
+      if (activity.parent && activity.parent === preventingAncestor) {
+        return { valid: false, exception: "SB.2.9-6" };
+      }
+      activity = activity.parent;
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Validate choiceExit constraint at all ancestor levels
+   * Per SCORM spec: choiceExit only applies when we're actively IN that ancestor's subtree
+   * @param {Activity} currentActivity - Current activity
+   * @param {Activity} targetActivity - Target activity
+   * @return {ConstraintValidationResult} - Validation result
+   */
+  validateChoiceExit(currentActivity, targetActivity) {
+    let currentAncestor = currentActivity.parent;
+    while (currentAncestor) {
+      if (currentAncestor.isActive && !currentAncestor.sequencingControls.choiceExit) {
+        if (!this.treeQueries.isAncestorOf(currentAncestor, targetActivity)) {
+          return { valid: false, exception: "SB.2.9-8" };
+        }
+        break;
+      }
+      currentAncestor = currentAncestor.parent;
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Validate constraints at all ancestor levels
+   * Checks forwardOnly, constrainChoice, preventActivation
+   * @param {Activity} currentActivity - Current activity
+   * @param {Activity} targetActivity - Target activity
+   * @return {ConstraintValidationResult} - Validation result
+   */
+  validateAncestorConstraints(currentActivity, targetActivity) {
+    const constrained = validateConstrainedChoice(currentActivity, targetActivity);
+    if (!constrained) return { valid: false, exception: "SB.2.9-7" };
+    let ancestorActivity = targetActivity.parent;
+    while (ancestorActivity) {
+      const validation = this.validateConstraintsAtLevel(
+        ancestorActivity,
+        currentActivity,
+        targetActivity
+      );
+      if (!validation.valid) {
+        return validation;
+      }
+      ancestorActivity = ancestorActivity.parent;
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Validate constraints at a specific ancestor level
+   * @param {Activity} ancestor - The ancestor to check
+   * @param {Activity} currentActivity - Current activity
+   * @param {Activity} targetActivity - Target activity
+   * @return {ConstraintValidationResult} - Validation result
+   */
+  validateConstraintsAtLevel(ancestor, currentActivity, targetActivity) {
+    const targetChild = this.treeQueries.findChildInPath(ancestor, targetActivity);
+    const currentChild = this.treeQueries.findChildInPath(ancestor, currentActivity);
+    if (!targetChild || !currentChild) {
+      return { valid: true, exception: null };
+    }
+    const siblings = ancestor.children;
+    const targetIndex = siblings.indexOf(targetChild);
+    const currentIndex = siblings.indexOf(currentChild);
+    if (targetIndex === -1 || currentIndex === -1) {
+      return { valid: true, exception: null };
+    }
+    if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+      return { valid: false, exception: "SB.2.9-5" };
+    }
+    if (targetIndex > currentIndex) {
+      for (let i = currentIndex + 1; i < targetIndex; i++) {
+        const intermediateChild = siblings[i];
+        if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
+          return { valid: false, exception: "SB.2.9-6" };
+        }
+      }
+    }
+    if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
+      if (targetActivity.attemptCount === 0 && !targetActivity.isActive) {
+        return { valid: false, exception: "SB.2.9-6" };
+      }
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Check whether Forward Only blocks a Previous request
+   * @param {Activity} fromActivity - The activity to check from
+   * @return {ConstraintValidationResult} - Violation info or valid result
+   */
+  checkForwardOnlyViolation(fromActivity) {
+    if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
+      return { valid: false, exception: "SB.2.9-5" };
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Validate activity is available for choice navigation
+   * @param {Activity} activity - Activity to check
+   * @return {boolean} - True if available for choice
+   */
+  isAvailableForChoice(activity) {
+    return this.treeQueries.isAvailableForChoice(activity);
+  }
+  /**
+   * Validate choice flow constraints for flow tree traversal
+   * @param {Activity} fromActivity - Activity to traverse from
+   * @param {Activity[]} children - Available children
+   * @return {{ valid: boolean; validChildren: Activity[] }} - Valid children that meet constraints
+   */
+  validateFlowConstraints(fromActivity, children) {
+    const validChildren = [];
+    for (const child of children) {
+      if (this.meetsFlowConstraints(child, fromActivity)) {
+        validChildren.push(child);
+      }
+    }
+    return {
+      valid: validChildren.length > 0,
+      validChildren
+    };
+  }
+  /**
+   * Check if activity meets flow constraints
+   * @param {Activity} activity - Activity to check
+   * @param {Activity} parent - Parent activity
+   * @return {boolean} - True if constraints are met
+   */
+  meetsFlowConstraints(activity, parent) {
+    if (!activity.isAvailable || activity.isHiddenFromChoice) {
+      return false;
+    }
+    if (parent.sequencingControls.constrainChoice) {
+      return this.validateConstrainChoiceForFlow(activity, parent);
+    }
+    return true;
+  }
+  /**
+   * Validate constrainChoice for flow scenarios
+   * @param {Activity} activity - Activity to validate
+   * @param {Activity} parent - Parent activity
+   * @return {boolean} - True if valid
+   */
+  validateConstrainChoiceForFlow(activity, parent) {
+    if (!parent.sequencingControls || !parent.sequencingControls.constrainChoice) {
+      return true;
+    }
+    const children = parent.children;
+    if (!children || children.length === 0) {
+      return true;
+    }
+    const targetIndex = children.indexOf(activity);
+    if (targetIndex === -1) {
+      return false;
+    }
+    const currentActivity = this.treeQueries.getCurrentInParent(parent);
+    if (!currentActivity) {
+      return this.isAvailableForChoice(activity);
+    }
+    const currentIndex = children.indexOf(currentActivity);
+    if (currentIndex === -1) {
+      return true;
+    }
+    if (parent.sequencingControls.flow) {
+      if (parent.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+        if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
+          return true;
+        }
+        return false;
+      }
+      if (targetIndex >= currentIndex) {
+        if (targetIndex === currentIndex || targetIndex === currentIndex + 1) {
+          return this.isAvailableForChoice(activity);
+        }
+        return false;
+      }
+      if (targetIndex < currentIndex) {
+        return (activity.completionStatus === "completed" || activity.completionStatus === "passed") && this.isAvailableForChoice(activity);
+      }
+      return false;
+    } else {
+      return this.isAvailableForChoice(activity) && (activity.completionStatus === "completed" || activity.completionStatus === "unknown" || activity.completionStatus === "incomplete");
+    }
+  }
+  /**
+   * Validate traversal constraints for choice navigation
+   * @param {Activity} activity - Activity to validate
+   * @return {{ canTraverse: boolean; canTraverseInto: boolean }} - Traversal permissions
+   */
+  validateTraversalConstraints(activity) {
+    let canTraverse = true;
+    let canTraverseInto = true;
+    if (activity.parent?.sequencingControls.constrainChoice) {
+      canTraverse = this.evaluateConstrainChoiceForTraversal(activity);
+    }
+    if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
+      canTraverseInto = false;
+    }
+    if (activity.parent?.sequencingControls.forwardOnly) {
+      canTraverseInto = this.evaluateForwardOnlyForChoice(activity);
+    }
+    return { canTraverse, canTraverseInto };
+  }
+  /**
+   * Evaluate constrainChoice for traversal
+   * @param {Activity} activity - Activity to evaluate
+   * @return {boolean} - True if traversal is allowed
+   */
+  evaluateConstrainChoiceForTraversal(activity) {
+    if (!activity.parent) {
+      return true;
+    }
+    let currentAncestor = activity.parent;
+    while (currentAncestor) {
+      if (currentAncestor.sequencingControls && currentAncestor.sequencingControls.constrainChoice) {
+        const ancestorChildren = currentAncestor.children;
+        const childInPath = this.treeQueries.findChildInPath(currentAncestor, activity);
+        if (childInPath) {
+          const childIndex = ancestorChildren.indexOf(childInPath);
+          const currentAtLevel = this.treeQueries.getCurrentInParent(currentAncestor);
+          if (currentAtLevel) {
+            const currentIndex = ancestorChildren.indexOf(currentAtLevel);
+            if (currentIndex !== -1 && childIndex !== -1) {
+              if (currentIndex < childIndex) {
+                for (let i = currentIndex + 1; i < childIndex; i++) {
+                  const intermediateActivity = ancestorChildren[i];
+                  if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
+                    return false;
+                  }
+                }
+              }
+              if (currentAncestor.sequencingControls.forwardOnly && childIndex < currentIndex) {
+                if (!this.treeQueries.isCompleted(activity)) {
+                  return false;
+                }
+              }
+            }
+          }
+        }
+      }
+      currentAncestor = currentAncestor.parent;
+    }
+    return this.isAvailableForChoice(activity);
+  }
+  /**
+   * Evaluate forwardOnly for choice scenarios
+   * @param {Activity} activity - Activity to evaluate
+   * @return {boolean} - True if allowed
+   */
+  evaluateForwardOnlyForChoice(activity) {
+    if (!activity.parent) {
+      return true;
+    }
+    const parent = activity.parent;
+    if (!parent.sequencingControls || !parent.sequencingControls.forwardOnly) {
+      return true;
+    }
+    const siblings = parent.children;
+    if (!siblings || siblings.length === 0) {
+      return true;
+    }
+    const targetIndex = siblings.indexOf(activity);
+    if (targetIndex === -1) {
+      return false;
+    }
+    const currentActivity = this.treeQueries.getCurrentInParent(parent);
+    if (!currentActivity) {
+      return this.isAvailableForChoice(activity);
+    }
+    const currentIndex = siblings.indexOf(currentActivity);
+    if (currentIndex === -1) {
+      return true;
+    }
+    if (targetIndex < currentIndex) {
+      if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
+        if (activity.sequencingControls && activity.sequencingControls.choice) {
+          return true;
+        }
+      }
+      return false;
+    }
+    return this.isAvailableForChoice(activity);
+  }
+  /**
+   * Check for time-based constraint boundary violations
+   * @param {Activity} targetActivity - Target activity
+   * @param {Date} now - Current time
+   * @return {boolean} - True if there is a boundary violation
+   */
+  hasTimeBoundaryViolation(targetActivity, now) {
+    if (targetActivity.beginTimeLimit) {
+      try {
+        const beginTime = new Date(targetActivity.beginTimeLimit);
+        if (now < beginTime) {
+          return true;
+        }
+      } catch {
+      }
+    }
+    if (targetActivity.endTimeLimit) {
+      try {
+        const endTime = new Date(targetActivity.endTimeLimit);
+        if (now > endTime) {
+          return true;
+        }
+      } catch {
+      }
+    }
+    return false;
+  }
+  /**
+   * Check for attempt limit violations
+   * @param {Activity} targetActivity - Target activity
+   * @return {boolean} - True if attempt limit exceeded
+   */
+  hasAttemptLimitViolation(targetActivity) {
+    return !!(targetActivity.attemptLimit && targetActivity.attemptCount >= targetActivity.attemptLimit);
+  }
 }
+function validateConstrainedChoice(current, target) {
+  const currentPath = [];
+  let node = current;
+  while (node) {
+    currentPath.push(node);
+    node = node.parent;
+  }
+  let common = target;
+  while (common && !currentPath.includes(common)) common = common.parent;
+  if (!common) return false;
+  const contains = (ancestor, activity) => {
+    let cursor = activity;
+    while (cursor) {
+      if (cursor === ancestor) return true;
+      cursor = cursor.parent;
+    }
+    return false;
+  };
+  const constrained = currentPath.slice(1, currentPath.indexOf(common)).find((activity) => activity.sequencingControls.constrainChoice);
+  if (!constrained || contains(constrained, target) || contains(target, constrained)) return true;
+  const branch = (activity) => {
+    while (activity.parent && activity.parent !== common) activity = activity.parent;
+    return activity;
+  };
+  const order = common.getAvailableChildren();
+  const forward = order.indexOf(branch(target)) > order.indexOf(branch(current));
+  node = constrained;
+  while (node?.parent) {
+    const siblings = node.parent.getAvailableChildren().filter((sibling) => sibling === node || !sibling.isSwitchedOff);
+    const neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
+    if (neighbour) return contains(neighbour, target);
+    node = node.parent;
+  }
+  return false;
+}
+function findPreventingActivationAncestor(target) {
+  let ancestor = target.parent;
+  while (ancestor) {
+    if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
+      return ancestor;
+    }
+    ancestor = ancestor.parent;
+  }
+  return null;
+}
+
+var SequencingRequestType = /* @__PURE__ */ ((SequencingRequestType2) => {
+  SequencingRequestType2["START"] = "start";
+  SequencingRequestType2["RESUME_ALL"] = "resumeAll";
+  SequencingRequestType2["CONTINUE"] = "continue";
+  SequencingRequestType2["PREVIOUS"] = "previous";
+  SequencingRequestType2["CHOICE"] = "choice";
+  SequencingRequestType2["JUMP"] = "jump";
+  SequencingRequestType2["EXIT"] = "exit";
+  SequencingRequestType2["EXIT_PARENT"] = "exitParent";
+  SequencingRequestType2["EXIT_ALL"] = "exitAll";
+  SequencingRequestType2["ABANDON"] = "abandon";
+  SequencingRequestType2["ABANDON_ALL"] = "abandonAll";
+  SequencingRequestType2["SUSPEND_ALL"] = "suspendAll";
+  SequencingRequestType2["RETRY"] = "retry";
+  SequencingRequestType2["RETRY_ALL"] = "retryAll";
+  return SequencingRequestType2;
+})(SequencingRequestType || {});
+var DeliveryRequestType = /* @__PURE__ */ ((DeliveryRequestType2) => {
+  DeliveryRequestType2["DELIVER"] = "deliver";
+  DeliveryRequestType2["DO_NOT_DELIVER"] = "doNotDeliver";
+  return DeliveryRequestType2;
+})(DeliveryRequestType || {});
+class SequencingResult {
+  deliveryRequest;
+  targetActivity;
+  exception;
+  endSequencingSession;
+  constructor(deliveryRequest = "doNotDeliver" /* DO_NOT_DELIVER */, targetActivity = null, exception = null, endSequencingSession = false) {
+    this.deliveryRequest = deliveryRequest;
+    this.targetActivity = targetActivity;
+    this.exception = exception;
+    this.endSequencingSession = endSequencingSession;
+  }
+}
+class FlowSubprocessResult {
+  identifiedActivity;
+  deliverable;
+  exception;
+  endSequencingSession;
+  constructor(identifiedActivity, deliverable, exception = null, endSequencingSession = false) {
+    this.identifiedActivity = identifiedActivity;
+    this.deliverable = deliverable;
+    this.exception = exception;
+    this.endSequencingSession = endSequencingSession;
+  }
+}
+class ChoiceTraversalResult {
+  activity;
+  exception;
+  constructor(activity, exception = null) {
+    this.activity = activity;
+    this.exception = exception;
+  }
+}
+var FlowSubprocessMode = /* @__PURE__ */ ((FlowSubprocessMode2) => {
+  FlowSubprocessMode2["FORWARD"] = "forward";
+  FlowSubprocessMode2["BACKWARD"] = "backward";
+  return FlowSubprocessMode2;
+})(FlowSubprocessMode || {});
 
 function compareMeasure(measure, threshold) {
   const difference = measure - threshold;
@@ -2187,65 +2662,941 @@ class SequencingRules extends BaseCMI {
   }
 }
 
-var SequencingRequestType = /* @__PURE__ */ ((SequencingRequestType2) => {
-  SequencingRequestType2["START"] = "start";
-  SequencingRequestType2["RESUME_ALL"] = "resumeAll";
-  SequencingRequestType2["CONTINUE"] = "continue";
-  SequencingRequestType2["PREVIOUS"] = "previous";
-  SequencingRequestType2["CHOICE"] = "choice";
-  SequencingRequestType2["JUMP"] = "jump";
-  SequencingRequestType2["EXIT"] = "exit";
-  SequencingRequestType2["EXIT_PARENT"] = "exitParent";
-  SequencingRequestType2["EXIT_ALL"] = "exitAll";
-  SequencingRequestType2["ABANDON"] = "abandon";
-  SequencingRequestType2["ABANDON_ALL"] = "abandonAll";
-  SequencingRequestType2["SUSPEND_ALL"] = "suspendAll";
-  SequencingRequestType2["RETRY"] = "retry";
-  SequencingRequestType2["RETRY_ALL"] = "retryAll";
-  return SequencingRequestType2;
-})(SequencingRequestType || {});
-var DeliveryRequestType = /* @__PURE__ */ ((DeliveryRequestType2) => {
-  DeliveryRequestType2["DELIVER"] = "deliver";
-  DeliveryRequestType2["DO_NOT_DELIVER"] = "doNotDeliver";
-  return DeliveryRequestType2;
-})(DeliveryRequestType || {});
-class SequencingResult {
-  deliveryRequest;
-  targetActivity;
-  exception;
-  endSequencingSession;
-  constructor(deliveryRequest = "doNotDeliver" /* DO_NOT_DELIVER */, targetActivity = null, exception = null, endSequencingSession = false) {
-    this.deliveryRequest = deliveryRequest;
-    this.targetActivity = targetActivity;
-    this.exception = exception;
-    this.endSequencingSession = endSequencingSession;
+class NavigationLookAhead {
+  activityTree;
+  sequencingProcess;
+  cache = null;
+  isDirty = true;
+  checkDeliveryLimits = () => true;
+  constructor(activityTree, sequencingProcess) {
+    this.activityTree = activityTree;
+    this.sequencingProcess = sequencingProcess;
+  }
+  setCheckDeliveryLimitsCallback(check) {
+    this.checkDeliveryLimits = check;
+  }
+  /**
+   * Predict if Continue navigation would succeed from current activity
+   * @return {boolean} - True if Continue would succeed, false otherwise
+   */
+  predictContinueEnabled() {
+    this.ensureCacheValid();
+    return this.cache?.continueEnabled ?? false;
+  }
+  /**
+   * Predict if Previous navigation would succeed from current activity
+   * @return {boolean} - True if Previous would succeed, false otherwise
+   */
+  predictPreviousEnabled() {
+    const currentActivity = this.activityTree.currentActivity;
+    return currentActivity !== null && this.predictPreviousInternal(currentActivity);
+  }
+  /**
+   * Predict if choice to specific activity would succeed
+   * @param {string} activityId - Target activity ID
+   * @return {boolean} - True if choice would succeed, false otherwise
+   */
+  predictChoiceEnabled(activityId) {
+    return this.sequencingProcess.validateNavigationRequest(
+      SequencingRequestType.CHOICE,
+      activityId,
+      this.activityTree.currentActivity
+    ).valid;
+  }
+  /** Predict jump validity on demand because limit conditions can change over time. */
+  predictJumpEnabled(activityId) {
+    return this.sequencingProcess.validateNavigationRequest(
+      SequencingRequestType.JUMP,
+      activityId,
+      this.activityTree.currentActivity
+    ).valid;
+  }
+  /**
+   * Get list of all activity IDs that can be chosen
+   * @return {string[]} - Array of activity IDs that can be chosen
+   */
+  getAvailableChoices() {
+    this.ensureCacheValid();
+    return Array.from(this.cache?.availableChoices ?? []);
+  }
+  /**
+   * Get all navigation predictions at once
+   * @return {NavigationPredictions} - Navigation predictions object
+   */
+  getAllPredictions() {
+    this.ensureCacheValid();
+    return {
+      continueEnabled: this.cache?.continueEnabled ?? false,
+      previousEnabled: this.predictPreviousEnabled(),
+      availableChoices: Array.from(this.cache?.availableChoices ?? [])
+    };
+  }
+  /**
+   * Invalidate the cache to force recalculation on next access
+   * Should be called after:
+   * - Activity change
+   * - Rollup process
+   * - Objective changes
+   * - Attempt changes
+   */
+  invalidateCache() {
+    this.isDirty = true;
+  }
+  /**
+   * Force immediate cache update (useful for testing)
+   */
+  updateCache() {
+    this.isDirty = true;
+    this.ensureCacheValid();
+  }
+  /**
+   * Ensure cache is valid, recalculating if needed
+   * @private
+   */
+  ensureCacheValid() {
+    const currentTreeHash = this.calculateTreeStateHash();
+    if (this.isDirty || !this.cache || this.cache.treeStateHash !== currentTreeHash) {
+      this.recalculateCache(currentTreeHash);
+      this.isDirty = false;
+    }
+  }
+  /**
+   * Recalculate all navigation predictions
+   * @param {string} treeStateHash - Current tree state hash
+   * @private
+   */
+  recalculateCache(treeStateHash) {
+    const currentActivity = this.activityTree.currentActivity;
+    this.cache = {
+      continueEnabled: false,
+      availableChoices: /* @__PURE__ */ new Set(),
+      treeStateHash
+    };
+    if (!currentActivity) {
+      this.calculateAvailableChoicesFromRoot();
+      return;
+    }
+    this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
+    this.calculateAvailableChoices();
+  }
+  /**
+   * Predict if Continue would succeed from the given activity
+   * @param {Activity} currentActivity - Current activity
+   * @return {boolean} - True if Continue would succeed
+   * @private
+   */
+  predictContinueInternal(currentActivity) {
+    if (!currentActivity.parent) {
+      return false;
+    }
+    return currentActivity.parent.sequencingControls.flow;
+  }
+  /**
+   * Predict if Previous would succeed from the given activity
+   * @param {Activity} currentActivity - Current activity
+   * @return {boolean} - True if Previous would succeed
+   * @private
+   */
+  predictPreviousInternal(currentActivity) {
+    if (!currentActivity.parent) {
+      return false;
+    }
+    if (!currentActivity.parent.sequencingControls.flow) {
+      return false;
+    }
+    return this.hasAvailablePreviousActivity(currentActivity);
+  }
+  /**
+   * Check if there's an available previous activity in flow
+   * @param {Activity} currentActivity - Current activity
+   * @return {boolean} - True if previous activity exists
+   * @private
+   */
+  hasAvailablePreviousActivity(currentActivity) {
+    const parent = currentActivity.parent;
+    if (!parent || parent.sequencingControls.forwardOnly) {
+      return false;
+    }
+    const siblings = parent.children;
+    const currentIndex = siblings.indexOf(currentActivity);
+    if (currentIndex === -1) {
+      return false;
+    }
+    if (currentIndex > 0) {
+      for (let i = currentIndex - 1; i >= 0; i--) {
+        const sibling = siblings[i];
+        if (sibling) {
+          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
+          if (deliverable === null) return false;
+          if (deliverable) return true;
+        }
+      }
+    }
+    return this.hasAvailablePreviousActivity(parent);
+  }
+  /**
+   * Calculate available choices from root (when no current activity)
+   * @private
+   */
+  calculateAvailableChoicesFromRoot() {
+    if (!this.cache || !this.activityTree.root) {
+      return;
+    }
+  }
+  /**
+   * Calculate all available choices in the tree
+   * @private
+   */
+  calculateAvailableChoices() {
+    if (!this.cache || !this.activityTree.root) {
+      return;
+    }
+    const root = this.activityTree.root;
+    this.recursivelyCheckChoiceAvailability(root);
+  }
+  /**
+   * Recursively check choice availability for activity and its descendants
+   * @param {Activity} activity - Activity to check
+   * @private
+   */
+  recursivelyCheckChoiceAvailability(activity) {
+    if (!this.cache) {
+      return;
+    }
+    if (this.predictChoiceEnabled(activity.id)) {
+      this.cache.availableChoices.add(activity.id);
+    }
+    if (activity.children) {
+      for (const child of activity.children) {
+        this.recursivelyCheckChoiceAvailability(child);
+      }
+    }
+  }
+  /**
+   * Check if activity is potentially deliverable for backward navigation (Previous)
+   * @param {Activity} activity - Activity to check
+   * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
+   * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
+   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
+   * @private
+   */
+  isActivityPotentiallyDeliverableBackward(activity, forward) {
+    if (activity.parent && !activity.parent.sequencingControls.flow) {
+      return null;
+    }
+    if (!activity.isAvailable) {
+      return false;
+    }
+    const children = activity.getAvailableChildren();
+    const reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
+    const matches = (action) => activity.sequencingRules.preConditionRules.some(
+      (rule) => rule.action === action && rule.evaluate(
+        activity,
+        this.sequencingProcess.now,
+        this.sequencingProcess.getAttemptElapsedSecondsHook
+      )
+    );
+    if (matches(RuleActionType.SKIP)) return false;
+    if (forward && activity.sequencingControls.stopForwardTraversal) return null;
+    if (matches(RuleActionType.DISABLED)) return null;
+    if (!this.checkDeliveryLimits(activity)) return null;
+    if (activity.children.length === 0) {
+      return true;
+    }
+    const childForward = forward || reversesDirection;
+    for (let i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1) {
+      const child = children[i];
+      if (!child) continue;
+      const deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
+      if (deliverable === null) return null;
+      if (deliverable) return true;
+    }
+    return false;
+  }
+  /**
+   * Calculate a hash of the tree state for cache invalidation
+   * @return {string} - Hash representing current tree state
+   * @private
+   */
+  calculateTreeStateHash() {
+    const currentActivity = this.activityTree.currentActivity;
+    const suspendedActivity = this.activityTree.suspendedActivity;
+    const parts = [
+      currentActivity?.id ?? "none",
+      suspendedActivity?.id ?? "none",
+      this.getActivityTreeStateSignature()
+    ];
+    return parts.join("|");
+  }
+  /**
+   * Get a signature of the activity tree state
+   * @return {string} - Signature of tree state
+   * @private
+   */
+  getActivityTreeStateSignature() {
+    if (!this.activityTree.root) {
+      return "empty";
+    }
+    const signatures = [];
+    this.collectActivitySignatures(this.activityTree.root, signatures);
+    return signatures.join(":");
+  }
+  /**
+   * Recursively collect activity signatures
+   * @param {Activity} activity - Activity to process
+   * @param {string[]} signatures - Array to collect signatures
+   * @private
+   */
+  collectActivitySignatures(activity, signatures) {
+    const sig = [
+      activity.id,
+      activity.isActive ? "A" : "-",
+      activity.isSuspended ? "S" : "-",
+      activity.completionStatus,
+      activity.successStatus,
+      activity.attemptCount.toString()
+    ].join("");
+    signatures.push(sig);
+    if (activity.children) {
+      for (const child of activity.children) {
+        this.collectActivitySignatures(child, signatures);
+      }
+    }
   }
 }
-class FlowSubprocessResult {
-  identifiedActivity;
-  deliverable;
+
+var NavigationRequestType = /* @__PURE__ */ ((NavigationRequestType2) => {
+  NavigationRequestType2["START"] = "start";
+  NavigationRequestType2["RESUME_ALL"] = "resumeAll";
+  NavigationRequestType2["CONTINUE"] = "continue";
+  NavigationRequestType2["PREVIOUS"] = "previous";
+  NavigationRequestType2["CHOICE"] = "choice";
+  NavigationRequestType2["JUMP"] = "jump";
+  NavigationRequestType2["EXIT"] = "exit";
+  NavigationRequestType2["EXIT_ALL"] = "exitAll";
+  NavigationRequestType2["ABANDON"] = "abandon";
+  NavigationRequestType2["ABANDON_ALL"] = "abandonAll";
+  NavigationRequestType2["SUSPEND_ALL"] = "suspendAll";
+  NavigationRequestType2["NOT_VALID"] = "_none_";
+  return NavigationRequestType2;
+})(NavigationRequestType || {});
+class NavigationRequestResult {
+  valid;
+  terminationRequest;
+  sequencingRequest;
+  targetActivityId;
   exception;
-  endSequencingSession;
-  constructor(identifiedActivity, deliverable, exception = null, endSequencingSession = false) {
-    this.identifiedActivity = identifiedActivity;
-    this.deliverable = deliverable;
+  constructor(valid = false, terminationRequest = null, sequencingRequest = null, targetActivityId = null, exception = null) {
+    this.valid = valid;
+    this.terminationRequest = terminationRequest;
+    this.sequencingRequest = sequencingRequest;
+    this.targetActivityId = targetActivityId;
     this.exception = exception;
-    this.endSequencingSession = endSequencingSession;
   }
 }
-class ChoiceTraversalResult {
-  activity;
-  exception;
-  constructor(activity, exception = null) {
-    this.activity = activity;
-    this.exception = exception;
+class NavigationValidityService {
+  activityTree;
+  sequencingProcess;
+  adlNav;
+  eventCallback;
+  navigationLookAhead;
+  getEffectiveHideLmsUiCallback = null;
+  getEffectiveAuxiliaryResourcesCallback = null;
+  constructor(activityTree, sequencingProcess, adlNav = null, eventCallback = null) {
+    this.activityTree = activityTree;
+    this.sequencingProcess = sequencingProcess;
+    this.adlNav = adlNav;
+    this.eventCallback = eventCallback;
+    this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
+  }
+  /**
+   * Set the navigation model for the current activity tree.
+   * @param {ADLNav | null} adlNav Replacement navigation model
+   */
+  setAdlNav(adlNav) {
+    this.adlNav = adlNav;
+  }
+  /**
+   * Set callback to get effective hideLmsUi
+   */
+  setGetEffectiveHideLmsUiCallback(callback) {
+    this.getEffectiveHideLmsUiCallback = callback;
+  }
+  /** Set callback used to resolve inherited auxiliary resources for the current activity. */
+  setGetEffectiveAuxiliaryResourcesCallback(callback) {
+    this.getEffectiveAuxiliaryResourcesCallback = callback;
+  }
+  /**
+   * Get the navigation look-ahead instance
+   */
+  getNavigationLookAhead() {
+    return this.navigationLookAhead;
+  }
+  /**
+   * Navigation Request Process
+   * Validates navigation requests and converts them to termination/sequencing requests
+   * @spec SN Book: NB.2.1 (Navigation Request Process)
+   * @param {NavigationRequestType} request - The navigation request
+   * @param {string | null} targetActivityId - Target activity for choice/jump
+   * @return {NavigationRequestResult} - The validation result
+   */
+  validateRequest(request, targetActivityId = null) {
+    this.fireEvent("onNavigationRequestProcessing", { request, targetActivityId });
+    const currentActivity = this.activityTree.currentActivity;
+    switch (request) {
+      case "start" /* START */:
+        return this.validateStartRequest(currentActivity);
+      case "resumeAll" /* RESUME_ALL */:
+        return this.validateResumeRequest(currentActivity);
+      case "continue" /* CONTINUE */:
+        return this.validateContinueRequest(currentActivity);
+      case "previous" /* PREVIOUS */:
+        return this.validatePreviousRequest(currentActivity);
+      case "choice" /* CHOICE */:
+        return this.validateChoiceRequest(currentActivity, targetActivityId);
+      case "jump" /* JUMP */:
+        return this.validateJumpRequest(currentActivity, targetActivityId);
+      case "exit" /* EXIT */:
+        return this.validateExitRequest(currentActivity);
+      case "exitAll" /* EXIT_ALL */:
+        return this.validateExitAllRequest(currentActivity);
+      case "abandon" /* ABANDON */:
+        return this.validateAbandonRequest(currentActivity);
+      case "abandonAll" /* ABANDON_ALL */:
+        return this.validateAbandonAllRequest(currentActivity);
+      case "suspendAll" /* SUSPEND_ALL */:
+        return this.validateSuspendAllRequest(currentActivity);
+      default:
+        return new NavigationRequestResult(false, null, null, null, "NB.2.1-18");
+    }
+  }
+  /**
+   * Validate START request
+   */
+  validateStartRequest(currentActivity) {
+    if (currentActivity !== null) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-1");
+    }
+    return new NavigationRequestResult(true, null, SequencingRequestType.START, null);
+  }
+  /**
+   * Validate RESUME_ALL request
+   */
+  validateResumeRequest(currentActivity) {
+    if (currentActivity !== null) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-2");
+    }
+    if (this.activityTree.suspendedActivity === null) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-3");
+    }
+    return new NavigationRequestResult(true, null, SequencingRequestType.RESUME_ALL, null);
+  }
+  /**
+   * Validate CONTINUE request
+   */
+  validateContinueRequest(currentActivity) {
+    if (!currentActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-4");
+    }
+    if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-5");
+    }
+    const continueTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
+    return new NavigationRequestResult(
+      true,
+      continueTerminationRequest,
+      SequencingRequestType.CONTINUE,
+      null
+    );
+  }
+  /**
+   * Validate PREVIOUS request
+   */
+  validatePreviousRequest(currentActivity) {
+    if (!currentActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-6");
+    }
+    if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-7");
+    }
+    const forwardOnlyValidation = this.validateForwardOnlyConstraints(currentActivity);
+    if (!forwardOnlyValidation.valid) {
+      return new NavigationRequestResult(false, null, null, null, forwardOnlyValidation.exception);
+    }
+    const previousTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
+    return new NavigationRequestResult(
+      true,
+      previousTerminationRequest,
+      SequencingRequestType.PREVIOUS,
+      null
+    );
+  }
+  /**
+   * Validate CHOICE request
+   */
+  validateChoiceRequest(currentActivity, targetActivityId) {
+    if (!targetActivityId) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-9");
+    }
+    const targetActivity = this.activityTree.getActivity(targetActivityId);
+    if (!targetActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-10");
+    }
+    const choiceValidation = this.validateChoicePath(currentActivity, targetActivity);
+    if (!choiceValidation.valid) {
+      return new NavigationRequestResult(false, null, null, null, choiceValidation.exception);
+    }
+    return new NavigationRequestResult(
+      true,
+      currentActivity?.isActive ? SequencingRequestType.EXIT : null,
+      SequencingRequestType.CHOICE,
+      targetActivityId
+    );
+  }
+  /**
+   * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
+   */
+  validateJumpRequest(currentActivity, targetActivityId) {
+    if (!targetActivityId) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
+    }
+    const target = this.activityTree.getActivity(targetActivityId);
+    if (!target?.isAvailable || target.parent && !target.parent.getAvailableChildren().includes(target)) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
+    }
+    return new NavigationRequestResult(
+      true,
+      currentActivity?.isActive ? SequencingRequestType.EXIT : null,
+      SequencingRequestType.JUMP,
+      targetActivityId
+    );
+  }
+  /**
+   * Validate EXIT request
+   */
+  validateExitRequest(currentActivity) {
+    if (!currentActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-13");
+    }
+    if (currentActivity === this.activityTree.root) {
+      return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
+    }
+    return new NavigationRequestResult(true, SequencingRequestType.EXIT, null, null);
+  }
+  /**
+   * Validate EXIT_ALL request
+   */
+  validateExitAllRequest(currentActivity) {
+    if (!currentActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-14");
+    }
+    return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
+  }
+  /**
+   * Validate ABANDON request
+   */
+  validateAbandonRequest(currentActivity) {
+    if (!currentActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-15");
+    }
+    return new NavigationRequestResult(true, SequencingRequestType.ABANDON, null, null);
+  }
+  /**
+   * Validate ABANDON_ALL request
+   */
+  validateAbandonAllRequest(currentActivity) {
+    if (!currentActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-16");
+    }
+    return new NavigationRequestResult(true, SequencingRequestType.ABANDON_ALL, null, null);
+  }
+  /**
+   * Validate SUSPEND_ALL request
+   */
+  validateSuspendAllRequest(currentActivity) {
+    if (!currentActivity) {
+      return new NavigationRequestResult(false, null, null, null, "NB.2.1-17");
+    }
+    return new NavigationRequestResult(true, SequencingRequestType.SUSPEND_ALL, null, null);
+  }
+  /**
+   * Enhanced Complex Choice Path Validation
+   * Implements comprehensive choice validation with nested hierarchy support
+   * @param {Activity | null} currentActivity - Current activity
+   * @param {Activity} targetActivity - Target activity for choice
+   * @return {{valid: boolean, exception: string | null}} - Validation result
+   */
+  validateChoicePath(currentActivity, targetActivity) {
+    if (targetActivity.isHiddenFromChoice) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    if (!targetActivity.isAvailable) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    if (this.isActivityDisabled(targetActivity)) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    if (findPreventingActivationAncestor(targetActivity)) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    if (currentActivity) {
+      const commonAncestor = this.findCommonAncestor(currentActivity, targetActivity);
+      if (!commonAncestor) {
+        return { valid: false, exception: "NB.2.1-11" };
+      }
+      let node = currentActivity;
+      while (node && node !== commonAncestor) {
+        if (node.isActive === true && node.sequencingControls && node.sequencingControls.choiceExit === false) {
+          if (targetActivity !== node && !this.activityContains(node, targetActivity)) {
+            return { valid: false, exception: "NB.2.1-11" };
+          }
+        }
+        node = node.parent;
+      }
+      const constrainChoiceValidation = this.validateConstrainChoice(
+        currentActivity,
+        targetActivity,
+        commonAncestor
+      );
+      if (!constrainChoiceValidation.valid) {
+        return constrainChoiceValidation;
+      }
+      const choiceSetValidation = this.validateChoiceSet(
+        currentActivity,
+        targetActivity,
+        commonAncestor
+      );
+      if (!choiceSetValidation.valid) {
+        return choiceSetValidation;
+      }
+    }
+    if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Enhanced Forward-Only Navigation Constraints
+   * Handles forward-only constraints at different cluster levels
+   * @param {Activity} currentActivity - Current activity
+   * @return {{valid: boolean, exception: string | null}} - Validation result
+   */
+  validateForwardOnlyConstraints(currentActivity) {
+    if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
+      return { valid: false, exception: "NB.2.1-8" };
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Enhanced constrainChoice Control Validation
+   * Implements proper constrainChoice validation in nested hierarchies
+   * @param {Activity} currentActivity - Current activity
+   * @param {Activity} targetActivity - Target activity
+   * @param {Activity} commonAncestor - Common ancestor
+   * @return {{valid: boolean, exception: string | null}} - Validation result
+   */
+  validateConstrainChoice(currentActivity, targetActivity, commonAncestor) {
+    if (!validateConstrainedChoice(currentActivity, targetActivity)) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    return this.validateAncestors(commonAncestor, currentActivity, targetActivity);
+  }
+  /**
+   * Validate Choice Set Constraints
+   * Validates choice sets with multiple targets
+   * @param {Activity} _currentActivity - Current activity (unused but part of interface)
+   * @param {Activity} targetActivity - Target activity
+   * @param {Activity} commonAncestor - Common ancestor
+   * @return {{valid: boolean, exception: string | null}} - Validation result
+   */
+  validateChoiceSet(_currentActivity, targetActivity, commonAncestor) {
+    if (!this.activityContains(commonAncestor, targetActivity) && targetActivity !== commonAncestor) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    let node = targetActivity;
+    while (node && node !== commonAncestor) {
+      if (!node.isAvailable || node.isHiddenFromChoice || this.isActivityDisabled(node)) {
+        return { valid: false, exception: "NB.2.1-11" };
+      }
+      node = node.parent;
+    }
+    return { valid: true, exception: null };
+  }
+  /**
+   * Check if activity is disabled
+   * @param {Activity} activity - Activity to check
+   * @return {boolean} - True if disabled
+   */
+  isActivityDisabled(activity) {
+    if (!activity.isAvailable) {
+      return true;
+    }
+    if (activity.isHiddenFromChoice) {
+      return true;
+    }
+    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+    if (!preConditionResult) {
+      return false;
+    }
+    return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE;
+  }
+  /**
+   * Find child activity that contains the target activity
+   * @param {Activity} parent - Parent activity
+   * @param {Activity} target - Target activity to find
+   * @return {Activity | null} - Child activity containing target
+   */
+  findChildContaining(parent, target) {
+    for (const child of parent.children) {
+      if (child === target) {
+        return child;
+      }
+      if (this.activityContains(child, target)) {
+        return child;
+      }
+    }
+    return null;
+  }
+  /**
+   * Check if an activity contains another activity in its hierarchy
+   * @param {Activity} container - Container activity
+   * @param {Activity} target - Target activity
+   * @return {boolean} - True if container contains target
+   */
+  activityContains(container, target) {
+    let current = target;
+    while (current) {
+      if (current === container) {
+        return true;
+      }
+      current = current.parent;
+    }
+    return false;
+  }
+  /**
+   * Find common ancestor between two activities
+   */
+  findCommonAncestor(activity1, activity2) {
+    const ancestors1 = [];
+    let current = activity1;
+    while (current) {
+      ancestors1.push(current);
+      current = current.parent;
+    }
+    current = activity2;
+    while (current) {
+      if (ancestors1.includes(current)) {
+        return current;
+      }
+      current = current.parent;
+    }
+    return null;
+  }
+  /**
+   * Validate ancestor-level constraints
+   * @param {Activity} ancestor - Ancestor activity
+   * @param {Activity} currentActivity - Current activity
+   * @param {Activity} targetActivity - Target activity
+   * @return {{valid: boolean, exception: string | null}} - Validation result
+   */
+  validateAncestors(ancestor, currentActivity, targetActivity) {
+    if (targetActivity === ancestor) {
+      return { valid: true, exception: null };
+    }
+    const children = ancestor.children;
+    if (!children || children.length === 0) {
+      return { valid: true, exception: null };
+    }
+    const currentTop = this.findChildContaining(ancestor, currentActivity);
+    const targetTop = this.findChildContaining(ancestor, targetActivity);
+    if (!currentTop || !targetTop) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    const currentIndex = children.indexOf(currentTop);
+    const targetIndex = children.indexOf(targetTop);
+    if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
+      return { valid: false, exception: "NB.2.1-8" };
+    }
+    const traversalStopIndex = children.findIndex(
+      (child) => child?.sequencingControls.stopForwardTraversal
+    );
+    if (currentTop.sequencingControls.stopForwardTraversal && targetIndex > currentIndex) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    if (traversalStopIndex !== -1 && targetIndex > traversalStopIndex) {
+      return { valid: false, exception: "NB.2.1-11" };
+    }
+    if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
+      for (let i = currentIndex + 1; i < targetIndex; i++) {
+        const between = children[i];
+        if (!between) {
+          continue;
+        }
+        if (between.sequencingControls.stopForwardTraversal) {
+          return { valid: false, exception: "NB.2.1-11" };
+        }
+        if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
+          return { valid: false, exception: "NB.2.1-11" };
+        }
+      }
+    }
+    return { valid: true, exception: null };
+  }
+  /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */
+  isActivityMandatory(activity) {
+    if (!activity.isAvailable || activity.isHiddenFromChoice) {
+      return false;
+    }
+    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
+      return false;
+    }
+    if (this.isActivityDisabled(activity)) {
+      return false;
+    }
+    return activity.mandatory !== false;
+  }
+  /** Helper: completed-state check (mirrors SequencingProcess behavior) */
+  isActivityCompleted(activity) {
+    if (!activity.isAvailable || activity.isHiddenFromChoice) {
+      return true;
+    }
+    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
+    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
+      return true;
+    }
+    if (this.isActivityDisabled(activity)) {
+      return true;
+    }
+    return activity.completionStatus === "completed" || activity.successStatus === "passed" || activity.successStatus === "passed";
+  }
+  /**
+   * Evaluate pre-condition rules for choice navigation
+   * @param {Activity} activity - Activity to evaluate
+   * @return {string | null} - Rule result or null
+   */
+  evaluatePreConditionRulesForChoice(activity) {
+    if (!activity.sequencingRules) {
+      return null;
+    }
+    return this.sequencingProcess.getRuleEngine().checkSequencingRules(
+      activity,
+      activity.sequencingRules.preConditionRules.filter(
+        (rule) => rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL
+      )
+    );
+  }
+  /**
+   * Update navigation validity in ADL nav
+   * Called after activity delivery and after rollup to update navigation button states
+   */
+  updateNavigationValidity() {
+    if (!this.adlNav || !this.activityTree.currentActivity) {
+      return;
+    }
+    this.navigationLookAhead.invalidateCache();
+    const continueValid = this.navigationLookAhead.predictContinueEnabled();
+    try {
+      this.adlNav.request_valid.continue = continueValid ? "true" : "false";
+    } catch (e) {
+    }
+    const previousValid = this.navigationLookAhead.predictPreviousEnabled();
+    try {
+      this.adlNav.request_valid.previous = previousValid ? "true" : "false";
+    } catch (e) {
+    }
+    const allActivities = this.activityTree.getAllActivities();
+    const { currentActivity } = this.activityTree;
+    const choiceHandler = this.sequencingProcess.getChoiceHandler();
+    const choiceMap = {};
+    const jumpMap = {};
+    for (const act of allActivities) {
+      const choiceRes = this.validateRequest("choice" /* CHOICE */, act.id);
+      const stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
+      choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
+      jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
+    }
+    const hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
+    const auxiliaryResources = this.getEffectiveAuxiliaryResourcesCallback ? this.getEffectiveAuxiliaryResourcesCallback(this.activityTree.currentActivity) : [];
+    const update = {
+      continue: continueValid,
+      previous: previousValid,
+      choice: choiceMap,
+      jump: jumpMap,
+      hideLmsUi,
+      auxiliaryResources
+    };
+    this.fireEvent("onNavigationValidityUpdate", update);
+  }
+  /**
+   * Get navigation look-ahead predictions
+   * Provides UI with navigation button states before user interaction
+   * @return {NavigationPredictions} - Current navigation predictions
+   */
+  getAllPredictions() {
+    return this.navigationLookAhead.getAllPredictions();
+  }
+  /**
+   * Predict if Continue navigation would succeed
+   * @return {boolean} - True if Continue would succeed
+   */
+  predictContinueEnabled() {
+    return this.navigationLookAhead.predictContinueEnabled();
+  }
+  /**
+   * Predict if Previous navigation would succeed
+   * @return {boolean} - True if Previous would succeed
+   */
+  predictPreviousEnabled() {
+    return this.navigationLookAhead.predictPreviousEnabled();
+  }
+  /** Predict if jump to the target leaf would succeed. */
+  predictJumpEnabled(activityId) {
+    return this.navigationLookAhead.predictJumpEnabled(activityId);
+  }
+  /**
+   * Predict if choice to specific activity would succeed
+   * @param {string} activityId - Target activity ID
+   * @return {boolean} - True if choice would succeed
+   */
+  predictChoiceEnabled(activityId) {
+    return this.navigationLookAhead.predictChoiceEnabled(activityId);
+  }
+  /**
+   * Get list of all activities that can be chosen
+   * @return {string[]} - Array of activity IDs available for choice
+   */
+  getAvailableChoices() {
+    return this.navigationLookAhead.getAvailableChoices();
+  }
+  /**
+   * Invalidate navigation prediction cache
+   * Called when state changes that affect navigation
+   */
+  invalidateCache() {
+    this.navigationLookAhead.invalidateCache();
+  }
+  /**
+   * Fire a sequencing event
+   * @param {string} eventType - The type of event
+   * @param {any} data - Event data
+   */
+  fireEvent(eventType, data) {
+    try {
+      if (this.eventCallback) {
+        this.eventCallback(eventType, data);
+      }
+    } catch (error) {
+      console.warn(`Failed to fire sequencing event ${eventType}: ${error}`);
+    }
   }
 }
-var FlowSubprocessMode = /* @__PURE__ */ ((FlowSubprocessMode2) => {
-  FlowSubprocessMode2["FORWARD"] = "forward";
-  FlowSubprocessMode2["BACKWARD"] = "backward";
-  return FlowSubprocessMode2;
-})(FlowSubprocessMode || {});
+
+function checkAttemptLimit(activity) {
+  if (activity.isActive || activity.isSuspended) return "continuing";
+  if (!activity.sequencingControls.tracked) return "untracked";
+  return activity.attemptLimit !== null && activity.attemptCount >= activity.attemptLimit ? "blocked" : "check-time";
+}
 
 class RuleEvaluationEngine {
   now;
@@ -3326,428 +4677,6 @@ class ActivityTreeQueries {
     }
     return depth;
   }
-}
-
-class ChoiceConstraintValidator {
-  constructor(activityTree, treeQueries) {
-    this.activityTree = activityTree;
-    this.treeQueries = treeQueries;
-  }
-  activityTree;
-  treeQueries;
-  /**
-   * Main entry point - consolidates ALL constraint validation for choice navigation
-   * @param {Activity | null} currentActivity - Current activity (may be null if no session started)
-   * @param {Activity} targetActivity - Target activity for the choice
-   * @param {ChoiceValidationOptions} options - Validation options
-   * @return {ConstraintValidationResult} - Validation result with exception if invalid
-   */
-  validateChoice(currentActivity, targetActivity, options = {}) {
-    if (!this.treeQueries.isInTree(targetActivity)) {
-      return { valid: false, exception: "SB.2.9-2" };
-    }
-    const pathValidation = this.validatePathToRoot(targetActivity);
-    if (!pathValidation.valid) {
-      return pathValidation;
-    }
-    if (options.checkAvailability && !targetActivity.isAvailable) {
-      return { valid: false, exception: "SB.2.9-7" };
-    }
-    if (!currentActivity) {
-      return { valid: true, exception: null };
-    }
-    const choiceExitValidation = this.validateChoiceExit(currentActivity, targetActivity);
-    if (!choiceExitValidation.valid) {
-      return choiceExitValidation;
-    }
-    const ancestorValidation = this.validateAncestorConstraints(currentActivity, targetActivity);
-    if (!ancestorValidation.valid) {
-      return ancestorValidation;
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Validate path to root - check hidden from choice and choice control
-   * @param {Activity} targetActivity - Target activity
-   * @return {ConstraintValidationResult} - Validation result
-   */
-  validatePathToRoot(targetActivity) {
-    if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
-      return { valid: false, exception: "SB.2.9-5" };
-    }
-    const preventingAncestor = findPreventingActivationAncestor(targetActivity);
-    let activity = targetActivity;
-    while (activity) {
-      if (activity.isHiddenFromChoice) {
-        return { valid: false, exception: "SB.2.9-4" };
-      }
-      if (activity.parent && activity.parent === preventingAncestor) {
-        return { valid: false, exception: "SB.2.9-6" };
-      }
-      activity = activity.parent;
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Validate choiceExit constraint at all ancestor levels
-   * Per SCORM spec: choiceExit only applies when we're actively IN that ancestor's subtree
-   * @param {Activity} currentActivity - Current activity
-   * @param {Activity} targetActivity - Target activity
-   * @return {ConstraintValidationResult} - Validation result
-   */
-  validateChoiceExit(currentActivity, targetActivity) {
-    let currentAncestor = currentActivity.parent;
-    while (currentAncestor) {
-      if (currentAncestor.isActive && !currentAncestor.sequencingControls.choiceExit) {
-        if (!this.treeQueries.isAncestorOf(currentAncestor, targetActivity)) {
-          return { valid: false, exception: "SB.2.9-8" };
-        }
-        break;
-      }
-      currentAncestor = currentAncestor.parent;
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Validate constraints at all ancestor levels
-   * Checks forwardOnly, constrainChoice, preventActivation
-   * @param {Activity} currentActivity - Current activity
-   * @param {Activity} targetActivity - Target activity
-   * @return {ConstraintValidationResult} - Validation result
-   */
-  validateAncestorConstraints(currentActivity, targetActivity) {
-    const constrained = validateConstrainedChoice(currentActivity, targetActivity);
-    if (!constrained) return { valid: false, exception: "SB.2.9-7" };
-    let ancestorActivity = targetActivity.parent;
-    while (ancestorActivity) {
-      const validation = this.validateConstraintsAtLevel(
-        ancestorActivity,
-        currentActivity,
-        targetActivity
-      );
-      if (!validation.valid) {
-        return validation;
-      }
-      ancestorActivity = ancestorActivity.parent;
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Validate constraints at a specific ancestor level
-   * @param {Activity} ancestor - The ancestor to check
-   * @param {Activity} currentActivity - Current activity
-   * @param {Activity} targetActivity - Target activity
-   * @return {ConstraintValidationResult} - Validation result
-   */
-  validateConstraintsAtLevel(ancestor, currentActivity, targetActivity) {
-    const targetChild = this.treeQueries.findChildInPath(ancestor, targetActivity);
-    const currentChild = this.treeQueries.findChildInPath(ancestor, currentActivity);
-    if (!targetChild || !currentChild) {
-      return { valid: true, exception: null };
-    }
-    const siblings = ancestor.children;
-    const targetIndex = siblings.indexOf(targetChild);
-    const currentIndex = siblings.indexOf(currentChild);
-    if (targetIndex === -1 || currentIndex === -1) {
-      return { valid: true, exception: null };
-    }
-    if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-      return { valid: false, exception: "SB.2.9-5" };
-    }
-    if (targetIndex > currentIndex) {
-      for (let i = currentIndex + 1; i < targetIndex; i++) {
-        const intermediateChild = siblings[i];
-        if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
-          return { valid: false, exception: "SB.2.9-6" };
-        }
-      }
-    }
-    if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
-      if (targetActivity.attemptCount === 0 && !targetActivity.isActive) {
-        return { valid: false, exception: "SB.2.9-6" };
-      }
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Check whether Forward Only blocks a Previous request
-   * @param {Activity} fromActivity - The activity to check from
-   * @return {ConstraintValidationResult} - Violation info or valid result
-   */
-  checkForwardOnlyViolation(fromActivity) {
-    if (this.activityTree.isPreviousBlockedByForwardOnly(fromActivity)) {
-      return { valid: false, exception: "SB.2.9-5" };
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Validate activity is available for choice navigation
-   * @param {Activity} activity - Activity to check
-   * @return {boolean} - True if available for choice
-   */
-  isAvailableForChoice(activity) {
-    return this.treeQueries.isAvailableForChoice(activity);
-  }
-  /**
-   * Validate choice flow constraints for flow tree traversal
-   * @param {Activity} fromActivity - Activity to traverse from
-   * @param {Activity[]} children - Available children
-   * @return {{ valid: boolean; validChildren: Activity[] }} - Valid children that meet constraints
-   */
-  validateFlowConstraints(fromActivity, children) {
-    const validChildren = [];
-    for (const child of children) {
-      if (this.meetsFlowConstraints(child, fromActivity)) {
-        validChildren.push(child);
-      }
-    }
-    return {
-      valid: validChildren.length > 0,
-      validChildren
-    };
-  }
-  /**
-   * Check if activity meets flow constraints
-   * @param {Activity} activity - Activity to check
-   * @param {Activity} parent - Parent activity
-   * @return {boolean} - True if constraints are met
-   */
-  meetsFlowConstraints(activity, parent) {
-    if (!activity.isAvailable || activity.isHiddenFromChoice) {
-      return false;
-    }
-    if (parent.sequencingControls.constrainChoice) {
-      return this.validateConstrainChoiceForFlow(activity, parent);
-    }
-    return true;
-  }
-  /**
-   * Validate constrainChoice for flow scenarios
-   * @param {Activity} activity - Activity to validate
-   * @param {Activity} parent - Parent activity
-   * @return {boolean} - True if valid
-   */
-  validateConstrainChoiceForFlow(activity, parent) {
-    if (!parent.sequencingControls || !parent.sequencingControls.constrainChoice) {
-      return true;
-    }
-    const children = parent.children;
-    if (!children || children.length === 0) {
-      return true;
-    }
-    const targetIndex = children.indexOf(activity);
-    if (targetIndex === -1) {
-      return false;
-    }
-    const currentActivity = this.treeQueries.getCurrentInParent(parent);
-    if (!currentActivity) {
-      return this.isAvailableForChoice(activity);
-    }
-    const currentIndex = children.indexOf(currentActivity);
-    if (currentIndex === -1) {
-      return true;
-    }
-    if (parent.sequencingControls.flow) {
-      if (parent.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-        if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
-          return true;
-        }
-        return false;
-      }
-      if (targetIndex >= currentIndex) {
-        if (targetIndex === currentIndex || targetIndex === currentIndex + 1) {
-          return this.isAvailableForChoice(activity);
-        }
-        return false;
-      }
-      if (targetIndex < currentIndex) {
-        return (activity.completionStatus === "completed" || activity.completionStatus === "passed") && this.isAvailableForChoice(activity);
-      }
-      return false;
-    } else {
-      return this.isAvailableForChoice(activity) && (activity.completionStatus === "completed" || activity.completionStatus === "unknown" || activity.completionStatus === "incomplete");
-    }
-  }
-  /**
-   * Validate traversal constraints for choice navigation
-   * @param {Activity} activity - Activity to validate
-   * @return {{ canTraverse: boolean; canTraverseInto: boolean }} - Traversal permissions
-   */
-  validateTraversalConstraints(activity) {
-    let canTraverse = true;
-    let canTraverseInto = true;
-    if (activity.parent?.sequencingControls.constrainChoice) {
-      canTraverse = this.evaluateConstrainChoiceForTraversal(activity);
-    }
-    if (activity.sequencingControls && activity.sequencingControls.stopForwardTraversal) {
-      canTraverseInto = false;
-    }
-    if (activity.parent?.sequencingControls.forwardOnly) {
-      canTraverseInto = this.evaluateForwardOnlyForChoice(activity);
-    }
-    return { canTraverse, canTraverseInto };
-  }
-  /**
-   * Evaluate constrainChoice for traversal
-   * @param {Activity} activity - Activity to evaluate
-   * @return {boolean} - True if traversal is allowed
-   */
-  evaluateConstrainChoiceForTraversal(activity) {
-    if (!activity.parent) {
-      return true;
-    }
-    let currentAncestor = activity.parent;
-    while (currentAncestor) {
-      if (currentAncestor.sequencingControls && currentAncestor.sequencingControls.constrainChoice) {
-        const ancestorChildren = currentAncestor.children;
-        const childInPath = this.treeQueries.findChildInPath(currentAncestor, activity);
-        if (childInPath) {
-          const childIndex = ancestorChildren.indexOf(childInPath);
-          const currentAtLevel = this.treeQueries.getCurrentInParent(currentAncestor);
-          if (currentAtLevel) {
-            const currentIndex = ancestorChildren.indexOf(currentAtLevel);
-            if (currentIndex !== -1 && childIndex !== -1) {
-              if (currentIndex < childIndex) {
-                for (let i = currentIndex + 1; i < childIndex; i++) {
-                  const intermediateActivity = ancestorChildren[i];
-                  if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
-                    return false;
-                  }
-                }
-              }
-              if (currentAncestor.sequencingControls.forwardOnly && childIndex < currentIndex) {
-                if (!this.treeQueries.isCompleted(activity)) {
-                  return false;
-                }
-              }
-            }
-          }
-        }
-      }
-      currentAncestor = currentAncestor.parent;
-    }
-    return this.isAvailableForChoice(activity);
-  }
-  /**
-   * Evaluate forwardOnly for choice scenarios
-   * @param {Activity} activity - Activity to evaluate
-   * @return {boolean} - True if allowed
-   */
-  evaluateForwardOnlyForChoice(activity) {
-    if (!activity.parent) {
-      return true;
-    }
-    const parent = activity.parent;
-    if (!parent.sequencingControls || !parent.sequencingControls.forwardOnly) {
-      return true;
-    }
-    const siblings = parent.children;
-    if (!siblings || siblings.length === 0) {
-      return true;
-    }
-    const targetIndex = siblings.indexOf(activity);
-    if (targetIndex === -1) {
-      return false;
-    }
-    const currentActivity = this.treeQueries.getCurrentInParent(parent);
-    if (!currentActivity) {
-      return this.isAvailableForChoice(activity);
-    }
-    const currentIndex = siblings.indexOf(currentActivity);
-    if (currentIndex === -1) {
-      return true;
-    }
-    if (targetIndex < currentIndex) {
-      if (activity.completionStatus === "completed" || activity.completionStatus === "passed") {
-        if (activity.sequencingControls && activity.sequencingControls.choice) {
-          return true;
-        }
-      }
-      return false;
-    }
-    return this.isAvailableForChoice(activity);
-  }
-  /**
-   * Check for time-based constraint boundary violations
-   * @param {Activity} targetActivity - Target activity
-   * @param {Date} now - Current time
-   * @return {boolean} - True if there is a boundary violation
-   */
-  hasTimeBoundaryViolation(targetActivity, now) {
-    if (targetActivity.beginTimeLimit) {
-      try {
-        const beginTime = new Date(targetActivity.beginTimeLimit);
-        if (now < beginTime) {
-          return true;
-        }
-      } catch {
-      }
-    }
-    if (targetActivity.endTimeLimit) {
-      try {
-        const endTime = new Date(targetActivity.endTimeLimit);
-        if (now > endTime) {
-          return true;
-        }
-      } catch {
-      }
-    }
-    return false;
-  }
-  /**
-   * Check for attempt limit violations
-   * @param {Activity} targetActivity - Target activity
-   * @return {boolean} - True if attempt limit exceeded
-   */
-  hasAttemptLimitViolation(targetActivity) {
-    return !!(targetActivity.attemptLimit && targetActivity.attemptCount >= targetActivity.attemptLimit);
-  }
-}
-function validateConstrainedChoice(current, target) {
-  const currentPath = [];
-  let node = current;
-  while (node) {
-    currentPath.push(node);
-    node = node.parent;
-  }
-  let common = target;
-  while (common && !currentPath.includes(common)) common = common.parent;
-  if (!common) return false;
-  const contains = (ancestor, activity) => {
-    let cursor = activity;
-    while (cursor) {
-      if (cursor === ancestor) return true;
-      cursor = cursor.parent;
-    }
-    return false;
-  };
-  const constrained = currentPath.slice(1, currentPath.indexOf(common)).find((activity) => activity.sequencingControls.constrainChoice);
-  if (!constrained || contains(constrained, target) || contains(target, constrained)) return true;
-  const branch = (activity) => {
-    while (activity.parent && activity.parent !== common) activity = activity.parent;
-    return activity;
-  };
-  const forward = common.children.indexOf(branch(target)) > common.children.indexOf(branch(current));
-  node = constrained;
-  while (node?.parent) {
-    const siblings = node.parent.children.filter(
-      (sibling) => sibling === node || !sibling.isSwitchedOff
-    );
-    const neighbour = siblings[siblings.indexOf(node) + (forward ? 1 : -1)];
-    if (neighbour) return contains(neighbour, target);
-    node = node.parent;
-  }
-  return false;
-}
-function findPreventingActivationAncestor(target) {
-  let ancestor = target.parent;
-  while (ancestor) {
-    if (!ancestor.isActive && ancestor.sequencingControls.preventActivation) {
-      return ancestor;
-    }
-    ancestor = ancestor.parent;
-  }
-  return null;
 }
 
 const checkValidFormat = memoize(
@@ -8421,7 +9350,7 @@ class FlowTraversalService {
    * @return {boolean} - True when the Skipped rule set applies
    * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - evaluates only the Skipped sequencing rule set before cluster descent.
    */
-  checkSkippedRuleSet(activity) {
+  checkSkippedRuleSet(activity, predictOnly = false) {
     const skippedRules = activity.sequencingRules.preConditionRules.filter(
       (rule) => rule.action === RuleActionType.SKIP
     );
@@ -8429,7 +9358,7 @@ class FlowTraversalService {
       this.getActivityForEvaluation(activity),
       skippedRules
     ) === RuleActionType.SKIP;
-    activity.wasSkipped = wasSkipped;
+    if (!predictOnly) activity.wasSkipped = wasSkipped;
     return wasSkipped;
   }
   /**
@@ -8438,7 +9367,7 @@ class FlowTraversalService {
    * @param {Activity} activity - The activity to check
    * @return {boolean} - True if activity can be delivered
    */
-  checkActivityProcess(activity, ignoreSkip = false) {
+  checkActivityProcess(activity, ignoreSkip = false, predictOnly = false) {
     if (!activity.isAvailable) {
       return false;
     }
@@ -8456,7 +9385,7 @@ class FlowTraversalService {
       ) !== RuleActionType.DISABLED,
       wasSkipped: false
     } : callback && !isObjectiveProjection(callback) ? this.ruleEngine.canDeliverActivity(evaluationActivity) : this.ruleEngine.evaluateDeliveryPreconditions(evaluationActivity);
-    activity.wasSkipped = deliveryCheck.wasSkipped;
+    if (!predictOnly) activity.wasSkipped = deliveryCheck.wasSkipped;
     return deliveryCheck.canDeliver;
   }
   /**
@@ -8757,13 +9686,14 @@ class ChoiceRequestHandler {
         return result;
       }
     }
-    if (!predictOnly && this.stopsForwardTraversal(currentActivity, targetActivity)) {
+    if (this.stopsForwardTraversal(currentActivity, targetActivity)) {
       result.exception = "SB.2.4-1";
       return result;
     }
     if (!this.traversalService.checkActivityProcess(
       targetActivity,
-      targetActivity.children.length > 0
+      targetActivity.children.length > 0,
+      predictOnly
     )) {
       result.exception = "SB.2.9-5";
       return result;
@@ -8809,21 +9739,6 @@ class ChoiceRequestHandler {
     }
     const path = this.treeQueries.getPathToRoot(target);
     return path.slice(1, path.indexOf(common) + 1).reverse().some(stops);
-  }
-  /**
-   * Preview cluster choice using the same target checks and descent as execution.
-   * @spec SN Book: SB.2.9 / SB.2.9.1 - ignore the chosen cluster's Skip set,
-   * but require a deliverable descendant.
-   */
-  predictClusterChoice(targetActivity) {
-    const skippedState = this.activityTree.getAllActivities().map((activity) => [activity, activity.wasSkipped]);
-    try {
-      return this.handleChoice(targetActivity.id, null, true);
-    } finally {
-      for (const [activity, wasSkipped] of skippedState) {
-        activity.wasSkipped = wasSkipped;
-      }
-    }
   }
   /**
    * Jump Sequencing Request Process (SB.2.13)
@@ -8930,11 +9845,11 @@ class ChoiceRequestHandler {
     if (!traversalValidation.canTraverse) {
       return new ChoiceTraversalResult(null, null);
     }
-    if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity) || !this.traversalService.checkActivityProcess(activity))) {
+    if (activity.children.length > 0 && (this.traversalService.checkSkippedRuleSet(activity, predictOnly) || !this.traversalService.checkActivityProcess(activity, false, predictOnly))) {
       return new ChoiceTraversalResult(null, null);
     }
     if (activity.children.length === 0) {
-      if (this.traversalService.checkActivityProcess(activity)) {
+      if (this.traversalService.checkActivityProcess(activity, false, predictOnly)) {
         return new ChoiceTraversalResult(activity, null);
       }
       return new ChoiceTraversalResult(null, null);
@@ -9144,6 +10059,7 @@ class RetryRequestHandler {
 class SequencingProcess {
   activityTree;
   // Extracted services
+  predictionValidity;
   treeQueries;
   constraintValidator;
   ruleEngine;
@@ -9216,6 +10132,7 @@ class SequencingProcess {
     this.activityTree = activityTree;
     this._now = options?.now || (() => /* @__PURE__ */ new Date());
     this._getAttemptElapsedSecondsHook = options?.getAttemptElapsedSeconds;
+    this.predictionValidity = new NavigationValidityService(activityTree, this);
     this.treeQueries = new ActivityTreeQueries(activityTree);
     this.ruleEngine = new RuleEvaluationEngine({
       now: this._now,
@@ -9367,35 +10284,15 @@ class SequencingProcess {
         if (!targetActivity) {
           return { valid: false, exception: "SB.2.9-1" };
         }
-        const choiceValidation = this.constraintValidator.validateChoice(
-          currentActivity,
-          targetActivity,
-          { checkAvailability: true }
-        );
-        if (!choiceValidation.valid) {
-          return choiceValidation;
+        const path = this.predictionValidity.validateChoicePath(currentActivity, targetActivity);
+        if (!path.valid) return path;
+        const ending = currentActivity?.isActive && !currentActivity.children.length;
+        if (ending) currentActivity.isActive = false;
+        try {
+          return this.predictChoiceDelivery(targetActivityId, currentActivity);
+        } finally {
+          if (ending) currentActivity.isActive = true;
         }
-        if (this.choiceHandler.stopsForwardTraversal(currentActivity, targetActivity)) {
-          return { valid: false, exception: "SB.2.4-1" };
-        }
-        if (targetActivity.children.length > 0) {
-          const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
-          return {
-            valid: prediction.deliveryRequest === DeliveryRequestType.DELIVER,
-            exception: prediction.exception
-          };
-        }
-        if (!this.traversalService.canDeliver(targetActivity)) {
-          return { valid: false, exception: "SB.2.9-6" };
-        }
-        const preConditionResult = this.ruleEngine.checkSequencingRules(
-          targetActivity,
-          targetActivity.sequencingRules.preConditionRules
-        );
-        if (preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-          return { valid: false, exception: "SB.2.9-4" };
-        }
-        break;
       }
       case SequencingRequestType.JUMP: {
         if (!targetActivityId) {
@@ -9433,6 +10330,27 @@ class SequencingProcess {
           }
         }
         break;
+      }
+    }
+    return { valid: true, exception: null };
+  }
+  /** SB.2.9 and DB.1.1 for a Choice prediction, without side effects. */
+  predictChoiceDelivery(targetActivityId, currentActivity) {
+    const prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
+    const leaf = prediction.targetActivity;
+    if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
+      return { valid: false, exception: prediction.exception };
+    }
+    const validator = new DeliveryValidator(
+      this.activityTree,
+      null,
+      { now: () => this.now() },
+      () => this.ruleEngine
+    );
+    for (const activity of this.treeQueries.getPathToRoot(leaf).reverse()) {
+      const projected = this.traversalService.getActivityForEvaluation(activity, leaf);
+      if (!validator.checkActivity(projected, projected, false)) {
+        return { valid: false, exception: "DB.1.1-3" };
       }
     }
     return { valid: true, exception: null };
@@ -14015,942 +14933,6 @@ class DeliveryHandler {
       path.pop();
     }
     return path;
-  }
-  /**
-   * Fire a sequencing event
-   * @param {string} eventType - The type of event
-   * @param {any} data - Event data
-   */
-  fireEvent(eventType, data) {
-    try {
-      if (this.eventCallback) {
-        this.eventCallback(eventType, data);
-      }
-    } catch (error) {
-      console.warn(`Failed to fire sequencing event ${eventType}: ${error}`);
-    }
-  }
-}
-
-class NavigationLookAhead {
-  activityTree;
-  sequencingProcess;
-  cache = null;
-  isDirty = true;
-  checkDeliveryLimits = () => true;
-  constructor(activityTree, sequencingProcess) {
-    this.activityTree = activityTree;
-    this.sequencingProcess = sequencingProcess;
-  }
-  setCheckDeliveryLimitsCallback(check) {
-    this.checkDeliveryLimits = check;
-  }
-  /**
-   * Predict if Continue navigation would succeed from current activity
-   * @return {boolean} - True if Continue would succeed, false otherwise
-   */
-  predictContinueEnabled() {
-    this.ensureCacheValid();
-    return this.cache?.continueEnabled ?? false;
-  }
-  /**
-   * Predict if Previous navigation would succeed from current activity
-   * @return {boolean} - True if Previous would succeed, false otherwise
-   */
-  predictPreviousEnabled() {
-    const currentActivity = this.activityTree.currentActivity;
-    return currentActivity !== null && this.predictPreviousInternal(currentActivity);
-  }
-  /**
-   * Predict if choice to specific activity would succeed
-   * @param {string} activityId - Target activity ID
-   * @return {boolean} - True if choice would succeed, false otherwise
-   */
-  predictChoiceEnabled(activityId) {
-    this.ensureCacheValid();
-    return this.cache?.choiceEnabledMap.get(activityId) ?? false;
-  }
-  /** Predict jump validity on demand because limit conditions can change over time. */
-  predictJumpEnabled(activityId) {
-    return this.sequencingProcess.validateNavigationRequest(
-      SequencingRequestType.JUMP,
-      activityId,
-      this.activityTree.currentActivity
-    ).valid;
-  }
-  /**
-   * Get list of all activity IDs that can be chosen
-   * @return {string[]} - Array of activity IDs that can be chosen
-   */
-  getAvailableChoices() {
-    this.ensureCacheValid();
-    return Array.from(this.cache?.availableChoices ?? []);
-  }
-  /**
-   * Get all navigation predictions at once
-   * @return {NavigationPredictions} - Navigation predictions object
-   */
-  getAllPredictions() {
-    this.ensureCacheValid();
-    return {
-      continueEnabled: this.cache?.continueEnabled ?? false,
-      previousEnabled: this.predictPreviousEnabled(),
-      availableChoices: Array.from(this.cache?.availableChoices ?? [])
-    };
-  }
-  /**
-   * Invalidate the cache to force recalculation on next access
-   * Should be called after:
-   * - Activity change
-   * - Rollup process
-   * - Objective changes
-   * - Attempt changes
-   */
-  invalidateCache() {
-    this.isDirty = true;
-  }
-  /**
-   * Force immediate cache update (useful for testing)
-   */
-  updateCache() {
-    this.isDirty = true;
-    this.ensureCacheValid();
-  }
-  /**
-   * Ensure cache is valid, recalculating if needed
-   * @private
-   */
-  ensureCacheValid() {
-    const currentTreeHash = this.calculateTreeStateHash();
-    if (this.isDirty || !this.cache || this.cache.treeStateHash !== currentTreeHash) {
-      this.recalculateCache(currentTreeHash);
-      this.isDirty = false;
-    }
-  }
-  /**
-   * Recalculate all navigation predictions
-   * @param {string} treeStateHash - Current tree state hash
-   * @private
-   */
-  recalculateCache(treeStateHash) {
-    const currentActivity = this.activityTree.currentActivity;
-    this.cache = {
-      continueEnabled: false,
-      availableChoices: /* @__PURE__ */ new Set(),
-      choiceEnabledMap: /* @__PURE__ */ new Map(),
-      treeStateHash
-    };
-    if (!currentActivity) {
-      this.calculateAvailableChoicesFromRoot();
-      return;
-    }
-    this.cache.continueEnabled = this.predictContinueInternal(currentActivity);
-    this.calculateAvailableChoices();
-  }
-  /**
-   * Predict if Continue would succeed from the given activity
-   * @param {Activity} currentActivity - Current activity
-   * @return {boolean} - True if Continue would succeed
-   * @private
-   */
-  predictContinueInternal(currentActivity) {
-    if (!currentActivity.parent) {
-      return false;
-    }
-    return currentActivity.parent.sequencingControls.flow;
-  }
-  /**
-   * Predict if Previous would succeed from the given activity
-   * @param {Activity} currentActivity - Current activity
-   * @return {boolean} - True if Previous would succeed
-   * @private
-   */
-  predictPreviousInternal(currentActivity) {
-    if (!currentActivity.parent) {
-      return false;
-    }
-    if (!currentActivity.parent.sequencingControls.flow) {
-      return false;
-    }
-    return this.hasAvailablePreviousActivity(currentActivity);
-  }
-  /**
-   * Check if there's an available previous activity in flow
-   * @param {Activity} currentActivity - Current activity
-   * @return {boolean} - True if previous activity exists
-   * @private
-   */
-  hasAvailablePreviousActivity(currentActivity) {
-    const parent = currentActivity.parent;
-    if (!parent || parent.sequencingControls.forwardOnly) {
-      return false;
-    }
-    const siblings = parent.children;
-    const currentIndex = siblings.indexOf(currentActivity);
-    if (currentIndex === -1) {
-      return false;
-    }
-    if (currentIndex > 0) {
-      for (let i = currentIndex - 1; i >= 0; i--) {
-        const sibling = siblings[i];
-        if (sibling) {
-          const deliverable = this.isActivityPotentiallyDeliverableBackward(sibling, false);
-          if (deliverable === null) return false;
-          if (deliverable) return true;
-        }
-      }
-    }
-    return this.hasAvailablePreviousActivity(parent);
-  }
-  /**
-   * Calculate available choices from root (when no current activity)
-   * @private
-   */
-  calculateAvailableChoicesFromRoot() {
-    if (!this.cache || !this.activityTree.root) {
-      return;
-    }
-  }
-  /**
-   * Calculate all available choices in the tree
-   * @private
-   */
-  calculateAvailableChoices() {
-    if (!this.cache || !this.activityTree.root) {
-      return;
-    }
-    const root = this.activityTree.root;
-    this.recursivelyCheckChoiceAvailability(root);
-  }
-  /**
-   * Recursively check choice availability for activity and its descendants
-   * @param {Activity} activity - Activity to check
-   * @private
-   */
-  recursivelyCheckChoiceAvailability(activity) {
-    if (!this.cache) {
-      return;
-    }
-    const currentActivity = this.activityTree.currentActivity;
-    const validation = this.sequencingProcess.validateNavigationRequest(
-      SequencingRequestType.CHOICE,
-      activity.id,
-      currentActivity
-    );
-    const isChoiceEnabled = validation.valid;
-    this.cache.choiceEnabledMap.set(activity.id, isChoiceEnabled);
-    if (isChoiceEnabled) {
-      this.cache.availableChoices.add(activity.id);
-    }
-    if (activity.children) {
-      for (const child of activity.children) {
-        this.recursivelyCheckChoiceAvailability(child);
-      }
-    }
-  }
-  /**
-   * Check if activity is potentially deliverable for backward navigation (Previous)
-   * @param {Activity} activity - Activity to check
-   * @return {boolean | null} - True if deliverable, false to continue past Skip, null if blocked
-   * @spec SN Book: UP.2 (Sequencing Rules Check Process) - evaluates preconditions to exclude skipped and disabled backward flow candidates.
-   * @spec SN Book: SB.2.2 (Flow Activity Traversal Subprocess) - stopForwardTraversal does not block backward traversal.
-   * @private
-   */
-  isActivityPotentiallyDeliverableBackward(activity, forward) {
-    if (activity.parent && !activity.parent.sequencingControls.flow) {
-      return null;
-    }
-    if (!activity.isAvailable) {
-      return false;
-    }
-    const children = activity.getAvailableChildren();
-    const reversesDirection = !forward && activity.sequencingControls.forwardOnly && children.length > 0;
-    const matches = (action) => activity.sequencingRules.preConditionRules.some(
-      (rule) => rule.action === action && rule.evaluate(
-        activity,
-        this.sequencingProcess.now,
-        this.sequencingProcess.getAttemptElapsedSecondsHook
-      )
-    );
-    if (matches(RuleActionType.SKIP)) return false;
-    if (forward && activity.sequencingControls.stopForwardTraversal) return null;
-    if (matches(RuleActionType.DISABLED)) return null;
-    if (!this.checkDeliveryLimits(activity)) return null;
-    if (activity.children.length === 0) {
-      return true;
-    }
-    const childForward = forward || reversesDirection;
-    for (let i = childForward ? 0 : children.length - 1; childForward ? i < children.length : i >= 0; i += childForward ? 1 : -1) {
-      const child = children[i];
-      if (!child) continue;
-      const deliverable = this.isActivityPotentiallyDeliverableBackward(child, childForward);
-      if (deliverable === null) return null;
-      if (deliverable) return true;
-    }
-    return false;
-  }
-  /**
-   * Calculate a hash of the tree state for cache invalidation
-   * @return {string} - Hash representing current tree state
-   * @private
-   */
-  calculateTreeStateHash() {
-    const currentActivity = this.activityTree.currentActivity;
-    const suspendedActivity = this.activityTree.suspendedActivity;
-    const parts = [
-      currentActivity?.id ?? "none",
-      suspendedActivity?.id ?? "none",
-      this.getActivityTreeStateSignature()
-    ];
-    return parts.join("|");
-  }
-  /**
-   * Get a signature of the activity tree state
-   * @return {string} - Signature of tree state
-   * @private
-   */
-  getActivityTreeStateSignature() {
-    if (!this.activityTree.root) {
-      return "empty";
-    }
-    const signatures = [];
-    this.collectActivitySignatures(this.activityTree.root, signatures);
-    return signatures.join(":");
-  }
-  /**
-   * Recursively collect activity signatures
-   * @param {Activity} activity - Activity to process
-   * @param {string[]} signatures - Array to collect signatures
-   * @private
-   */
-  collectActivitySignatures(activity, signatures) {
-    const sig = [
-      activity.id,
-      activity.isActive ? "A" : "-",
-      activity.isSuspended ? "S" : "-",
-      activity.completionStatus,
-      activity.successStatus,
-      activity.attemptCount.toString()
-    ].join("");
-    signatures.push(sig);
-    if (activity.children) {
-      for (const child of activity.children) {
-        this.collectActivitySignatures(child, signatures);
-      }
-    }
-  }
-}
-
-var NavigationRequestType = /* @__PURE__ */ ((NavigationRequestType2) => {
-  NavigationRequestType2["START"] = "start";
-  NavigationRequestType2["RESUME_ALL"] = "resumeAll";
-  NavigationRequestType2["CONTINUE"] = "continue";
-  NavigationRequestType2["PREVIOUS"] = "previous";
-  NavigationRequestType2["CHOICE"] = "choice";
-  NavigationRequestType2["JUMP"] = "jump";
-  NavigationRequestType2["EXIT"] = "exit";
-  NavigationRequestType2["EXIT_ALL"] = "exitAll";
-  NavigationRequestType2["ABANDON"] = "abandon";
-  NavigationRequestType2["ABANDON_ALL"] = "abandonAll";
-  NavigationRequestType2["SUSPEND_ALL"] = "suspendAll";
-  NavigationRequestType2["NOT_VALID"] = "_none_";
-  return NavigationRequestType2;
-})(NavigationRequestType || {});
-class NavigationRequestResult {
-  valid;
-  terminationRequest;
-  sequencingRequest;
-  targetActivityId;
-  exception;
-  constructor(valid = false, terminationRequest = null, sequencingRequest = null, targetActivityId = null, exception = null) {
-    this.valid = valid;
-    this.terminationRequest = terminationRequest;
-    this.sequencingRequest = sequencingRequest;
-    this.targetActivityId = targetActivityId;
-    this.exception = exception;
-  }
-}
-class NavigationValidityService {
-  activityTree;
-  sequencingProcess;
-  adlNav;
-  eventCallback;
-  navigationLookAhead;
-  getEffectiveHideLmsUiCallback = null;
-  getEffectiveAuxiliaryResourcesCallback = null;
-  constructor(activityTree, sequencingProcess, adlNav = null, eventCallback = null) {
-    this.activityTree = activityTree;
-    this.sequencingProcess = sequencingProcess;
-    this.adlNav = adlNav;
-    this.eventCallback = eventCallback;
-    this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
-  }
-  /**
-   * Set the navigation model for the current activity tree.
-   * @param {ADLNav | null} adlNav Replacement navigation model
-   */
-  setAdlNav(adlNav) {
-    this.adlNav = adlNav;
-  }
-  /**
-   * Set callback to get effective hideLmsUi
-   */
-  setGetEffectiveHideLmsUiCallback(callback) {
-    this.getEffectiveHideLmsUiCallback = callback;
-  }
-  /** Set callback used to resolve inherited auxiliary resources for the current activity. */
-  setGetEffectiveAuxiliaryResourcesCallback(callback) {
-    this.getEffectiveAuxiliaryResourcesCallback = callback;
-  }
-  /**
-   * Get the navigation look-ahead instance
-   */
-  getNavigationLookAhead() {
-    return this.navigationLookAhead;
-  }
-  /**
-   * Navigation Request Process
-   * Validates navigation requests and converts them to termination/sequencing requests
-   * @spec SN Book: NB.2.1 (Navigation Request Process)
-   * @param {NavigationRequestType} request - The navigation request
-   * @param {string | null} targetActivityId - Target activity for choice/jump
-   * @return {NavigationRequestResult} - The validation result
-   */
-  validateRequest(request, targetActivityId = null) {
-    this.fireEvent("onNavigationRequestProcessing", { request, targetActivityId });
-    const currentActivity = this.activityTree.currentActivity;
-    switch (request) {
-      case "start" /* START */:
-        return this.validateStartRequest(currentActivity);
-      case "resumeAll" /* RESUME_ALL */:
-        return this.validateResumeRequest(currentActivity);
-      case "continue" /* CONTINUE */:
-        return this.validateContinueRequest(currentActivity);
-      case "previous" /* PREVIOUS */:
-        return this.validatePreviousRequest(currentActivity);
-      case "choice" /* CHOICE */:
-        return this.validateChoiceRequest(currentActivity, targetActivityId);
-      case "jump" /* JUMP */:
-        return this.validateJumpRequest(currentActivity, targetActivityId);
-      case "exit" /* EXIT */:
-        return this.validateExitRequest(currentActivity);
-      case "exitAll" /* EXIT_ALL */:
-        return this.validateExitAllRequest(currentActivity);
-      case "abandon" /* ABANDON */:
-        return this.validateAbandonRequest(currentActivity);
-      case "abandonAll" /* ABANDON_ALL */:
-        return this.validateAbandonAllRequest(currentActivity);
-      case "suspendAll" /* SUSPEND_ALL */:
-        return this.validateSuspendAllRequest(currentActivity);
-      default:
-        return new NavigationRequestResult(false, null, null, null, "NB.2.1-18");
-    }
-  }
-  /**
-   * Validate START request
-   */
-  validateStartRequest(currentActivity) {
-    if (currentActivity !== null) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-1");
-    }
-    return new NavigationRequestResult(true, null, SequencingRequestType.START, null);
-  }
-  /**
-   * Validate RESUME_ALL request
-   */
-  validateResumeRequest(currentActivity) {
-    if (currentActivity !== null) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-2");
-    }
-    if (this.activityTree.suspendedActivity === null) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-3");
-    }
-    return new NavigationRequestResult(true, null, SequencingRequestType.RESUME_ALL, null);
-  }
-  /**
-   * Validate CONTINUE request
-   */
-  validateContinueRequest(currentActivity) {
-    if (!currentActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-4");
-    }
-    if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-5");
-    }
-    const continueTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
-    return new NavigationRequestResult(
-      true,
-      continueTerminationRequest,
-      SequencingRequestType.CONTINUE,
-      null
-    );
-  }
-  /**
-   * Validate PREVIOUS request
-   */
-  validatePreviousRequest(currentActivity) {
-    if (!currentActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-6");
-    }
-    if (!currentActivity.parent || !currentActivity.parent.sequencingControls.flow) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-7");
-    }
-    const forwardOnlyValidation = this.validateForwardOnlyConstraints(currentActivity);
-    if (!forwardOnlyValidation.valid) {
-      return new NavigationRequestResult(false, null, null, null, forwardOnlyValidation.exception);
-    }
-    const previousTerminationRequest = currentActivity.isActive ? SequencingRequestType.EXIT : null;
-    return new NavigationRequestResult(
-      true,
-      previousTerminationRequest,
-      SequencingRequestType.PREVIOUS,
-      null
-    );
-  }
-  /**
-   * Validate CHOICE request
-   */
-  validateChoiceRequest(currentActivity, targetActivityId) {
-    if (!targetActivityId) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-9");
-    }
-    const targetActivity = this.activityTree.getActivity(targetActivityId);
-    if (!targetActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-10");
-    }
-    const choiceValidation = this.validateChoicePath(currentActivity, targetActivity);
-    if (!choiceValidation.valid) {
-      return new NavigationRequestResult(false, null, null, null, choiceValidation.exception);
-    }
-    return new NavigationRequestResult(
-      true,
-      currentActivity?.isActive ? SequencingRequestType.EXIT : null,
-      SequencingRequestType.CHOICE,
-      targetActivityId
-    );
-  }
-  /**
-   * @spec SN NB.2.1 step 13: Check availability before ending the current attempt.
-   */
-  validateJumpRequest(currentActivity, targetActivityId) {
-    if (!targetActivityId) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-12");
-    }
-    const target = this.activityTree.getActivity(targetActivityId);
-    if (!target?.isAvailable || target.parent && !target.parent.getAvailableChildren().includes(target)) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-11");
-    }
-    return new NavigationRequestResult(
-      true,
-      currentActivity?.isActive ? SequencingRequestType.EXIT : null,
-      SequencingRequestType.JUMP,
-      targetActivityId
-    );
-  }
-  /**
-   * Validate EXIT request
-   */
-  validateExitRequest(currentActivity) {
-    if (!currentActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-13");
-    }
-    if (currentActivity === this.activityTree.root) {
-      return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
-    }
-    return new NavigationRequestResult(true, SequencingRequestType.EXIT, null, null);
-  }
-  /**
-   * Validate EXIT_ALL request
-   */
-  validateExitAllRequest(currentActivity) {
-    if (!currentActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-14");
-    }
-    return new NavigationRequestResult(true, SequencingRequestType.EXIT_ALL, null, null);
-  }
-  /**
-   * Validate ABANDON request
-   */
-  validateAbandonRequest(currentActivity) {
-    if (!currentActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-15");
-    }
-    return new NavigationRequestResult(true, SequencingRequestType.ABANDON, null, null);
-  }
-  /**
-   * Validate ABANDON_ALL request
-   */
-  validateAbandonAllRequest(currentActivity) {
-    if (!currentActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-16");
-    }
-    return new NavigationRequestResult(true, SequencingRequestType.ABANDON_ALL, null, null);
-  }
-  /**
-   * Validate SUSPEND_ALL request
-   */
-  validateSuspendAllRequest(currentActivity) {
-    if (!currentActivity) {
-      return new NavigationRequestResult(false, null, null, null, "NB.2.1-17");
-    }
-    return new NavigationRequestResult(true, SequencingRequestType.SUSPEND_ALL, null, null);
-  }
-  /**
-   * Enhanced Complex Choice Path Validation
-   * Implements comprehensive choice validation with nested hierarchy support
-   * @param {Activity | null} currentActivity - Current activity
-   * @param {Activity} targetActivity - Target activity for choice
-   * @return {{valid: boolean, exception: string | null}} - Validation result
-   */
-  validateChoicePath(currentActivity, targetActivity) {
-    if (targetActivity.isHiddenFromChoice) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    if (!targetActivity.isAvailable) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    if (this.isActivityDisabled(targetActivity)) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    if (findPreventingActivationAncestor(targetActivity)) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    if (currentActivity) {
-      const commonAncestor = this.findCommonAncestor(currentActivity, targetActivity);
-      if (!commonAncestor) {
-        return { valid: false, exception: "NB.2.1-11" };
-      }
-      let node = currentActivity;
-      while (node && node !== commonAncestor) {
-        if (node.isActive === true && node.sequencingControls && node.sequencingControls.choiceExit === false) {
-          if (targetActivity !== node && !this.activityContains(node, targetActivity)) {
-            return { valid: false, exception: "NB.2.1-11" };
-          }
-        }
-        node = node.parent;
-      }
-      const constrainChoiceValidation = this.validateConstrainChoice(
-        currentActivity,
-        targetActivity,
-        commonAncestor
-      );
-      if (!constrainChoiceValidation.valid) {
-        return constrainChoiceValidation;
-      }
-      const choiceSetValidation = this.validateChoiceSet(
-        currentActivity,
-        targetActivity,
-        commonAncestor
-      );
-      if (!choiceSetValidation.valid) {
-        return choiceSetValidation;
-      }
-    }
-    if (targetActivity.parent && !targetActivity.parent.sequencingControls.choice) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Enhanced Forward-Only Navigation Constraints
-   * Handles forward-only constraints at different cluster levels
-   * @param {Activity} currentActivity - Current activity
-   * @return {{valid: boolean, exception: string | null}} - Validation result
-   */
-  validateForwardOnlyConstraints(currentActivity) {
-    if (this.activityTree.isPreviousBlockedByForwardOnly(currentActivity)) {
-      return { valid: false, exception: "NB.2.1-8" };
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Enhanced constrainChoice Control Validation
-   * Implements proper constrainChoice validation in nested hierarchies
-   * @param {Activity} currentActivity - Current activity
-   * @param {Activity} targetActivity - Target activity
-   * @param {Activity} commonAncestor - Common ancestor
-   * @return {{valid: boolean, exception: string | null}} - Validation result
-   */
-  validateConstrainChoice(currentActivity, targetActivity, commonAncestor) {
-    if (!validateConstrainedChoice(currentActivity, targetActivity)) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    return this.validateAncestors(commonAncestor, currentActivity, targetActivity);
-  }
-  /**
-   * Validate Choice Set Constraints
-   * Validates choice sets with multiple targets
-   * @param {Activity} _currentActivity - Current activity (unused but part of interface)
-   * @param {Activity} targetActivity - Target activity
-   * @param {Activity} commonAncestor - Common ancestor
-   * @return {{valid: boolean, exception: string | null}} - Validation result
-   */
-  validateChoiceSet(_currentActivity, targetActivity, commonAncestor) {
-    if (!this.activityContains(commonAncestor, targetActivity) && targetActivity !== commonAncestor) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    let node = targetActivity;
-    while (node && node !== commonAncestor) {
-      if (!node.isAvailable || node.isHiddenFromChoice || this.isActivityDisabled(node)) {
-        return { valid: false, exception: "NB.2.1-11" };
-      }
-      node = node.parent;
-    }
-    return { valid: true, exception: null };
-  }
-  /**
-   * Check if activity is disabled
-   * @param {Activity} activity - Activity to check
-   * @return {boolean} - True if disabled
-   */
-  isActivityDisabled(activity) {
-    if (!activity.isAvailable) {
-      return true;
-    }
-    if (activity.isHiddenFromChoice) {
-      return true;
-    }
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (!preConditionResult) {
-      return false;
-    }
-    return preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE;
-  }
-  /**
-   * Find child activity that contains the target activity
-   * @param {Activity} parent - Parent activity
-   * @param {Activity} target - Target activity to find
-   * @return {Activity | null} - Child activity containing target
-   */
-  findChildContaining(parent, target) {
-    for (const child of parent.children) {
-      if (child === target) {
-        return child;
-      }
-      if (this.activityContains(child, target)) {
-        return child;
-      }
-    }
-    return null;
-  }
-  /**
-   * Check if an activity contains another activity in its hierarchy
-   * @param {Activity} container - Container activity
-   * @param {Activity} target - Target activity
-   * @return {boolean} - True if container contains target
-   */
-  activityContains(container, target) {
-    let current = target;
-    while (current) {
-      if (current === container) {
-        return true;
-      }
-      current = current.parent;
-    }
-    return false;
-  }
-  /**
-   * Find common ancestor between two activities
-   */
-  findCommonAncestor(activity1, activity2) {
-    const ancestors1 = [];
-    let current = activity1;
-    while (current) {
-      ancestors1.push(current);
-      current = current.parent;
-    }
-    current = activity2;
-    while (current) {
-      if (ancestors1.includes(current)) {
-        return current;
-      }
-      current = current.parent;
-    }
-    return null;
-  }
-  /**
-   * Validate ancestor-level constraints
-   * @param {Activity} ancestor - Ancestor activity
-   * @param {Activity} currentActivity - Current activity
-   * @param {Activity} targetActivity - Target activity
-   * @return {{valid: boolean, exception: string | null}} - Validation result
-   */
-  validateAncestors(ancestor, currentActivity, targetActivity) {
-    if (targetActivity === ancestor) {
-      return { valid: true, exception: null };
-    }
-    const children = ancestor.children;
-    if (!children || children.length === 0) {
-      return { valid: true, exception: null };
-    }
-    const currentTop = this.findChildContaining(ancestor, currentActivity);
-    const targetTop = this.findChildContaining(ancestor, targetActivity);
-    if (!currentTop || !targetTop) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    const currentIndex = children.indexOf(currentTop);
-    const targetIndex = children.indexOf(targetTop);
-    if (ancestor.sequencingControls.forwardOnly && targetIndex < currentIndex) {
-      return { valid: false, exception: "NB.2.1-8" };
-    }
-    const traversalStopIndex = children.findIndex(
-      (child) => child?.sequencingControls.stopForwardTraversal
-    );
-    if (currentTop.sequencingControls.stopForwardTraversal && targetIndex > currentIndex) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    if (traversalStopIndex !== -1 && targetIndex > traversalStopIndex) {
-      return { valid: false, exception: "NB.2.1-11" };
-    }
-    if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
-      for (let i = currentIndex + 1; i < targetIndex; i++) {
-        const between = children[i];
-        if (!between) {
-          continue;
-        }
-        if (between.sequencingControls.stopForwardTraversal) {
-          return { valid: false, exception: "NB.2.1-11" };
-        }
-        if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
-          return { valid: false, exception: "NB.2.1-11" };
-        }
-      }
-    }
-    return { valid: true, exception: null };
-  }
-  /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */
-  isActivityMandatory(activity) {
-    if (!activity.isAvailable || activity.isHiddenFromChoice) {
-      return false;
-    }
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-      return false;
-    }
-    if (this.isActivityDisabled(activity)) {
-      return false;
-    }
-    return activity.mandatory !== false;
-  }
-  /** Helper: completed-state check (mirrors SequencingProcess behavior) */
-  isActivityCompleted(activity) {
-    if (!activity.isAvailable || activity.isHiddenFromChoice) {
-      return true;
-    }
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-      return true;
-    }
-    if (this.isActivityDisabled(activity)) {
-      return true;
-    }
-    return activity.completionStatus === "completed" || activity.successStatus === "passed" || activity.successStatus === "passed";
-  }
-  /**
-   * Evaluate pre-condition rules for choice navigation
-   * @param {Activity} activity - Activity to evaluate
-   * @return {string | null} - Rule result or null
-   */
-  evaluatePreConditionRulesForChoice(activity) {
-    if (!activity.sequencingRules) {
-      return null;
-    }
-    return this.sequencingProcess.getRuleEngine().checkSequencingRules(
-      activity,
-      activity.sequencingRules.preConditionRules.filter(
-        (rule) => rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL
-      )
-    );
-  }
-  /**
-   * Update navigation validity in ADL nav
-   * Called after activity delivery and after rollup to update navigation button states
-   */
-  updateNavigationValidity() {
-    if (!this.adlNav || !this.activityTree.currentActivity) {
-      return;
-    }
-    this.navigationLookAhead.invalidateCache();
-    const continueValid = this.navigationLookAhead.predictContinueEnabled();
-    try {
-      this.adlNav.request_valid.continue = continueValid ? "true" : "false";
-    } catch (e) {
-    }
-    const previousValid = this.navigationLookAhead.predictPreviousEnabled();
-    try {
-      this.adlNav.request_valid.previous = previousValid ? "true" : "false";
-    } catch (e) {
-    }
-    const allActivities = this.activityTree.getAllActivities();
-    const { currentActivity } = this.activityTree;
-    const choiceHandler = this.sequencingProcess.getChoiceHandler();
-    const choiceMap = {};
-    const jumpMap = {};
-    for (const act of allActivities) {
-      const choiceRes = this.validateRequest("choice" /* CHOICE */, act.id);
-      const stopped = choiceHandler.stopsForwardTraversal(currentActivity, act, true);
-      choiceMap[act.id] = choiceRes.valid && !stopped ? "true" : "false";
-      jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
-    }
-    const hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
-    const auxiliaryResources = this.getEffectiveAuxiliaryResourcesCallback ? this.getEffectiveAuxiliaryResourcesCallback(this.activityTree.currentActivity) : [];
-    const update = {
-      continue: continueValid,
-      previous: previousValid,
-      choice: choiceMap,
-      jump: jumpMap,
-      hideLmsUi,
-      auxiliaryResources
-    };
-    this.fireEvent("onNavigationValidityUpdate", update);
-  }
-  /**
-   * Get navigation look-ahead predictions
-   * Provides UI with navigation button states before user interaction
-   * @return {NavigationPredictions} - Current navigation predictions
-   */
-  getAllPredictions() {
-    return this.navigationLookAhead.getAllPredictions();
-  }
-  /**
-   * Predict if Continue navigation would succeed
-   * @return {boolean} - True if Continue would succeed
-   */
-  predictContinueEnabled() {
-    return this.navigationLookAhead.predictContinueEnabled();
-  }
-  /**
-   * Predict if Previous navigation would succeed
-   * @return {boolean} - True if Previous would succeed
-   */
-  predictPreviousEnabled() {
-    return this.navigationLookAhead.predictPreviousEnabled();
-  }
-  /** Predict if jump to the target leaf would succeed. */
-  predictJumpEnabled(activityId) {
-    return this.navigationLookAhead.predictJumpEnabled(activityId);
-  }
-  /**
-   * Predict if choice to specific activity would succeed
-   * @param {string} activityId - Target activity ID
-   * @return {boolean} - True if choice would succeed
-   */
-  predictChoiceEnabled(activityId) {
-    return this.navigationLookAhead.predictChoiceEnabled(activityId);
-  }
-  /**
-   * Get list of all activities that can be chosen
-   * @return {string[]} - Array of activity IDs available for choice
-   */
-  getAvailableChoices() {
-    return this.navigationLookAhead.getAvailableChoices();
-  }
-  /**
-   * Invalidate navigation prediction cache
-   * Called when state changes that affect navigation
-   */
-  invalidateCache() {
-    this.navigationLookAhead.invalidateCache();
   }
   /**
    * Fire a sequencing event

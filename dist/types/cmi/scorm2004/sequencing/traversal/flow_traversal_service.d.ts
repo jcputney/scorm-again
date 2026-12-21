@@ -26,8 +26,8 @@ export declare class FlowTraversalService {
     flowActivityTraversalSubprocess(activity: Activity, _direction: boolean, considerChildren: boolean, mode: FlowSubprocessMode, forwardTraversalBoundary?: Activity | null): Activity | null;
     private evaluateFlowActivity;
     private continueFlowActivityTraversal;
-    checkSkippedRuleSet(activity: Activity): boolean;
-    checkActivityProcess(activity: Activity, ignoreSkip?: boolean): boolean;
+    checkSkippedRuleSet(activity: Activity, predictOnly?: boolean): boolean;
+    checkActivityProcess(activity: Activity, ignoreSkip?: boolean, predictOnly?: boolean): boolean;
     ensureSelectionAndRandomization(activity: Activity): void;
     finishDraws(target?: Activity | null): Map<Activity, Activity[]>;
     private isActivityLastOverall;

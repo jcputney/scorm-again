@@ -1,6 +1,7 @@
 import { Activity } from "../activity.js";
 import { ActivityTree } from "../activity_tree.js";
-import { SequencingProcess, SequencingRequestType } from "../sequencing_process.js";
+import type { SequencingProcess } from "../sequencing_process.js";
+import { SequencingRequestType } from "../rules/sequencing_request_types.js";
 import { ADLNav } from "../../adl.js";
 import { NavigationLookAhead, NavigationPredictions } from "../navigation_look_ahead.js";
 import { AuxiliaryResource, HideLmsUiItem } from "../../../../types/sequencing_types.js";
