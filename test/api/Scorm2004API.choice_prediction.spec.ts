@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Scorm2004API from "../../src/Scorm2004API";
 import {
   RuleActionType,
@@ -122,4 +122,49 @@ describe("adl.nav.request_valid.choice", () => {
     actual.api.processNavigationRequest("choice", "b");
     expect(actual.delivered).toEqual(["b"]);
   });
+});
+
+describe("Choice validity events", () => {
+  it("matches every GetValue with an open SCO", () => {
+    const root = node("root", [
+      { ...node("a"), attemptLimit: 1 },
+      node("cluster", [{ ...node("disabled"), sequencingRules: rule(RuleActionType.DISABLED) }]),
+      { ...node("hidden"), sequencingRules: rule(RuleActionType.HIDE_FROM_CHOICE) },
+      node("last"),
+    ]);
+    root.sequencingControls = {
+      flow: true,
+      choice: true,
+      constrainChoice: true,
+      selectCount: 4,
+      selectionTiming: "once",
+    };
+    checkChoices(root);
+  });
+
+  function checkChoices(activityTree: ActivitySettings) {
+    const api = new Scorm2004API({ logLevel: 5, sequencing: { activityTree } });
+    expect(api.processNavigationRequest("start")).toBe(true);
+    expect(api.Initialize("")).toBe("true");
+    const { activityTree: tree, overallSequencingProcess: process } = api.adl.sequencing;
+    expect(tree.currentActivity?.id).toBe("a");
+    expect(api.SetValue("cmi.completion_status", "completed")).toBe("true");
+    const update = vi.fn();
+    api.setSequencingEventListeners({ onNavigationValidityUpdate: update });
+    const before = structuredClone(tree);
+    const random = vi.spyOn(Math, "random");
+    try {
+      process!.updateNavigationValidity();
+      expect(random).not.toHaveBeenCalled();
+      expect(structuredClone(tree)).toEqual(before);
+    } finally {
+      random.mockRestore();
+    }
+    const expected = Object.fromEntries(
+      tree
+        .getAllActivities()
+        .map(({ id }) => [id, api.GetValue(`adl.nav.request_valid.choice.{target=${id}}`)]),
+    );
+    expect(update.mock.calls[0]?.[0].choice).toEqual(expected);
+  }
 });

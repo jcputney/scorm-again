@@ -1,3 +1,4 @@
+import { isObjectiveProjection } from "./objectives/objective_evaluation_context";
 import { NavigationValidityService } from "./services/navigation_validity_service";
 import { DeliveryValidator } from "./validation/delivery_validator";
 import { Activity } from "./activity";
@@ -439,7 +440,14 @@ export class SequencingProcess {
       () => this.ruleEngine,
     );
     for (const activity of this.treeQueries.getPathToRoot(leaf).reverse()) {
-      const projected = this.traversalService.getActivityForEvaluation(activity, leaf);
+      // SM.7 cannot change an unmapped activity. Avoid copying the departing branch
+      // for each such DB.1.1 check, but always honor custom evaluation callbacks.
+      const projected =
+        this.activityEvaluationCallback &&
+        isObjectiveProjection(this.activityEvaluationCallback) &&
+        !activity.getAllObjectives().some((objective) => objective.mapInfo.length)
+          ? activity
+          : this.traversalService.getActivityForEvaluation(activity, leaf);
       if (!validator.checkActivity(projected, projected, false)) {
         return { valid: false, exception: "DB.1.1-3" };
       }
