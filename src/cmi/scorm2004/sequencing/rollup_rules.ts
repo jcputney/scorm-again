@@ -9,7 +9,7 @@ import {
   isOutsideAvailableTimeRange,
   isTimeLimitExceeded,
 } from "./time_conditions";
-import { RuleConditionEvaluation, kleeneNot } from "./sequencing_rules";
+import { RuleConditionEvaluation, isProgressKnown, kleeneNot } from "./sequencing_rules";
 
 /**
  * Enum for rollup action types
@@ -237,13 +237,13 @@ export class RollupCondition extends BaseCMI {
       }
       case RollupConditionType.COMPLETED:
         result =
-          progressInfoAvailable && activity.completionStatus !== CompletionStatus.UNKNOWN
+          progressInfoAvailable && isProgressKnown(activity.completionStatus)
             ? activity.isCompleted
             : "unknown";
         break;
       case RollupConditionType.PROGRESS_KNOWN:
       case RollupConditionType.ACTIVITY_PROGRESS_KNOWN:
-        result = progressInfoAvailable && activity.completionStatus !== CompletionStatus.UNKNOWN;
+        result = progressInfoAvailable && isProgressKnown(activity.completionStatus);
         break;
       case RollupConditionType.ATTEMPTED:
         result = progressInfoAvailable && activity.attemptCount > 0;

@@ -229,6 +229,10 @@ Sequencing rules see its progress as unknown: `activityProgressKnown` is false, 
 condition, with or without `not`, is unknown and does not match. A rule that combines it with `all`
 does not fire. A rule that combines it with `any` fires if another of its conditions is true.
 
+A SCO that has opened but reported no completion has unknown progress in the same way, in
+sequencing rules and in rollup rules, as it had before it opened. This holds while it is open, after
+it is suspended, and after its attempt ends when `completionSetByContent` is `true`.
+
 With `onEachNewAttempt`, the children are selected and shuffled before the first one is delivered, and
 the list stays the same for that attempt. Selection never includes children that have
 `isAvailable: false` in the activity tree settings.
