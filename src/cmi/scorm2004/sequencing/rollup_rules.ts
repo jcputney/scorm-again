@@ -9,7 +9,13 @@ import {
   isOutsideAvailableTimeRange,
   isTimeLimitExceeded,
 } from "./time_conditions";
-import { RuleConditionEvaluation, isProgressKnown, kleeneNot } from "./sequencing_rules";
+import {
+  deferCompletion,
+  deferSatisfaction,
+  RuleConditionEvaluation,
+  isProgressKnown,
+  kleeneNot,
+} from "./sequencing_rules";
 
 /**
  * Enum for rollup action types
@@ -199,7 +205,7 @@ export class RollupCondition extends BaseCMI {
         // This is populated via global objective mapping (readSatisfiedStatus).
         // successStatus is a fallback only for activities without a primary objective, matching the
         // sequencing-rule condition; otherwise a stale successStatus could mask an unknown status.
-        if (!objectiveInfoAvailable) {
+        if (!objectiveInfoAvailable || deferSatisfaction(activity)) {
           result = "unknown";
         } else if (activity.objectiveSatisfiedStatusKnown) {
           result = activity.objectiveSatisfiedStatus === true;
@@ -212,7 +218,10 @@ export class RollupCondition extends BaseCMI {
       case RollupConditionType.OBJECTIVE_STATUS_KNOWN:
         // Per SCORM 2004 SN Book RB.1.4.1, objectiveStatusKnown checks if
         // the objective's satisfaction status has been explicitly determined
-        result = objectiveInfoAvailable && activity.objectiveSatisfiedStatusKnown;
+        result =
+          objectiveInfoAvailable &&
+          !deferSatisfaction(activity) &&
+          activity.objectiveSatisfiedStatusKnown;
         break;
       case RollupConditionType.OBJECTIVE_MEASURE_KNOWN:
         // Per SCORM 2004 SN Book RB.1.4.1, objectiveMeasureKnown checks if
@@ -237,13 +246,18 @@ export class RollupCondition extends BaseCMI {
       }
       case RollupConditionType.COMPLETED:
         result =
-          progressInfoAvailable && isProgressKnown(activity.completionStatus)
+          progressInfoAvailable &&
+          !deferCompletion(activity) &&
+          isProgressKnown(activity.completionStatus)
             ? activity.isCompleted
             : "unknown";
         break;
       case RollupConditionType.PROGRESS_KNOWN:
       case RollupConditionType.ACTIVITY_PROGRESS_KNOWN:
-        result = progressInfoAvailable && isProgressKnown(activity.completionStatus);
+        result =
+          progressInfoAvailable &&
+          !deferCompletion(activity) &&
+          isProgressKnown(activity.completionStatus);
         break;
       case RollupConditionType.ATTEMPTED:
         result = progressInfoAvailable && activity.attemptCount > 0;
@@ -624,14 +638,15 @@ export class RollupRules extends BaseCMI {
    */
   private _defaultCompletionRollup(activity: Activity, children: Activity[]): void {
     // If all children are completed, mark the parent as completed
-    const allCompleted = children.every((child) => child.isCompleted);
+    const allCompleted = children.every((child) => !deferCompletion(child) && child.isCompleted);
     if (allCompleted) {
       activity.completionStatus = CompletionStatus.COMPLETED;
       activity.isCompleted = true;
     } else {
       // If any child is incomplete, mark the parent as incomplete
       const anyIncomplete = children.some(
-        (child) => child.completionStatus === CompletionStatus.INCOMPLETE,
+        (child) =>
+          !deferCompletion(child) && child.completionStatus === CompletionStatus.INCOMPLETE,
       );
       if (anyIncomplete) {
         activity.completionStatus = CompletionStatus.INCOMPLETE;
@@ -710,13 +725,15 @@ export class RollupRules extends BaseCMI {
    */
   private _defaultSuccessRollup(activity: Activity, children: Activity[]): void {
     // If all children are satisfied, mark the parent as satisfied
-    const allSatisfied = children.every((child) => child.successStatus === SuccessStatus.PASSED);
+    const allSatisfied = children.every(
+      (child) => !deferSatisfaction(child) && child.successStatus === SuccessStatus.PASSED,
+    );
     if (allSatisfied) {
       activity.successStatus = SuccessStatus.PASSED;
     } else {
       // If any child is not satisfied, mark the parent as not satisfied
       const anyNotSatisfied = children.some(
-        (child) => child.successStatus === SuccessStatus.FAILED,
+        (child) => !deferSatisfaction(child) && child.successStatus === SuccessStatus.FAILED,
       );
       if (anyNotSatisfied) {
         activity.successStatus = SuccessStatus.FAILED;

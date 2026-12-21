@@ -1,3 +1,4 @@
+import { deferCompletion, deferSatisfaction } from "../sequencing_rules";
 import { Activity } from "../activity";
 import { CompletionStatus } from "../../../../constants/enums";
 
@@ -198,7 +199,7 @@ export class RollupChildFilter {
    * @returns True if child is considered satisfied
    */
   public isChildSatisfiedForRollup(child: Activity): boolean {
-    if (child.objectiveInfoAvailableInCurrentParentAttempt === false) {
+    if (child.objectiveInfoAvailableInCurrentParentAttempt === false || deferSatisfaction(child)) {
       return false;
     }
 
@@ -229,7 +230,7 @@ export class RollupChildFilter {
     // @spec SCORM 2004 SN 4th Ed. SM.1 useCurrentAttemptObjectiveInfo: when the
     // child's objective data is not visible to the current parent attempt, the
     // parent has no information at all, not a known "not satisfied" status.
-    if (child.objectiveInfoAvailableInCurrentParentAttempt === false) {
+    if (child.objectiveInfoAvailableInCurrentParentAttempt === false || deferSatisfaction(child)) {
       return false;
     }
 
@@ -244,7 +245,7 @@ export class RollupChildFilter {
    * @returns True if child is considered completed
    */
   public isChildCompletedForRollup(child: Activity): boolean {
-    if (child.progressInfoAvailableInCurrentParentAttempt === false) {
+    if (child.progressInfoAvailableInCurrentParentAttempt === false || deferCompletion(child)) {
       return false;
     }
 
@@ -273,7 +274,7 @@ export class RollupChildFilter {
     // @spec SCORM 2004 SN 4th Ed. SM.1 useCurrentAttemptProgressInfo: when the
     // child's progress data is not visible to the current parent attempt, the
     // parent has no information at all, not a known "incomplete" status.
-    if (child.progressInfoAvailableInCurrentParentAttempt === false) {
+    if (child.progressInfoAvailableInCurrentParentAttempt === false || deferCompletion(child)) {
       return false;
     }
 

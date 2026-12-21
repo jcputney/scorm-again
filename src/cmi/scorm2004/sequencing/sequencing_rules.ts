@@ -77,6 +77,34 @@ export function isProgressKnown(status: CompletionStatus): boolean {
   return status !== CompletionStatus.UNKNOWN && status !== "not attempted";
 }
 
+// SN 3.9.1 and 4.2.1.7 items 5-6 defer status reads only. Measures remain available.
+function deferMeasureStatus(activity: Activity): boolean {
+  // Same test as the deferrals in objective rollup and the objective write maps.
+  return activity.isActive && !activity.rollupConsiderations.measureSatisfactionIfActive;
+}
+
+export function deferCompletion(
+  activity: Activity,
+  objective: ActivityObjective | null = null,
+): boolean {
+  return (
+    activity.completedByMeasure &&
+    (!objective || objective === activity.primaryObjective) &&
+    deferMeasureStatus(activity)
+  );
+}
+
+export function deferSatisfaction(
+  activity: Activity,
+  objective: ActivityObjective | null = null,
+): boolean {
+  return (
+    activity.primaryObjective?.satisfiedByMeasure === true &&
+    (!objective || objective === activity.primaryObjective) &&
+    deferMeasureStatus(activity)
+  );
+}
+
 export function kleeneNot(value: RuleConditionEvaluation): RuleConditionEvaluation {
   if (value === "unknown") {
     return "unknown";
@@ -290,6 +318,8 @@ export class RuleCondition extends BaseCMI {
         case RuleConditionType.OBJECTIVE_SATISFIED:
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
+          } else if (deferSatisfaction(activity, referencedObjective)) {
+            result = "unknown";
           } else if (referencedObjective) {
             result =
               referencedObjective.satisfiedStatusKnown || referencedObjective.progressStatus
@@ -309,7 +339,8 @@ export class RuleCondition extends BaseCMI {
         case RuleConditionType.OBJECTIVE_STATUS_KNOWN:
           // noinspection PointlessBooleanExpressionJS
           result =
-            hasReferencedObjective && !referencedObjective
+            (hasReferencedObjective && !referencedObjective) ||
+            deferSatisfaction(activity, referencedObjective)
               ? false
               : referencedObjective
                 ? !!referencedObjective.satisfiedStatusKnown
@@ -361,7 +392,9 @@ export class RuleCondition extends BaseCMI {
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
           } else {
-            const status = (referencedObjective ?? activity).completionStatus;
+            const status = deferCompletion(activity, referencedObjective)
+              ? CompletionStatus.UNKNOWN
+              : (referencedObjective ?? activity).completionStatus;
             result = isProgressKnown(status) ? status === CompletionStatus.COMPLETED : "unknown";
           }
           break;
@@ -372,7 +405,9 @@ export class RuleCondition extends BaseCMI {
           if (hasReferencedObjective && !referencedObjective) {
             result = false;
           } else {
-            result = isProgressKnown((referencedObjective ?? activity).completionStatus);
+            result =
+              !deferCompletion(activity, referencedObjective) &&
+              isProgressKnown((referencedObjective ?? activity).completionStatus);
           }
           break;
         case RuleConditionType.ATTEMPTED:
