@@ -53,6 +53,7 @@ export type { TerminationResult as TerminationRequestResult };
  */
 export interface OverallSequencingProcessOptions {
   now?: () => Date;
+  previewChoices?: (activities: Activity[]) => Map<string, boolean> | undefined;
   enhancedDeliveryValidation?: boolean;
   defaultHideLmsUi?: HideLmsUiItem[];
   defaultAuxiliaryResources?: AuxiliaryResource[];
@@ -190,6 +191,7 @@ export class OverallSequencingProcess {
       sequencingProcess,
       adlNav,
       eventCallback,
+      options?.previewChoices,
     );
 
     // Initialize state manager
@@ -282,6 +284,11 @@ export class OverallSequencingProcess {
       () => this.deliveryHandler.hasContentBeenDelivered(),
       (value) => this.deliveryHandler.setContentDelivered(value),
     );
+  }
+
+  /** NB.2.1 only, before a shared preview ends the active attempt. */
+  public validateChoiceRequest(id: string): boolean {
+    return this.navigationValidityService.validateRequest(NavigationRequestType.CHOICE, id).valid;
   }
 
   /**
