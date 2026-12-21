@@ -197,6 +197,27 @@ describe("Shared Choice preview", () => {
     expect(atDelivery).toEqual(events.at(-1));
   });
 
+  it("keeps the delivered SCO open when old content terminates during the delivery events", () => {
+    const b = node("b");
+    b.sequencingRules = { preConditionRules: [stop(RuleConditionType.COMPLETED)] };
+    const { api, tree } = play(node("root", [node("a"), b, node("c")]));
+    expect(api.SetValue("cmi.completion_status", "completed")).toBe("true");
+    const events: Record<string, string>[] = [];
+    let delivered = false;
+    api.setSequencingEventListeners({
+      onActivityDelivery: () => (delivered = true),
+      onNavigationValidityUpdate: ({ choice }) => {
+        events.push(choice);
+        // Old content unloads inside the event sent after delivery (#1762).
+        if (delivered && !api.isTerminated()) api.Terminate("");
+      },
+    });
+    expect(api.processNavigationRequest("continue")).toBe(true);
+    expect(tree.currentActivity?.id).toBe("b");
+    expect(tree.getActivity("b")?.isActive).toBe(true);
+    expect(events.at(-1)?.c).toBe("false");
+  });
+
   it("falls back to the GetValue check when a shuffle is still to come", () => {
     const a = node("a");
     a.sequencingRules = { preConditionRules: [stop(RuleConditionType.COMPLETED, true)] };

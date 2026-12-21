@@ -420,7 +420,10 @@ export class SequencingService {
     if (
       !this.isInitialized ||
       !this.overallSequencingProcess ||
-      this.isDeliveryInProgress() ||
+      // The event after a delivery runs inside the guard against old content's Terminate.
+      (this.previewWithoutRuntimeData
+        ? this.overallSequencingProcess.isDeliveryInProgress()
+        : this.isDeliveryInProgress()) ||
       !this.sequencing.activityTree.currentActivity?.isActive
     )
       return undefined;
@@ -581,15 +584,16 @@ export class SequencingService {
       this.deliveryNotificationsInProgress = true;
       try {
         this.activityDeliveryService.processSequencingResult(sequencingResult);
+        // The delivered SCO has reported nothing yet.
+        const wasWithoutData = this.previewWithoutRuntimeData;
+        this.previewWithoutRuntimeData = true;
+        try {
+          this.overallSequencingProcess?.updateNavigationValidity();
+        } finally {
+          this.previewWithoutRuntimeData = wasWithoutData;
+        }
       } finally {
         this.deliveryNotificationsInProgress = wasInProgress;
-      }
-      // The delivered SCO has reported nothing yet.
-      this.previewWithoutRuntimeData = true;
-      try {
-        this.overallSequencingProcess?.updateNavigationValidity();
-      } finally {
-        this.previewWithoutRuntimeData = false;
       }
 
       this.log(
