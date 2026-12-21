@@ -193,6 +193,25 @@ describe("shared results on a resumed attempt", () => {
       score ? { ...newer, satisfiedStatus: true, normalizedMeasure: 0.9 } : newer,
     );
   });
+  it("publishes default completion when a silent resumed SCO retries Terminate", () => {
+    const api = start({ content: false });
+    set(api, "cmi.exit", "suspend");
+    finish(api, "continue");
+    launch(api, "b");
+    set(api, "cmi.exit", "suspend");
+    finish(api, "{target=a}choice");
+    launch(api, "a");
+    set(api, "adl.nav.request", "{target=end}choice");
+    vi.spyOn(api, "storeData").mockReturnValueOnce({ result: "false", errorCode: 391 });
+    expect(api.Terminate("")).toBe("false");
+    expect(api.Terminate("")).toBe("true");
+    expect(shared(api)).toMatchObject({
+      satisfiedStatusKnown: true,
+      satisfiedStatus: true,
+      completionStatusKnown: true,
+      completionStatus: "completed",
+    });
+  });
   it("publishes automatic defaults after a silent suspension", () => {
     const api = resume({ content: false });
     finish(api);
@@ -354,4 +373,46 @@ describe("Suspend All in a SCO that completes by progress amount", () => {
       });
     },
   );
+});
+
+describe("attempt progress in saved sequencing state", () => {
+  const make = () =>
+    new Scorm2004API({
+      logLevel: LogLevelEnum.NONE,
+      sequencing: {
+        activityTree: {
+          id: "R",
+          title: "R",
+          sequencingControls: { flow: true, choice: true },
+          children: ["a", "b"].map((id) => ({
+            id,
+            title: id,
+            deliveryControls: { completionSetByContent: false },
+          })),
+        },
+      },
+    });
+
+  it("keeps a reported incomplete after restoreSequencingState and a silent resume", () => {
+    const first = make();
+    first.processNavigationRequest("start");
+    first.Initialize("");
+    first.SetValue("cmi.completion_status", "incomplete");
+    first.SetValue("adl.nav.request", "suspendAll");
+    first.Terminate("");
+    const saved = first.getSequencingService().getOverallSequencingProcess()!.getSequencingState();
+
+    const next = make();
+    expect(
+      next
+        .getSequencingService()
+        .getOverallSequencingProcess()!
+        .restoreSequencingState(JSON.parse(JSON.stringify(saved))),
+    ).toBe(true);
+    next.processNavigationRequest("resumeAll");
+    next.Initialize("");
+    next.SetValue("adl.nav.request", "continue");
+    next.Terminate("");
+    expect(next.adl.sequencing.activityTree.getActivity("a")!.completionStatus).toBe("incomplete");
+  });
 });
