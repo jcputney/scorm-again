@@ -1,6 +1,7 @@
 import { Activity } from "./activity";
 import { ActivityTree } from "./activity_tree";
-import { SequencingProcess, SequencingRequestType } from "./sequencing_process";
+import type { SequencingProcess } from "./sequencing_process";
+import { SequencingRequestType } from "./rules/sequencing_request_types";
 import { RuleActionType } from "./sequencing_rules";
 
 /**
@@ -9,7 +10,6 @@ import { RuleActionType } from "./sequencing_rules";
 interface NavigationPredictionCache {
   continueEnabled: boolean;
   availableChoices: Set<string>;
-  choiceEnabledMap: Map<string, boolean>;
   treeStateHash: string;
 }
 
@@ -70,8 +70,12 @@ export class NavigationLookAhead {
    * @return {boolean} - True if choice would succeed, false otherwise
    */
   public predictChoiceEnabled(activityId: string): boolean {
-    this.ensureCacheValid();
-    return this.cache?.choiceEnabledMap.get(activityId) ?? false;
+    // Check only this target. Delivery windows can change without a tree change.
+    return this.sequencingProcess.validateNavigationRequest(
+      SequencingRequestType.CHOICE,
+      activityId,
+      this.activityTree.currentActivity,
+    ).valid;
   }
 
   /** Predict jump validity on demand because limit conditions can change over time. */
@@ -150,7 +154,6 @@ export class NavigationLookAhead {
     this.cache = {
       continueEnabled: false,
       availableChoices: new Set<string>(),
-      choiceEnabledMap: new Map<string, boolean>(),
       treeStateHash,
     };
 
@@ -290,20 +293,7 @@ export class NavigationLookAhead {
       return;
     }
 
-    const currentActivity = this.activityTree.currentActivity;
-
-    // Check if this activity can be chosen
-    const validation = this.sequencingProcess.validateNavigationRequest(
-      SequencingRequestType.CHOICE,
-      activity.id,
-      currentActivity,
-    );
-
-    const isChoiceEnabled = validation.valid;
-
-    this.cache.choiceEnabledMap.set(activity.id, isChoiceEnabled);
-
-    if (isChoiceEnabled) {
+    if (this.predictChoiceEnabled(activity.id)) {
       this.cache.availableChoices.add(activity.id);
     }
 

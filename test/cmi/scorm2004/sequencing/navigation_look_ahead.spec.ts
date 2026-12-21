@@ -278,12 +278,13 @@ describe("NavigationLookAhead", () => {
       expect(choiceEnabled).toBe(false);
     });
 
-    it("should predict choice disabled for constrained-out activities", () => {
+    it("should allow choice under constrainChoice when no activity is current", () => {
+      // SB.2.9: constrainChoice limits only ancestors of the current activity.
       root.sequencingControls.choice = true;
       root.sequencingControls.constrainChoice = true;
 
       const choiceEnabled = lookAhead.predictChoiceEnabled(activity1.id);
-      expect(choiceEnabled).toBe(false);
+      expect(choiceEnabled).toBe(true);
     });
   });
 

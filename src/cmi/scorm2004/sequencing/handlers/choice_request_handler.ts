@@ -91,8 +91,7 @@ export class ChoiceRequestHandler {
       }
     }
 
-    // Cluster previews already checked traversal with the real current activity.
-    if (!predictOnly && this.stopsForwardTraversal(currentActivity, targetActivity)) {
+    if (this.stopsForwardTraversal(currentActivity, targetActivity)) {
       result.exception = "SB.2.4-1";
       return result;
     }
@@ -104,6 +103,7 @@ export class ChoiceRequestHandler {
       !this.traversalService.checkActivityProcess(
         targetActivity,
         targetActivity.children.length > 0,
+        predictOnly,
       )
     ) {
       result.exception = "SB.2.9-5";
@@ -180,25 +180,6 @@ export class ChoiceRequestHandler {
       .slice(1, path.indexOf(common) + 1)
       .reverse()
       .some(stops);
-  }
-
-  /**
-   * Preview cluster choice using the same target checks and descent as execution.
-   * @spec SN Book: SB.2.9 / SB.2.9.1 - ignore the chosen cluster's Skip set,
-   * but require a deliverable descendant.
-   */
-  public predictClusterChoice(targetActivity: Activity): SequencingResult {
-    const skippedState = this.activityTree
-      .getAllActivities()
-      .map((activity) => [activity, activity.wasSkipped] as const);
-    try {
-      // Navigation constraints for the current activity are checked by the caller.
-      return this.handleChoice(targetActivity.id, null, true);
-    } finally {
-      for (const [activity, wasSkipped] of skippedState) {
-        activity.wasSkipped = wasSkipped;
-      }
-    }
   }
 
   /**
@@ -359,15 +340,15 @@ export class ChoiceRequestHandler {
     // cluster, not just its leaves (ADL CM-04b/c Activity 11).
     if (
       activity.children.length > 0 &&
-      (this.traversalService.checkSkippedRuleSet(activity) ||
-        !this.traversalService.checkActivityProcess(activity))
+      (this.traversalService.checkSkippedRuleSet(activity, predictOnly) ||
+        !this.traversalService.checkActivityProcess(activity, false, predictOnly))
     ) {
       return new ChoiceTraversalResult(null, null);
     }
 
     // If it's a leaf, check if it can be delivered
     if (activity.children.length === 0) {
-      if (this.traversalService.checkActivityProcess(activity)) {
+      if (this.traversalService.checkActivityProcess(activity, false, predictOnly)) {
         return new ChoiceTraversalResult(activity, null);
       }
       return new ChoiceTraversalResult(null, null);

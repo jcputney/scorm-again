@@ -4,7 +4,8 @@ import {
 } from "../validators/choice_constraint_validator";
 import { Activity } from "../activity";
 import { ActivityTree } from "../activity_tree";
-import { SequencingProcess, SequencingRequestType } from "../sequencing_process";
+import type { SequencingProcess } from "../sequencing_process";
+import { SequencingRequestType } from "../rules/sequencing_request_types";
 import { RuleActionType } from "../sequencing_rules";
 import { ADLNav } from "../../adl";
 import { NavigationLookAhead, NavigationPredictions } from "../navigation_look_ahead";

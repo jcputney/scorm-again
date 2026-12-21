@@ -1,7 +1,8 @@
+import { NavigationValidityService } from "./services/navigation_validity_service";
 import { DeliveryValidator } from "./validation/delivery_validator";
 import { Activity } from "./activity";
 import { ActivityTree } from "./activity_tree";
-import { SequencingRules, RuleActionType, RuleCondition } from "./sequencing_rules";
+import { SequencingRules, RuleCondition } from "./sequencing_rules";
 import { SequencingControls } from "./sequencing_controls";
 import { ADLNav } from "../adl";
 
@@ -66,6 +67,7 @@ export class SequencingProcess {
   private activityTree: ActivityTree;
 
   // Extracted services
+  private readonly predictionValidity: NavigationValidityService;
   private treeQueries: ActivityTreeQueries;
   private constraintValidator: ChoiceConstraintValidator;
   private ruleEngine: RuleEvaluationEngine;
@@ -165,6 +167,7 @@ export class SequencingProcess {
     this._getAttemptElapsedSecondsHook = options?.getAttemptElapsedSeconds;
 
     // Initialize extracted services
+    this.predictionValidity = new NavigationValidityService(activityTree, this);
     this.treeQueries = new ActivityTreeQueries(activityTree);
     this.ruleEngine = new RuleEvaluationEngine({
       now: this._now,
@@ -348,36 +351,18 @@ export class SequencingProcess {
         if (!targetActivity) {
           return { valid: false, exception: "SB.2.9-1" };
         }
-        const choiceValidation = this.constraintValidator.validateChoice(
-          currentActivity,
-          targetActivity,
-          { checkAvailability: true },
-        );
-        if (!choiceValidation.valid) {
-          return choiceValidation;
+        // NB.2.1 runs while the current attempt is still active.
+        const path = this.predictionValidity.validateChoicePath(currentActivity, targetActivity);
+        if (!path.valid) return path;
+
+        // NB.2.1 ends the current attempt before SB.2.9 runs. Predict from that state.
+        const ending = currentActivity?.isActive && !currentActivity.children.length;
+        if (ending) currentActivity.isActive = false;
+        try {
+          return this.predictChoiceDelivery(targetActivityId, currentActivity);
+        } finally {
+          if (ending) currentActivity.isActive = true;
         }
-        if (this.choiceHandler.stopsForwardTraversal(currentActivity, targetActivity)) {
-          return { valid: false, exception: "SB.2.4-1" };
-        }
-        if (targetActivity.children.length > 0) {
-          const prediction = this.choiceHandler.predictClusterChoice(targetActivity);
-          return {
-            valid: prediction.deliveryRequest === DeliveryRequestType.DELIVER,
-            exception: prediction.exception,
-          };
-        }
-        if (!this.traversalService.canDeliver(targetActivity)) {
-          return { valid: false, exception: "SB.2.9-6" };
-        }
-        // Check for hiddenFromChoice precondition rule
-        const preConditionResult = this.ruleEngine.checkSequencingRules(
-          targetActivity,
-          targetActivity.sequencingRules.preConditionRules,
-        );
-        if (preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-          return { valid: false, exception: "SB.2.9-4" };
-        }
-        break;
       }
 
       case SequencingRequestType.JUMP: {
@@ -432,6 +417,33 @@ export class SequencingProcess {
         break;
     }
 
+    return { valid: true, exception: null };
+  }
+
+  /** SB.2.9 and DB.1.1 for a Choice prediction, without side effects. */
+  private predictChoiceDelivery(
+    targetActivityId: string,
+    currentActivity: Activity | null,
+  ): { valid: boolean; exception: string | null } {
+    const prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
+    const leaf = prediction.targetActivity;
+    if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
+      return { valid: false, exception: prediction.exception };
+    }
+
+    // DB.1.1 step 4 checks the path to the resolved leaf, including a chosen cluster.
+    const validator = new DeliveryValidator(
+      this.activityTree,
+      null,
+      { now: () => this.now() },
+      () => this.ruleEngine,
+    );
+    for (const activity of this.treeQueries.getPathToRoot(leaf).reverse()) {
+      const projected = this.traversalService.getActivityForEvaluation(activity, leaf);
+      if (!validator.checkActivity(projected, projected, false)) {
+        return { valid: false, exception: "DB.1.1-3" };
+      }
+    }
     return { valid: true, exception: null };
   }
 
