@@ -155,6 +155,12 @@ export class RteDataTransferService {
     // Transfer non-primary objectives (cmi.objectives[n])
     this.transferNonPrimaryObjectives(activity, cmiData);
 
+    // A measure SCO's completion comes from its progress amount. Without one, nobody
+    // reported a completion, so a write map must not publish it.
+    if (activity.completedByMeasure && activity.completionStatus === CompletionStatus.UNKNOWN) {
+      activity.primaryObjective?.clearDirty("completionStatus");
+    }
+
     this.context.fireEvent("onRteDataTransfer", {
       activityId: activity.id,
       timestamp: new Date().toISOString(),
@@ -205,10 +211,6 @@ export class RteDataTransferService {
 
       activity.completionStatus = completionStatus as CompletionStatus;
       activity.attemptProgressStatus = completionStatus !== CompletionStatus.UNKNOWN;
-      // Without a progress amount nobody reported this value, so a write map must not publish it.
-      if (completionStatus === CompletionStatus.UNKNOWN) {
-        activity.primaryObjective?.clearDirty("completionStatus");
-      }
     } else {
       const validatedCompletionStatus = validateCompletionStatus(cmiData.completion_status);
       if (validatedCompletionStatus && validatedCompletionStatus !== CompletionStatus.UNKNOWN) {
