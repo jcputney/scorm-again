@@ -240,8 +240,9 @@ leaves it without suspending, it is switched off again.
 
 Status rollup leaves out an activity with `isAvailable: false`, and a cluster whose SCOs the LMS has
 all switched off, also through nested clusters, so the course status comes from the rest. A cluster
-with no children still counts. The score rollup still counts switched-off activities, as children
-with no score.
+with no children still counts. When the parent's `selectionTiming` is `never`, the default, the score
+rollup still counts switched-off activities, as children with no score. With any other
+`selectionTiming`, they are not in the parent's list of children, so the score leaves them out too.
 
 If exactly one child of the root is left on and it is a SCO, Start opens it directly, as in a course
 with only one SCO. This also works with Flow off, and a Skip rule on that SCO does not apply at Start.
