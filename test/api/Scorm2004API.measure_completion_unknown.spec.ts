@@ -83,4 +83,54 @@ describe("completedByMeasure SCO with completionSetByContent", () => {
     api.Terminate("");
     expect(delivered).toEqual(["x", "a", next]);
   });
+
+  it.each([
+    ["all", "b"],
+    ["any", "x"],
+  ])("a %s rule with not completed and attempted goes to %s", (conditionCombination, next) => {
+    const delivered: string[] = [];
+    const api = new Scorm2004API({
+      logLevel: 5,
+      sequencing: {
+        activityTree: {
+          id: "root",
+          title: "root",
+          sequencingControls: { flow: true },
+          children: [
+            { id: "x", title: "x" },
+            {
+              id: "a",
+              title: "a",
+              completionThreshold: { completedByMeasure: true, minProgressMeasure: 0.8 },
+              sequencingControls: { completionSetByContent: true },
+              sequencingRules: {
+                postConditionRules: [
+                  {
+                    action: "previous",
+                    conditionCombination,
+                    conditions: [
+                      { condition: "completed", operator: "not" },
+                      { condition: "attempted" },
+                    ],
+                  },
+                ],
+              },
+            },
+            { id: "b", title: "b" },
+          ],
+        },
+        eventListeners: { onActivityDelivery: (activity) => delivered.push(activity.id) },
+      },
+    });
+    api.processNavigationRequest("start");
+    api.Initialize("");
+    api.SetValue("cmi.completion_status", "completed");
+    api.SetValue("adl.nav.request", "continue");
+    api.Terminate("");
+    api.reset();
+    api.Initialize("");
+    api.SetValue("adl.nav.request", "continue");
+    api.Terminate("");
+    expect(delivered).toEqual(["x", "a", next]);
+  });
 });
