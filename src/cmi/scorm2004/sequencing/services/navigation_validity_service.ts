@@ -753,10 +753,10 @@ export class NavigationValidityService {
 
   /**
    * Update navigation validity in ADL nav
-   * Called after activity delivery and after rollup to update navigation button states
+   * Also report available targets when no activity is current.
    */
   public updateNavigationValidity(): void {
-    if (!this.adlNav || !this.activityTree.currentActivity) {
+    if (!this.adlNav) {
       return;
     }
 

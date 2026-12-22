@@ -1043,7 +1043,9 @@ The single-instance `reset()` flow is usually simpler for a sequenced player.
 
 - Per-target request validity:
   - The library computes per-target maps for `choice` and `jump` and emits `onNavigationValidityUpdate` with `{ continue, previous, choice, jump, hideLmsUi, auxiliaryResources }`.
-  - It attempts to set `adl.nav.request_valid.choice`/`jump` maps when writable; prefer the event payload for UI updates.
+  - A refused Continue before Start sends this event. So do `exitAll` and `suspendAll`. With no current SCO, `continue` and `previous` are both `false`. The `choice` and `jump` maps give `"true"` or `"false"` for each target. The UI directives and resources come from the course defaults.
+  - Call `api.refreshNavigationValidity()` to populate a menu before Start. It recomputes validity, writes `adl.nav.request_valid.continue` and `.previous` where writable, and sends the event. Use the event for the target maps. The call does nothing without sequencing, or while a delivery is in progress. A successful delivery sends its own event.
+  - Construction and state restore send no event. Neither does `reset()` without a delivered activity. `replaceWithAnotherScormAPI()` sends one. You can request a refresh after loading state or adding listeners.
   - `adl.nav.request_valid.choice.{target=ID}` is `true` when Choice can open the requested SCO or reach a deliverable SCO inside the requested cluster. It checks the path to that SCO and treats the current SCO as ended. It does not count status changes that ending the current SCO will cause, or a new selection or shuffle, so those can change the result. A stop rule, described below, is the exception. The `choice` map in the event payload gives the same answers.
   - `previous` is `true` when Previous would open an earlier activity. The search passes over skipped activities and climbs through the clusters. The value is `false` if the next earlier activity is disabled, cannot start another attempt, or is in a cluster with `flow` off. It is also `false` if the search would go back between the children of a `forwardOnly` cluster.
 - New sequencing control:

@@ -1806,6 +1806,17 @@ class Scorm2004API extends BaseAPI {
   }
 
   /**
+   * Recompute navigation validity, update `adl.nav.request_valid` where writable,
+   * and send `onNavigationValidityUpdate`. Does nothing without sequencing.
+   * Hosts can call this before Start after construction, loading saved state,
+   * or registering listeners with `setSequencingEventListeners`.
+   * Does nothing while a delivery is in progress; a successful delivery sends its own update.
+   */
+  public refreshNavigationValidity(): void {
+    this._sequencingService?.refreshNavigationValidity();
+  }
+
+  /**
    * Set sequencing event listeners
    * @param {SequencingEventListeners} listeners
    *

@@ -744,6 +744,13 @@ export class SequencingService {
     return this.overallSequencingProcess;
   }
 
+  public refreshNavigationValidity(): void {
+    // Delivery already schedules a refresh that ignores the previous SCO's runtime data.
+    if (!this.isDeliveryInProgress()) {
+      this.overallSequencingProcess?.updateNavigationValidity();
+    }
+  }
+
   /**
    * Check if content delivery is currently in progress
    * Used to prevent re-entrant termination requests during delivery
