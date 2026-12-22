@@ -344,10 +344,12 @@ type and optional `parameters`.
 
 A condition can be undecided for a child: for example, `satisfied` when the child's satisfaction
 status is unknown. Conditions that ask whether something is known, such as `progressKnown`, are
-always true or false. A `none` rule does not apply while the conditions are undecided for any child.
-`atLeastCount` and `atLeastPercent` do not apply when they are undecided for every child, even with
-a minimum of 0. This holds for the rollup the library runs and for
-`api.adl.sequencing.processRollup()`.
+always true or false. A `none` rule does not apply while the conditions are undecided for any child
+that counts. `atLeastCount` and `atLeastPercent` do not apply when they are undecided for every child
+that counts, even with a minimum of 0. In the rollup the library runs, a child counts only when its
+`requiredFor…` settings include it: for example, an unattempted child with
+`requiredForNotSatisfied: "ifAttempted"` does not count for a `notSatisfied` rule.
+`api.adl.sequencing.processRollup()` counts every available child.
 
 A rolled-up score or completion amount that equals its threshold meets it. Differences of up to
 `0.000000001` count as equal, because averages of decimal scores can carry a tiny rounding error.
