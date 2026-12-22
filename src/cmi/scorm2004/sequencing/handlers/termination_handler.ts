@@ -55,7 +55,6 @@ export class TerminationHandler {
   private globalObjectiveMap: Map<string, any>;
   private eventCallback: ((eventType: string, data?: any) => void) | null;
   private getCMIData: (() => CMIDataForTransfer) | null;
-  private is4thEdition: boolean;
   private invalidateCacheCallback: (() => void) | null = null;
   private _rteDataTransferService: RteDataTransferService;
 
@@ -73,7 +72,6 @@ export class TerminationHandler {
     this.globalObjectiveMap = globalObjectiveMap;
     this.eventCallback = eventCallback;
     this.getCMIData = options?.getCMIData || null;
-    this.is4thEdition = options?.is4thEdition || false;
 
     // Initialize RTE data transfer service
     const rteContext: RteDataTransferContext = {
