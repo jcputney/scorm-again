@@ -3950,20 +3950,6 @@
           },
           {
               /**
-     * Parse ISO 8601 duration to milliseconds
-     * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-     * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-     * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-     * @return {number} - Duration in milliseconds
-     * @private
-     */ key: "parseISO8601Duration",
-              value: function parseISO8601Duration(duration) {
-                  var seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-                  return seconds * 1e3;
-              }
-          },
-          {
-              /**
      * toJSON for RuleCondition
      * @return {object}
      */ key: "toJSON",
@@ -18429,10 +18415,8 @@
           _class_call_check$L(this, ObjectiveRollupProcessor);
           __publicField$I(this, "childFilter");
           __publicField$I(this, "ruleEvaluator");
-          __publicField$I(this, "eventCallback");
           this.childFilter = childFilter;
           this.ruleEvaluator = ruleEvaluator;
-          this.eventCallback = eventCallback || null;
       }
       _create_class$L(ObjectiveRollupProcessor, [
           {
@@ -18670,11 +18654,9 @@
           __publicField$H(this, "childFilter");
           __publicField$H(this, "ruleEvaluator");
           __publicField$H(this, "objectiveProcessor");
-          __publicField$H(this, "eventCallback");
           this.childFilter = childFilter;
           this.ruleEvaluator = ruleEvaluator;
           this.objectiveProcessor = objectiveProcessor;
-          this.eventCallback = eventCallback || null;
       }
       _create_class$K(ProgressRollupProcessor, [
           {
@@ -19229,8 +19211,8 @@
           this.childFilter = new RollupChildFilter();
           this.ruleEvaluator = new RollupRuleEvaluator(this.childFilter, clock);
           this.measureProcessor = new MeasureRollupProcessor(this.childFilter);
-          this.objectiveProcessor = new ObjectiveRollupProcessor(this.childFilter, this.ruleEvaluator, eventCallback);
-          this.progressProcessor = new ProgressRollupProcessor(this.childFilter, this.ruleEvaluator, this.objectiveProcessor, eventCallback);
+          this.objectiveProcessor = new ObjectiveRollupProcessor(this.childFilter, this.ruleEvaluator);
+          this.progressProcessor = new ProgressRollupProcessor(this.childFilter, this.ruleEvaluator, this.objectiveProcessor);
           this.durationProcessor = new DurationRollupProcessor(eventCallback);
           this.globalObjectiveSynchronizer = new GlobalObjectiveSynchronizer(eventCallback);
           this.stateValidator = new RollupStateValidator(this.childFilter, eventCallback);
@@ -19993,7 +19975,6 @@
           __publicField$C(this, "globalObjectiveMap");
           __publicField$C(this, "eventCallback");
           __publicField$C(this, "getCMIData");
-          __publicField$C(this, "is4thEdition");
           __publicField$C(this, "invalidateCacheCallback", null);
           __publicField$C(this, "_rteDataTransferService");
           this.activityTree = activityTree;
@@ -20002,7 +19983,6 @@
           this.globalObjectiveMap = globalObjectiveMap;
           this.eventCallback = eventCallback;
           this.getCMIData = (options === null || options === void 0 ? void 0 : options.getCMIData) || null;
-          this.is4thEdition = (options === null || options === void 0 ? void 0 : options.is4thEdition) || false;
           var rteContext = {
               getCMIData: this.getCMIData,
               fireEvent: function fireEvent(eventType, data) {
@@ -21100,7 +21080,6 @@
           __publicField$B(this, "contentDelivered", false);
           __publicField$B(this, "endAttemptCallback", null);
           __publicField$B(this, "checkActivityCallback", null);
-          __publicField$B(this, "invalidateCacheCallback", null);
           __publicField$B(this, "updateNavigationValidityCallback", null);
           __publicField$B(this, "clearSuspendedActivityCallback", null);
           this.activityTree = activityTree;
@@ -21163,14 +21142,6 @@
      */ key: "setCheckActivityCallback",
               value: function setCheckActivityCallback(callback) {
                   this.checkActivityCallback = callback;
-              }
-          },
-          {
-              /**
-     * Set callback to invalidate navigation cache after state changes
-     */ key: "setInvalidateCacheCallback",
-              value: function setInvalidateCacheCallback(callback) {
-                  this.invalidateCacheCallback = callback;
               }
           },
           {
@@ -22768,7 +22739,6 @@
           __publicField$y(this, "activityTree");
           __publicField$y(this, "sequencingProcess");
           __publicField$y(this, "rollupProcess");
-          __publicField$y(this, "adlNav");
           __publicField$y(this, "eventCallback", null);
           // Extracted services
           __publicField$y(this, "terminationHandler");
@@ -22780,14 +22750,11 @@
           __publicField$y(this, "navigationLookAhead");
           // Configuration
           __publicField$y(this, "enhancedDeliveryValidation");
-          __publicField$y(this, "is4thEdition");
           this.activityTree = activityTree;
           this.sequencingProcess = sequencingProcess;
           this.rollupProcess = rollupProcess;
-          this.adlNav = adlNav;
           this.eventCallback = eventCallback;
           this.enhancedDeliveryValidation = (options === null || options === void 0 ? void 0 : options.enhancedDeliveryValidation) === true;
-          this.is4thEdition = (options === null || options === void 0 ? void 0 : options.is4thEdition) || false;
           this.globalObjectiveService = new GlobalObjectiveService(eventCallback || void 0);
           this.globalObjectiveService.initialize(activityTree.root);
           var deliveryValidatorOptions = {};
@@ -22831,7 +22798,6 @@
      * @param {ADLNav | null} adlNav Replacement navigation model
      */ key: "setAdlNav",
               value: function setAdlNav(adlNav) {
-                  this.adlNav = adlNav;
                   this.deliveryHandler.setAdlNav(adlNav);
                   this.navigationValidityService.setAdlNav(adlNav);
                   this.stateManager.setAdlNav(adlNav);
@@ -22855,9 +22821,6 @@
                   });
                   this.deliveryHandler.setCheckActivityCallback(function(activity, target) {
                       return _this.deliveryValidator.checkActivity(project(activity, target));
-                  });
-                  this.deliveryHandler.setInvalidateCacheCallback(function() {
-                      _this.navigationLookAhead.invalidateCache();
                   });
                   this.deliveryHandler.setUpdateNavigationValidityCallback(function() {
                       _this.navigationValidityService.updateNavigationValidity();
@@ -31049,7 +31012,6 @@
               "cmi.interactions.n"
           ]);
           __publicField$k(_this, "_id", "");
-          __publicField$k(_this, "_idIsSet", false);
           __publicField$k(_this, "_type", "");
           __publicField$k(_this, "_timestamp", "");
           __publicField$k(_this, "_weighting", "");
@@ -31092,7 +31054,6 @@
               value: function reset() {
                   this._initialized = false;
                   this._id = "";
-                  this._idIsSet = false;
                   this._type = "";
                   this._timestamp = "";
                   this._weighting = "";
@@ -31132,7 +31093,6 @@
                   }
                   if (check2004ValidFormat(this._cmi_element + ".id", id, scorm2004_regex.CMILongIdentifier)) {
                       this._id = id;
-                      this._idIsSet = true;
                   }
               }
           },

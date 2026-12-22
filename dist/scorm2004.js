@@ -3784,20 +3784,6 @@ this.Scorm2004API = (function () {
           },
           {
               /**
-     * Parse ISO 8601 duration to milliseconds
-     * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-     * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-     * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-     * @return {number} - Duration in milliseconds
-     * @private
-     */ key: "parseISO8601Duration",
-              value: function parseISO8601Duration(duration) {
-                  var seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-                  return seconds * 1e3;
-              }
-          },
-          {
-              /**
      * toJSON for RuleCondition
      * @return {object}
      */ key: "toJSON",
@@ -18263,10 +18249,8 @@ this.Scorm2004API = (function () {
           _class_call_check$D(this, ObjectiveRollupProcessor);
           __publicField$A(this, "childFilter");
           __publicField$A(this, "ruleEvaluator");
-          __publicField$A(this, "eventCallback");
           this.childFilter = childFilter;
           this.ruleEvaluator = ruleEvaluator;
-          this.eventCallback = eventCallback || null;
       }
       _create_class$D(ObjectiveRollupProcessor, [
           {
@@ -18504,11 +18488,9 @@ this.Scorm2004API = (function () {
           __publicField$z(this, "childFilter");
           __publicField$z(this, "ruleEvaluator");
           __publicField$z(this, "objectiveProcessor");
-          __publicField$z(this, "eventCallback");
           this.childFilter = childFilter;
           this.ruleEvaluator = ruleEvaluator;
           this.objectiveProcessor = objectiveProcessor;
-          this.eventCallback = eventCallback || null;
       }
       _create_class$C(ProgressRollupProcessor, [
           {
@@ -19063,8 +19045,8 @@ this.Scorm2004API = (function () {
           this.childFilter = new RollupChildFilter();
           this.ruleEvaluator = new RollupRuleEvaluator(this.childFilter, clock);
           this.measureProcessor = new MeasureRollupProcessor(this.childFilter);
-          this.objectiveProcessor = new ObjectiveRollupProcessor(this.childFilter, this.ruleEvaluator, eventCallback);
-          this.progressProcessor = new ProgressRollupProcessor(this.childFilter, this.ruleEvaluator, this.objectiveProcessor, eventCallback);
+          this.objectiveProcessor = new ObjectiveRollupProcessor(this.childFilter, this.ruleEvaluator);
+          this.progressProcessor = new ProgressRollupProcessor(this.childFilter, this.ruleEvaluator, this.objectiveProcessor);
           this.durationProcessor = new DurationRollupProcessor(eventCallback);
           this.globalObjectiveSynchronizer = new GlobalObjectiveSynchronizer(eventCallback);
           this.stateValidator = new RollupStateValidator(this.childFilter, eventCallback);
@@ -19827,7 +19809,6 @@ this.Scorm2004API = (function () {
           __publicField$u(this, "globalObjectiveMap");
           __publicField$u(this, "eventCallback");
           __publicField$u(this, "getCMIData");
-          __publicField$u(this, "is4thEdition");
           __publicField$u(this, "invalidateCacheCallback", null);
           __publicField$u(this, "_rteDataTransferService");
           this.activityTree = activityTree;
@@ -19836,7 +19817,6 @@ this.Scorm2004API = (function () {
           this.globalObjectiveMap = globalObjectiveMap;
           this.eventCallback = eventCallback;
           this.getCMIData = (options === null || options === void 0 ? void 0 : options.getCMIData) || null;
-          this.is4thEdition = (options === null || options === void 0 ? void 0 : options.is4thEdition) || false;
           var rteContext = {
               getCMIData: this.getCMIData,
               fireEvent: function fireEvent(eventType, data) {
@@ -20934,7 +20914,6 @@ this.Scorm2004API = (function () {
           __publicField$t(this, "contentDelivered", false);
           __publicField$t(this, "endAttemptCallback", null);
           __publicField$t(this, "checkActivityCallback", null);
-          __publicField$t(this, "invalidateCacheCallback", null);
           __publicField$t(this, "updateNavigationValidityCallback", null);
           __publicField$t(this, "clearSuspendedActivityCallback", null);
           this.activityTree = activityTree;
@@ -20997,14 +20976,6 @@ this.Scorm2004API = (function () {
      */ key: "setCheckActivityCallback",
               value: function setCheckActivityCallback(callback) {
                   this.checkActivityCallback = callback;
-              }
-          },
-          {
-              /**
-     * Set callback to invalidate navigation cache after state changes
-     */ key: "setInvalidateCacheCallback",
-              value: function setInvalidateCacheCallback(callback) {
-                  this.invalidateCacheCallback = callback;
               }
           },
           {
@@ -22602,7 +22573,6 @@ this.Scorm2004API = (function () {
           __publicField$q(this, "activityTree");
           __publicField$q(this, "sequencingProcess");
           __publicField$q(this, "rollupProcess");
-          __publicField$q(this, "adlNav");
           __publicField$q(this, "eventCallback", null);
           // Extracted services
           __publicField$q(this, "terminationHandler");
@@ -22614,14 +22584,11 @@ this.Scorm2004API = (function () {
           __publicField$q(this, "navigationLookAhead");
           // Configuration
           __publicField$q(this, "enhancedDeliveryValidation");
-          __publicField$q(this, "is4thEdition");
           this.activityTree = activityTree;
           this.sequencingProcess = sequencingProcess;
           this.rollupProcess = rollupProcess;
-          this.adlNav = adlNav;
           this.eventCallback = eventCallback;
           this.enhancedDeliveryValidation = (options === null || options === void 0 ? void 0 : options.enhancedDeliveryValidation) === true;
-          this.is4thEdition = (options === null || options === void 0 ? void 0 : options.is4thEdition) || false;
           this.globalObjectiveService = new GlobalObjectiveService(eventCallback || void 0);
           this.globalObjectiveService.initialize(activityTree.root);
           var deliveryValidatorOptions = {};
@@ -22665,7 +22632,6 @@ this.Scorm2004API = (function () {
      * @param {ADLNav | null} adlNav Replacement navigation model
      */ key: "setAdlNav",
               value: function setAdlNav(adlNav) {
-                  this.adlNav = adlNav;
                   this.deliveryHandler.setAdlNav(adlNav);
                   this.navigationValidityService.setAdlNav(adlNav);
                   this.stateManager.setAdlNav(adlNav);
@@ -22689,9 +22655,6 @@ this.Scorm2004API = (function () {
                   });
                   this.deliveryHandler.setCheckActivityCallback(function(activity, target) {
                       return _this.deliveryValidator.checkActivity(project(activity, target));
-                  });
-                  this.deliveryHandler.setInvalidateCacheCallback(function() {
-                      _this.navigationLookAhead.invalidateCache();
                   });
                   this.deliveryHandler.setUpdateNavigationValidityCallback(function() {
                       _this.navigationValidityService.updateNavigationValidity();
@@ -27763,7 +27726,6 @@ this.Scorm2004API = (function () {
               "cmi.interactions.n"
           ]);
           __publicField$l(_this, "_id", "");
-          __publicField$l(_this, "_idIsSet", false);
           __publicField$l(_this, "_type", "");
           __publicField$l(_this, "_timestamp", "");
           __publicField$l(_this, "_weighting", "");
@@ -27806,7 +27768,6 @@ this.Scorm2004API = (function () {
               value: function reset() {
                   this._initialized = false;
                   this._id = "";
-                  this._idIsSet = false;
                   this._type = "";
                   this._timestamp = "";
                   this._weighting = "";
@@ -27846,7 +27807,6 @@ this.Scorm2004API = (function () {
                   }
                   if (check2004ValidFormat(this._cmi_element + ".id", id, scorm2004_regex.CMILongIdentifier)) {
                       this._id = id;
-                      this._idIsSet = true;
                   }
               }
           },

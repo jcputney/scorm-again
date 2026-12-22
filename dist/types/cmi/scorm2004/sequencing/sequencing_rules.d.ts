@@ -67,7 +67,6 @@ export declare class RuleCondition extends BaseCMI {
     set referencedObjective(objectiveId: string | null);
     private resolveReferencedObjective;
     evaluate(activity: Activity, now?: () => Date, getElapsedSeconds?: ((activity: Activity) => number) | null | undefined): RuleConditionEvaluation;
-    private parseISO8601Duration;
     toJSON(): object;
 }
 export declare class SequencingRule extends BaseCMI {

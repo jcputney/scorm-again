@@ -31,7 +31,6 @@ export declare class OverallSequencingProcess {
     private activityTree;
     private sequencingProcess;
     private rollupProcess;
-    private adlNav;
     private eventCallback;
     private terminationHandler;
     private deliveryHandler;
@@ -41,7 +40,6 @@ export declare class OverallSequencingProcess {
     private deliveryValidator;
     private navigationLookAhead;
     private enhancedDeliveryValidation;
-    private is4thEdition;
     constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess, rollupProcess: RollupProcess, adlNav?: ADLNav | null, eventCallback?: ((eventType: string, data?: any) => void) | null, options?: OverallSequencingProcessOptions);
     setAdlNav(adlNav: ADLNav | null): void;
     private setupCallbacks;

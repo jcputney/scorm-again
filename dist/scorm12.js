@@ -3616,20 +3616,6 @@ this.Scorm12API = (function () {
           },
           {
               /**
-     * Parse ISO 8601 duration to milliseconds
-     * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-     * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-     * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-     * @return {number} - Duration in milliseconds
-     * @private
-     */ key: "parseISO8601Duration",
-              value: function parseISO8601Duration(duration) {
-                  var seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-                  return seconds * 1e3;
-              }
-          },
-          {
-              /**
      * toJSON for RuleCondition
      * @return {object}
      */ key: "toJSON",
@@ -11219,7 +11205,6 @@ this.Scorm12API = (function () {
           __publicField$b(this, "contentDelivered", false);
           __publicField$b(this, "endAttemptCallback", null);
           __publicField$b(this, "checkActivityCallback", null);
-          __publicField$b(this, "invalidateCacheCallback", null);
           __publicField$b(this, "updateNavigationValidityCallback", null);
           __publicField$b(this, "clearSuspendedActivityCallback", null);
           this.activityTree = activityTree;
@@ -11282,14 +11267,6 @@ this.Scorm12API = (function () {
      */ key: "setCheckActivityCallback",
               value: function setCheckActivityCallback(callback) {
                   this.checkActivityCallback = callback;
-              }
-          },
-          {
-              /**
-     * Set callback to invalidate navigation cache after state changes
-     */ key: "setInvalidateCacheCallback",
-              value: function setInvalidateCacheCallback(callback) {
-                  this.invalidateCacheCallback = callback;
               }
           },
           {

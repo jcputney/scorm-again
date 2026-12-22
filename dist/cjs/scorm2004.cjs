@@ -2384,18 +2384,6 @@ class RuleCondition extends BaseCMI {
     return result;
   }
   /**
-   * Parse ISO 8601 duration to milliseconds
-   * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-   * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-   * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-   * @return {number} - Duration in milliseconds
-   * @private
-   */
-  parseISO8601Duration(duration) {
-    const seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-    return seconds * 1e3;
-  }
-  /**
    * toJSON for RuleCondition
    * @return {object}
    */
@@ -12465,7 +12453,6 @@ class MeasureRollupProcessor {
 class ObjectiveRollupProcessor {
   childFilter;
   ruleEvaluator;
-  eventCallback;
   /**
    * Create a new ObjectiveRollupProcessor
    *
@@ -12476,7 +12463,6 @@ class ObjectiveRollupProcessor {
   constructor(childFilter, ruleEvaluator, eventCallback) {
     this.childFilter = childFilter;
     this.ruleEvaluator = ruleEvaluator;
-    this.eventCallback = eventCallback || null;
   }
   /**
    * Objective Rollup Process
@@ -12634,7 +12620,6 @@ class ProgressRollupProcessor {
   childFilter;
   ruleEvaluator;
   objectiveProcessor;
-  eventCallback;
   /**
    * Create a new ProgressRollupProcessor
    *
@@ -12647,7 +12632,6 @@ class ProgressRollupProcessor {
     this.childFilter = childFilter;
     this.ruleEvaluator = ruleEvaluator;
     this.objectiveProcessor = objectiveProcessor;
-    this.eventCallback = eventCallback || null;
   }
   /**
    * Activity Progress Rollup Process
@@ -13574,7 +13558,6 @@ class TerminationHandler {
   globalObjectiveMap;
   eventCallback;
   getCMIData;
-  is4thEdition;
   invalidateCacheCallback = null;
   _rteDataTransferService;
   constructor(activityTree, sequencingProcess, rollupProcess, globalObjectiveMap, eventCallback = null, options) {
@@ -13584,7 +13567,6 @@ class TerminationHandler {
     this.globalObjectiveMap = globalObjectiveMap;
     this.eventCallback = eventCallback;
     this.getCMIData = options?.getCMIData || null;
-    this.is4thEdition = options?.is4thEdition || false;
     const rteContext = {
       getCMIData: this.getCMIData,
       fireEvent: (eventType, data) => this.fireEvent(eventType, data)
@@ -14340,7 +14322,6 @@ class DeliveryHandler {
   contentDelivered = false;
   endAttemptCallback = null;
   checkActivityCallback = null;
-  invalidateCacheCallback = null;
   updateNavigationValidityCallback = null;
   clearSuspendedActivityCallback = null;
   constructor(activityTree, rollupProcess, globalObjectiveMap, adlNav = null, eventCallback = null, options) {
@@ -14392,12 +14373,6 @@ class DeliveryHandler {
    */
   setCheckActivityCallback(callback) {
     this.checkActivityCallback = callback;
-  }
-  /**
-   * Set callback to invalidate navigation cache after state changes
-   */
-  setInvalidateCacheCallback(callback) {
-    this.invalidateCacheCallback = callback;
   }
   /**
    * Set callback to update navigation validity
@@ -15362,7 +15337,6 @@ class OverallSequencingProcess {
   activityTree;
   sequencingProcess;
   rollupProcess;
-  adlNav;
   eventCallback = null;
   // Extracted services
   terminationHandler;
@@ -15374,15 +15348,12 @@ class OverallSequencingProcess {
   navigationLookAhead;
   // Configuration
   enhancedDeliveryValidation;
-  is4thEdition;
   constructor(activityTree, sequencingProcess, rollupProcess, adlNav = null, eventCallback = null, options) {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
     this.rollupProcess = rollupProcess;
-    this.adlNav = adlNav;
     this.eventCallback = eventCallback;
     this.enhancedDeliveryValidation = options?.enhancedDeliveryValidation === true;
-    this.is4thEdition = options?.is4thEdition || false;
     this.globalObjectiveService = new GlobalObjectiveService(eventCallback || void 0);
     this.globalObjectiveService.initialize(activityTree.root);
     const deliveryValidatorOptions = {};
@@ -15453,7 +15424,6 @@ class OverallSequencingProcess {
    * @param {ADLNav | null} adlNav Replacement navigation model
    */
   setAdlNav(adlNav) {
-    this.adlNav = adlNav;
     this.deliveryHandler.setAdlNav(adlNav);
     this.navigationValidityService.setAdlNav(adlNav);
     this.stateManager.setAdlNav(adlNav);
@@ -15477,9 +15447,6 @@ class OverallSequencingProcess {
     this.deliveryHandler.setCheckActivityCallback(
       (activity, target) => this.deliveryValidator.checkActivity(project(activity, target))
     );
-    this.deliveryHandler.setInvalidateCacheCallback(() => {
-      this.navigationLookAhead.invalidateCache();
-    });
     this.deliveryHandler.setUpdateNavigationValidityCallback(() => {
       this.navigationValidityService.updateNavigationValidity();
     });
@@ -19242,7 +19209,6 @@ class CMIInteractions extends CMIArray {
 }
 class CMIInteractionsObject extends BaseCMI {
   _id = "";
-  _idIsSet = false;
   _type = "";
   _timestamp = "";
   _weighting = "";
@@ -19284,7 +19250,6 @@ class CMIInteractionsObject extends BaseCMI {
   reset() {
     this._initialized = false;
     this._id = "";
-    this._idIsSet = false;
     this._type = "";
     this._timestamp = "";
     this._weighting = "";
@@ -19326,7 +19291,6 @@ class CMIInteractionsObject extends BaseCMI {
     }
     if (check2004ValidFormat(this._cmi_element + ".id", id, scorm2004_regex.CMILongIdentifier)) {
       this._id = id;
-      this._idIsSet = true;
     }
   }
   /**
