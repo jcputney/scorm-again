@@ -90,6 +90,7 @@ export class NavigationValidityService {
     adlNav: ADLNav | null = null,
     eventCallback: ((eventType: string, data?: any) => void) | null = null,
     private readonly previewChoices?: (activities: Activity[]) => Map<string, boolean> | undefined,
+    private readonly acceptsRequests?: () => boolean,
   ) {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
@@ -696,14 +697,15 @@ export class NavigationValidityService {
 
     // Use NavigationLookAhead for Continue/Previous validity
     // This properly evaluates preConditionRules on target activities
-    const continueValid = this.navigationLookAhead.predictContinueEnabled();
+    const ready = this.acceptsRequests?.() ?? true;
+    const continueValid = ready && this.navigationLookAhead.predictContinueEnabled();
     try {
       this.adlNav.request_valid.continue = continueValid ? "true" : "false";
     } catch (e) {
       // Navigation validity might be read-only after init
     }
 
-    const previousValid = this.navigationLookAhead.predictPreviousEnabled();
+    const previousValid = ready && this.navigationLookAhead.predictPreviousEnabled();
     try {
       this.adlNav.request_valid.previous = previousValid ? "true" : "false";
     } catch (e) {
@@ -714,11 +716,11 @@ export class NavigationValidityService {
     const allActivities = this.activityTree.getAllActivities();
     const choiceMap: Record<string, "true" | "false"> = {};
     const jumpMap: Record<string, "true" | "false"> = {};
-    const preview = this.previewChoices?.(allActivities);
+    const preview = ready ? this.previewChoices?.(allActivities) : undefined;
     for (const act of allActivities) {
       choiceMap[act.id] =
-        (preview?.get(act.id) ?? this.predictChoiceEnabled(act.id)) ? "true" : "false";
-      jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
+        ready && (preview?.get(act.id) ?? this.predictChoiceEnabled(act.id)) ? "true" : "false";
+      jumpMap[act.id] = ready && this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     // Get effective hideLmsUi
     const hideLmsUi = this.getEffectiveHideLmsUiCallback

@@ -53,6 +53,7 @@ export type { TerminationResult as TerminationRequestResult };
  */
 export interface OverallSequencingProcessOptions {
   now?: () => Date;
+  acceptsRequests?: () => boolean;
   previewChoices?: (activities: Activity[]) => Map<string, boolean> | undefined;
   enhancedDeliveryValidation?: boolean;
   defaultHideLmsUi?: HideLmsUiItem[];
@@ -188,6 +189,7 @@ export class OverallSequencingProcess {
       adlNav,
       eventCallback,
       options?.previewChoices,
+      options?.acceptsRequests,
     );
 
     // Initialize state manager

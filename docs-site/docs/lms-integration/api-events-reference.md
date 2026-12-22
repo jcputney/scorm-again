@@ -324,6 +324,11 @@ With no current SCO, `continue` and `previous` are both `false`.
 The `choice` and `jump` maps give `"true"` or `"false"` for each target.
 `hideLmsUi` and `auxiliaryResources` contain the course defaults.
 
+The API stops taking navigation requests when `Terminate()` ends the session with `exitAll` or `abandonAll`.
+The same happens when a SCO ends the session by setting `cmi.exit` to `logout`.
+A final event reports every request as `false`.
+Calling `api.refreshNavigationValidity()` after that sends the same result.
+
 Call `api.refreshNavigationValidity()` before Start to build the initial menu.
 It recomputes validity, updates `adl.nav.request_valid` where writable, and sends this event.
 It does nothing without sequencing, or while a delivery is in progress. A successful delivery sends its own event.

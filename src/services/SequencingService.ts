@@ -230,7 +230,11 @@ export class SequencingService {
           this.rollupProcess,
           this.adl.nav,
           (eventType: string, data?: any) => this.handleSequencingProcessEvent(eventType, data),
-          { ...overallOptions, previewChoices: (activities) => this.previewChoices(activities) },
+          {
+            ...overallOptions,
+            acceptsRequests: () => this.isInitialized,
+            previewChoices: (activities) => this.previewChoices(activities),
+          },
         );
 
         // Store reference on sequencing object for access from ADL nav
@@ -294,7 +298,10 @@ export class SequencingService {
       this.endSequencing();
 
       // Suspend All ends delivery, but resumeAll needs the existing process and shared objectives.
-      if (!suspended) this.isInitialized = false;
+      if (!suspended) {
+        this.isInitialized = false;
+        this.overallSequencingProcess?.updateNavigationValidity();
+      }
       this.fireEvent("onSequencingEnd");
 
       this.log("info", "Sequencing service terminated successfully");

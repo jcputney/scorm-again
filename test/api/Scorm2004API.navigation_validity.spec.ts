@@ -55,6 +55,21 @@ function checkValidity(event: NavigationValidityUpdate, fresh: () => Scorm2004AP
   }
 }
 
+function startSession() {
+  const session = setup();
+  expect(session.api.processNavigationRequest("start")).toBe(true);
+  expect(session.api.Initialize("")).toBe("true");
+  return session;
+}
+
+function expectClosed(event: NavigationValidityUpdate) {
+  const targets = { root: "false", a: "false", b: "false", hidden: "false" };
+  expect(event.continue).toBe(false);
+  expect(event.previous).toBe(false);
+  expect(event.choice).toEqual(targets);
+  expect(event.jump).toEqual(targets);
+}
+
 describe("navigation validity without a current SCO", () => {
   it("stays silent through construction and reset until a late listener requests a refresh", () => {
     const { api, events } = setup();
@@ -97,6 +112,46 @@ describe("navigation validity without a current SCO", () => {
     expect(api.adl.nav.request_valid.previous).toBe("false");
     api.reset();
     expect(events).toHaveLength(5);
+  });
+
+  it.each(["exitAll", "abandonAll"])(
+    "reports all requests invalid after Terminate with %s",
+    (end) => {
+      const { api, events } = startSession();
+      expect(api.SetValue("adl.nav.request", end)).toBe("true");
+      expect(api.Terminate("")).toBe("true");
+      expectClosed(events.at(-1)!);
+      expect(api.processNavigationRequest("choice", "b")).toBe(false);
+      expect(api.processNavigationRequest("jump", "a")).toBe(false);
+    },
+  );
+
+  it("reports all requests invalid after logout during Continue", () => {
+    const { api, events } = startSession();
+    expect(api.SetValue("cmi.exit", "logout")).toBe("true");
+    expect(api.processNavigationRequest("continue")).toBe(true);
+    expectClosed(events.at(-1)!);
+    expect(api.processNavigationRequest("choice", "b")).toBe(false);
+  });
+
+  it("refreshes once with all requests invalid after Terminate with exitAll", () => {
+    const { api, events } = startSession();
+    expect(api.SetValue("adl.nav.request", "exitAll")).toBe("true");
+    expect(api.Terminate("")).toBe("true");
+    const before = events.length;
+    api.refreshNavigationValidity();
+    expect(events).toHaveLength(before + 1);
+    expectClosed(events.at(-1)!);
+  });
+
+  it("sends one event and keeps Choice available on Terminate with suspendAll", () => {
+    const { api, events } = startSession();
+    expect(api.SetValue("adl.nav.request", "suspendAll")).toBe("true");
+    const before = events.length;
+    expect(api.Terminate("")).toBe("true");
+    expect(events).toHaveLength(before + 1);
+    expect(events.at(-1)!.choice.b).toBe("true");
+    expect(api.processNavigationRequest("choice", "b")).toBe(true);
   });
 
   it("uses the scheduled post-delivery update for a refresh during delivery", () => {
