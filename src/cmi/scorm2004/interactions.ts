@@ -88,7 +88,6 @@ export class CMIInteractions extends CMIArray {
 
 export class CMIInteractionsObject extends BaseCMI {
   private _id = "";
-  private _idIsSet = false;
   private _type = "";
   private _timestamp = "";
   private _weighting = "";
@@ -134,7 +133,6 @@ export class CMIInteractionsObject extends BaseCMI {
   override reset() {
     this._initialized = false;
     this._id = "";
-    this._idIsSet = false;
     this._type = "";
     this._timestamp = "";
     this._weighting = "";
@@ -179,7 +177,6 @@ export class CMIInteractionsObject extends BaseCMI {
     }
     if (check2004ValidFormat(this._cmi_element + ".id", id, scorm2004_regex.CMILongIdentifier)) {
       this._id = id;
-      this._idIsSet = true;
     }
   }
 

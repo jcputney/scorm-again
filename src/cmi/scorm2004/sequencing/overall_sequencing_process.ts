@@ -92,7 +92,6 @@ export class OverallSequencingProcess {
   private activityTree: ActivityTree;
   private sequencingProcess: SequencingProcess;
   private rollupProcess: RollupProcess;
-  private adlNav: ADLNav | null;
   private eventCallback: ((eventType: string, data?: any) => void) | null = null;
 
   // Extracted services
@@ -106,7 +105,6 @@ export class OverallSequencingProcess {
 
   // Configuration
   private enhancedDeliveryValidation: boolean;
-  private is4thEdition: boolean;
 
   constructor(
     activityTree: ActivityTree,
@@ -119,10 +117,8 @@ export class OverallSequencingProcess {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
     this.rollupProcess = rollupProcess;
-    this.adlNav = adlNav;
     this.eventCallback = eventCallback;
     this.enhancedDeliveryValidation = options?.enhancedDeliveryValidation === true;
-    this.is4thEdition = options?.is4thEdition || false;
 
     // Initialize global objective service
     this.globalObjectiveService = new GlobalObjectiveService(eventCallback || undefined);
@@ -219,7 +215,6 @@ export class OverallSequencingProcess {
    * @param {ADLNav | null} adlNav Replacement navigation model
    */
   public setAdlNav(adlNav: ADLNav | null): void {
-    this.adlNav = adlNav;
     this.deliveryHandler.setAdlNav(adlNav);
     this.navigationValidityService.setAdlNav(adlNav);
     this.stateManager.setAdlNav(adlNav);
@@ -250,9 +245,6 @@ export class OverallSequencingProcess {
     this.deliveryHandler.setCheckActivityCallback((activity, target) =>
       this.deliveryValidator.checkActivity(project(activity, target)),
     );
-    this.deliveryHandler.setInvalidateCacheCallback(() => {
-      this.navigationLookAhead.invalidateCache();
-    });
     this.deliveryHandler.setUpdateNavigationValidityCallback(() => {
       this.navigationValidityService.updateNavigationValidity();
     });

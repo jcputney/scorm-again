@@ -26,7 +26,6 @@ export class ProgressRollupProcessor {
   private childFilter: RollupChildFilter;
   private ruleEvaluator: RollupRuleEvaluator;
   private objectiveProcessor: ObjectiveRollupProcessor;
-  private eventCallback: EventCallback | null;
 
   /**
    * Create a new ProgressRollupProcessor
@@ -45,7 +44,6 @@ export class ProgressRollupProcessor {
     this.childFilter = childFilter;
     this.ruleEvaluator = ruleEvaluator;
     this.objectiveProcessor = objectiveProcessor;
-    this.eventCallback = eventCallback || null;
   }
 
   /**
