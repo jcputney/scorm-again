@@ -302,14 +302,12 @@ export class SequencingProcess {
    * @param {SequencingRequestType} request - The navigation request
    * @param {string | null} targetActivityId - Target activity ID
    * @param {Activity | null} currentActivity - Current activity
-   * @param {boolean} deferActiveStops - Leave out Choice stops that End Attempt can still change
    * @return {{valid: boolean, exception: string | null}} - Validation result
    */
   public validateNavigationRequest(
     request: SequencingRequestType,
     targetActivityId: string | null = null,
     currentActivity: Activity | null = null,
-    deferActiveStops = false,
   ): { valid: boolean; exception: string | null } {
     // Basic request type validation
     const validRequestTypes = Object.values(SequencingRequestType);
@@ -362,12 +360,7 @@ export class SequencingProcess {
         const ending = currentActivity?.isActive && !currentActivity.children.length;
         if (ending) currentActivity.isActive = false;
         try {
-          return this.predictChoiceDelivery(
-            targetActivityId,
-            currentActivity,
-            deferActiveStops,
-            ending ? currentActivity : null,
-          );
+          return this.predictChoiceDelivery(targetActivityId, currentActivity);
         } finally {
           if (ending) currentActivity.isActive = true;
         }
@@ -429,19 +422,11 @@ export class SequencingProcess {
   }
 
   /** SB.2.9 and DB.1.1 for a Choice prediction, without side effects. */
-  private predictChoiceDelivery(
+  public predictChoiceDelivery(
     targetActivityId: string,
-    currentActivity: Activity | null,
-    deferActiveStops = false,
-    ending: Activity | null = null,
+    currentActivity: Activity | null = this.activityTree.currentActivity,
   ): { valid: boolean; exception: string | null } {
-    const prediction = this.choiceHandler.handleChoice(
-      targetActivityId,
-      currentActivity,
-      true,
-      deferActiveStops,
-      ending,
-    );
+    const prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
     const leaf = prediction.targetActivity;
     if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
       return { valid: false, exception: prediction.exception };

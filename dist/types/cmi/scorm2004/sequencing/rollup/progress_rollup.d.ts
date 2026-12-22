@@ -7,7 +7,6 @@ export declare class ProgressRollupProcessor {
     private childFilter;
     private ruleEvaluator;
     private objectiveProcessor;
-    private eventCallback;
     constructor(childFilter: RollupChildFilter, ruleEvaluator: RollupRuleEvaluator, objectiveProcessor: ObjectiveRollupProcessor, eventCallback?: EventCallback);
     activityProgressRollupProcess(activity: Activity): void;
     activityProgressRollupUsingMeasure(activity: Activity): boolean;

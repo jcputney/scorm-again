@@ -6,7 +6,6 @@ export type EventCallback = (eventType: string, data?: unknown) => void;
 export declare class ObjectiveRollupProcessor {
     private childFilter;
     private ruleEvaluator;
-    private eventCallback;
     constructor(childFilter: RollupChildFilter, ruleEvaluator: RollupRuleEvaluator, eventCallback?: EventCallback);
     objectiveRollupProcess(activity: Activity): void;
     objectiveRollupUsingRules(activity: Activity, rules: RollupRule[]): boolean | null;

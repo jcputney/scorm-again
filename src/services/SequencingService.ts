@@ -13,6 +13,7 @@ import {
   DeliveryRequestType,
   SequencingProcess,
   SequencingResult,
+  SequencingRequestType,
 } from "../cmi/scorm2004/sequencing/sequencing_process";
 import { IEventService, ILoggingService } from "../interfaces/services";
 import { ActivityDeliveryCallbacks, ActivityDeliveryService } from "./ActivityDeliveryService";
@@ -74,6 +75,8 @@ export class SequencingService {
   private navigationPreviewConfiguration: SequencingConfiguration | null = null;
   private isSequencingActive: boolean = false;
   private deliveryNotificationsInProgress: boolean = false;
+  // Set while the event after a delivery is built: cmi may still hold the previous SCO's data.
+  private previewWithoutRuntimeData: boolean = false;
   private lastCMIValues: Map<string, any> = new Map();
   private lastSequencingResult: SequencingResult | null = null;
 
@@ -227,7 +230,7 @@ export class SequencingService {
           this.rollupProcess,
           this.adl.nav,
           (eventType: string, data?: any) => this.handleSequencingProcessEvent(eventType, data),
-          overallOptions,
+          { ...overallOptions, previewChoices: (activities) => this.previewChoices(activities) },
         );
 
         // Store reference on sequencing object for access from ADL nav
@@ -322,18 +325,53 @@ export class SequencingService {
 
   /** @spec SN UP.4 / SB.2.9: End Attempt can change sibling stops via shared objectives. */
   public previewChoiceWithStops(target: string): boolean | undefined {
-    const hasStops = this.sequencing.activityTree
-      .getAllActivities()
-      .some((activity) =>
-        activity.sequencingRules.preConditionRules.some(
-          (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL,
-        ),
-      );
-    if (!hasStops) return undefined;
+    if (!this.hasStops(this.sequencing.activityTree.getAllActivities())) return undefined;
 
     const preview = this.previewNavigationRequest("choice", target);
     if (preview.outcome === "unknown") return undefined;
     return preview.outcome === "allowed" && preview.targetActivityId !== null;
+  }
+
+  private hasStops(activities: Activity[]): boolean {
+    return activities.some((activity) =>
+      activity.sequencingRules.preConditionRules.some(
+        (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL,
+      ),
+    );
+  }
+
+  /** One isolated End Attempt per event. Never retain it across host calls. */
+  private previewChoices(activities: Activity[]): Map<string, boolean> | undefined {
+    if (!this.hasStops(activities)) return undefined;
+    return this.withNavigationPreview((preview, process, exit) => {
+      // NB.2.1 must see the active attempt, even when a post-condition will
+      // replace Choice. All accepted targets request the same EXIT + CHOICE.
+      const answers = new Map<string, boolean>();
+      const accepted: string[] = [];
+      for (const { id } of activities) {
+        if (preview.validateChoiceRequest(id)) accepted.push(id);
+        else answers.set(id, false);
+      }
+      if (!accepted.length) return answers;
+
+      const prepared = preview.prepareNavigationRequest(
+        NavigationRequestType.CHOICE,
+        accepted[0]!,
+        exit,
+      );
+      if (
+        prepared.deliveryRequest ||
+        prepared.navResult.sequencingRequest !== SequencingRequestType.CHOICE
+      ) {
+        // A replacement request ignores the Choice target. Resolve it once,
+        // including successful session ends which have no deliverable target.
+        const result = preview.completeNavigationRequest(prepared);
+        for (const id of accepted) answers.set(id, result.valid && result.targetActivity !== null);
+      } else {
+        for (const id of accepted) answers.set(id, process.predictChoiceDelivery(id).valid);
+      }
+      return answers;
+    });
   }
 
   /**
@@ -352,14 +390,43 @@ export class SequencingService {
       endSequencingSession: false,
       exception: null,
     };
+    if (request !== "continue" && request !== "previous" && !(request === "choice" && target))
+      return unknown;
+    return (
+      this.withNavigationPreview<NavigationPreview>((preview, _process, exit, ended) => {
+        const result = preview.processNavigationRequest(
+          this.parseNavigationRequest(request)!,
+          target,
+          exit,
+        );
+        return {
+          outcome: result.valid ? "allowed" : "blocked",
+          targetActivityId: result.targetActivity?.id ?? null,
+          endSequencingSession: ended(),
+          exception: result.exception ?? null,
+        };
+      }) ?? unknown
+    );
+  }
+
+  private withNavigationPreview<T>(
+    evaluate: (
+      preview: OverallSequencingProcess,
+      process: SequencingProcess,
+      exit: string,
+      ended: () => boolean,
+    ) => T,
+  ): T | undefined {
     if (
       !this.isInitialized ||
       !this.overallSequencingProcess ||
-      this.isDeliveryInProgress() ||
-      !this.sequencing.activityTree.currentActivity?.isActive ||
-      (request !== "continue" && request !== "previous" && !(request === "choice" && target))
+      // The event after a delivery runs inside the guard against old content's Terminate.
+      (this.previewWithoutRuntimeData
+        ? this.overallSequencingProcess.isDeliveryInProgress()
+        : this.isDeliveryInProgress()) ||
+      !this.sequencing.activityTree.currentActivity?.isActive
     )
-      return unknown;
+      return undefined;
 
     try {
       const configuration = this.navigationPreviewConfiguration!;
@@ -374,7 +441,7 @@ export class SequencingService {
           (controls.randomizeChildren && controls.randomizationTiming !== "never") ||
           (controls.selectCount !== null && controls.selectionTiming !== "never")
         ) {
-          return unknown;
+          return undefined;
         }
         pending.push(...activity.children);
       }
@@ -387,7 +454,8 @@ export class SequencingService {
           ? { getActivityElapsedSeconds: configuration.getActivityElapsedSeconds }
           : {}),
       });
-      const cmiData = this.getCMIDataForTransfer();
+      const cmiData = this.previewWithoutRuntimeData ? null : this.getCMIDataForTransfer();
+      const exit = this.previewWithoutRuntimeData ? "" : this.cmi.getExitValueInternal() || "";
       let ended = false;
       const preview = new OverallSequencingProcess(
         tree,
@@ -411,20 +479,10 @@ export class SequencingService {
         preview.getGlobalObjectiveMap().set(id, clonePreviewState(value));
       }
       preview.setContentDelivered(this.overallSequencingProcess.hasContentBeenDelivered());
-      const result = preview.processNavigationRequest(
-        this.parseNavigationRequest(request)!,
-        target,
-        this.cmi.getExitValueInternal() || "",
-      );
-      return {
-        outcome: result.valid ? "allowed" : "blocked",
-        targetActivityId: result.targetActivity?.id ?? null,
-        endSequencingSession: ended,
-        exception: result.exception ?? null,
-      };
+      return evaluate(preview, process, exit, () => ended);
     } catch {
       // Unsupported/custom state must not lock the learner out or alter API errors.
-      return unknown;
+      return undefined;
     }
   }
 
@@ -526,7 +584,14 @@ export class SequencingService {
       this.deliveryNotificationsInProgress = true;
       try {
         this.activityDeliveryService.processSequencingResult(sequencingResult);
-        this.overallSequencingProcess?.updateNavigationValidity();
+        // The delivered SCO has reported nothing yet.
+        const wasWithoutData = this.previewWithoutRuntimeData;
+        this.previewWithoutRuntimeData = true;
+        try {
+          this.overallSequencingProcess?.updateNavigationValidity();
+        } finally {
+          this.previewWithoutRuntimeData = wasWithoutData;
+        }
       } finally {
         this.deliveryNotificationsInProgress = wasInProgress;
       }

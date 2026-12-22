@@ -82,7 +82,6 @@ export class DeliveryHandler {
   private contentDelivered: boolean = false;
   private endAttemptCallback: ((activity: Activity) => void) | null = null;
   private checkActivityCallback: ((activity: Activity, target: Activity) => boolean) | null = null;
-  private invalidateCacheCallback: (() => void) | null = null;
   private updateNavigationValidityCallback: (() => void) | null = null;
   private clearSuspendedActivityCallback: (() => void) | null = null;
 
@@ -154,13 +153,6 @@ export class DeliveryHandler {
     callback: (activity: Activity, target: Activity) => boolean,
   ): void {
     this.checkActivityCallback = callback;
-  }
-
-  /**
-   * Set callback to invalidate navigation cache after state changes
-   */
-  public setInvalidateCacheCallback(callback: () => void): void {
-    this.invalidateCacheCallback = callback;
   }
 
   /**

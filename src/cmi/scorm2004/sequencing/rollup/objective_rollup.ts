@@ -26,7 +26,6 @@ export type EventCallback = (eventType: string, data?: unknown) => void;
 export class ObjectiveRollupProcessor {
   private childFilter: RollupChildFilter;
   private ruleEvaluator: RollupRuleEvaluator;
-  private eventCallback: EventCallback | null;
 
   /**
    * Create a new ObjectiveRollupProcessor
@@ -42,7 +41,6 @@ export class ObjectiveRollupProcessor {
   ) {
     this.childFilter = childFilter;
     this.ruleEvaluator = ruleEvaluator;
-    this.eventCallback = eventCallback || null;
   }
 
   /**

@@ -2329,25 +2329,6 @@ function isOutsideAvailableTimeRange(activity, clock) {
   return false;
 }
 
-var RuleConditionType = /* @__PURE__ */ ((RuleConditionType2) => {
-  RuleConditionType2["SATISFIED"] = "satisfied";
-  RuleConditionType2["OBJECTIVE_SATISFIED"] = "objectiveSatisfied";
-  RuleConditionType2["OBJECTIVE_STATUS_KNOWN"] = "objectiveStatusKnown";
-  RuleConditionType2["OBJECTIVE_MEASURE_KNOWN"] = "objectiveMeasureKnown";
-  RuleConditionType2["OBJECTIVE_MEASURE_GREATER_THAN"] = "objectiveMeasureGreaterThan";
-  RuleConditionType2["OBJECTIVE_MEASURE_LESS_THAN"] = "objectiveMeasureLessThan";
-  RuleConditionType2["COMPLETED"] = "completed";
-  RuleConditionType2["ACTIVITY_COMPLETED"] = "activityCompleted";
-  RuleConditionType2["PROGRESS_KNOWN"] = "progressKnown";
-  RuleConditionType2["ACTIVITY_PROGRESS_KNOWN"] = "activityProgressKnown";
-  RuleConditionType2["ATTEMPTED"] = "attempted";
-  RuleConditionType2["ATTEMPT_LIMIT_EXCEEDED"] = "attemptLimitExceeded";
-  RuleConditionType2["TIME_LIMIT_EXCEEDED"] = "timeLimitExceeded";
-  RuleConditionType2["OUTSIDE_AVAILABLE_TIME_RANGE"] = "outsideAvailableTimeRange";
-  RuleConditionType2["ALWAYS"] = "always";
-  RuleConditionType2["NEVER"] = "never";
-  return RuleConditionType2;
-})(RuleConditionType || {});
 var RuleActionType = /* @__PURE__ */ ((RuleActionType2) => {
   RuleActionType2["SKIP"] = "skip";
   RuleActionType2["DISABLED"] = "disabled";
@@ -2631,18 +2612,6 @@ class RuleCondition extends BaseCMI {
       result = kleeneNot(result);
     }
     return result;
-  }
-  /**
-   * Parse ISO 8601 duration to milliseconds
-   * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-   * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-   * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-   * @return {number} - Duration in milliseconds
-   * @private
-   */
-  parseISO8601Duration(duration) {
-    const seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-    return seconds * 1e3;
   }
   /**
    * toJSON for RuleCondition
@@ -7118,12 +7087,11 @@ class NavigationLookAhead {
    * @param {string} activityId - Target activity ID
    * @return {boolean} - True if choice would succeed, false otherwise
    */
-  predictChoiceEnabled(activityId, deferActiveStops = false) {
+  predictChoiceEnabled(activityId) {
     return this.sequencingProcess.validateNavigationRequest(
       SequencingRequestType.CHOICE,
       activityId,
-      this.activityTree.currentActivity,
-      deferActiveStops
+      this.activityTree.currentActivity
     ).valid;
   }
   /** Predict jump validity on demand because limit conditions can change over time. */
@@ -7418,6 +7386,15 @@ class NavigationRequestResult {
   }
 }
 class NavigationValidityService {
+  constructor(activityTree, sequencingProcess, adlNav = null, eventCallback = null, previewChoices) {
+    this.previewChoices = previewChoices;
+    this.activityTree = activityTree;
+    this.sequencingProcess = sequencingProcess;
+    this.adlNav = adlNav;
+    this.eventCallback = eventCallback;
+    this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
+  }
+  previewChoices;
   activityTree;
   sequencingProcess;
   adlNav;
@@ -7425,13 +7402,6 @@ class NavigationValidityService {
   navigationLookAhead;
   getEffectiveHideLmsUiCallback = null;
   getEffectiveAuxiliaryResourcesCallback = null;
-  constructor(activityTree, sequencingProcess, adlNav = null, eventCallback = null) {
-    this.activityTree = activityTree;
-    this.sequencingProcess = sequencingProcess;
-    this.adlNav = adlNav;
-    this.eventCallback = eventCallback;
-    this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
-  }
   /**
    * Set the navigation model for the current activity tree.
    * @param {ADLNav | null} adlNav Replacement navigation model
@@ -7931,8 +7901,9 @@ class NavigationValidityService {
     const allActivities = this.activityTree.getAllActivities();
     const choiceMap = {};
     const jumpMap = {};
+    const preview = this.previewChoices?.(allActivities);
     for (const act of allActivities) {
-      choiceMap[act.id] = this.navigationLookAhead.predictChoiceEnabled(act.id, true) ? "true" : "false";
+      choiceMap[act.id] = preview?.get(act.id) ?? this.predictChoiceEnabled(act.id) ? "true" : "false";
       jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     const hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
@@ -9654,7 +9625,7 @@ class ChoiceRequestHandler {
    * @param {Activity | null} currentActivity - Current activity (may be null)
    * @return {SequencingResult}
    */
-  handleChoice(targetActivityId, currentActivity, predictOnly = false, deferActiveStops = false, ending = null) {
+  handleChoice(targetActivityId, currentActivity, predictOnly = false) {
     const result = new SequencingResult();
     const targetActivity = this.activityTree.getActivity(targetActivityId);
     if (!targetActivity) {
@@ -9689,7 +9660,7 @@ class ChoiceRequestHandler {
         return result;
       }
     }
-    if (this.stopsForwardTraversal(currentActivity, targetActivity, deferActiveStops, ending)) {
+    if (this.stopsForwardTraversal(currentActivity, targetActivity)) {
       result.exception = "SB.2.4-1";
       return result;
     }
@@ -9715,12 +9686,10 @@ class ChoiceRequestHandler {
     return result;
   }
   /** @spec SN SB.2.9 steps 7-11 and SB.2.4: only forward Choice tests stops. */
-  stopsForwardTraversal(current, target, beforeEndAttempt = false, ending = null) {
+  stopsForwardTraversal(current, target) {
     if (current === target) return false;
     const stops = (activity) => activity.configuredAvailable && activity.sequencingRules.preConditionRules.some(
-      (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && // End Attempt can still change the other conditions of an active activity.
-      // `ending` is the SCO whose isActive a prediction cleared to model its End Attempt.
-      (!beforeEndAttempt || !(activity.isActive || activity === ending) || rule.conditions.every(({ condition }) => condition === RuleConditionType.ALWAYS)) && rule.evaluate(
+      (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && rule.evaluate(
         this.traversalService.getActivityForEvaluation(activity, target),
         this.getNow?.() ?? (() => /* @__PURE__ */ new Date()),
         this.getElapsedSeconds?.() ?? null
@@ -10247,10 +10216,9 @@ class SequencingProcess {
    * @param {SequencingRequestType} request - The navigation request
    * @param {string | null} targetActivityId - Target activity ID
    * @param {Activity | null} currentActivity - Current activity
-   * @param {boolean} deferActiveStops - Leave out Choice stops that End Attempt can still change
    * @return {{valid: boolean, exception: string | null}} - Validation result
    */
-  validateNavigationRequest(request, targetActivityId = null, currentActivity = null, deferActiveStops = false) {
+  validateNavigationRequest(request, targetActivityId = null, currentActivity = null) {
     const validRequestTypes = Object.values(SequencingRequestType);
     if (!validRequestTypes.includes(request)) {
       return { valid: false, exception: "SB.2.12-6" };
@@ -10294,12 +10262,7 @@ class SequencingProcess {
         const ending = currentActivity?.isActive && !currentActivity.children.length;
         if (ending) currentActivity.isActive = false;
         try {
-          return this.predictChoiceDelivery(
-            targetActivityId,
-            currentActivity,
-            deferActiveStops,
-            ending ? currentActivity : null
-          );
+          return this.predictChoiceDelivery(targetActivityId, currentActivity);
         } finally {
           if (ending) currentActivity.isActive = true;
         }
@@ -10345,14 +10308,8 @@ class SequencingProcess {
     return { valid: true, exception: null };
   }
   /** SB.2.9 and DB.1.1 for a Choice prediction, without side effects. */
-  predictChoiceDelivery(targetActivityId, currentActivity, deferActiveStops = false, ending = null) {
-    const prediction = this.choiceHandler.handleChoice(
-      targetActivityId,
-      currentActivity,
-      true,
-      deferActiveStops,
-      ending
-    );
+  predictChoiceDelivery(targetActivityId, currentActivity = this.activityTree.currentActivity) {
+    const prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
     const leaf = prediction.targetActivity;
     if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
       return { valid: false, exception: prediction.exception };
@@ -12726,7 +12683,6 @@ class MeasureRollupProcessor {
 class ObjectiveRollupProcessor {
   childFilter;
   ruleEvaluator;
-  eventCallback;
   /**
    * Create a new ObjectiveRollupProcessor
    *
@@ -12737,7 +12693,6 @@ class ObjectiveRollupProcessor {
   constructor(childFilter, ruleEvaluator, eventCallback) {
     this.childFilter = childFilter;
     this.ruleEvaluator = ruleEvaluator;
-    this.eventCallback = eventCallback || null;
   }
   /**
    * Objective Rollup Process
@@ -12895,7 +12850,6 @@ class ProgressRollupProcessor {
   childFilter;
   ruleEvaluator;
   objectiveProcessor;
-  eventCallback;
   /**
    * Create a new ProgressRollupProcessor
    *
@@ -12908,7 +12862,6 @@ class ProgressRollupProcessor {
     this.childFilter = childFilter;
     this.ruleEvaluator = ruleEvaluator;
     this.objectiveProcessor = objectiveProcessor;
-    this.eventCallback = eventCallback || null;
   }
   /**
    * Activity Progress Rollup Process
@@ -13835,7 +13788,6 @@ class TerminationHandler {
   globalObjectiveMap;
   eventCallback;
   getCMIData;
-  is4thEdition;
   invalidateCacheCallback = null;
   _rteDataTransferService;
   constructor(activityTree, sequencingProcess, rollupProcess, globalObjectiveMap, eventCallback = null, options) {
@@ -13845,7 +13797,6 @@ class TerminationHandler {
     this.globalObjectiveMap = globalObjectiveMap;
     this.eventCallback = eventCallback;
     this.getCMIData = options?.getCMIData || null;
-    this.is4thEdition = options?.is4thEdition || false;
     const rteContext = {
       getCMIData: this.getCMIData,
       fireEvent: (eventType, data) => this.fireEvent(eventType, data)
@@ -14601,7 +14552,6 @@ class DeliveryHandler {
   contentDelivered = false;
   endAttemptCallback = null;
   checkActivityCallback = null;
-  invalidateCacheCallback = null;
   updateNavigationValidityCallback = null;
   clearSuspendedActivityCallback = null;
   constructor(activityTree, rollupProcess, globalObjectiveMap, adlNav = null, eventCallback = null, options) {
@@ -14653,12 +14603,6 @@ class DeliveryHandler {
    */
   setCheckActivityCallback(callback) {
     this.checkActivityCallback = callback;
-  }
-  /**
-   * Set callback to invalidate navigation cache after state changes
-   */
-  setInvalidateCacheCallback(callback) {
-    this.invalidateCacheCallback = callback;
   }
   /**
    * Set callback to update navigation validity
@@ -15623,7 +15567,6 @@ class OverallSequencingProcess {
   activityTree;
   sequencingProcess;
   rollupProcess;
-  adlNav;
   eventCallback = null;
   // Extracted services
   terminationHandler;
@@ -15635,15 +15578,12 @@ class OverallSequencingProcess {
   navigationLookAhead;
   // Configuration
   enhancedDeliveryValidation;
-  is4thEdition;
   constructor(activityTree, sequencingProcess, rollupProcess, adlNav = null, eventCallback = null, options) {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
     this.rollupProcess = rollupProcess;
-    this.adlNav = adlNav;
     this.eventCallback = eventCallback;
     this.enhancedDeliveryValidation = options?.enhancedDeliveryValidation === true;
-    this.is4thEdition = options?.is4thEdition || false;
     this.globalObjectiveService = new GlobalObjectiveService(eventCallback || void 0);
     this.globalObjectiveService.initialize(activityTree.root);
     const deliveryValidatorOptions = {};
@@ -15693,7 +15633,8 @@ class OverallSequencingProcess {
       activityTree,
       sequencingProcess,
       adlNav,
-      eventCallback
+      eventCallback,
+      options?.previewChoices
     );
     this.stateManager = new SequencingStateManager(
       activityTree,
@@ -15713,7 +15654,6 @@ class OverallSequencingProcess {
    * @param {ADLNav | null} adlNav Replacement navigation model
    */
   setAdlNav(adlNav) {
-    this.adlNav = adlNav;
     this.deliveryHandler.setAdlNav(adlNav);
     this.navigationValidityService.setAdlNav(adlNav);
     this.stateManager.setAdlNav(adlNav);
@@ -15737,9 +15677,6 @@ class OverallSequencingProcess {
     this.deliveryHandler.setCheckActivityCallback(
       (activity, target) => this.deliveryValidator.checkActivity(project(activity, target))
     );
-    this.deliveryHandler.setInvalidateCacheCallback(() => {
-      this.navigationLookAhead.invalidateCache();
-    });
     this.deliveryHandler.setUpdateNavigationValidityCallback(() => {
       this.navigationValidityService.updateNavigationValidity();
     });
@@ -15765,6 +15702,10 @@ class OverallSequencingProcess {
       () => this.deliveryHandler.hasContentBeenDelivered(),
       (value) => this.deliveryHandler.setContentDelivered(value)
     );
+  }
+  /** NB.2.1 only, before a shared preview ends the active attempt. */
+  validateChoiceRequest(id) {
+    return this.navigationValidityService.validateRequest(NavigationRequestType.CHOICE, id).valid;
   }
   /**
    * Overall Sequencing Process
@@ -16610,6 +16551,8 @@ class SequencingService {
   navigationPreviewConfiguration = null;
   isSequencingActive = false;
   deliveryNotificationsInProgress = false;
+  // Set while the event after a delivery is built: cmi may still hold the previous SCO's data.
+  previewWithoutRuntimeData = false;
   lastCMIValues = /* @__PURE__ */ new Map();
   lastSequencingResult = null;
   constructor(sequencing, cmi, adl, eventService, loggingService, configuration = {}) {
@@ -16718,7 +16661,7 @@ class SequencingService {
           this.rollupProcess,
           this.adl.nav,
           (eventType, data) => this.handleSequencingProcessEvent(eventType, data),
-          overallOptions
+          { ...overallOptions, previewChoices: (activities) => this.previewChoices(activities) }
         );
         this.sequencing.overallSequencingProcess = this.overallSequencingProcess;
         this.isInitialized = true;
@@ -16786,15 +16729,42 @@ class SequencingService {
   }
   /** @spec SN UP.4 / SB.2.9: End Attempt can change sibling stops via shared objectives. */
   previewChoiceWithStops(target) {
-    const hasStops = this.sequencing.activityTree.getAllActivities().some(
+    if (!this.hasStops(this.sequencing.activityTree.getAllActivities())) return void 0;
+    const preview = this.previewNavigationRequest("choice", target);
+    if (preview.outcome === "unknown") return void 0;
+    return preview.outcome === "allowed" && preview.targetActivityId !== null;
+  }
+  hasStops(activities) {
+    return activities.some(
       (activity) => activity.sequencingRules.preConditionRules.some(
         (rule) => rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL
       )
     );
-    if (!hasStops) return void 0;
-    const preview = this.previewNavigationRequest("choice", target);
-    if (preview.outcome === "unknown") return void 0;
-    return preview.outcome === "allowed" && preview.targetActivityId !== null;
+  }
+  /** One isolated End Attempt per event. Never retain it across host calls. */
+  previewChoices(activities) {
+    if (!this.hasStops(activities)) return void 0;
+    return this.withNavigationPreview((preview, process, exit) => {
+      const answers = /* @__PURE__ */ new Map();
+      const accepted = [];
+      for (const { id } of activities) {
+        if (preview.validateChoiceRequest(id)) accepted.push(id);
+        else answers.set(id, false);
+      }
+      if (!accepted.length) return answers;
+      const prepared = preview.prepareNavigationRequest(
+        NavigationRequestType.CHOICE,
+        accepted[0],
+        exit
+      );
+      if (prepared.deliveryRequest || prepared.navResult.sequencingRequest !== SequencingRequestType.CHOICE) {
+        const result = preview.completeNavigationRequest(prepared);
+        for (const id of accepted) answers.set(id, result.valid && result.targetActivity !== null);
+      } else {
+        for (const id of accepted) answers.set(id, process.predictChoiceDelivery(id).valid);
+      }
+      return answers;
+    });
   }
   /**
    * Evaluate navigation on isolated live tracking data. No runtime
@@ -16809,8 +16779,26 @@ class SequencingService {
       endSequencingSession: false,
       exception: null
     };
-    if (!this.isInitialized || !this.overallSequencingProcess || this.isDeliveryInProgress() || !this.sequencing.activityTree.currentActivity?.isActive || request !== "continue" && request !== "previous" && !(request === "choice" && target))
+    if (request !== "continue" && request !== "previous" && !(request === "choice" && target))
       return unknown;
+    return this.withNavigationPreview((preview, _process, exit, ended) => {
+      const result = preview.processNavigationRequest(
+        this.parseNavigationRequest(request),
+        target,
+        exit
+      );
+      return {
+        outcome: result.valid ? "allowed" : "blocked",
+        targetActivityId: result.targetActivity?.id ?? null,
+        endSequencingSession: ended(),
+        exception: result.exception ?? null
+      };
+    }) ?? unknown;
+  }
+  withNavigationPreview(evaluate) {
+    if (!this.isInitialized || !this.overallSequencingProcess || // The event after a delivery runs inside the guard against old content's Terminate.
+    (this.previewWithoutRuntimeData ? this.overallSequencingProcess.isDeliveryInProgress() : this.isDeliveryInProgress()) || !this.sequencing.activityTree.currentActivity?.isActive)
+      return void 0;
     try {
       const configuration = this.navigationPreviewConfiguration;
       const tree = clonePreviewState(this.sequencing.activityTree);
@@ -16819,7 +16807,7 @@ class SequencingService {
         const activity = pending.pop();
         const controls = activity.sequencingControls;
         if (controls.randomizeChildren && controls.randomizationTiming !== "never" || controls.selectCount !== null && controls.selectionTiming !== "never") {
-          return unknown;
+          return void 0;
         }
         pending.push(...activity.children);
       }
@@ -16828,7 +16816,8 @@ class SequencingService {
         ...configuration.getAttemptElapsedSeconds ? { getAttemptElapsedSeconds: configuration.getAttemptElapsedSeconds } : {},
         ...configuration.getActivityElapsedSeconds ? { getActivityElapsedSeconds: configuration.getActivityElapsedSeconds } : {}
       });
-      const cmiData = this.getCMIDataForTransfer();
+      const cmiData = this.previewWithoutRuntimeData ? null : this.getCMIDataForTransfer();
+      const exit = this.previewWithoutRuntimeData ? "" : this.cmi.getExitValueInternal() || "";
       let ended = false;
       const preview = new OverallSequencingProcess(
         tree,
@@ -16850,19 +16839,9 @@ class SequencingService {
         preview.getGlobalObjectiveMap().set(id, clonePreviewState(value));
       }
       preview.setContentDelivered(this.overallSequencingProcess.hasContentBeenDelivered());
-      const result = preview.processNavigationRequest(
-        this.parseNavigationRequest(request),
-        target,
-        this.cmi.getExitValueInternal() || ""
-      );
-      return {
-        outcome: result.valid ? "allowed" : "blocked",
-        targetActivityId: result.targetActivity?.id ?? null,
-        endSequencingSession: ended,
-        exception: result.exception ?? null
-      };
+      return evaluate(preview, process, exit, () => ended);
     } catch {
-      return unknown;
+      return void 0;
     }
   }
   /**
@@ -16938,7 +16917,13 @@ class SequencingService {
       this.deliveryNotificationsInProgress = true;
       try {
         this.activityDeliveryService.processSequencingResult(sequencingResult);
-        this.overallSequencingProcess?.updateNavigationValidity();
+        const wasWithoutData = this.previewWithoutRuntimeData;
+        this.previewWithoutRuntimeData = true;
+        try {
+          this.overallSequencingProcess?.updateNavigationValidity();
+        } finally {
+          this.previewWithoutRuntimeData = wasWithoutData;
+        }
       } finally {
         this.deliveryNotificationsInProgress = wasInProgress;
       }
@@ -21660,7 +21645,6 @@ class CMIInteractions extends CMIArray {
 }
 class CMIInteractionsObject extends BaseCMI {
   _id = "";
-  _idIsSet = false;
   _type = "";
   _timestamp = "";
   _weighting = "";
@@ -21702,7 +21686,6 @@ class CMIInteractionsObject extends BaseCMI {
   reset() {
     this._initialized = false;
     this._id = "";
-    this._idIsSet = false;
     this._type = "";
     this._timestamp = "";
     this._weighting = "";
@@ -21744,7 +21727,6 @@ class CMIInteractionsObject extends BaseCMI {
     }
     if (check2004ValidFormat(this._cmi_element + ".id", id, scorm2004_regex.CMILongIdentifier)) {
       this._id = id;
-      this._idIsSet = true;
     }
   }
   /**
@@ -28851,6 +28833,7 @@ const SCORM_2004_METHODS = /* @__PURE__ */ new Set([
 ]);
 class CrossFrameAPI {
   _cache;
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap reads target._lastError for GetLastError.
   _lastError = "0";
   _pending = /* @__PURE__ */ new Map();
   _counter = 0;
@@ -28859,6 +28842,7 @@ class CrossFrameAPI {
   _timeout;
   _heartbeatInterval;
   _heartbeatTimeout;
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap checks target._scormMethods before dispatch.
   _scormMethods;
   _destroyed = false;
   _connected = true;
@@ -29065,6 +29049,7 @@ class CrossFrameAPI {
   /**
    * Send a message to the LMS frame and return a promise for its response.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._post for SCORM requests.
   _post(method, params) {
     if (this._destroyed) {
       return Promise.reject(new Error("CrossFrameAPI destroyed"));
@@ -29127,6 +29112,7 @@ class CrossFrameAPI {
   /**
    * Capture and cache SCORM errors.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._capture on rejected requests.
   _capture(method, err) {
     let errorMessage = "Unknown error";
     let explicitCode;

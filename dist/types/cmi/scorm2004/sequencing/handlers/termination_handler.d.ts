@@ -21,7 +21,6 @@ export declare class TerminationHandler {
     private globalObjectiveMap;
     private eventCallback;
     private getCMIData;
-    private is4thEdition;
     private invalidateCacheCallback;
     private _rteDataTransferService;
     constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess, rollupProcess: RollupProcess, globalObjectiveMap: Map<string, any>, eventCallback?: ((eventType: string, data?: any) => void) | null, options?: TerminationHandlerOptions);

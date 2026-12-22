@@ -54,6 +54,7 @@ interface PendingRequest {
  */
 export default class CrossFrameAPI {
   private readonly _cache: CrossFrameCMICache;
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap reads target._lastError for GetLastError.
   private _lastError = "0";
   private _pending = new Map<string, PendingRequest>();
   private _counter = 0;
@@ -62,6 +63,7 @@ export default class CrossFrameAPI {
   private readonly _timeout: number;
   private readonly _heartbeatInterval: number;
   private readonly _heartbeatTimeout: number;
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap checks target._scormMethods before dispatch.
   private readonly _scormMethods: ReadonlySet<string>;
 
   private _destroyed = false;
@@ -335,6 +337,7 @@ export default class CrossFrameAPI {
   /**
    * Send a message to the LMS frame and return a promise for its response.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._post for SCORM requests.
   private _post(method: string, params: unknown[]): Promise<unknown> {
     if (this._destroyed) {
       return Promise.reject(new Error("CrossFrameAPI destroyed"));
@@ -426,6 +429,7 @@ export default class CrossFrameAPI {
   /**
    * Capture and cache SCORM errors.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._capture on rejected requests.
   private _capture(method: string, err: unknown): void {
     let errorMessage = "Unknown error";
     let explicitCode: string | undefined;

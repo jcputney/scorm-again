@@ -413,6 +413,7 @@ this.CrossFrameAPI = (function () {
           _class_call_check(this, CrossFrameAPI);
           var _options_timeout, _options_heartbeatInterval, _options_heartbeatTimeout, _options_initialValues;
           __publicField(this, "_cache");
+          // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap reads target._lastError for GetLastError.
           __publicField(this, "_lastError", "0");
           __publicField(this, "_pending", /* @__PURE__ */ new Map());
           __publicField(this, "_counter", 0);
@@ -421,6 +422,7 @@ this.CrossFrameAPI = (function () {
           __publicField(this, "_timeout");
           __publicField(this, "_heartbeatInterval");
           __publicField(this, "_heartbeatTimeout");
+          // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap checks target._scormMethods before dispatch.
           __publicField(this, "_scormMethods");
           __publicField(this, "_destroyed", false);
           __publicField(this, "_connected", true);
@@ -645,7 +647,8 @@ this.CrossFrameAPI = (function () {
           {
               /**
      * Send a message to the LMS frame and return a promise for its response.
-     */ key: "_post",
+     */ // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._post for SCORM requests.
+              key: "_post",
               value: function _post(method, params) {
                   var _this = this;
                   if (this._destroyed) {
@@ -727,7 +730,8 @@ this.CrossFrameAPI = (function () {
           {
               /**
      * Capture and cache SCORM errors.
-     */ key: "_capture",
+     */ // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._capture on rejected requests.
+              key: "_capture",
               value: function _capture(method, err) {
                   var _ref;
                   var errorMessage = "Unknown error";

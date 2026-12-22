@@ -75,6 +75,7 @@ const SCORM_2004_METHODS = /* @__PURE__ */ new Set([
 ]);
 class CrossFrameAPI {
   _cache;
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap reads target._lastError for GetLastError.
   _lastError = "0";
   _pending = /* @__PURE__ */ new Map();
   _counter = 0;
@@ -83,6 +84,7 @@ class CrossFrameAPI {
   _timeout;
   _heartbeatInterval;
   _heartbeatTimeout;
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap checks target._scormMethods before dispatch.
   _scormMethods;
   _destroyed = false;
   _connected = true;
@@ -289,6 +291,7 @@ class CrossFrameAPI {
   /**
    * Send a message to the LMS frame and return a promise for its response.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._post for SCORM requests.
   _post(method, params) {
     if (this._destroyed) {
       return Promise.reject(new Error("CrossFrameAPI destroyed"));
@@ -351,6 +354,7 @@ class CrossFrameAPI {
   /**
    * Capture and cache SCORM errors.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- The Proxy get trap calls target._capture on rejected requests.
   _capture(method, err) {
     let errorMessage = "Unknown error";
     let explicitCode;

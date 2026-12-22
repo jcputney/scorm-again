@@ -144,7 +144,7 @@ describe("Choice validity events", () => {
   });
 
   it.each([
-    ["leaves out", RuleConditionType.COMPLETED, RuleConditionOperator.NOT, "true"],
+    ["applies", RuleConditionType.COMPLETED, RuleConditionOperator.NOT, "false"],
     ["applies", RuleConditionType.ALWAYS, RuleConditionOperator.NO_OP, "false"],
   ])("%s a stop on the open SCO with %s in the event", (_, condition, operator, expected) => {
     const api = new Scorm2004API({

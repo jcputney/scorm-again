@@ -4,8 +4,6 @@ import { Activity, ActivityObjective } from "./activity";
 import { Scorm2004ValidationError } from "../../../exceptions/scorm2004_exceptions";
 import { scorm2004_errors } from "../../../constants/error_codes";
 import { SuccessStatus, CompletionStatus } from "../../../constants/enums";
-import { getDurationAsSeconds } from "../../../utilities";
-import { scorm2004_regex } from "../../../constants/regex";
 import { isOutsideAvailableTimeRange, isTimeLimitExceeded } from "./time_conditions";
 
 /**
@@ -440,22 +438,6 @@ export class RuleCondition extends BaseCMI {
     }
 
     return result;
-  }
-
-  /**
-   * Parse ISO 8601 duration to milliseconds
-   * Uses the standard getDurationAsSeconds utility which supports full ISO 8601 format
-   * including date components (years, months, weeks, days) and time components (hours, minutes, seconds).
-   * @param {string} duration - ISO 8601 duration string (e.g., "PT1H30M", "P1D", "P1Y2M3DT4H5M6S")
-   * @return {number} - Duration in milliseconds
-   * @private
-   */
-  private parseISO8601Duration(duration: string): number {
-    // Use the standard utility function which handles full ISO 8601 duration format
-    // including years (Y), months (M), weeks (W), days (D), hours (H), minutes (M), and seconds (S)
-    const seconds = getDurationAsSeconds(duration, scorm2004_regex.CMITimespan);
-    // Convert seconds to milliseconds
-    return seconds * 1000;
   }
 
   /**

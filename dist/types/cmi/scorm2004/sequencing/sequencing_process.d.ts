@@ -39,11 +39,14 @@ export declare class SequencingProcess {
     sequencingRequestProcess(request: SequencingRequestType, targetActivityId?: string | null): SequencingResult;
     evaluatePostConditionRules(activity: Activity): PostConditionResult;
     canActivityBeDelivered(activity: Activity): boolean;
-    validateNavigationRequest(request: SequencingRequestType, targetActivityId?: string | null, currentActivity?: Activity | null, deferActiveStops?: boolean): {
+    validateNavigationRequest(request: SequencingRequestType, targetActivityId?: string | null, currentActivity?: Activity | null): {
         valid: boolean;
         exception: string | null;
     };
-    private predictChoiceDelivery;
+    predictChoiceDelivery(targetActivityId: string, currentActivity?: Activity | null): {
+        valid: boolean;
+        exception: string | null;
+    };
     getAvailableChoices(): Activity[];
     getTreeQueries(): ActivityTreeQueries;
     getConstraintValidator(): ChoiceConstraintValidator;
