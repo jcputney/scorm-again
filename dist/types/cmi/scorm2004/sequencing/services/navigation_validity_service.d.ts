@@ -29,6 +29,7 @@ export declare class NavigationRequestResult {
 }
 export declare class NavigationValidityService {
     private readonly previewChoices?;
+    private readonly acceptsRequests?;
     private activityTree;
     private sequencingProcess;
     private adlNav;
@@ -36,7 +37,7 @@ export declare class NavigationValidityService {
     private navigationLookAhead;
     private getEffectiveHideLmsUiCallback;
     private getEffectiveAuxiliaryResourcesCallback;
-    constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess, adlNav?: ADLNav | null, eventCallback?: ((eventType: string, data?: any) => void) | null, previewChoices?: ((activities: Activity[]) => Map<string, boolean> | undefined) | undefined);
+    constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess, adlNav?: ADLNav | null, eventCallback?: ((eventType: string, data?: any) => void) | null, previewChoices?: ((activities: Activity[]) => Map<string, boolean> | undefined) | undefined, acceptsRequests?: (() => boolean) | undefined);
     setAdlNav(adlNav: ADLNav | null): void;
     setGetEffectiveHideLmsUiCallback(callback: (activity: Activity | null) => HideLmsUiItem[]): void;
     setGetEffectiveAuxiliaryResourcesCallback(callback: (activity: Activity | null) => AuxiliaryResource[]): void;

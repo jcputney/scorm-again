@@ -14,6 +14,7 @@ export type { NavigationRequestResult, CMIDataForTransfer, ContentActivityData, 
 export type { TerminationResult as TerminationRequestResult };
 export interface OverallSequencingProcessOptions {
     now?: () => Date;
+    acceptsRequests?: () => boolean;
     previewChoices?: (activities: Activity[]) => Map<string, boolean> | undefined;
     enhancedDeliveryValidation?: boolean;
     defaultHideLmsUi?: HideLmsUiItem[];

@@ -93,6 +93,7 @@ declare class Scorm2004API extends BaseAPI {
     private shouldExitAll;
     private openScoExit;
     previewNavigationRequest(request: "continue" | "previous"): NavigationPreview;
+    refreshNavigationValidity(): void;
     setSequencingEventListeners(listeners: SequencingEventListeners): void;
     updateSequencingConfiguration(config: SequencingConfiguration): void;
     getSequencingState(): any;

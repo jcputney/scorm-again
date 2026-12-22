@@ -7152,8 +7152,9 @@ class NavigationRequestResult {
   }
 }
 class NavigationValidityService {
-  constructor(activityTree, sequencingProcess, adlNav = null, eventCallback = null, previewChoices) {
+  constructor(activityTree, sequencingProcess, adlNav = null, eventCallback = null, previewChoices, acceptsRequests) {
     this.previewChoices = previewChoices;
+    this.acceptsRequests = acceptsRequests;
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
     this.adlNav = adlNav;
@@ -7161,6 +7162,7 @@ class NavigationValidityService {
     this.navigationLookAhead = new NavigationLookAhead(activityTree, sequencingProcess);
   }
   previewChoices;
+  acceptsRequests;
   activityTree;
   sequencingProcess;
   adlNav;
@@ -7605,19 +7607,20 @@ class NavigationValidityService {
   }
   /**
    * Update navigation validity in ADL nav
-   * Called after activity delivery and after rollup to update navigation button states
+   * Also report available targets when no activity is current.
    */
   updateNavigationValidity() {
-    if (!this.adlNav || !this.activityTree.currentActivity) {
+    if (!this.adlNav) {
       return;
     }
     this.navigationLookAhead.invalidateCache();
-    const continueValid = this.navigationLookAhead.predictContinueEnabled();
+    const ready = this.acceptsRequests?.() ?? true;
+    const continueValid = ready && this.navigationLookAhead.predictContinueEnabled();
     try {
       this.adlNav.request_valid.continue = continueValid ? "true" : "false";
     } catch (e) {
     }
-    const previousValid = this.navigationLookAhead.predictPreviousEnabled();
+    const previousValid = ready && this.navigationLookAhead.predictPreviousEnabled();
     try {
       this.adlNav.request_valid.previous = previousValid ? "true" : "false";
     } catch (e) {
@@ -7625,10 +7628,10 @@ class NavigationValidityService {
     const allActivities = this.activityTree.getAllActivities();
     const choiceMap = {};
     const jumpMap = {};
-    const preview = this.previewChoices?.(allActivities);
+    const preview = ready ? this.previewChoices?.(allActivities) : void 0;
     for (const act of allActivities) {
-      choiceMap[act.id] = preview?.get(act.id) ?? this.predictChoiceEnabled(act.id) ? "true" : "false";
-      jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
+      choiceMap[act.id] = ready && (preview?.get(act.id) ?? this.predictChoiceEnabled(act.id)) ? "true" : "false";
+      jumpMap[act.id] = ready && this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     const hideLmsUi = this.getEffectiveHideLmsUiCallback ? this.getEffectiveHideLmsUiCallback(this.activityTree.currentActivity) : [];
     const auxiliaryResources = this.getEffectiveAuxiliaryResourcesCallback ? this.getEffectiveAuxiliaryResourcesCallback(this.activityTree.currentActivity) : [];
@@ -15358,7 +15361,8 @@ class OverallSequencingProcess {
       sequencingProcess,
       adlNav,
       eventCallback,
-      options?.previewChoices
+      options?.previewChoices,
+      options?.acceptsRequests
     );
     this.stateManager = new SequencingStateManager(
       activityTree,
@@ -16385,7 +16389,11 @@ class SequencingService {
           this.rollupProcess,
           this.adl.nav,
           (eventType, data) => this.handleSequencingProcessEvent(eventType, data),
-          { ...overallOptions, previewChoices: (activities) => this.previewChoices(activities) }
+          {
+            ...overallOptions,
+            acceptsRequests: () => this.isInitialized,
+            previewChoices: (activities) => this.previewChoices(activities)
+          }
         );
         this.sequencing.overallSequencingProcess = this.overallSequencingProcess;
         this.isInitialized = true;
@@ -16429,7 +16437,10 @@ class SequencingService {
       this.log("info", "Terminating sequencing service");
       this.triggerFinalRollup();
       this.endSequencing();
-      if (!suspended) this.isInitialized = false;
+      if (!suspended) {
+        this.isInitialized = false;
+        this.overallSequencingProcess?.updateNavigationValidity();
+      }
       this.fireEvent("onSequencingEnd");
       this.log("info", "Sequencing service terminated successfully");
       return global_constants.SCORM_TRUE;
@@ -16759,6 +16770,11 @@ class SequencingService {
    */
   getOverallSequencingProcess() {
     return this.overallSequencingProcess;
+  }
+  refreshNavigationValidity() {
+    if (!this.isDeliveryInProgress()) {
+      this.overallSequencingProcess?.updateNavigationValidity();
+    }
   }
   /**
    * Check if content delivery is currently in progress
@@ -26271,6 +26287,16 @@ class Scorm2004API extends BaseAPI {
       endSequencingSession: false,
       exception: null
     };
+  }
+  /**
+   * Recompute navigation validity, update `adl.nav.request_valid` where writable,
+   * and send `onNavigationValidityUpdate`. Does nothing without sequencing.
+   * Hosts can call this before Start after construction, loading saved state,
+   * or registering listeners with `setSequencingEventListeners`.
+   * Does nothing while a delivery is in progress; a successful delivery sends its own update.
+   */
+  refreshNavigationValidity() {
+    this._sequencingService?.refreshNavigationValidity();
   }
   /**
    * Set sequencing event listeners

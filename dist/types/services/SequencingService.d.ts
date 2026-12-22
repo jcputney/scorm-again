@@ -68,6 +68,7 @@ export declare class SequencingService {
         lastSequencingResult: SequencingResult | null;
     };
     getOverallSequencingProcess(): OverallSequencingProcess | null;
+    refreshNavigationValidity(): void;
     isDeliveryInProgress(): boolean;
     private setupCMIChangeWatchers;
     private initializeCMITracking;

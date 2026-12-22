@@ -10191,9 +10191,10 @@ this.Scorm2004API = (function () {
   };
   var NavigationValidityService = /*#__PURE__*/ function() {
       function NavigationValidityService(activityTree, sequencingProcess) {
-          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, previewChoices = arguments.length > 4 ? arguments[4] : void 0;
+          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, previewChoices = arguments.length > 4 ? arguments[4] : void 0, acceptsRequests = arguments.length > 5 ? arguments[5] : void 0;
           _class_call_check$Y(this, NavigationValidityService);
           __publicField$S(this, "previewChoices", previewChoices);
+          __publicField$S(this, "acceptsRequests", acceptsRequests);
           __publicField$S(this, "activityTree");
           __publicField$S(this, "sequencingProcess");
           __publicField$S(this, "adlNav");
@@ -10751,33 +10752,35 @@ this.Scorm2004API = (function () {
           {
               /**
      * Update navigation validity in ADL nav
-     * Called after activity delivery and after rollup to update navigation button states
+     * Also report available targets when no activity is current.
      */ key: "updateNavigationValidity",
               value: function updateNavigationValidity() {
-                  var _this_previewChoices, _this;
-                  if (!this.adlNav || !this.activityTree.currentActivity) {
+                  var _ref;
+                  var _this_acceptsRequests, _this, _this_previewChoices, _this1;
+                  if (!this.adlNav) {
                       return;
                   }
                   this.navigationLookAhead.invalidateCache();
-                  var continueValid = this.navigationLookAhead.predictContinueEnabled();
+                  var ready = (_ref = (_this_acceptsRequests = (_this = this).acceptsRequests) === null || _this_acceptsRequests === void 0 ? void 0 : _this_acceptsRequests.call(_this)) !== null && _ref !== void 0 ? _ref : true;
+                  var continueValid = ready && this.navigationLookAhead.predictContinueEnabled();
                   try {
                       this.adlNav.request_valid.continue = continueValid ? "true" : "false";
                   } catch (e) {}
-                  var previousValid = this.navigationLookAhead.predictPreviousEnabled();
+                  var previousValid = ready && this.navigationLookAhead.predictPreviousEnabled();
                   try {
                       this.adlNav.request_valid.previous = previousValid ? "true" : "false";
                   } catch (e) {}
                   var allActivities = this.activityTree.getAllActivities();
                   var choiceMap = {};
                   var jumpMap = {};
-                  var preview = (_this_previewChoices = (_this = this).previewChoices) === null || _this_previewChoices === void 0 ? void 0 : _this_previewChoices.call(_this, allActivities);
+                  var preview = ready ? (_this_previewChoices = (_this1 = this).previewChoices) === null || _this_previewChoices === void 0 ? void 0 : _this_previewChoices.call(_this1, allActivities) : void 0;
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       for(var _iterator = allActivities[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var act = _step.value;
-                          var _ref;
-                          choiceMap[act.id] = ((_ref = preview === null || preview === void 0 ? void 0 : preview.get(act.id)) !== null && _ref !== void 0 ? _ref : this.predictChoiceEnabled(act.id)) ? "true" : "false";
-                          jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
+                          var _ref1;
+                          choiceMap[act.id] = ready && ((_ref1 = preview === null || preview === void 0 ? void 0 : preview.get(act.id)) !== null && _ref1 !== void 0 ? _ref1 : this.predictChoiceEnabled(act.id)) ? "true" : "false";
+                          jumpMap[act.id] = ready && this.predictJumpEnabled(act.id) ? "true" : "false";
                       }
                   } catch (err) {
                       _didIteratorError = true;
@@ -22565,7 +22568,7 @@ this.Scorm2004API = (function () {
               deliveryOptions.defaultAuxiliaryResources = options.defaultAuxiliaryResources;
           }
           this.deliveryHandler = new DeliveryHandler(activityTree, rollupProcess, this.globalObjectiveService.getMap(), adlNav, eventCallback, deliveryOptions);
-          this.navigationValidityService = new NavigationValidityService(activityTree, sequencingProcess, adlNav, eventCallback, options === null || options === void 0 ? void 0 : options.previewChoices);
+          this.navigationValidityService = new NavigationValidityService(activityTree, sequencingProcess, adlNav, eventCallback, options === null || options === void 0 ? void 0 : options.previewChoices, options === null || options === void 0 ? void 0 : options.acceptsRequests);
           this.stateManager = new SequencingStateManager(activityTree, this.globalObjectiveService, rollupProcess, adlNav, eventCallback);
           this.navigationLookAhead = this.navigationValidityService.getNavigationLookAhead();
           this.navigationLookAhead.setCheckDeliveryLimitsCallback(function(activity) {
@@ -24116,6 +24119,9 @@ this.Scorm2004API = (function () {
                           this.overallSequencingProcess = new OverallSequencingProcess(this.sequencing.activityTree, this.sequencingProcess, this.rollupProcess, this.adl.nav, function(eventType, data) {
                               return _this.handleSequencingProcessEvent(eventType, data);
                           }, _object_spread_props$4(_object_spread$9({}, overallOptions), {
+                              acceptsRequests: function acceptsRequests() {
+                                  return _this.isInitialized;
+                              },
                               previewChoices: function previewChoices(activities) {
                                   return _this.previewChoices(activities);
                               }
@@ -24167,7 +24173,11 @@ this.Scorm2004API = (function () {
                       this.log("info", "Terminating sequencing service");
                       this.triggerFinalRollup();
                       this.endSequencing();
-                      if (!suspended) this.isInitialized = false;
+                      if (!suspended) {
+                          var _this_overallSequencingProcess;
+                          this.isInitialized = false;
+                          (_this_overallSequencingProcess = this.overallSequencingProcess) === null || _this_overallSequencingProcess === void 0 ? void 0 : _this_overallSequencingProcess.updateNavigationValidity();
+                      }
                       this.fireEvent("onSequencingEnd");
                       this.log("info", "Sequencing service terminated successfully");
                       return global_constants.SCORM_TRUE;
@@ -24599,6 +24609,15 @@ this.Scorm2004API = (function () {
      */ key: "getOverallSequencingProcess",
               value: function getOverallSequencingProcess() {
                   return this.overallSequencingProcess;
+              }
+          },
+          {
+              key: "refreshNavigationValidity",
+              value: function refreshNavigationValidity() {
+                  if (!this.isDeliveryInProgress()) {
+                      var _this_overallSequencingProcess;
+                      (_this_overallSequencingProcess = this.overallSequencingProcess) === null || _this_overallSequencingProcess === void 0 ? void 0 : _this_overallSequencingProcess.updateNavigationValidity();
+                  }
               }
           },
           {
@@ -38069,6 +38088,19 @@ this.Scorm2004API = (function () {
                       endSequencingSession: false,
                       exception: null
                   };
+              }
+          },
+          {
+              /**
+     * Recompute navigation validity, update `adl.nav.request_valid` where writable,
+     * and send `onNavigationValidityUpdate`. Does nothing without sequencing.
+     * Hosts can call this before Start after construction, loading saved state,
+     * or registering listeners with `setSequencingEventListeners`.
+     * Does nothing while a delivery is in progress; a successful delivery sends its own update.
+     */ key: "refreshNavigationValidity",
+              value: function refreshNavigationValidity() {
+                  var _this__sequencingService;
+                  (_this__sequencingService = this._sequencingService) === null || _this__sequencingService === void 0 ? void 0 : _this__sequencingService.refreshNavigationValidity();
               }
           },
           {
