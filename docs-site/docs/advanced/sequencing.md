@@ -342,9 +342,11 @@ Each rule has an `action`, a `consideration` (which can be `all`, `any`, `none`,
 type and optional `parameters`.
 `minimumPercent` takes a manifest fraction from 0 to 1; values above 1 are read as whole percents.
 
-A child whose status is unknown neither meets nor fails a condition. A `none` rule does not apply
-while any child is unknown. `atLeastCount` and `atLeastPercent` do not apply when every child is
-unknown, even with a minimum of 0. This holds for the rollup the library runs and for
+A condition can be undecided for a child: for example, `satisfied` when the child's satisfaction
+status is unknown. Conditions that ask whether something is known, such as `progressKnown`, are
+always true or false. A `none` rule does not apply while the conditions are undecided for any child.
+`atLeastCount` and `atLeastPercent` do not apply when they are undecided for every child, even with
+a minimum of 0. This holds for the rollup the library runs and for
 `api.adl.sequencing.processRollup()`.
 
 A rolled-up score or completion amount that equals its threshold meets it. Differences of up to
@@ -493,7 +495,8 @@ The SCORM 2004 API supports the following navigation requests through `adl.nav.r
   `skip` rule applies, even if the cluster has `forwardOnly: true`
 - `choice` - Navigate to a specific activity (with `{target=<activityId>}` syntax). If a host sets
   the non-standard `mandatory: true` property on an activity that is not completed, it blocks a
-  forward Choice past it, but only when the selection draw included it in this attempt
+  forward Choice past it, but only when the selection draw included it in this attempt and it has
+  no `skip` pre-condition rule without conditions
 - `jump` - Jump to a specific activity (with `{target=<activityId>}` syntax). The current attempt
   ends first, so its results count and its post-condition rules run
 - `exit` - Exit the current activity
