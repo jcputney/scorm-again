@@ -288,7 +288,7 @@ const api = new Scorm2004API({
 | `onSuspendError` | Suspend operation failed | `{ activity, error }` |
 | `onActivitySuspended` | Activity suspended | `{ activity: string }` |
 | `onDeliveryRequestProcessing` | Processing delivery | `{ request, target }` |
-| `onNavigationValidityUpdate` | Navigation validity changed | `{ continue, previous, choice, jump, hideLmsUi, auxiliaryResources }` |
+| `onNavigationValidityUpdate` | Navigation validity refreshed | `{ continue, previous, choice, jump, hideLmsUi, auxiliaryResources }` |
 | `onLimitConditionCheck` | Limit condition checked | `activity, result: boolean` |
 | `onStateInconsistency` | State inconsistency detected | `{ activity, issue }` |
 | `onGlobalObjectiveMapInitialized` | Global objectives initialized | `{ count: number }` |
@@ -318,7 +318,22 @@ onActivityDelivery: function(activity) {
 
 #### onNavigationValidityUpdate
 
-Fires when available navigation options change. Use to update navigation UI.
+Fires when the library recomputes navigation options, even if they stay the same.
+This includes a refused Continue before Start and the end of a session with `exitAll` or `suspendAll`.
+With no current SCO, `continue` and `previous` are both `false`.
+The `choice` and `jump` maps give `"true"` or `"false"` for each target.
+`hideLmsUi` and `auxiliaryResources` contain the course defaults.
+
+The API stops taking navigation requests when `Terminate()` ends the session with `exitAll` or `abandonAll`.
+The same happens when a SCO ends the session by setting `cmi.exit` to `logout`.
+A final event reports every request as `false`.
+Calling `api.refreshNavigationValidity()` after that sends the same result.
+
+Call `api.refreshNavigationValidity()` before Start to build the initial menu.
+It recomputes validity, updates `adl.nav.request_valid` where writable, and sends this event.
+It does nothing without sequencing, or while a delivery is in progress. A successful delivery sends its own event.
+Construction, loading saved state, and `reset()` without a delivered activity send no event. `replaceWithAnotherScormAPI()` sends one.
+You can request a refresh after loading state or calling `setSequencingEventListeners()`.
 
 ```javascript
 onNavigationValidityUpdate: function(data) {
