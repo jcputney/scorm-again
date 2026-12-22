@@ -4753,34 +4753,50 @@
      * @return {boolean} - True if the rule conditions are met, false otherwise
      */ key: "evaluate",
               value: function evaluate(children, now, getElapsedSeconds) {
-                  var _this = this;
                   if (children.length === 0) {
                       return false;
                   }
-                  var matchingChildren = children.filter(function(child) {
-                      if (_this._conditions.length === 0) {
-                          return true;
+                  var satisfied = 0;
+                  var unknown = 0;
+                  var combine = this.conditionCombination === "all" /* ALL */  ? kleeneAnd : kleeneOr;
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      var _this, _loop = function() {
+                          var child = _step.value;
+                          var results = _this._conditions.map(function(condition) {
+                              return condition.evaluateThreeValued(child, now, getElapsedSeconds);
+                          });
+                          var result = results.length === 0 || combine(results);
+                          if (result === true) satisfied++;
+                          else if (result === "unknown") unknown++;
+                      };
+                      for(var _iterator = children[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true)_this = this, _loop();
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
                       }
-                      return _this.conditionCombination === "all" /* ALL */  ? _this._conditions.every(function(condition) {
-                          return condition.evaluate(child, now, getElapsedSeconds);
-                      }) : _this._conditions.some(function(condition) {
-                          return condition.evaluate(child, now, getElapsedSeconds);
-                      });
-                  });
+                  }
+                  var n = children.length;
                   switch(this._consideration){
                       case "all" /* ALL */ :
-                          return matchingChildren.length === children.length;
+                          return satisfied === n;
                       case "any" /* ANY */ :
-                          return matchingChildren.length > 0;
+                          return satisfied > 0;
                       case "none" /* NONE */ :
-                          return matchingChildren.length === 0;
+                          return satisfied === 0 && unknown === 0;
                       case "atLeastCount" /* AT_LEAST_COUNT */ :
-                          return matchingChildren.length >= this._minimumCount;
+                          return unknown < n && satisfied >= this._minimumCount;
                       case "atLeastPercent" /* AT_LEAST_PERCENT */ :
-                          {
-                              var fraction = matchingChildren.length / children.length;
-                              return fraction >= normalizeMinimumPercent(this._minimumPercent);
-                          }
+                          return unknown < n && satisfied / n >= normalizeMinimumPercent(this._minimumPercent);
                       default:
                           return false;
                   }
@@ -9447,7 +9463,7 @@
                   if (targetIndex > currentIndex) {
                       for(var i = currentIndex + 1; i < targetIndex; i++){
                           var intermediateChild = siblings[i];
-                          if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
+                          if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && ancestor.getAvailableChildren().includes(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
                               return {
                                   valid: false,
                                   exception: "SB.2.9-6"
@@ -9649,7 +9665,7 @@
                                       if (currentIndex < childIndex) {
                                           for(var i = currentIndex + 1; i < childIndex; i++){
                                               var intermediateActivity = ancestorChildren[i];
-                                              if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
+                                              if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && currentAncestor.getAvailableChildren().includes(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
                                                   return false;
                                               }
                                           }

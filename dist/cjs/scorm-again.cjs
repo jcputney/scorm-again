@@ -3192,25 +3192,29 @@ class RollupRule extends BaseCMI {
     if (children.length === 0) {
       return false;
     }
-    const matchingChildren = children.filter((child) => {
-      if (this._conditions.length === 0) {
-        return true;
-      }
-      return this.conditionCombination === "all" /* ALL */ ? this._conditions.every((condition) => condition.evaluate(child, now, getElapsedSeconds)) : this._conditions.some((condition) => condition.evaluate(child, now, getElapsedSeconds));
-    });
+    let satisfied = 0;
+    let unknown = 0;
+    const combine = this.conditionCombination === "all" /* ALL */ ? kleeneAnd : kleeneOr;
+    for (const child of children) {
+      const results = this._conditions.map(
+        (condition) => condition.evaluateThreeValued(child, now, getElapsedSeconds)
+      );
+      const result = results.length === 0 || combine(results);
+      if (result === true) satisfied++;
+      else if (result === "unknown") unknown++;
+    }
+    const n = children.length;
     switch (this._consideration) {
       case "all" /* ALL */:
-        return matchingChildren.length === children.length;
+        return satisfied === n;
       case "any" /* ANY */:
-        return matchingChildren.length > 0;
+        return satisfied > 0;
       case "none" /* NONE */:
-        return matchingChildren.length === 0;
+        return satisfied === 0 && unknown === 0;
       case "atLeastCount" /* AT_LEAST_COUNT */:
-        return matchingChildren.length >= this._minimumCount;
-      case "atLeastPercent" /* AT_LEAST_PERCENT */: {
-        const fraction = matchingChildren.length / children.length;
-        return fraction >= normalizeMinimumPercent(this._minimumPercent);
-      }
+        return unknown < n && satisfied >= this._minimumCount;
+      case "atLeastPercent" /* AT_LEAST_PERCENT */:
+        return unknown < n && satisfied / n >= normalizeMinimumPercent(this._minimumPercent);
       default:
         return false;
     }
@@ -6706,7 +6710,7 @@ class ChoiceConstraintValidator {
     if (targetIndex > currentIndex) {
       for (let i = currentIndex + 1; i < targetIndex; i++) {
         const intermediateChild = siblings[i];
-        if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
+        if (intermediateChild && this.treeQueries.isMandatory(intermediateChild) && ancestor.getAvailableChildren().includes(intermediateChild) && !this.treeQueries.isCompleted(intermediateChild)) {
           return { valid: false, exception: "SB.2.9-6" };
         }
       }
@@ -6854,7 +6858,7 @@ class ChoiceConstraintValidator {
               if (currentIndex < childIndex) {
                 for (let i = currentIndex + 1; i < childIndex; i++) {
                   const intermediateActivity = ancestorChildren[i];
-                  if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
+                  if (intermediateActivity && this.treeQueries.isMandatory(intermediateActivity) && currentAncestor.getAvailableChildren().includes(intermediateActivity) && !this.treeQueries.isCompleted(intermediateActivity)) {
                     return false;
                   }
                 }
