@@ -7817,49 +7817,7 @@ class NavigationValidityService {
     if (traversalStopIndex !== -1 && targetIndex > traversalStopIndex) {
       return { valid: false, exception: "NB.2.1-11" };
     }
-    if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
-      for (let i = currentIndex + 1; i < targetIndex; i++) {
-        const between = children[i];
-        if (!between) {
-          continue;
-        }
-        if (between.sequencingControls.stopForwardTraversal) {
-          return { valid: false, exception: "NB.2.1-11" };
-        }
-        if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
-          return { valid: false, exception: "NB.2.1-11" };
-        }
-      }
-    }
     return { valid: true, exception: null };
-  }
-  /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */
-  isActivityMandatory(activity) {
-    if (!activity.isAvailable || activity.isHiddenFromChoice) {
-      return false;
-    }
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-      return false;
-    }
-    if (this.isActivityDisabled(activity)) {
-      return false;
-    }
-    return activity.mandatory !== false;
-  }
-  /** Helper: completed-state check (mirrors SequencingProcess behavior) */
-  isActivityCompleted(activity) {
-    if (!activity.isAvailable || activity.isHiddenFromChoice) {
-      return true;
-    }
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (preConditionResult === RuleActionType.SKIP || preConditionResult === RuleActionType.DISABLED || preConditionResult === RuleActionType.HIDE_FROM_CHOICE) {
-      return true;
-    }
-    if (this.isActivityDisabled(activity)) {
-      return true;
-    }
-    return activity.completionStatus === "completed" || activity.successStatus === "passed" || activity.successStatus === "passed";
   }
   /**
    * Evaluate pre-condition rules for choice navigation

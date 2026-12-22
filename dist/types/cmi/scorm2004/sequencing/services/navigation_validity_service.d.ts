@@ -68,8 +68,6 @@ export declare class NavigationValidityService {
     activityContains(container: Activity, target: Activity): boolean;
     findCommonAncestor(activity1: Activity, activity2: Activity): Activity | null;
     private validateAncestors;
-    private isActivityMandatory;
-    private isActivityCompleted;
     private evaluatePreConditionRulesForChoice;
     updateNavigationValidity(): void;
     getAllPredictions(): NavigationPredictions;
