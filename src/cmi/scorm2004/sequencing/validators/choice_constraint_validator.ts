@@ -224,6 +224,7 @@ export class ChoiceConstraintValidator {
         if (
           intermediateChild &&
           this.treeQueries.isMandatory(intermediateChild) &&
+          ancestor.getAvailableChildren().includes(intermediateChild) &&
           !this.treeQueries.isCompleted(intermediateChild)
         ) {
           return { valid: false, exception: "SB.2.9-6" };
@@ -442,6 +443,7 @@ export class ChoiceConstraintValidator {
                   if (
                     intermediateActivity &&
                     this.treeQueries.isMandatory(intermediateActivity) &&
+                    currentAncestor.getAvailableChildren().includes(intermediateActivity) &&
                     !this.treeQueries.isCompleted(intermediateActivity)
                   ) {
                     return false;

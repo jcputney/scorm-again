@@ -14,7 +14,9 @@ import {
   deferSatisfaction,
   RuleConditionEvaluation,
   isProgressKnown,
+  kleeneAnd,
   kleeneNot,
+  kleeneOr,
 } from "./sequencing_rules";
 
 /**
@@ -463,30 +465,31 @@ export class RollupRule extends BaseCMI {
       return false;
     }
 
-    // Filter children that meet all conditions
-    const matchingChildren = children.filter((child) => {
-      if (this._conditions.length === 0) {
-        return true;
-      }
-      return this.conditionCombination === RollupConditionCombination.ALL
-        ? this._conditions.every((condition) => condition.evaluate(child, now, getElapsedSeconds))
-        : this._conditions.some((condition) => condition.evaluate(child, now, getElapsedSeconds));
-    });
+    let satisfied = 0;
+    let unknown = 0;
+    const combine =
+      this.conditionCombination === RollupConditionCombination.ALL ? kleeneAnd : kleeneOr;
+    for (const child of children) {
+      const results = this._conditions.map((condition) =>
+        condition.evaluateThreeValued(child, now, getElapsedSeconds),
+      );
+      const result = results.length === 0 || combine(results);
+      if (result === true) satisfied++;
+      else if (result === "unknown") unknown++;
+    }
 
-    // Apply consideration
+    const n = children.length;
     switch (this._consideration) {
       case RollupConsiderationType.ALL:
-        return matchingChildren.length === children.length;
+        return satisfied === n;
       case RollupConsiderationType.ANY:
-        return matchingChildren.length > 0;
+        return satisfied > 0;
       case RollupConsiderationType.NONE:
-        return matchingChildren.length === 0;
+        return satisfied === 0 && unknown === 0;
       case RollupConsiderationType.AT_LEAST_COUNT:
-        return matchingChildren.length >= this._minimumCount;
-      case RollupConsiderationType.AT_LEAST_PERCENT: {
-        const fraction = matchingChildren.length / children.length;
-        return fraction >= normalizeMinimumPercent(this._minimumPercent);
-      }
+        return unknown < n && satisfied >= this._minimumCount;
+      case RollupConsiderationType.AT_LEAST_PERCENT:
+        return unknown < n && satisfied / n >= normalizeMinimumPercent(this._minimumPercent);
       default:
         return false;
     }

@@ -206,3 +206,29 @@ describe("Choice validity events", () => {
     expect(update.mock.calls[0]?.[0].choice).toEqual(expected);
   }
 });
+
+describe("Choice past a mandatory sibling", () => {
+  it.each(["leaf", "cluster"])("respects the selection draw for a %s target", (kind) => {
+    for (const drawn of [true, false]) {
+      const target = node("target", kind === "cluster" ? [node("leaf")] : undefined);
+      target.sequencingControls!.constrainChoice = true;
+      const root = node("root", [node("branch", [node("start")]), node("middle"), target]);
+      root.sequencingControls!.constrainChoice = true;
+      const api = new Scorm2004API({ logLevel: 5, sequencing: { activityTree: root } });
+      expect(api.processNavigationRequest("start")).toBe(true);
+      expect(api.Initialize("")).toBe("true");
+      const tree = api.adl.sequencing.activityTree;
+      const [branch, middle, end] = tree.root!.children;
+      expect(branch.isActive).toBe(true);
+      (middle as any).mandatory = true;
+      tree.root!.setProcessedChildren(drawn ? [branch, middle, end] : [branch, end]);
+
+      const prediction = api.GetValue("adl.nav.request_valid.choice.{target=target}");
+      api.processNavigationRequest("choice", "target");
+      expect.soft(prediction).toBe(String(!drawn));
+      expect(tree.currentActivity?.id).toBe(
+        drawn ? "start" : kind === "cluster" ? "leaf" : "target",
+      );
+    }
+  });
+});
