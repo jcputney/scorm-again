@@ -67,7 +67,7 @@ describe("NavigationValidityService choice paths", () => {
     expect(service.validateChoicePath(current, chapter)).toEqual(blocked);
   });
 
-  it("lets forward-only choice pass a sibling once it reports success", () => {
+  it("lets forward-only choice pass a sibling before and after it reports success", () => {
     const root = new Activity("course");
     const current = new Activity("current");
     const intermediate = new Activity("intermediate");
@@ -79,7 +79,7 @@ describe("NavigationValidityService choice paths", () => {
     const tree = new ActivityTree(root);
     const service = new NavigationValidityService(tree, new SequencingProcess(tree));
 
-    expect(service.validateChoicePath(current, target)).toEqual(blocked);
+    expect(service.validateChoicePath(current, target)).toEqual(allowed);
     intermediate.successStatus = SuccessStatus.PASSED;
     expect(service.validateChoicePath(current, target)).toEqual(allowed);
   });
@@ -96,7 +96,7 @@ describe("NavigationValidityService choice paths", () => {
     const tree = new ActivityTree(root);
     const service = new NavigationValidityService(tree, new SequencingProcess(tree));
 
-    expect(service.validateChoicePath(current, target)).toEqual(blocked);
+    expect(service.validateChoicePath(current, target)).toEqual(allowed);
     intermediate.isAvailable = false;
     expect(service.validateChoicePath(current, target)).toEqual(allowed);
     intermediate.isAvailable = true;
