@@ -627,7 +627,6 @@ export class NavigationValidityService {
       return { valid: true, exception: null };
     }
 
-    // Enforce forwardOnly and mandatory activity constraints at ancestor level
     const children = ancestor.children;
     if (!children || children.length === 0) {
       return { valid: true, exception: null };
@@ -661,75 +660,7 @@ export class NavigationValidityService {
       return { valid: false, exception: "NB.2.1-11" };
     }
 
-    // Do not skip mandatory incomplete siblings when moving forward ONLY if forwardOnly=true
-    // Per SCORM 2004 spec: When choice=true and forwardOnly=false, learner can select any activity
-    // The mandatory sibling constraint only applies to forced-sequential navigation patterns
-    if (targetIndex > currentIndex && ancestor.sequencingControls.forwardOnly) {
-      for (let i = currentIndex + 1; i < targetIndex; i++) {
-        const between = children[i];
-        if (!between) {
-          continue;
-        }
-
-        if (between.sequencingControls.stopForwardTraversal) {
-          return { valid: false, exception: "NB.2.1-11" };
-        }
-
-        if (this.isActivityMandatory(between) && !this.isActivityCompleted(between)) {
-          return { valid: false, exception: "NB.2.1-11" };
-        }
-      }
-    }
-
     return { valid: true, exception: null };
-  }
-
-  /** Helper: mandatory activity detection (mirrors SequencingProcess behavior) */
-  private isActivityMandatory(activity: Activity): boolean {
-    if (!activity.isAvailable || activity.isHiddenFromChoice) {
-      return false;
-    }
-
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (
-      preConditionResult === RuleActionType.SKIP ||
-      preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
-    ) {
-      return false;
-    }
-
-    if (this.isActivityDisabled(activity)) {
-      return false;
-    }
-
-    return (activity as any).mandatory !== false;
-  }
-
-  /** Helper: completed-state check (mirrors SequencingProcess behavior) */
-  private isActivityCompleted(activity: Activity): boolean {
-    if (!activity.isAvailable || activity.isHiddenFromChoice) {
-      return true;
-    }
-
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (
-      preConditionResult === RuleActionType.SKIP ||
-      preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
-    ) {
-      return true;
-    }
-
-    if (this.isActivityDisabled(activity)) {
-      return true;
-    }
-
-    return (
-      activity.completionStatus === "completed" ||
-      (activity as any).successStatus === "passed" ||
-      activity.successStatus === "passed"
-    );
   }
 
   /**
