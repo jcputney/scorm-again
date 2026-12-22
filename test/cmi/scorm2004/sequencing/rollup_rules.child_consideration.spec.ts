@@ -84,3 +84,38 @@ describe("rollup rule child consideration", () => {
     expect(parent.successStatus).toBe(SuccessStatus.FAILED);
   });
 });
+
+describe("unknown satisfaction in legacy rollup", () => {
+  it.each([
+    [RollupConsiderationType.NONE, 0, false],
+    [RollupConsiderationType.ALL, 0, true],
+    [RollupConsiderationType.AT_LEAST_COUNT, 1, undefined],
+    [RollupConsiderationType.AT_LEAST_COUNT, 0, undefined],
+    [RollupConsiderationType.AT_LEAST_PERCENT, 0, undefined],
+  ] as const)(
+    "evaluates %s (minimum %i) before and after status is known",
+    (type, count, first) => {
+      const parent = new Activity("parent");
+      const a = new Activity("a");
+      const b = new Activity("b");
+      parent.addChild(a);
+      parent.addChild(b);
+      if (first !== undefined) a.objectiveSatisfiedStatus = first;
+      const rule = new RollupRule(RollupActionType.NOT_SATISFIED, type, count);
+      rule.addCondition(new RollupCondition(RollupConditionType.SATISFIED));
+      // Prevent default success rollup from failing the parent on a single failed child.
+      parent.rollupRules.addRule(new RollupRule(RollupActionType.SATISFIED));
+      parent.rollupRules.addRule(rule);
+
+      expect.soft(rule.evaluate(parent.children)).toBe(false);
+      parent.rollupRules.processRollup(parent);
+      expect.soft(parent.successStatus).toBe(SuccessStatus.PASSED);
+
+      a.objectiveSatisfiedStatus = b.objectiveSatisfiedStatus =
+        type !== RollupConsiderationType.NONE;
+      expect(rule.evaluate(parent.children)).toBe(true);
+      parent.rollupRules.processRollup(parent);
+      expect(parent.successStatus).toBe(SuccessStatus.FAILED);
+    },
+  );
+});
