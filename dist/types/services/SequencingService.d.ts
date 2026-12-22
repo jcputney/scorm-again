@@ -38,6 +38,7 @@ export declare class SequencingService {
     private navigationPreviewConfiguration;
     private isSequencingActive;
     private deliveryNotificationsInProgress;
+    private previewWithoutRuntimeData;
     private lastCMIValues;
     private lastSequencingResult;
     constructor(sequencing: Sequencing, cmi: CMI, adl: ADL, eventService: IEventService, loggingService: ILoggingService, configuration?: SequencingConfiguration);
@@ -48,7 +49,10 @@ export declare class SequencingService {
     terminate(suspended?: boolean): string;
     processNavigationRequest(request: string, targetActivityId?: string, exitType?: string): boolean;
     previewChoiceWithStops(target: string): boolean | undefined;
+    private hasStops;
+    private previewChoices;
     previewNavigationRequest(request: "continue" | "previous" | "choice", target?: string | null): NavigationPreview;
+    private withNavigationPreview;
     prepareNavigationRequest(request: string, targetActivityId?: string, exitType?: string): PreparedSequencingNavigation | null;
     completeNavigationRequest(prepared: PreparedSequencingNavigation): boolean;
     cancelPreparedNavigation(prepared: PreparedSequencingNavigation): void;

@@ -14,6 +14,7 @@ export type { NavigationRequestResult, CMIDataForTransfer, ContentActivityData, 
 export type { TerminationResult as TerminationRequestResult };
 export interface OverallSequencingProcessOptions {
     now?: () => Date;
+    previewChoices?: (activities: Activity[]) => Map<string, boolean> | undefined;
     enhancedDeliveryValidation?: boolean;
     defaultHideLmsUi?: HideLmsUiItem[];
     defaultAuxiliaryResources?: AuxiliaryResource[];
@@ -44,6 +45,7 @@ export declare class OverallSequencingProcess {
     constructor(activityTree: ActivityTree, sequencingProcess: SequencingProcess, rollupProcess: RollupProcess, adlNav?: ADLNav | null, eventCallback?: ((eventType: string, data?: any) => void) | null, options?: OverallSequencingProcessOptions);
     setAdlNav(adlNav: ADLNav | null): void;
     private setupCallbacks;
+    validateChoiceRequest(id: string): boolean;
     processNavigationRequest(navigationRequest: NavigationRequestType, targetActivityId?: string | null, exitType?: string): DeliveryRequest;
     prepareNavigationRequest(navigationRequest: NavigationRequestType, targetActivityId?: string | null, exitType?: string): PreparedNavigationRequest;
     completeNavigationRequest(prepared: PreparedNavigationRequest): DeliveryRequest;

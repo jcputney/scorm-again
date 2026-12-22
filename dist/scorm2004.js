@@ -3457,25 +3457,6 @@ this.Scorm2004API = (function () {
   var __publicField$_ = function __publicField(obj, key, value) {
       return __defNormalProp$_(obj, (typeof key === "undefined" ? "undefined" : _type_of$$(key)) !== "symbol" ? key + "" : key, value);
   };
-  var RuleConditionType = /* @__PURE__ */ function(RuleConditionType2) {
-      RuleConditionType2["SATISFIED"] = "satisfied";
-      RuleConditionType2["OBJECTIVE_SATISFIED"] = "objectiveSatisfied";
-      RuleConditionType2["OBJECTIVE_STATUS_KNOWN"] = "objectiveStatusKnown";
-      RuleConditionType2["OBJECTIVE_MEASURE_KNOWN"] = "objectiveMeasureKnown";
-      RuleConditionType2["OBJECTIVE_MEASURE_GREATER_THAN"] = "objectiveMeasureGreaterThan";
-      RuleConditionType2["OBJECTIVE_MEASURE_LESS_THAN"] = "objectiveMeasureLessThan";
-      RuleConditionType2["COMPLETED"] = "completed";
-      RuleConditionType2["ACTIVITY_COMPLETED"] = "activityCompleted";
-      RuleConditionType2["PROGRESS_KNOWN"] = "progressKnown";
-      RuleConditionType2["ACTIVITY_PROGRESS_KNOWN"] = "activityProgressKnown";
-      RuleConditionType2["ATTEMPTED"] = "attempted";
-      RuleConditionType2["ATTEMPT_LIMIT_EXCEEDED"] = "attemptLimitExceeded";
-      RuleConditionType2["TIME_LIMIT_EXCEEDED"] = "timeLimitExceeded";
-      RuleConditionType2["OUTSIDE_AVAILABLE_TIME_RANGE"] = "outsideAvailableTimeRange";
-      RuleConditionType2["ALWAYS"] = "always";
-      RuleConditionType2["NEVER"] = "never";
-      return RuleConditionType2;
-  }(RuleConditionType || {});
   var RuleActionType = /* @__PURE__ */ function(RuleActionType2) {
       RuleActionType2["SKIP"] = "skip";
       RuleActionType2["DISABLED"] = "disabled";
@@ -9826,8 +9807,7 @@ this.Scorm2004API = (function () {
      * @return {boolean} - True if choice would succeed, false otherwise
      */ key: "predictChoiceEnabled",
               value: function predictChoiceEnabled(activityId) {
-                  var deferActiveStops = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
-                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.CHOICE, activityId, this.activityTree.currentActivity, deferActiveStops).valid;
+                  return this.sequencingProcess.validateNavigationRequest(SequencingRequestType.CHOICE, activityId, this.activityTree.currentActivity).valid;
               }
           },
           {
@@ -10225,8 +10205,9 @@ this.Scorm2004API = (function () {
   };
   var NavigationValidityService = /*#__PURE__*/ function() {
       function NavigationValidityService(activityTree, sequencingProcess) {
-          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
+          var adlNav = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, eventCallback = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null, previewChoices = arguments.length > 4 ? arguments[4] : void 0;
           _class_call_check$Y(this, NavigationValidityService);
+          __publicField$S(this, "previewChoices", previewChoices);
           __publicField$S(this, "activityTree");
           __publicField$S(this, "sequencingProcess");
           __publicField$S(this, "adlNav");
@@ -10839,6 +10820,7 @@ this.Scorm2004API = (function () {
      * Called after activity delivery and after rollup to update navigation button states
      */ key: "updateNavigationValidity",
               value: function updateNavigationValidity() {
+                  var _this_previewChoices, _this;
                   if (!this.adlNav || !this.activityTree.currentActivity) {
                       return;
                   }
@@ -10854,11 +10836,13 @@ this.Scorm2004API = (function () {
                   var allActivities = this.activityTree.getAllActivities();
                   var choiceMap = {};
                   var jumpMap = {};
+                  var preview = (_this_previewChoices = (_this = this).previewChoices) === null || _this_previewChoices === void 0 ? void 0 : _this_previewChoices.call(_this, allActivities);
                   var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
                   try {
                       for(var _iterator = allActivities[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
                           var act = _step.value;
-                          choiceMap[act.id] = this.navigationLookAhead.predictChoiceEnabled(act.id, true) ? "true" : "false";
+                          var _ref;
+                          choiceMap[act.id] = ((_ref = preview === null || preview === void 0 ? void 0 : preview.get(act.id)) !== null && _ref !== void 0 ? _ref : this.predictChoiceEnabled(act.id)) ? "true" : "false";
                           jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
                       }
                   } catch (err) {
@@ -13466,7 +13450,7 @@ this.Scorm2004API = (function () {
      */ key: "handleChoice",
               value: function handleChoice(targetActivityId, currentActivity) {
                   var _this = this;
-                  var predictOnly = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, deferActiveStops = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false, ending = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : null;
+                  var predictOnly = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
                   var result = new SequencingResult();
                   var targetActivity = this.activityTree.getActivity(targetActivityId);
                   if (!targetActivity) {
@@ -13521,7 +13505,7 @@ this.Scorm2004API = (function () {
                           }
                       }
                   }
-                  if (this.stopsForwardTraversal(currentActivity, targetActivity, deferActiveStops, ending)) {
+                  if (this.stopsForwardTraversal(currentActivity, targetActivity)) {
                       result.exception = "SB.2.4-1";
                       return result;
                   }
@@ -13547,18 +13531,12 @@ this.Scorm2004API = (function () {
               /** @spec SN SB.2.9 steps 7-11 and SB.2.4: only forward Choice tests stops. */ key: "stopsForwardTraversal",
               value: function stopsForwardTraversal(current, target) {
                   var _this = this;
-                  var beforeEndAttempt = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, ending = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
                   if (current === target) return false;
                   var stops = function stops(activity) {
                       return activity.configuredAvailable && activity.sequencingRules.preConditionRules.some(function(rule) {
                           var _ref, _ref1;
                           var _this_getNow, _this1, _this_getElapsedSeconds, _this2;
-                          return rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && // End Attempt can still change the other conditions of an active activity.
-                          // `ending` is the SCO whose isActive a prediction cleared to model its End Attempt.
-                          (!beforeEndAttempt || !(activity.isActive || activity === ending) || rule.conditions.every(function(param) {
-                              var condition = param.condition;
-                              return condition === RuleConditionType.ALWAYS;
-                          })) && rule.evaluate(_this.traversalService.getActivityForEvaluation(activity, target), (_ref = (_this_getNow = (_this1 = _this).getNow) === null || _this_getNow === void 0 ? void 0 : _this_getNow.call(_this1)) !== null && _ref !== void 0 ? _ref : function() {
+                          return rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL && rule.evaluate(_this.traversalService.getActivityForEvaluation(activity, target), (_ref = (_this_getNow = (_this1 = _this).getNow) === null || _this_getNow === void 0 ? void 0 : _this_getNow.call(_this1)) !== null && _ref !== void 0 ? _ref : function() {
                               return /* @__PURE__ */ new Date();
                           }, (_ref1 = (_this_getElapsedSeconds = (_this2 = _this).getElapsedSeconds) === null || _this_getElapsedSeconds === void 0 ? void 0 : _this_getElapsedSeconds.call(_this2)) !== null && _ref1 !== void 0 ? _ref1 : null) === true;
                       });
@@ -14299,12 +14277,11 @@ this.Scorm2004API = (function () {
      * @param {SequencingRequestType} request - The navigation request
      * @param {string | null} targetActivityId - Target activity ID
      * @param {Activity | null} currentActivity - Current activity
-     * @param {boolean} deferActiveStops - Leave out Choice stops that End Attempt can still change
      * @return {{valid: boolean, exception: string | null}} - Validation result
      */ key: "validateNavigationRequest",
               value: function validateNavigationRequest(request) {
                   var _this = this;
-                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, currentActivity = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null, deferActiveStops = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
+                  var targetActivityId = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null, currentActivity = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : null;
                   var validRequestTypes = Object.values(SequencingRequestType);
                   if (!validRequestTypes.includes(request)) {
                       return {
@@ -14362,7 +14339,7 @@ this.Scorm2004API = (function () {
                               var ending = (currentActivity === null || currentActivity === void 0 ? void 0 : currentActivity.isActive) && !currentActivity.children.length;
                               if (ending) currentActivity.isActive = false;
                               try {
-                                  return this.predictChoiceDelivery(targetActivityId, currentActivity, deferActiveStops, ending ? currentActivity : null);
+                                  return this.predictChoiceDelivery(targetActivityId, currentActivity);
                               } finally{
                                   if (ending) currentActivity.isActive = true;
                               }
@@ -14433,10 +14410,10 @@ this.Scorm2004API = (function () {
           },
           {
               /** SB.2.9 and DB.1.1 for a Choice prediction, without side effects. */ key: "predictChoiceDelivery",
-              value: function predictChoiceDelivery(targetActivityId, currentActivity) {
+              value: function predictChoiceDelivery(targetActivityId) {
                   var _this = this;
-                  var deferActiveStops = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false, ending = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : null;
-                  var prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true, deferActiveStops, ending);
+                  var currentActivity = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : this.activityTree.currentActivity;
+                  var prediction = this.choiceHandler.handleChoice(targetActivityId, currentActivity, true);
                   var leaf = prediction.targetActivity;
                   if (prediction.deliveryRequest !== DeliveryRequestType.DELIVER || !leaf) {
                       return {
@@ -22673,7 +22650,7 @@ this.Scorm2004API = (function () {
               deliveryOptions.defaultAuxiliaryResources = options.defaultAuxiliaryResources;
           }
           this.deliveryHandler = new DeliveryHandler(activityTree, rollupProcess, this.globalObjectiveService.getMap(), adlNav, eventCallback, deliveryOptions);
-          this.navigationValidityService = new NavigationValidityService(activityTree, sequencingProcess, adlNav, eventCallback);
+          this.navigationValidityService = new NavigationValidityService(activityTree, sequencingProcess, adlNav, eventCallback, options === null || options === void 0 ? void 0 : options.previewChoices);
           this.stateManager = new SequencingStateManager(activityTree, this.globalObjectiveService, rollupProcess, adlNav, eventCallback);
           this.navigationLookAhead = this.navigationValidityService.getNavigationLookAhead();
           this.navigationLookAhead.setCheckDeliveryLimitsCallback(function(activity) {
@@ -22742,6 +22719,12 @@ this.Scorm2004API = (function () {
                   }, function(value) {
                       return _this.deliveryHandler.setContentDelivered(value);
                   });
+              }
+          },
+          {
+              /** NB.2.1 only, before a shared preview ends the active attempt. */ key: "validateChoiceRequest",
+              value: function validateChoiceRequest(id) {
+                  return this.navigationValidityService.validateRequest(NavigationRequestType.CHOICE, id).valid;
               }
           },
           {
@@ -24097,6 +24080,8 @@ this.Scorm2004API = (function () {
           __publicField$o(this, "navigationPreviewConfiguration", null);
           __publicField$o(this, "isSequencingActive", false);
           __publicField$o(this, "deliveryNotificationsInProgress", false);
+          // Set while the event after a delivery is built: cmi may still hold the previous SCO's data.
+          __publicField$o(this, "previewWithoutRuntimeData", false);
           __publicField$o(this, "lastCMIValues", /* @__PURE__ */ new Map());
           __publicField$o(this, "lastSequencingResult", null);
           this.sequencing = sequencing;
@@ -24219,7 +24204,11 @@ this.Scorm2004API = (function () {
                           };
                           this.overallSequencingProcess = new OverallSequencingProcess(this.sequencing.activityTree, this.sequencingProcess, this.rollupProcess, this.adl.nav, function(eventType, data) {
                               return _this.handleSequencingProcessEvent(eventType, data);
-                          }, overallOptions);
+                          }, _object_spread_props$4(_object_spread$9({}, overallOptions), {
+                              previewChoices: function previewChoices(activities) {
+                                  return _this.previewChoices(activities);
+                              }
+                          }));
                           this.sequencing.overallSequencingProcess = this.overallSequencingProcess;
                           this.isInitialized = true;
                           this.log("info", "Sequencing processes created and ready for navigation");
@@ -24295,15 +24284,98 @@ this.Scorm2004API = (function () {
           {
               /** @spec SN UP.4 / SB.2.9: End Attempt can change sibling stops via shared objectives. */ key: "previewChoiceWithStops",
               value: function previewChoiceWithStops(target) {
-                  var hasStops = this.sequencing.activityTree.getAllActivities().some(function(activity) {
+                  if (!this.hasStops(this.sequencing.activityTree.getAllActivities())) return void 0;
+                  var preview = this.previewNavigationRequest("choice", target);
+                  if (preview.outcome === "unknown") return void 0;
+                  return preview.outcome === "allowed" && preview.targetActivityId !== null;
+              }
+          },
+          {
+              key: "hasStops",
+              value: function hasStops(activities) {
+                  return activities.some(function(activity) {
                       return activity.sequencingRules.preConditionRules.some(function(rule) {
                           return rule.action === RuleActionType.STOP_FORWARD_TRAVERSAL;
                       });
                   });
-                  if (!hasStops) return void 0;
-                  var preview = this.previewNavigationRequest("choice", target);
-                  if (preview.outcome === "unknown") return void 0;
-                  return preview.outcome === "allowed" && preview.targetActivityId !== null;
+              }
+          },
+          {
+              /** One isolated End Attempt per event. Never retain it across host calls. */ key: "previewChoices",
+              value: function previewChoices(activities) {
+                  if (!this.hasStops(activities)) return void 0;
+                  return this.withNavigationPreview(function(preview, process, exit) {
+                      var answers = /* @__PURE__ */ new Map();
+                      var accepted = [];
+                      var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                      try {
+                          for(var _iterator = activities[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                              var id = _step.value.id;
+                              if (preview.validateChoiceRequest(id)) accepted.push(id);
+                              else answers.set(id, false);
+                          }
+                      } catch (err) {
+                          _didIteratorError = true;
+                          _iteratorError = err;
+                      } finally{
+                          try {
+                              if (!_iteratorNormalCompletion && _iterator.return != null) {
+                                  _iterator.return();
+                              }
+                          } finally{
+                              if (_didIteratorError) {
+                                  throw _iteratorError;
+                              }
+                          }
+                      }
+                      if (!accepted.length) return answers;
+                      var prepared = preview.prepareNavigationRequest(NavigationRequestType.CHOICE, accepted[0], exit);
+                      if (prepared.deliveryRequest || prepared.navResult.sequencingRequest !== SequencingRequestType.CHOICE) {
+                          var result = preview.completeNavigationRequest(prepared);
+                          var _iteratorNormalCompletion1 = true, _didIteratorError1 = false, _iteratorError1 = undefined;
+                          try {
+                              for(var _iterator1 = accepted[Symbol.iterator](), _step1; !(_iteratorNormalCompletion1 = (_step1 = _iterator1.next()).done); _iteratorNormalCompletion1 = true){
+                                  var id1 = _step1.value;
+                                  answers.set(id1, result.valid && result.targetActivity !== null);
+                              }
+                          } catch (err) {
+                              _didIteratorError1 = true;
+                              _iteratorError1 = err;
+                          } finally{
+                              try {
+                                  if (!_iteratorNormalCompletion1 && _iterator1.return != null) {
+                                      _iterator1.return();
+                                  }
+                              } finally{
+                                  if (_didIteratorError1) {
+                                      throw _iteratorError1;
+                                  }
+                              }
+                          }
+                      } else {
+                          var _iteratorNormalCompletion2 = true, _didIteratorError2 = false, _iteratorError2 = undefined;
+                          try {
+                              for(var _iterator2 = accepted[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true){
+                                  var id2 = _step2.value;
+                                  answers.set(id2, process.predictChoiceDelivery(id2).valid);
+                              }
+                          } catch (err) {
+                              _didIteratorError2 = true;
+                              _iteratorError2 = err;
+                          } finally{
+                              try {
+                                  if (!_iteratorNormalCompletion2 && _iterator2.return != null) {
+                                      _iterator2.return();
+                                  }
+                              } finally{
+                                  if (_didIteratorError2) {
+                                      throw _iteratorError2;
+                                  }
+                              }
+                          }
+                      }
+                      return answers;
+                  });
               }
           },
           {
@@ -24314,18 +24386,36 @@ this.Scorm2004API = (function () {
      * objective transfer must precede checking the next activity's preconditions.
      */ key: "previewNavigationRequest",
               value: function previewNavigationRequest(request) {
+                  var _this = this;
                   var target = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : null;
-                  var _this_sequencing_activityTree_currentActivity;
+                  var _this_withNavigationPreview;
                   var unknown = {
                       outcome: "unknown",
                       targetActivityId: null,
                       endSequencingSession: false,
                       exception: null
                   };
-                  if (!this.isInitialized || !this.overallSequencingProcess || this.isDeliveryInProgress() || !((_this_sequencing_activityTree_currentActivity = this.sequencing.activityTree.currentActivity) === null || _this_sequencing_activityTree_currentActivity === void 0 ? void 0 : _this_sequencing_activityTree_currentActivity.isActive) || request !== "continue" && request !== "previous" && !(request === "choice" && target)) return unknown;
-                  try {
+                  if (request !== "continue" && request !== "previous" && !(request === "choice" && target)) return unknown;
+                  return (_this_withNavigationPreview = this.withNavigationPreview(function(preview, _process, exit, ended) {
                       var _ref, _result_exception;
                       var _result_targetActivity;
+                      var result = preview.processNavigationRequest(_this.parseNavigationRequest(request), target, exit);
+                      return {
+                          outcome: result.valid ? "allowed" : "blocked",
+                          targetActivityId: (_ref = (_result_targetActivity = result.targetActivity) === null || _result_targetActivity === void 0 ? void 0 : _result_targetActivity.id) !== null && _ref !== void 0 ? _ref : null,
+                          endSequencingSession: ended(),
+                          exception: (_result_exception = result.exception) !== null && _result_exception !== void 0 ? _result_exception : null
+                      };
+                  })) !== null && _this_withNavigationPreview !== void 0 ? _this_withNavigationPreview : unknown;
+              }
+          },
+          {
+              key: "withNavigationPreview",
+              value: function withNavigationPreview(evaluate) {
+                  var _this_sequencing_activityTree_currentActivity;
+                  if (!this.isInitialized || !this.overallSequencingProcess || // The event after a delivery runs inside the guard against old content's Terminate.
+                  (this.previewWithoutRuntimeData ? this.overallSequencingProcess.isDeliveryInProgress() : this.isDeliveryInProgress()) || !((_this_sequencing_activityTree_currentActivity = this.sequencing.activityTree.currentActivity) === null || _this_sequencing_activityTree_currentActivity === void 0 ? void 0 : _this_sequencing_activityTree_currentActivity.isActive)) return void 0;
+                  try {
                       var configuration = this.navigationPreviewConfiguration;
                       var tree = clonePreviewState(this.sequencing.activityTree);
                       var pending = tree.root ? [
@@ -24336,7 +24426,7 @@ this.Scorm2004API = (function () {
                           var activity = pending.pop();
                           var controls = activity.sequencingControls;
                           if (controls.randomizeChildren && controls.randomizationTiming !== "never" || controls.selectCount !== null && controls.selectionTiming !== "never") {
-                              return unknown;
+                              return void 0;
                           }
                           (_pending = pending).push.apply(_pending, _to_consumable_array$6(activity.children));
                       }
@@ -24347,7 +24437,8 @@ this.Scorm2004API = (function () {
                       } : {}, configuration.getActivityElapsedSeconds ? {
                           getActivityElapsedSeconds: configuration.getActivityElapsedSeconds
                       } : {}));
-                      var cmiData = this.getCMIDataForTransfer();
+                      var cmiData = this.previewWithoutRuntimeData ? null : this.getCMIDataForTransfer();
+                      var exit = this.previewWithoutRuntimeData ? "" : this.cmi.getExitValueInternal() || "";
                       var ended = false;
                       var preview = new OverallSequencingProcess(tree, process, new RollupProcess(void 0, this.rollupClock(configuration)), null, function(event) {
                           if (event === "onSequencingSessionEnd") ended = true;
@@ -24383,15 +24474,11 @@ this.Scorm2004API = (function () {
                           }
                       }
                       preview.setContentDelivered(this.overallSequencingProcess.hasContentBeenDelivered());
-                      var result = preview.processNavigationRequest(this.parseNavigationRequest(request), target, this.cmi.getExitValueInternal() || "");
-                      return {
-                          outcome: result.valid ? "allowed" : "blocked",
-                          targetActivityId: (_ref = (_result_targetActivity = result.targetActivity) === null || _result_targetActivity === void 0 ? void 0 : _result_targetActivity.id) !== null && _ref !== void 0 ? _ref : null,
-                          endSequencingSession: ended,
-                          exception: (_result_exception = result.exception) !== null && _result_exception !== void 0 ? _result_exception : null
-                      };
+                      return evaluate(preview, process, exit, function() {
+                          return ended;
+                      });
                   } catch (unused) {
-                      return unknown;
+                      return void 0;
                   }
               }
           },
@@ -24471,9 +24558,15 @@ this.Scorm2004API = (function () {
                       var wasInProgress = this.deliveryNotificationsInProgress;
                       this.deliveryNotificationsInProgress = true;
                       try {
-                          var _this_overallSequencingProcess;
                           this.activityDeliveryService.processSequencingResult(sequencingResult);
-                          (_this_overallSequencingProcess = this.overallSequencingProcess) === null || _this_overallSequencingProcess === void 0 ? void 0 : _this_overallSequencingProcess.updateNavigationValidity();
+                          var wasWithoutData = this.previewWithoutRuntimeData;
+                          this.previewWithoutRuntimeData = true;
+                          try {
+                              var _this_overallSequencingProcess;
+                              (_this_overallSequencingProcess = this.overallSequencingProcess) === null || _this_overallSequencingProcess === void 0 ? void 0 : _this_overallSequencingProcess.updateNavigationValidity();
+                          } finally{
+                              this.previewWithoutRuntimeData = wasWithoutData;
+                          }
                       } finally{
                           this.deliveryNotificationsInProgress = wasInProgress;
                       }
