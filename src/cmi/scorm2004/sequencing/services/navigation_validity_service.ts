@@ -89,6 +89,7 @@ export class NavigationValidityService {
     sequencingProcess: SequencingProcess,
     adlNav: ADLNav | null = null,
     eventCallback: ((eventType: string, data?: any) => void) | null = null,
+    private readonly previewChoices?: (activities: Activity[]) => Map<string, boolean> | undefined,
   ) {
     this.activityTree = activityTree;
     this.sequencingProcess = sequencingProcess;
@@ -782,13 +783,10 @@ export class NavigationValidityService {
     const allActivities = this.activityTree.getAllActivities();
     const choiceMap: Record<string, "true" | "false"> = {};
     const jumpMap: Record<string, "true" | "false"> = {};
+    const preview = this.previewChoices?.(allActivities);
     for (const act of allActivities) {
-      // The same prediction as GetValue, without the End Attempt preview for stop rules,
-      // which would copy the activity tree once per target. Stops that End Attempt can
-      // still change are left out, as documented.
-      choiceMap[act.id] = this.navigationLookAhead.predictChoiceEnabled(act.id, true)
-        ? "true"
-        : "false";
+      choiceMap[act.id] =
+        (preview?.get(act.id) ?? this.predictChoiceEnabled(act.id)) ? "true" : "false";
       jumpMap[act.id] = this.predictJumpEnabled(act.id) ? "true" : "false";
     }
     // Get effective hideLmsUi
