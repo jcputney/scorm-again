@@ -152,8 +152,8 @@ describe("Duration Rollup Process", () => {
     });
   });
 
-  describe("Test 4: Duration Rollup with Optimization", () => {
-    it("should continue duration rollup even when other rollup is skipped", () => {
+  describe("Test 4: Duration Rollup with Disabled Controls", () => {
+    it("should continue duration rollup with objective and progress rollup disabled", () => {
       // Create a three-level tree
       const root = new Activity("root", "Root");
       const cluster1 = new Activity("cluster1", "Cluster 1");
@@ -162,7 +162,7 @@ describe("Duration Rollup Process", () => {
       root.addChild(cluster1);
       cluster1.addChild(leaf1);
 
-      // Disable rollup controls to trigger optimization
+      // Disable rollup controls
       root.sequencingControls.rollupObjectiveSatisfied = false;
       root.sequencingControls.rollupProgressCompletion = false;
       cluster1.sequencingControls.rollupObjectiveSatisfied = false;
@@ -181,7 +181,7 @@ describe("Duration Rollup Process", () => {
       expect(cluster1.activityEndedDate).toEqual(new Date("2025-01-01T10:10:00Z"));
       expect(cluster1.activityExperiencedDurationValue).toBe("PT10M");
 
-      // Duration should continue rolling up to root (even with optimization)
+      // Duration should continue rolling up to root
       expect(root.activityStartTimestampUtc).toBe("2025-01-01T10:00:00Z");
       expect(root.activityEndedDate).toEqual(new Date("2025-01-01T10:10:00Z"));
       expect(root.activityExperiencedDurationValue).toBe("PT10M");

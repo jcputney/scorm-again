@@ -104,8 +104,8 @@ export interface RollupConsiderationsConfig {
 }
 
 /**
- * Snapshot of rollup status for optimization comparison
- * Used by Overall Rollup Process (RB.1.5) to detect when status stops changing
+ * Snapshot of rollup status for comparison
+ * Used by Overall Rollup Process (RB.1.5) to identify affected activities
  */
 export interface RollupStatusSnapshot {
   measureStatus: boolean;
@@ -2907,8 +2907,8 @@ export class Activity extends BaseCMI {
   }
 
   /**
-   * Capture current rollup status for optimization comparison
-   * Used by Overall Rollup Process (RB.1.5) to detect when status stops changing
+   * Capture current rollup status for comparison
+   * Used by Overall Rollup Process (RB.1.5) to identify affected activities
    * @return {RollupStatusSnapshot} - Snapshot of current rollup-relevant status
    */
   captureRollupStatus(): RollupStatusSnapshot {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RollupProcess } from "../../../../src/cmi/scorm2004/sequencing/rollup_process";
 import { Activity, ActivityObjective } from "../../../../src/cmi/scorm2004/sequencing/activity";
 import {
@@ -711,8 +711,8 @@ describe("Rollup Processes (RB.1.1-1.5)", () => {
     });
   });
 
-  describe("Rollup Optimization (RB.1.5 - SCORM 2004 4.6.1)", () => {
-    it("should stop rollup when status stops changing", () => {
+  describe("Rollup to the Root (RB.1.5 - SCORM 2004 4.6.1)", () => {
+    it("should reach the root even when status stops changing", () => {
       // Create deep tree: root -> parent -> child1 -> deepChild1 -> deepChild2
       const deepChild1 = new Activity("deepChild1", "Deep Child 1");
       const deepChild2 = new Activity("deepChild2", "Deep Child 2");
@@ -742,14 +742,14 @@ describe("Rollup Processes (RB.1.1-1.5)", () => {
       deepChild2.objectiveSatisfiedStatus = true;
       deepChild2.completionStatus = CompletionStatus.COMPLETED;
 
+      const spy = vi.spyOn(rollupProcess, "rollupActivity");
       // Rollup from deepChild2 (processes parent deepChild1 and upward)
       const affectedActivities = rollupProcess.overallRollupProcess(deepChild2);
 
       // Should include deepChild1 (parent of deepChild2, first iteration always included)
       expect(affectedActivities).toContain(deepChild1);
 
-      // Optimization should stop propagation before reaching root if no changes occur
-      // The exact stopping point depends on when status stops changing
+      expect(spy).toHaveBeenLastCalledWith(root);
       expect(affectedActivities.length).toBeGreaterThan(0);
       expect(affectedActivities.length).toBeLessThanOrEqual(4); // deepChild1, child1, parent, root
     });
@@ -824,7 +824,6 @@ describe("Rollup Processes (RB.1.1-1.5)", () => {
       // Parent is first iteration so always included
       expect(affectedActivities).toContain(parent);
 
-      // Optimization should activate at parent level, so root may not be in the list
       expect(affectedActivities.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -839,7 +838,7 @@ describe("Rollup Processes (RB.1.1-1.5)", () => {
       expect(affectedActivities.length).toBeGreaterThan(0);
     });
 
-    it("should stop early in deep tree when intermediate level doesn't change", () => {
+    it("should reach the root in a deep tree when an intermediate level does not change", () => {
       // Create 5-level deep tree
       const level1 = new Activity("level1", "Level 1");
       const level2 = new Activity("level2", "Level 2");
@@ -870,9 +869,17 @@ describe("Rollup Processes (RB.1.1-1.5)", () => {
       level5.objectiveSatisfiedStatus = true;
       level5.completionStatus = CompletionStatus.COMPLETED;
 
+      rollupProcess.overallRollupProcess(level5);
+      const spy = vi.spyOn(rollupProcess, "rollupActivity");
       const affectedActivities = rollupProcess.overallRollupProcess(level5);
 
-      // Should not process all 5 levels if optimization kicks in
+      expect(spy.mock.calls.map(([activity]) => activity.id)).toEqual([
+        "level4",
+        "level3",
+        "level2",
+        "level1",
+      ]);
+      expect(affectedActivities.map((activity) => activity.id)).toEqual(["level4"]);
       expect(affectedActivities.length).toBeLessThan(5);
     });
 
@@ -2219,8 +2226,8 @@ describe("Rollup Processes (RB.1.1-1.5)", () => {
       expect(parent.activityExperiencedDurationValue).toBeDefined();
     });
 
-    it("should always run duration rollup even when optimization is active", () => {
-      // Set up stable state that would trigger optimization
+    it("should always run duration rollup with stable completion and satisfaction", () => {
+      // Set up stable state
       parent.objectiveSatisfiedStatus = true;
       parent.completionStatus = CompletionStatus.COMPLETED;
       root.objectiveSatisfiedStatus = true;
@@ -2247,7 +2254,7 @@ describe("Rollup Processes (RB.1.1-1.5)", () => {
 
       rollupProcess.overallRollupProcess(child1);
 
-      // Duration should still be rolled up even with optimization
+      expect(root.activityStartTimestampUtc).toBe("2024-01-01T10:00:00Z");
       expect(parent.activityStartTimestampUtc).toBe("2024-01-01T10:00:00Z");
     });
   });

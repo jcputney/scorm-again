@@ -498,8 +498,7 @@ describe("Rollup Status Capture and Compare", () => {
       expect(Activity.compareRollupStatus(beforeRollup, afterRollup)).toBe(true);
     });
 
-    it("should optimize rollup by stopping propagation when status unchanged", () => {
-      // This simulates the rollup optimization in RB.1.5
+    it("should detect unchanged parent status after child completion", () => {
       // Create a tree: root -> parent -> child
       const root = new Activity("root", "Root");
       const parent = new Activity("parent", "Parent");
@@ -522,7 +521,7 @@ describe("Rollup Status Capture and Compare", () => {
       // Parent status doesn't change
       const parentAfter = parent.captureRollupStatus();
 
-      // No change detected -> optimization can stop propagating to root
+      // No change detected
       expect(Activity.compareRollupStatus(parentBefore, parentAfter)).toBe(true);
     });
   });

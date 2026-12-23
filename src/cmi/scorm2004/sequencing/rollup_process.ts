@@ -51,7 +51,6 @@ export class RollupProcess {
   private durationProcessor: DurationRollupProcessor;
   private globalObjectiveSynchronizer: GlobalObjectiveSynchronizer;
   private stateValidator: RollupStateValidator;
-  private eventCallback: EventCallback | null;
 
   /**
    * Create a new RollupProcess orchestrator
@@ -61,8 +60,6 @@ export class RollupProcess {
    *   process's `now` and `getAttemptElapsedSeconds` so rollup and sequencing rules agree
    */
   constructor(eventCallback?: EventCallback, clock: RollupClockOptions = {}) {
-    this.eventCallback = eventCallback || null;
-
     // Initialize all processors with proper dependency injection
     this.childFilter = new RollupChildFilter();
     this.ruleEvaluator = new RollupRuleEvaluator(this.childFilter, clock);
@@ -110,13 +107,15 @@ export class RollupProcess {
   /**
    * Overall Rollup Process
    * Performs rollup from a given activity up through its ancestors
-   * OPTIMIZATION: Stops propagating rollup when status stops changing (SCORM 2004 4.6.1)
+   * Always continues to the root. SN 4.6.1 allows stopping at a cluster whose status does not
+   * change, but a cluster that a new attempt has reset can look unchanged while its parent
+   * still holds a result from the previous attempt.
    *
    * @spec SN Book: RB.1.5 (Overall Rollup Process)
    * @param activity - The activity to start rollup from
    * @param globalObjectives - Shared global objectives
    * @param includeActivity - Start with the activity itself instead of its parent
-   * @returns Array of activities that had status changes
+   * @returns The first activity processed and any later activities whose status changed
    */
   public overallRollupProcess(
     activity: Activity,
@@ -126,57 +125,39 @@ export class RollupProcess {
     const affectedActivities: Activity[] = [];
     // Start from the activity when requested, otherwise from its parent.
     let currentActivity: Activity | null = includeActivity ? activity : activity.parent;
-    let onlyDurationRollup = false;
     let isFirst = true;
 
     // Process rollup up the tree to the root
     while (currentActivity) {
       // Duration rollup happens FIRST, ALWAYS for cluster activities
-      // This happens even when optimization is active for other rollup types
       if (currentActivity.children.length > 0) {
         this.durationProcessor.durationRollupProcess(currentActivity);
       }
 
-      if (!onlyDurationRollup) {
-        // Capture status BEFORE rollup
-        const beforeStatus = currentActivity.captureRollupStatus();
+      // Capture status BEFORE rollup
+      const beforeStatus = currentActivity.captureRollupStatus();
 
-        this.rollupActivity(currentActivity);
+      this.rollupActivity(currentActivity);
 
-        // A primary objective read map is the activity's view of the shared objective. Restore
-        // that view after calculating this cluster and before its parent evaluates the cluster as
-        // a rollup child. Without this step, a later descendant rollup can replace a previously
-        // satisfied test-out objective with the descendant aggregate even though the mapped
-        // global objective remains satisfied.
-        // @spec SCORM 2004 4th Ed. SN 3.10.3 and RB.1.5
-        if (globalObjectives) {
-          this.globalObjectiveSynchronizer.syncGlobalObjectivesReadPhase(
-            currentActivity,
-            globalObjectives,
-          );
-        }
+      // A primary objective read map is the activity's view of the shared objective. Restore
+      // that view after calculating this cluster and before its parent evaluates the cluster as
+      // a rollup child. Without this step, a later descendant rollup can replace a previously
+      // satisfied test-out objective with the descendant aggregate even though the mapped
+      // global objective remains satisfied.
+      // @spec SCORM 2004 4th Ed. SN 3.10.3 and RB.1.5
+      if (globalObjectives) {
+        this.globalObjectiveSynchronizer.syncGlobalObjectivesReadPhase(
+          currentActivity,
+          globalObjectives,
+        );
+      }
 
-        // Capture status AFTER rollup
-        const afterStatus = currentActivity.captureRollupStatus();
+      // Capture status AFTER rollup
+      const afterStatus = currentActivity.captureRollupStatus();
 
-        // OPTIMIZATION: Check if anything changed (skip first iteration)
-        // The first activity always gets processed regardless of change
-        if (!isFirst) {
-          const changed = !Activity.compareRollupStatus(beforeStatus, afterStatus);
-          if (!changed) {
-            // No changes detected - activate optimization
-            this.eventCallback?.("rollup_optimization_activated", {
-              activityId: currentActivity.id,
-              depth: affectedActivities.length,
-            });
-            onlyDurationRollup = true;
-          }
-        }
-
-        // Add to affected activities if status changed or is first iteration
-        if (isFirst || !Activity.compareRollupStatus(beforeStatus, afterStatus)) {
-          affectedActivities.push(currentActivity);
-        }
+      // Add to affected activities if status changed or is first iteration
+      if (isFirst || !Activity.compareRollupStatus(beforeStatus, afterStatus)) {
+        affectedActivities.push(currentActivity);
       }
 
       // Move up the tree
