@@ -295,6 +295,84 @@ describe("resumed objective success status (RTE 4.2.17.2)", () => {
     expect(resume({ crash: true }).GetValue(row)).toBe("unknown");
   });
 
+  it.each([
+    { autoSaveOn: "commit" as const, expected: "passed" },
+    { autoSaveOn: "navigate" as const, expected: "unknown" },
+    { autoSaveOn: "never" as const, expected: "unknown" },
+  ])(
+    "known limit: a crash after commit keeps the new result only if state was saved with it (%j)",
+    async ({ autoSaveOn, expected }) => {
+      let stored: string | null = null;
+      const persistence = {
+        saveState: async (state: string) => {
+          stored = state;
+          return true;
+        },
+        loadState: async () => stored,
+      };
+      const reader: ActivitySettings = {
+        ...leaf("reader"),
+        deliveryControls: { objectiveSetByContent: true },
+        objectives: [
+          {
+            objectiveID: "result",
+            mapInfo: [
+              {
+                targetObjectiveID: "shared",
+                readSatisfiedStatus: true,
+                writeSatisfiedStatus: false,
+              },
+            ],
+          },
+        ],
+      };
+      const create = () =>
+        new Scorm2004API({
+          logLevel: LogLevelEnum.NONE,
+          sequencingStatePersistence: { persistence, autoSaveOn, autoLoadOnInitialize: false },
+          sequencing: {
+            activityTree: {
+              ...leaf("root"),
+              sequencingControls: { flow: true, choice: true },
+              children: [writer("first"), reader, writer("second"), leaf("last")],
+            },
+          },
+        });
+      let api = create();
+      expect(api.processNavigationRequest("start")).toBe(true);
+      initialize(api, "first");
+      expect(api.SetValue("cmi.success_status", "passed")).toBe("true");
+      finish(api, "continue");
+      api.reset();
+      initialize(api, "reader");
+      const rows = savedRows(api);
+      finish(api, "{target=second}choice", "suspend");
+      api.reset();
+      initialize(api, "second");
+      expect(api.SetValue("cmi.success_status", "unknown")).toBe("true");
+      finish(api, "{target=last}choice");
+      expect(await api.saveSequencingState()).toBe(true);
+
+      api.reset();
+      expect(api.processNavigationRequest("choice", "reader")).toBe(true);
+      api.loadFromJSON(rows);
+      initialize(api, "reader");
+      expect(api.GetValue(row)).toBe("unknown");
+      expect(api.SetValue(row, "passed")).toBe("true");
+      expect(api.Commit("")).toBe("true");
+      const committed = savedRows(api);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      api = create();
+      expect(await api.loadSequencingState()).toBe(true);
+      if (api.adl.sequencing.activityTree.currentActivity?.id !== "reader") {
+        expect(api.processNavigationRequest("choice", "reader")).toBe(true);
+      }
+      api.loadFromJSON(committed);
+      initialize(api, "reader");
+      expect(api.GetValue(row)).toBe(expected);
+    },
+  );
   it("keeps a measure-based row when a cluster withdraws the mapped measure", () => {
     const map = { targetObjectiveID: "shared", readSatisfiedStatus: false };
     const api = new Scorm2004API({
