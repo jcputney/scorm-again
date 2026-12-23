@@ -4,7 +4,7 @@
 - `src/` TypeScript source (APIs: `Scorm12API.ts`, `Scorm2004API.ts`; facades: `CrossFrameAPI.ts`, `CrossFrameLMS.ts`; utilities, constants, types).
 - `test/` Unit tests (`**/*.spec.ts`) and integration tests under `test/integration/`.
 - `dist/` Build output (CJS `dist/*.js` and ESM `dist/esm/*.js`, types in `dist/types/`).
-- `docs/`, `examples/` Documentation and usage examples.
+- `docs-site/docs/` Documentation site pages; `docs/` contributor and agent notes; `examples/` usage examples.
 - Entry exports are named; see `src/index.ts`.
 
 ## Build, Test, and Development Commands
@@ -30,7 +30,7 @@
 ## Commit & Pull Request Guidelines
 - Use Conventional Commits (e.g., `feat:`, `fix:`, `docs:`). Releases run in `.github/workflows/release.yml` (see `.github/RELEASE.md`). After each release the workflow sets the next version (the next patch, or the next prerelease number); a minor or major release starts with a PR that sets the new version in `package.json` and `package-lock.json`.
 - Before PR: `npm run lint` and `npm test` (and run integration when applicable).
-- PRs should include: a clear description, linked issues, rationale, and test updates. Update `docs/` or examples when behavior changes.
+- PRs should include: a clear description, linked issues, rationale, and test updates. Update `docs-site/docs/` or examples when behavior changes.
 
 ## Agent Skills
 - Issue tracking, triage labels and domain docs (glossary and ADRs) are described in `docs/agents/`: `issue-tracker.md`, `triage-labels.md` and `domain.md`.

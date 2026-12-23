@@ -1,3 +1,9 @@
+---
+sidebar_position: 7
+title: SCORM 2004 Sequencing Integration
+description: What an LMS must do to run SCORM 2004 sequencing with scorm-again
+---
+
 # SCORM 2004 Sequencing Integration Guide
 
 This guide documents everything an LMS must do to run SCORM 2004 sequencing with `scorm-again`. It covers configuration, runtime integration, navigation/UI handling, auxiliary resources, persistence, and cross-frame deployments.
@@ -131,7 +137,7 @@ const settings = {
 | `auxiliaryResources[]` | Array of `{ resourceId, purpose }` entries for job aids, help, etc. |
 | `sequencingCollectionRefs`, `sequencingIdRef` | One or many collection IDs to reuse shared settings. `sequencingIdRef` is the manifest-oriented alias. |
 
-For new tracked attempts, `attemptLimit: 0` blocks access. Omit the limit or set it to `null` for unlimited attempts. See [attempt limits, resume and duration accounting](limit-conditions.md) for the exemptions and Jump behavior.
+For new tracked attempts, `attemptLimit: 0` blocks access. Omit the limit or set it to `null` for unlimited attempts. See [attempt limits, resume and duration accounting](/docs/advanced/attempt-limits) for the exemptions and Jump behavior.
 
 ### 2.2 Collections
 

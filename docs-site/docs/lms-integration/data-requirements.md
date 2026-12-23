@@ -1,3 +1,9 @@
+---
+sidebar_position: 6
+title: LMS Data Requirements
+description: What data your LMS must store and provide for each SCORM scenario
+---
+
 # LMS Data Requirements Quick Reference
 
 A condensed reference for what data your LMS must store and provide for each SCORM scenario.
@@ -571,7 +577,7 @@ For deterministic initial delivery, set `autoLoadOnInitialize: false`, call and 
 defaults to `"commit"` and includes termination commits; `"navigate"` saves the post-navigation
 state after either direct LMS navigation or content-driven `Terminate()` navigation. Check the
 result of `loadSequencingState()`: it resolves `false` when the saved sequencing state was not restored
-(see [the sequencing guide](../sequencing/README.md) for the cases).
+(see [the sequencing guide](/docs/lms-integration/sequencing-integration) for the cases).
 
 ---
 

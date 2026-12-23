@@ -1,3 +1,9 @@
+---
+sidebar_position: 1
+title: Common Use Cases
+description: Patterns for common scorm-again tasks such as course initialization, completion tracking, quizzes and bookmarking
+---
+
 # Common Use Cases for scorm-again
 
 This document provides examples of common use cases and patterns when working with scorm-again.
