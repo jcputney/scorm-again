@@ -32,6 +32,9 @@
 - Before PR: `npm run lint` and `npm test` (and run integration when applicable).
 - PRs should include: a clear description, linked issues, rationale, and test updates. Update `docs/` or examples when behavior changes.
 
+## Agent Skills
+- Issue tracking, triage labels and domain docs (glossary and ADRs) are described in `docs/agents/`: `issue-tracker.md`, `triage-labels.md` and `domain.md`.
+
 ## Security & Configuration Tips
 - Target Node >= 20; browser support follows `package.json#browserslist`.
 - Avoid introducing globals; code runs in browser and test `jsdom` environments.

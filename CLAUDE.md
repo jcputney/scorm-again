@@ -99,3 +99,17 @@ The project uses Rollup to create multiple build targets:
 - Implements SCORM 2004 sequencing and navigation
 - Provides hooks for request/response transformation
 - Maintains backward compatibility with legacy content
+
+## Agent skills
+
+### Issue tracker
+
+Track issues and specs in GitHub Issues for `jcputney/scorm-again`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five default triage labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Use a single-context layout with `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
