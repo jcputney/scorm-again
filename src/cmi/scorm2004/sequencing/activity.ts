@@ -65,6 +65,7 @@ export interface ActivityObjectiveState {
   satisfiedByMeasure?: boolean;
   minNormalizedMeasure?: number | null;
   progressStatus: boolean;
+  sharedSatisfactionWithdrawn?: boolean;
 }
 
 export interface ActivityObjectiveScoreState {
@@ -145,6 +146,7 @@ export class ActivityObjective {
 
   // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
   private _mappedSatisfaction = false;
+  private _sharedSatisfactionWithdrawn = false;
   private _mappedMeasure = false;
   private _mappedProgress = false;
 
@@ -227,6 +229,15 @@ export class ActivityObjective {
   set satisfiedStatusKnown(value: boolean) {
     if (this._satisfiedStatusKnown !== value) this._mappedSatisfaction = false;
     this._satisfiedStatusKnown = value;
+  }
+
+  /** Another activity set the shared status this objective was showing back to unknown. */
+  get sharedSatisfactionWithdrawn(): boolean {
+    return this._sharedSatisfactionWithdrawn;
+  }
+
+  set sharedSatisfactionWithdrawn(value: boolean) {
+    this._sharedSatisfactionWithdrawn = value;
   }
 
   get measureStatus(): boolean {
@@ -596,6 +607,7 @@ export class ActivityObjective {
         ? state.normalizedMeasureKnown === false && this._mappedMeasure
         : state.satisfiedStatusKnown === false && this._mappedSatisfaction
     ) {
+      this._sharedSatisfactionWithdrawn = !this._satisfiedByMeasure;
       this._mappedSatisfaction = false;
       this._satisfiedStatus = false;
       this._satisfiedStatusKnown = false;
@@ -649,6 +661,7 @@ export class ActivityObjective {
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score map fields are unknown until transferred or read
    */
   resetState(): void {
+    this._sharedSatisfactionWithdrawn = false;
     this._mappedSatisfaction = false;
     this._mappedMeasure = false;
     this._mappedProgress = false;
@@ -2295,6 +2308,9 @@ export class Activity extends BaseCMI {
       ? {
           id: this._primaryObjective.id,
           satisfiedStatus: this.objectiveSatisfiedStatus,
+          ...(this._primaryObjective.sharedSatisfactionWithdrawn && {
+            sharedSatisfactionWithdrawn: true,
+          }),
           measureStatus: this.objectiveMeasureStatus,
           normalizedMeasure: this.objectiveNormalizedMeasure,
           rawScore: this._primaryObjective.rawScore,
@@ -2315,6 +2331,7 @@ export class Activity extends BaseCMI {
     const additionalSnapshots: ActivityObjectiveState[] = this._objectives.map((objective) => ({
       id: objective.id,
       satisfiedStatus: objective.satisfiedStatus,
+      ...(objective.sharedSatisfactionWithdrawn && { sharedSatisfactionWithdrawn: true }),
       measureStatus: objective.measureStatus,
       normalizedMeasure: objective.normalizedMeasure,
       rawScore: objective.rawScore,
@@ -2384,6 +2401,7 @@ export class Activity extends BaseCMI {
           this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
         }
         this.applyObjectiveScoreSnapshot(primary.objective, state);
+        primary.objective.sharedSatisfactionWithdrawn = state.sharedSatisfactionWithdrawn ?? false;
         primary.objective.clearAllDirty();
       }
     }
@@ -2404,6 +2422,7 @@ export class Activity extends BaseCMI {
           state.minNormalizedMeasure !== undefined
             ? state.minNormalizedMeasure
             : objective.minNormalizedMeasure;
+        objective.sharedSatisfactionWithdrawn = state.sharedSatisfactionWithdrawn ?? false;
         objective.clearAllDirty();
       }
     }
@@ -2612,6 +2631,9 @@ export class Activity extends BaseCMI {
             id: this._primaryObjective.id,
             satisfiedStatus: this._primaryObjective.satisfiedStatus,
             satisfiedStatusKnown: this._primaryObjective.satisfiedStatusKnown,
+            ...(this._primaryObjective.sharedSatisfactionWithdrawn && {
+              sharedSatisfactionWithdrawn: true,
+            }),
             measureStatus: this._primaryObjective.measureStatus,
             normalizedMeasure: this._primaryObjective.normalizedMeasure,
             rawScore: this._primaryObjective.rawScore,
@@ -2633,6 +2655,7 @@ export class Activity extends BaseCMI {
         id: obj.id,
         satisfiedStatus: obj.satisfiedStatus,
         satisfiedStatusKnown: obj.satisfiedStatusKnown,
+        ...(obj.sharedSatisfactionWithdrawn && { sharedSatisfactionWithdrawn: true }),
         measureStatus: obj.measureStatus,
         normalizedMeasure: obj.normalizedMeasure,
         rawScore: obj.rawScore,
@@ -2776,6 +2799,7 @@ export class Activity extends BaseCMI {
         objective.maxScore = objectiveState.maxScore;
         objective.maxScoreKnown = objectiveState.maxScoreKnown ?? objectiveState.maxScore !== "";
       }
+      objective.sharedSatisfactionWithdrawn = objectiveState.sharedSatisfactionWithdrawn ?? false;
       objective.clearAllDirty();
     }
 
@@ -2805,6 +2829,7 @@ export class Activity extends BaseCMI {
             objective.maxScore = objState.maxScore;
             objective.maxScoreKnown = objState.maxScoreKnown ?? objState.maxScore !== "";
           }
+          objective.sharedSatisfactionWithdrawn = objState.sharedSatisfactionWithdrawn ?? false;
           objective.clearAllDirty();
         }
       }

@@ -362,6 +362,10 @@ class Scorm2004API extends BaseAPI {
     }
 
     this.seedCurrentActivityObjectives(currentActivity);
+    // The marker is for one launch. If it stayed, it could replace a newer result of this SCO.
+    for (const objective of currentActivity.getAllObjectives()) {
+      objective.sharedSatisfactionWithdrawn = false;
+    }
   }
 
   /**
@@ -398,14 +402,19 @@ class Scorm2004API extends BaseAPI {
         cmiObjective.initialize();
       }
 
-      const successStatus = this.getActivityObjectiveSuccessStatus(activityObjective);
+      const element = `cmi.objectives.${index}.success_status`;
+      let successStatus = this.getActivityObjectiveSuccessStatus(activityObjective);
+      // RTE 4.2.17.2: another SCO cleared the shared status while this attempt was
+      // suspended. Refresh the saved row without treating it as a content write.
+      if (
+        successStatus === null &&
+        activityObjective.sharedSatisfactionWithdrawn &&
+        !this._runtimeSetCMIElements.has(element)
+      ) {
+        successStatus = SuccessStatus.UNKNOWN;
+      }
       if (successStatus) {
-        this._commonSetCMIValue(
-          "SeedActivityObjective",
-          true,
-          `cmi.objectives.${index}.success_status`,
-          successStatus,
-        );
+        this._commonSetCMIValue("SeedActivityObjective", true, element, successStatus);
       }
 
       this.seedObjectiveReadMapValues(currentActivity, activityObjective, index);
@@ -1676,6 +1685,10 @@ class Scorm2004API extends BaseAPI {
       get learnerId(): string {
         return api.cmi.learner_id;
       },
+      getRunningActivity: () =>
+        this.isInitialized() && !this._scoNavigatedAway
+          ? (this._sequencing?.getCurrentActivity() ?? null)
+          : null,
     };
   }
 
