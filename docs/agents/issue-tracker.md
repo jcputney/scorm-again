@@ -13,6 +13,8 @@ somewhere else.
   Use a heredoc for multiline text.
 - Fetch a ticket with
   `gh issue view <n> --repo jcputney/scorm-again --json number,title,body,labels,comments,blockedBy`.
+  Older `gh` releases reject `blockedBy` and lack `--add-blocked-by` (2.108.0
+  has both). If `gh` rejects the field, upgrade `gh` instead of dropping it.
 - List open issues with `gh issue list --repo jcputney/scorm-again --state open`.
   Filter with `--label` as needed.
 - Change labels with `gh issue edit <n> --repo jcputney/scorm-again --add-label "..."`
