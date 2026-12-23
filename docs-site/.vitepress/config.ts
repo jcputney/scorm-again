@@ -110,6 +110,8 @@ export default defineConfig({
             { text: "Cross-Frame Communication", link: "/docs/lms-integration/cross-frame-communication" },
             { text: "Multi-SCO Support", link: "/docs/lms-integration/multi-sco-support" },
             { text: "API Events Reference", link: "/docs/lms-integration/api-events-reference" },
+            { text: "Data Requirements", link: "/docs/lms-integration/data-requirements" },
+            { text: "Sequencing Integration", link: "/docs/lms-integration/sequencing-integration" },
           ],
         },
         {
@@ -125,6 +127,7 @@ export default defineConfig({
           items: [
             { text: "Offline Support", link: "/docs/advanced/offline-support" },
             { text: "Sequencing", link: "/docs/advanced/sequencing" },
+            { text: "Attempt Limits", link: "/docs/advanced/attempt-limits" },
             {
               text: "Mobile Integration",
               collapsed: false,
@@ -137,6 +140,13 @@ export default defineConfig({
                 { text: "Kotlin Multiplatform", link: "/docs/advanced/mobile/kotlin-multiplatform" },
               ],
             },
+          ],
+        },
+        {
+          text: "Guides",
+          items: [
+            { text: "Common Use Cases", link: "/docs/guides/common-use-cases" },
+            { text: "Troubleshooting", link: "/docs/guides/troubleshooting" },
           ],
         },
         {

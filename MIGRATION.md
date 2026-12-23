@@ -490,5 +490,5 @@ New settings for offline operation:
 ## Need Help?
 
 - [GitHub Issues](https://github.com/jcputney/scorm-again/issues) - Report bugs or ask questions
-- [Documentation](docs/) - Detailed feature documentation
+- [Documentation](https://jcputney.github.io/scorm-again/docs/getting-started/introduction) - Detailed feature documentation
 - Examples: [SCORM 1.2 guide](https://jcputney.github.io/scorm-again/docs/scorm-standards/scorm12-guide) and [SCORM 2004 guide](https://jcputney.github.io/scorm-again/docs/scorm-standards/scorm2004-guide)

@@ -507,7 +507,7 @@ LMS is the library's core function. To be clear about what that access does and 
 | **Start here** | [Installation](https://jcputney.github.io/scorm-again/docs/getting-started/installation) · [Quick start](https://jcputney.github.io/scorm-again/docs/getting-started/quick-start) |
 | **Build an LMS or player** | [LMS integration guide](https://jcputney.github.io/scorm-again/docs/lms-integration/integration-guide) · [Player wrapper guide](https://jcputney.github.io/scorm-again/docs/lms-integration/player-wrapper-guide) · [API events](https://jcputney.github.io/scorm-again/docs/lms-integration/api-events-reference) |
 | **API reference** | [SCORM 1.2](https://jcputney.github.io/scorm-again/docs/api-reference/scorm12-api) · [SCORM 2004](https://jcputney.github.io/scorm-again/docs/api-reference/scorm2004-api) · [Settings](https://jcputney.github.io/scorm-again/docs/configuration/settings-reference) · [Data formats](https://jcputney.github.io/scorm-again/docs/configuration/data-formats) |
-| **Examples** | [SCORM 1.2](https://jcputney.github.io/scorm-again/docs/scorm-standards/scorm12-guide) · [SCORM 2004](https://jcputney.github.io/scorm-again/docs/scorm-standards/scorm2004-guide) · [Common use cases](docs/api_usage/use_cases/common_use_cases.md) · [Troubleshooting](docs/api_usage/troubleshooting/troubleshooting_guide.md) |
+| **Examples** | [SCORM 1.2](https://jcputney.github.io/scorm-again/docs/scorm-standards/scorm12-guide) · [SCORM 2004](https://jcputney.github.io/scorm-again/docs/scorm-standards/scorm2004-guide) · [Common use cases](https://jcputney.github.io/scorm-again/docs/guides/common-use-cases) · [Troubleshooting](https://jcputney.github.io/scorm-again/docs/guides/troubleshooting) |
 
 ## Community and support
 

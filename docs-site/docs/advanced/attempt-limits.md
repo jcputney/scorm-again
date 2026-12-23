@@ -1,3 +1,9 @@
+---
+sidebar_position: 3
+title: Attempt Limits
+description: How attempt limits, resume and duration accounting work in SCORM 2004 sequencing
+---
+
 # Attempt limits, resume and duration accounting
 
 ## Deciding whether another attempt can start

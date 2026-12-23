@@ -1,3 +1,9 @@
+---
+sidebar_position: 2
+title: Troubleshooting
+description: Solutions for common problems with initialization, data persistence, LMS communication and tracking
+---
+
 # scorm-again Troubleshooting Guide
 
 This guide provides solutions for common issues you might encounter when working with scorm-again.
@@ -385,8 +391,8 @@ related to API initialization, data persistence, LMS communication, and more.
 3. **Verify MIME Types**:
    Make sure your server is serving files with the correct MIME types.
 
-4. **Test in SCORM Cloud**:
-   Use SCORM Cloud to test your content outside of your specific LMS to isolate LMS-specific issues.
+4. **Test in Another LMS**:
+   Run your content in a second LMS or a SCORM test harness to isolate LMS-specific issues.
 
 ### Responsive Design Issues
 
