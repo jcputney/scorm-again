@@ -509,6 +509,12 @@ console.log("Completed Modules:", parsedData.completedModules);
 
 ## Handling Interactions
 
+SCORM 2004 RTE section 4.2.9 permits interaction journaling: when a learner answers
+the same question again, append a record at `cmi.interactions._count` using the
+same question ID. The earlier response remains available at its original index.
+Objective IDs must still be unique within `cmi.objectives` and within each
+interaction's `objectives` collection.
+
 A correct-response pattern may repeat an item, for example `a[,]a` for a `sequencing`
 interaction. The exception is `choice`, where each item must be unique, so `a[,]a` is rejected
 with error 406. `numeric` patterns are a range (`min[:]max`) and are not checked for repeats.
@@ -588,6 +594,11 @@ window.API_1484_11.Commit("");
 ```
 
 ### Recording a Fill-in Question
+
+Each item in a fill-in correct response pattern can start with a language tag
+such as `{lang=en}Paris`. An unclosed prefix such as `{lang=en Paris` counts as
+literal text, including after `[,]`. A closed invalid tag such as `{lang=123}`
+returns error 406.
 
 ```javascript
 // Set interaction ID
