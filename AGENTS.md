@@ -28,7 +28,7 @@
 - Maintain/add coverage for new code paths; coverage config excludes generated/types and some facades (see `vitest.config.ts`).
 
 ## Commit & Pull Request Guidelines
-- Use Conventional Commits (e.g., `feat:`, `fix:`, `docs:`). Releases use `standard-version`; do not bump versions manually.
+- Use Conventional Commits (e.g., `feat:`, `fix:`, `docs:`). Releases run in `.github/workflows/release.yml` (see `.github/RELEASE.md`). After each release the workflow sets the next version (the next patch, or the next prerelease number); a minor or major release starts with a PR that sets the new version in `package.json` and `package-lock.json`.
 - Before PR: `npm run lint` and `npm test` (and run integration when applicable).
 - PRs should include: a clear description, linked issues, rationale, and test updates. Update `docs/` or examples when behavior changes.
 
