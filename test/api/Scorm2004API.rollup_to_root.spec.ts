@@ -211,6 +211,40 @@ describe("rollup to the root", () => {
     finish(api, "S1", null, "exit");
     result(api, 0.5, false);
   });
+  it("restores a mapped cluster before its parent when CMI changes trigger rollup", () => {
+    const map = (read: boolean) => [
+      {
+        targetObjectiveID: "shared",
+        readSatisfiedStatus: false,
+        writeSatisfiedStatus: false,
+        readNormalizedMeasure: read,
+        writeNormalizedMeasure: !read,
+      },
+    ];
+    const writer = node("W", [], undefined, 0);
+    writer.primaryObjective!.mapInfo = map(false);
+    const mapped = node("M", [
+      node("B", [node("H", [], undefined, 0.995), node("L", [], undefined, 0.005)]),
+    ]);
+    mapped.primaryObjective!.mapInfo = map(true);
+    const api = new Scorm2004API({
+      logLevel: LogLevelEnum.NONE,
+      sequencing: { activityTree: node("R", [writer, mapped], 0.8), autoRollupOnCMIChange: true },
+    });
+    expect(api.processNavigationRequest("start")).toBe(true);
+    finish(api, "W", "0.8", "{target=H}choice");
+    api.reset();
+    finish(api, "H", "0.8", "{target=L}choice");
+    api.reset();
+    finish(api, "L", "0.8", "{target=L}choice");
+    api.reset();
+    enter(api, "L");
+    expect(api.SetValue("cmi.score.scaled", "0.79")).toBe("true");
+    expect(api.adl.sequencing.activityTree.getActivity("B")!.objectiveNormalizedMeasure).toBe(
+      0.79995,
+    );
+    result(api, 0.8, true);
+  });
   it("evaluates each ancestor once through the root on a stable deep path", () => {
     const ids = Array.from({ length: 32 }, (_, i) => "A" + i);
     const api = start(ids.reduce((child, id) => node(id, [child]), node("leaf")));
