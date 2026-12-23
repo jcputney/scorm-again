@@ -136,8 +136,8 @@ reviews:
       requirements: >-
         Conventional Commits format, "type(scope)!: summary" with an optional scope and an
         optional "!" for a breaking change, because
-        PRs are squash-merged and standard-version builds the version and changelog from the
-        type. Use one of: feat, fix, perf, refactor, docs, test, build, ci, chore. The summary
+        PRs are squash-merged and the PR title becomes the commit message on master.
+        Use one of: feat, fix, perf, refactor, docs, test, build, ci, chore. The summary
         is a lowercase imperative phrase with no trailing period, for example "fix: load
         flattened list items with index 10 and above in order".
 

@@ -491,4 +491,4 @@ New settings for offline operation:
 
 - [GitHub Issues](https://github.com/jcputney/scorm-again/issues) - Report bugs or ask questions
 - [Documentation](docs/) - Detailed feature documentation
-- [Examples](docs/examples/) - Code examples and integration guides
+- [Examples](docs/api_usage/examples/) - Code examples and integration guides

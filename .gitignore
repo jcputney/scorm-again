@@ -20,12 +20,6 @@ coverage
 # nyc test coverage
 .nyc_output
 
-# Grunt intermediate storage (http://gruntjs.com/creating-plugins#storing-task-files)
-.grunt
-
-# Bower dependency directory (https://bower.io/)
-bower_components
-
 # node-waf configuration
 .lock-wscript
 
@@ -57,9 +51,6 @@ typings/
 # dotenv environment variables file
 .env
 
-# next.js build output
-.next
-
 # JetBrains Project Directory
 .idea/
 /reports/
@@ -67,12 +58,6 @@ typings/
 .DS_Store
 test-results.xml
 /.vscode/
-cc-reporter
-cc-reporter.sha256
-cc-reporter.sha256.sig
-codeclimate.0.json
-coverage.total.json
-public-key.asc
 test-results.json
 /test-results/
 scorm-again.zip
@@ -82,9 +67,6 @@ coverage-*
 # Integration test modules
 /test/integration/modules/
 
-# Demo build artifacts (downloaded/copied at deploy time)
-/demo/modules/
-/demo/dist/
 /playwright-report/
 /playwright/.cache/
 summary.md

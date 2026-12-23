@@ -19,7 +19,6 @@
     ],
     "skipLibCheck": true,
     "removeComments": true,
-    "importHelpers": true,
     "forceConsistentCasingInFileNames": true,
     "exactOptionalPropertyTypes": true,
     "strict": true,

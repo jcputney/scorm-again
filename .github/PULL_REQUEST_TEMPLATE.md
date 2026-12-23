@@ -34,7 +34,7 @@
 <!-- Verify that you have completed the following items -->
 - [ ] This PR does not include changes to files under `dist/` (CI will build and commit `dist/` on the default branch)
 - [ ] I have read the [Contribution Guidelines](https://jcputney.github.io/scorm-again/docs/developer/contributing)
-- [ ] My code follows the [TypeScript Style Guide](typescript_guidelines.md)
+- [ ] My code follows the [TypeScript Style Guide](https://github.com/jcputney/scorm-again/blob/master/typescript_guidelines.md)
 - [ ] I have added tests that prove my fix is effective or that my feature works
 - [ ] I have updated the documentation to reflect my changes
 - [ ] I have run `npm run test:min` and all tests pass
@@ -42,7 +42,7 @@
 - [ ] I have checked that my changes do not decrease test coverage
 - [ ] My changes generate no new warnings or errors
 - [ ] I have made corresponding changes to the documentation
-- [ ] My commits follow the [commit message guidelines](CONTRIBUTING.md)
+- [ ] My commits follow the [commit message guidelines](https://github.com/jcputney/scorm-again/blob/master/CONTRIBUTING.md#submitting-changes)
 
 ## Additional Context
 <!-- Add any other context about the pull request here -->

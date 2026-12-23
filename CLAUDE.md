@@ -22,10 +22,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run lint:fix` - Auto-fix linting issues and format code
 - **Important**: Always run `npm run lint:fix` after making changes to ensure code follows project standards
 
-### Release Commands
-- `npm run release:alpha` - Alpha release
-- `npm run release:beta` - Beta release
-- `npm run release` - Full release workflow
+### Releases
+Releases run in CI through `.github/workflows/release.yml`. See `.github/RELEASE.md` for the steps and checks.
 
 ## High-Level Architecture
 
@@ -75,7 +73,7 @@ Each standard has its own CMI implementation in `src/cmi/`:
 
 ### Build System
 The project uses Rollup to create multiple build targets:
-- IIFE bundles for browsers (with Babel for IE11 support)
+- IIFE bundles for browsers (compiled to ES5 by swc for IE11 support and checked by `npm run check:es5`)
 - ES modules for modern bundlers
 - Separate minified versions for production
 - Individual entry points for each API to optimize bundle size
