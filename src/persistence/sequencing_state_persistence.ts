@@ -59,6 +59,8 @@ export interface PersistenceContext {
   sequencing: Sequencing;
   sequencingService: SequencingService | null;
   learnerId: string;
+  /** The activity whose SCO is initialized, if any. */
+  getRunningActivity?: () => Activity | null;
 }
 
 /**
@@ -313,6 +315,7 @@ export class SequencingStatePersistence {
       // Restore sequencing state
       let sequencingRestoreFailed = false;
       let suspensionStateApplied = false;
+      const runningActivityId = this.context.getRunningActivity?.()?.id;
       if (this.context.sequencingService) {
         const overallProcess = this.context.sequencingService.getOverallSequencingProcess();
         if (overallProcess) {
@@ -345,6 +348,14 @@ export class SequencingStatePersistence {
                 root !== null &&
                 isCompleteSuspensionSnapshot(state.suspensionState?.activityTree, root);
             }
+          }
+
+          // The running SCO has already used its marker. Do not let older state bring it back.
+          if (runningActivityId) {
+            this.context.sequencing.activityTree
+              .getActivity(runningActivityId)
+              ?.getAllObjectives()
+              .forEach((objective) => (objective.sharedSatisfactionWithdrawn = false));
           }
 
           // Restore content delivered flag
