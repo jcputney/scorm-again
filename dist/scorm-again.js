@@ -1496,7 +1496,7 @@
       }
       return target;
   }
-  function ownKeys$c(object, enumerableOnly) {
+  function ownKeys$d(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -1504,11 +1504,11 @@
       }
       return keys;
   }
-  function _object_spread_props$c(target, source) {
+  function _object_spread_props$d(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$c(Object(source)).forEach(function(key) {
+          ownKeys$d(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -1544,7 +1544,7 @@
       VALUE_OUT_OF_RANGE: 101,
       DEPENDENCY_NOT_ESTABLISHED: 101
   };
-  var scorm12_errors = _object_spread_props$c(_object_spread$o({}, global_errors), {
+  var scorm12_errors = _object_spread_props$d(_object_spread$o({}, global_errors), {
       TERMINATION_BEFORE_INIT: 301,
       RETRIEVE_BEFORE_INIT: 301,
       STORE_BEFORE_INIT: 301,
@@ -1565,7 +1565,7 @@
       VALUE_OUT_OF_RANGE: 405,
       DEPENDENCY_NOT_ESTABLISHED: 408
   });
-  var scorm2004_errors = _object_spread_props$c(_object_spread$o({}, global_errors), {
+  var scorm2004_errors = _object_spread_props$d(_object_spread$o({}, global_errors), {
       INITIALIZATION_FAILED: 102,
       INITIALIZED: 103,
       TERMINATED: 104,
@@ -1833,7 +1833,7 @@
       }
       return target;
   }
-  function ownKeys$b(object, enumerableOnly) {
+  function ownKeys$c(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -1841,11 +1841,11 @@
       }
       return keys;
   }
-  function _object_spread_props$b(target, source) {
+  function _object_spread_props$c(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$b(Object(source)).forEach(function(key) {
+          ownKeys$c(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -2095,7 +2095,7 @@
                           errorCode: 0
                       }, navigation);
                   }
-                  return _object_spread_props$b(_object_spread$n({}, navigation), {
+                  return _object_spread_props$c(_object_spread$n({}, navigation), {
                       result: httpResult.result,
                       errorCode: typeof httpResult.errorCode === "number" ? httpResult.errorCode : httpResult.result === true || httpResult.result === global_constants.SCORM_TRUE ? 0 : 101
                   });
@@ -5196,6 +5196,24 @@
       }
       return target;
   }
+  function ownKeys$b(object, enumerableOnly) {
+      var keys = Object.keys(object);
+      if (Object.getOwnPropertySymbols) {
+          var symbols = Object.getOwnPropertySymbols(object);
+          keys.push.apply(keys, symbols);
+      }
+      return keys;
+  }
+  function _object_spread_props$b(target, source) {
+      source = source != null ? source : {};
+      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+      else {
+          ownKeys$b(Object(source)).forEach(function(key) {
+              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+          });
+      }
+      return target;
+  }
   function _possible_constructor_return$q(self, call) {
       if (call && (_type_of$15(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$q(self);
@@ -5270,6 +5288,7 @@
           __publicField$14(this, "_progressStatus", false);
           // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
           __publicField$14(this, "_mappedSatisfaction", false);
+          __publicField$14(this, "_sharedSatisfactionWithdrawn", false);
           __publicField$14(this, "_mappedMeasure", false);
           __publicField$14(this, "_mappedProgress", false);
           // Dirty flags for tracking which properties have been modified locally
@@ -5359,6 +5378,15 @@
               set: function set(value) {
                   if (this._satisfiedStatusKnown !== value) this._mappedSatisfaction = false;
                   this._satisfiedStatusKnown = value;
+              }
+          },
+          {
+              key: "sharedSatisfactionWithdrawn",
+              get: /** Another activity set the shared status this objective was showing back to unknown. */ function get() {
+                  return this._sharedSatisfactionWithdrawn;
+              },
+              set: function set(value) {
+                  this._sharedSatisfactionWithdrawn = value;
               }
           },
           {
@@ -5725,6 +5753,7 @@
                       this._satisfiedStatusKnown = true;
                       this._progressStatus = true;
                   } else if (this._satisfiedByMeasure ? state.normalizedMeasureKnown === false && this._mappedMeasure : state.satisfiedStatusKnown === false && this._mappedSatisfaction) {
+                      this._sharedSatisfactionWithdrawn = !this._satisfiedByMeasure;
                       this._mappedSatisfaction = false;
                       this._satisfiedStatus = false;
                       this._satisfiedStatusKnown = false;
@@ -5773,6 +5802,7 @@
      * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score map fields are unknown until transferred or read
      */ key: "resetState",
               value: function resetState() {
+                  this._sharedSatisfactionWithdrawn = false;
                   this._mappedSatisfaction = false;
                   this._mappedMeasure = false;
                   this._mappedProgress = false;
@@ -7445,9 +7475,12 @@
      */ key: "getObjectiveStateSnapshot",
               value: function getObjectiveStateSnapshot() {
                   var _this_progressMeasure;
-                  var primarySnapshot = this._primaryObjective ? {
+                  var primarySnapshot = this._primaryObjective ? _object_spread_props$b(_object_spread$l({
                       id: this._primaryObjective.id,
-                      satisfiedStatus: this.objectiveSatisfiedStatus,
+                      satisfiedStatus: this.objectiveSatisfiedStatus
+                  }, this._primaryObjective.sharedSatisfactionWithdrawn && {
+                      sharedSatisfactionWithdrawn: true
+                  }), {
                       measureStatus: this.objectiveMeasureStatus,
                       normalizedMeasure: this.objectiveNormalizedMeasure,
                       rawScore: this._primaryObjective.rawScore,
@@ -7462,11 +7495,14 @@
                       completionStatus: this._primaryObjective.completionStatus,
                       satisfiedByMeasure: this._primaryObjective.satisfiedByMeasure,
                       minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure
-                  } : null;
+                  }) : null;
                   var additionalSnapshots = this._objectives.map(function(objective) {
-                      return {
+                      return _object_spread_props$b(_object_spread$l({
                           id: objective.id,
-                          satisfiedStatus: objective.satisfiedStatus,
+                          satisfiedStatus: objective.satisfiedStatus
+                      }, objective.sharedSatisfactionWithdrawn && {
+                          sharedSatisfactionWithdrawn: true
+                      }), {
                           measureStatus: objective.measureStatus,
                           normalizedMeasure: objective.normalizedMeasure,
                           rawScore: objective.rawScore,
@@ -7481,7 +7517,7 @@
                           completionStatus: objective.completionStatus,
                           satisfiedByMeasure: objective.satisfiedByMeasure,
                           minNormalizedMeasure: objective.minNormalizedMeasure
-                      };
+                      });
                   });
                   return {
                       primary: primarySnapshot,
@@ -7510,7 +7546,7 @@
                   if (snapshot.primary) {
                       var primary = this.getObjectiveById(snapshot.primary.id);
                       if (primary && primary.isPrimary) {
-                          var _state_satisfiedByMeasure;
+                          var _state_satisfiedByMeasure, _state_sharedSatisfactionWithdrawn;
                           var state = snapshot.primary;
                           primary.objective.satisfiedByMeasure = (_state_satisfiedByMeasure = state.satisfiedByMeasure) !== null && _state_satisfiedByMeasure !== void 0 ? _state_satisfiedByMeasure : primary.objective.satisfiedByMeasure;
                           primary.objective.minNormalizedMeasure = state.minNormalizedMeasure !== void 0 ? state.minNormalizedMeasure : primary.objective.minNormalizedMeasure;
@@ -7520,6 +7556,7 @@
                               this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
                           }
                           this.applyObjectiveScoreSnapshot(primary.objective, state);
+                          primary.objective.sharedSatisfactionWithdrawn = (_state_sharedSatisfactionWithdrawn = state.sharedSatisfactionWithdrawn) !== null && _state_sharedSatisfactionWithdrawn !== void 0 ? _state_sharedSatisfactionWithdrawn : false;
                           primary.objective.clearAllDirty();
                       }
                   }
@@ -7529,7 +7566,7 @@
                           var state1 = _step.value;
                           var match = this.getObjectiveById(state1.id);
                           if (match && !match.isPrimary) {
-                              var _state_satisfiedByMeasure1;
+                              var _state_satisfiedByMeasure1, _state_sharedSatisfactionWithdrawn1;
                               var objective = match.objective;
                               objective.satisfiedStatus = state1.satisfiedStatus;
                               objective.measureStatus = state1.measureStatus;
@@ -7540,6 +7577,7 @@
                               this.applyObjectiveScoreSnapshot(objective, state1);
                               objective.satisfiedByMeasure = (_state_satisfiedByMeasure1 = state1.satisfiedByMeasure) !== null && _state_satisfiedByMeasure1 !== void 0 ? _state_satisfiedByMeasure1 : objective.satisfiedByMeasure;
                               objective.minNormalizedMeasure = state1.minNormalizedMeasure !== void 0 ? state1.minNormalizedMeasure : objective.minNormalizedMeasure;
+                              objective.sharedSatisfactionWithdrawn = (_state_sharedSatisfactionWithdrawn1 = state1.sharedSatisfactionWithdrawn) !== null && _state_sharedSatisfactionWithdrawn1 !== void 0 ? _state_sharedSatisfactionWithdrawn1 : false;
                               objective.clearAllDirty();
                           }
                       }
@@ -7746,10 +7784,13 @@
                       selectionCountStatus: this._sequencingControls.selectionCountStatus,
                       reorderChildren: this._sequencingControls.reorderChildren,
                       // Objective state preservation
-                      primaryObjective: this._primaryObjective ? {
+                      primaryObjective: this._primaryObjective ? _object_spread_props$b(_object_spread$l({
                           id: this._primaryObjective.id,
                           satisfiedStatus: this._primaryObjective.satisfiedStatus,
-                          satisfiedStatusKnown: this._primaryObjective.satisfiedStatusKnown,
+                          satisfiedStatusKnown: this._primaryObjective.satisfiedStatusKnown
+                      }, this._primaryObjective.sharedSatisfactionWithdrawn && {
+                          sharedSatisfactionWithdrawn: true
+                      }), {
                           measureStatus: this._primaryObjective.measureStatus,
                           normalizedMeasure: this._primaryObjective.normalizedMeasure,
                           rawScore: this._primaryObjective.rawScore,
@@ -7765,12 +7806,15 @@
                           minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure,
                           progressStatus: this._primaryObjective.progressStatus,
                           mapInfo: this._primaryObjective.mapInfo
-                      } : null,
+                      }) : null,
                       objectives: this._objectives.map(function(obj) {
-                          return {
+                          return _object_spread_props$b(_object_spread$l({
                               id: obj.id,
                               satisfiedStatus: obj.satisfiedStatus,
-                              satisfiedStatusKnown: obj.satisfiedStatusKnown,
+                              satisfiedStatusKnown: obj.satisfiedStatusKnown
+                          }, obj.sharedSatisfactionWithdrawn && {
+                              sharedSatisfactionWithdrawn: true
+                          }), {
                               measureStatus: obj.measureStatus,
                               normalizedMeasure: obj.normalizedMeasure,
                               rawScore: obj.rawScore,
@@ -7786,7 +7830,7 @@
                               minNormalizedMeasure: obj.minNormalizedMeasure,
                               progressStatus: obj.progressStatus,
                               mapInfo: obj.mapInfo
-                          };
+                          });
                       }),
                       // Recursively save children state
                       children: this._children.map(function(child) {
@@ -7870,7 +7914,7 @@
                       this._processedChildren = null;
                   }
                   if (state.primaryObjective && this._primaryObjective) {
-                      var _objectiveState_satisfiedStatus, _objectiveState_satisfiedStatusKnown, _objectiveState_measureStatus, _objectiveState_normalizedMeasure, _objectiveState_progressMeasure, _objectiveState_progressMeasureStatus, _objectiveState_completionStatus, _objectiveState_progressStatus;
+                      var _objectiveState_satisfiedStatus, _objectiveState_satisfiedStatusKnown, _objectiveState_measureStatus, _objectiveState_normalizedMeasure, _objectiveState_progressMeasure, _objectiveState_progressMeasureStatus, _objectiveState_completionStatus, _objectiveState_progressStatus, _objectiveState_sharedSatisfactionWithdrawn;
                       var objective = this._primaryObjective;
                       var objectiveState = state.primaryObjective;
                       objective.satisfiedStatus = (_objectiveState_satisfiedStatus = objectiveState.satisfiedStatus) !== null && _objectiveState_satisfiedStatus !== void 0 ? _objectiveState_satisfiedStatus : objective.satisfiedStatus;
@@ -7896,6 +7940,7 @@
                           objective.maxScore = objectiveState.maxScore;
                           objective.maxScoreKnown = (_objectiveState_maxScoreKnown = objectiveState.maxScoreKnown) !== null && _objectiveState_maxScoreKnown !== void 0 ? _objectiveState_maxScoreKnown : objectiveState.maxScore !== "";
                       }
+                      objective.sharedSatisfactionWithdrawn = (_objectiveState_sharedSatisfactionWithdrawn = objectiveState.sharedSatisfactionWithdrawn) !== null && _objectiveState_sharedSatisfactionWithdrawn !== void 0 ? _objectiveState_sharedSatisfactionWithdrawn : false;
                       objective.clearAllDirty();
                   }
                   if (state.objectives) {
@@ -7907,7 +7952,7 @@
                                   return o.id === objState.id;
                               });
                               if (objective) {
-                                  var _objState_satisfiedStatus, _objState_satisfiedStatusKnown, _objState_measureStatus, _objState_normalizedMeasure, _objState_progressMeasure, _objState_progressMeasureStatus, _objState_completionStatus, _objState_progressStatus;
+                                  var _objState_satisfiedStatus, _objState_satisfiedStatusKnown, _objState_measureStatus, _objState_normalizedMeasure, _objState_progressMeasure, _objState_progressMeasureStatus, _objState_completionStatus, _objState_progressStatus, _objState_sharedSatisfactionWithdrawn;
                                   objective.satisfiedStatus = (_objState_satisfiedStatus = objState.satisfiedStatus) !== null && _objState_satisfiedStatus !== void 0 ? _objState_satisfiedStatus : objective.satisfiedStatus;
                                   objective.satisfiedStatusKnown = (_objState_satisfiedStatusKnown = objState.satisfiedStatusKnown) !== null && _objState_satisfiedStatusKnown !== void 0 ? _objState_satisfiedStatusKnown : objective.satisfiedStatusKnown;
                                   objective.measureStatus = (_objState_measureStatus = objState.measureStatus) !== null && _objState_measureStatus !== void 0 ? _objState_measureStatus : objective.measureStatus;
@@ -7931,6 +7976,7 @@
                                       objective.maxScore = objState.maxScore;
                                       objective.maxScoreKnown = (_objState_maxScoreKnown = objState.maxScoreKnown) !== null && _objState_maxScoreKnown !== void 0 ? _objState_maxScoreKnown : objState.maxScore !== "";
                                   }
+                                  objective.sharedSatisfactionWithdrawn = (_objState_sharedSatisfactionWithdrawn = objState.sharedSatisfactionWithdrawn) !== null && _objState_sharedSatisfactionWithdrawn !== void 0 ? _objState_sharedSatisfactionWithdrawn : false;
                                   objective.clearAllDirty();
                               }
                           };
@@ -38760,7 +38806,7 @@
               value: function deserializeSequencingState(stateData) {
                   var _this = this;
                   try {
-                      var _settings_sequencingStatePersistence;
+                      var _settings_sequencingStatePersistence, _this_context_getRunningActivity, _this_context_getRunningActivity1, _this_context;
                       var state = JSON.parse(stateData);
                       var settings = this.context.getSettings();
                       var expectedVersion = ((_settings_sequencingStatePersistence = settings.sequencingStatePersistence) === null || _settings_sequencingStatePersistence === void 0 ? void 0 : _settings_sequencingStatePersistence.stateVersion) || "1.0";
@@ -38772,6 +38818,7 @@
                       }
                       var sequencingRestoreFailed = false;
                       var suspensionStateApplied = false;
+                      var runningActivityId = (_this_context_getRunningActivity1 = (_this_context = this.context).getRunningActivity) === null || _this_context_getRunningActivity1 === void 0 ? void 0 : (_this_context_getRunningActivity = _this_context_getRunningActivity1.call(_this_context)) === null || _this_context_getRunningActivity === void 0 ? void 0 : _this_context_getRunningActivity.id;
                       if (this.context.sequencingService) {
                           var overallProcess = this.context.sequencingService.getOverallSequencingProcess();
                           if (overallProcess) {
@@ -38786,6 +38833,12 @@
                                       var root = this.context.sequencing.activityTree.root;
                                       suspensionStateApplied = root !== null && isCompleteSuspensionSnapshot((_state_suspensionState = state.suspensionState) === null || _state_suspensionState === void 0 ? void 0 : _state_suspensionState.activityTree, root);
                                   }
+                              }
+                              if (runningActivityId) {
+                                  var _this_context_sequencing_activityTree_getActivity;
+                                  (_this_context_sequencing_activityTree_getActivity = this.context.sequencing.activityTree.getActivity(runningActivityId)) === null || _this_context_sequencing_activityTree_getActivity === void 0 ? void 0 : _this_context_sequencing_activityTree_getActivity.getAllObjectives().forEach(function(objective) {
+                                      return objective.sharedSatisfactionWithdrawn = false;
+                                  });
                               }
                               if (state.sequencing && state.contentDelivered) {
                                   overallProcess.setContentDelivered(true);
@@ -39870,6 +39923,26 @@
                       return;
                   }
                   this.seedCurrentActivityObjectives(currentActivity);
+                  var _iteratorNormalCompletion = true, _didIteratorError = false, _iteratorError = undefined;
+                  try {
+                      for(var _iterator = currentActivity.getAllObjectives()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true){
+                          var objective = _step.value;
+                          objective.sharedSatisfactionWithdrawn = false;
+                      }
+                  } catch (err) {
+                      _didIteratorError = true;
+                      _iteratorError = err;
+                  } finally{
+                      try {
+                          if (!_iteratorNormalCompletion && _iterator.return != null) {
+                              _iterator.return();
+                          }
+                      } finally{
+                          if (_didIteratorError) {
+                              throw _iteratorError;
+                          }
+                      }
+                  }
               }
           },
           {
@@ -39905,9 +39978,13 @@
                           if (cmiObjective && this.cmi.objectives.initialized && !cmiObjective.initialized) {
                               cmiObjective.initialize();
                           }
+                          var element = "cmi.objectives.".concat(index, ".success_status");
                           var successStatus = this.getActivityObjectiveSuccessStatus(activityObjective);
+                          if (successStatus === null && activityObjective.sharedSatisfactionWithdrawn && !this._runtimeSetCMIElements.has(element)) {
+                              successStatus = SuccessStatus.UNKNOWN;
+                          }
                           if (successStatus) {
-                              this._commonSetCMIValue("SeedActivityObjective", true, "cmi.objectives.".concat(index, ".success_status"), successStatus);
+                              this._commonSetCMIValue("SeedActivityObjective", true, element, successStatus);
                           }
                           this.seedObjectiveReadMapValues(currentActivity, activityObjective, index);
                       }
@@ -41027,6 +41104,11 @@
                       sequencingService: this._sequencingService,
                       get learnerId () {
                           return api.cmi.learner_id;
+                      },
+                      getRunningActivity: function getRunningActivity() {
+                          var _ref;
+                          var _this__sequencing;
+                          return _this.isInitialized() && !_this._scoNavigatedAway ? (_ref = (_this__sequencing = _this._sequencing) === null || _this__sequencing === void 0 ? void 0 : _this__sequencing.getCurrentActivity()) !== null && _ref !== void 0 ? _ref : null : null;
                       }
                   };
               }

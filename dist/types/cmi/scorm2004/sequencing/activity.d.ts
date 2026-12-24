@@ -51,6 +51,7 @@ export interface ActivityObjectiveState {
     satisfiedByMeasure?: boolean;
     minNormalizedMeasure?: number | null;
     progressStatus: boolean;
+    sharedSatisfactionWithdrawn?: boolean;
 }
 export interface ActivityObjectiveScoreState {
     rawScore?: string;
@@ -107,6 +108,7 @@ export declare class ActivityObjective {
     private _completionStatus;
     private _progressStatus;
     private _mappedSatisfaction;
+    private _sharedSatisfactionWithdrawn;
     private _mappedMeasure;
     private _mappedProgress;
     private _satisfiedStatusDirty;
@@ -131,6 +133,8 @@ export declare class ActivityObjective {
     set satisfiedStatus(value: boolean);
     get satisfiedStatusKnown(): boolean;
     set satisfiedStatusKnown(value: boolean);
+    get sharedSatisfactionWithdrawn(): boolean;
+    set sharedSatisfactionWithdrawn(value: boolean);
     get measureStatus(): boolean;
     set measureStatus(value: boolean);
     get normalizedMeasure(): number;

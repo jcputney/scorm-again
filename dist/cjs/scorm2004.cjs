@@ -3233,6 +3233,7 @@ class ActivityObjective {
   _progressStatus = false;
   // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
   _mappedSatisfaction = false;
+  _sharedSatisfactionWithdrawn = false;
   _mappedMeasure = false;
   _mappedProgress = false;
   // Dirty flags for tracking which properties have been modified locally
@@ -3299,6 +3300,13 @@ class ActivityObjective {
   set satisfiedStatusKnown(value) {
     if (this._satisfiedStatusKnown !== value) this._mappedSatisfaction = false;
     this._satisfiedStatusKnown = value;
+  }
+  /** Another activity set the shared status this objective was showing back to unknown. */
+  get sharedSatisfactionWithdrawn() {
+    return this._sharedSatisfactionWithdrawn;
+  }
+  set sharedSatisfactionWithdrawn(value) {
+    this._sharedSatisfactionWithdrawn = value;
   }
   get measureStatus() {
     return this._measureStatus;
@@ -3621,6 +3629,7 @@ class ActivityObjective {
       this._satisfiedStatusKnown = true;
       this._progressStatus = true;
     } else if (this._satisfiedByMeasure ? state.normalizedMeasureKnown === false && this._mappedMeasure : state.satisfiedStatusKnown === false && this._mappedSatisfaction) {
+      this._sharedSatisfactionWithdrawn = !this._satisfiedByMeasure;
       this._mappedSatisfaction = false;
       this._satisfiedStatus = false;
       this._satisfiedStatusKnown = false;
@@ -3667,6 +3676,7 @@ class ActivityObjective {
    * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score map fields are unknown until transferred or read
    */
   resetState() {
+    this._sharedSatisfactionWithdrawn = false;
     this._mappedSatisfaction = false;
     this._mappedMeasure = false;
     this._mappedProgress = false;
@@ -5086,6 +5096,9 @@ class Activity extends BaseCMI {
     const primarySnapshot = this._primaryObjective ? {
       id: this._primaryObjective.id,
       satisfiedStatus: this.objectiveSatisfiedStatus,
+      ...this._primaryObjective.sharedSatisfactionWithdrawn && {
+        sharedSatisfactionWithdrawn: true
+      },
       measureStatus: this.objectiveMeasureStatus,
       normalizedMeasure: this.objectiveNormalizedMeasure,
       rawScore: this._primaryObjective.rawScore,
@@ -5104,6 +5117,7 @@ class Activity extends BaseCMI {
     const additionalSnapshots = this._objectives.map((objective) => ({
       id: objective.id,
       satisfiedStatus: objective.satisfiedStatus,
+      ...objective.sharedSatisfactionWithdrawn && { sharedSatisfactionWithdrawn: true },
       measureStatus: objective.measureStatus,
       normalizedMeasure: objective.normalizedMeasure,
       rawScore: objective.rawScore,
@@ -5161,6 +5175,7 @@ class Activity extends BaseCMI {
           this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
         }
         this.applyObjectiveScoreSnapshot(primary.objective, state);
+        primary.objective.sharedSatisfactionWithdrawn = state.sharedSatisfactionWithdrawn ?? false;
         primary.objective.clearAllDirty();
       }
     }
@@ -5177,6 +5192,7 @@ class Activity extends BaseCMI {
         this.applyObjectiveScoreSnapshot(objective, state);
         objective.satisfiedByMeasure = state.satisfiedByMeasure ?? objective.satisfiedByMeasure;
         objective.minNormalizedMeasure = state.minNormalizedMeasure !== void 0 ? state.minNormalizedMeasure : objective.minNormalizedMeasure;
+        objective.sharedSatisfactionWithdrawn = state.sharedSatisfactionWithdrawn ?? false;
         objective.clearAllDirty();
       }
     }
@@ -5356,6 +5372,9 @@ class Activity extends BaseCMI {
         id: this._primaryObjective.id,
         satisfiedStatus: this._primaryObjective.satisfiedStatus,
         satisfiedStatusKnown: this._primaryObjective.satisfiedStatusKnown,
+        ...this._primaryObjective.sharedSatisfactionWithdrawn && {
+          sharedSatisfactionWithdrawn: true
+        },
         measureStatus: this._primaryObjective.measureStatus,
         normalizedMeasure: this._primaryObjective.normalizedMeasure,
         rawScore: this._primaryObjective.rawScore,
@@ -5376,6 +5395,7 @@ class Activity extends BaseCMI {
         id: obj.id,
         satisfiedStatus: obj.satisfiedStatus,
         satisfiedStatusKnown: obj.satisfiedStatusKnown,
+        ...obj.sharedSatisfactionWithdrawn && { sharedSatisfactionWithdrawn: true },
         measureStatus: obj.measureStatus,
         normalizedMeasure: obj.normalizedMeasure,
         rawScore: obj.rawScore,
@@ -5482,6 +5502,7 @@ class Activity extends BaseCMI {
         objective.maxScore = objectiveState.maxScore;
         objective.maxScoreKnown = objectiveState.maxScoreKnown ?? objectiveState.maxScore !== "";
       }
+      objective.sharedSatisfactionWithdrawn = objectiveState.sharedSatisfactionWithdrawn ?? false;
       objective.clearAllDirty();
     }
     if (state.objectives) {
@@ -5508,6 +5529,7 @@ class Activity extends BaseCMI {
             objective.maxScore = objState.maxScore;
             objective.maxScoreKnown = objState.maxScoreKnown ?? objState.maxScore !== "";
           }
+          objective.sharedSatisfactionWithdrawn = objState.sharedSatisfactionWithdrawn ?? false;
           objective.clearAllDirty();
         }
       }
@@ -24603,6 +24625,7 @@ class SequencingStatePersistence {
       }
       let sequencingRestoreFailed = false;
       let suspensionStateApplied = false;
+      const runningActivityId = this.context.getRunningActivity?.()?.id;
       if (this.context.sequencingService) {
         const overallProcess = this.context.sequencingService.getOverallSequencingProcess();
         if (overallProcess) {
@@ -24620,6 +24643,9 @@ class SequencingStatePersistence {
               const root = this.context.sequencing.activityTree.root;
               suspensionStateApplied = root !== null && isCompleteSuspensionSnapshot(state.suspensionState?.activityTree, root);
             }
+          }
+          if (runningActivityId) {
+            this.context.sequencing.activityTree.getActivity(runningActivityId)?.getAllObjectives().forEach((objective) => objective.sharedSatisfactionWithdrawn = false);
           }
           if (state.sequencing && state.contentDelivered) {
             overallProcess.setContentDelivered(true);
@@ -25156,6 +25182,9 @@ class Scorm2004API extends BaseAPI {
       return;
     }
     this.seedCurrentActivityObjectives(currentActivity);
+    for (const objective of currentActivity.getAllObjectives()) {
+      objective.sharedSatisfactionWithdrawn = false;
+    }
   }
   /**
    * Seed CMI objectives from primary and secondary activity objectives.
@@ -25185,14 +25214,13 @@ class Scorm2004API extends BaseAPI {
       if (cmiObjective && this.cmi.objectives.initialized && !cmiObjective.initialized) {
         cmiObjective.initialize();
       }
-      const successStatus = this.getActivityObjectiveSuccessStatus(activityObjective);
+      const element = `cmi.objectives.${index}.success_status`;
+      let successStatus = this.getActivityObjectiveSuccessStatus(activityObjective);
+      if (successStatus === null && activityObjective.sharedSatisfactionWithdrawn && !this._runtimeSetCMIElements.has(element)) {
+        successStatus = SuccessStatus.UNKNOWN;
+      }
       if (successStatus) {
-        this._commonSetCMIValue(
-          "SeedActivityObjective",
-          true,
-          `cmi.objectives.${index}.success_status`,
-          successStatus
-        );
+        this._commonSetCMIValue("SeedActivityObjective", true, element, successStatus);
       }
       this.seedObjectiveReadMapValues(currentActivity, activityObjective, index);
     }
@@ -26188,7 +26216,8 @@ class Scorm2004API extends BaseAPI {
       sequencingService: this._sequencingService,
       get learnerId() {
         return api.cmi.learner_id;
-      }
+      },
+      getRunningActivity: () => this.isInitialized() && !this._scoNavigatedAway ? this._sequencing?.getCurrentActivity() ?? null : null
     };
   }
   /**

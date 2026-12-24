@@ -1345,7 +1345,7 @@ this.Scorm12API = (function () {
       }
       return target;
   }
-  function ownKeys$5(object, enumerableOnly) {
+  function ownKeys$6(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -1353,11 +1353,11 @@ this.Scorm12API = (function () {
       }
       return keys;
   }
-  function _object_spread_props$5(target, source) {
+  function _object_spread_props$6(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$5(Object(source)).forEach(function(key) {
+          ownKeys$6(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -1393,7 +1393,7 @@ this.Scorm12API = (function () {
       VALUE_OUT_OF_RANGE: 101,
       DEPENDENCY_NOT_ESTABLISHED: 101
   };
-  var scorm12_errors = _object_spread_props$5(_object_spread$9({}, global_errors), {
+  var scorm12_errors = _object_spread_props$6(_object_spread$9({}, global_errors), {
       TERMINATION_BEFORE_INIT: 301,
       RETRIEVE_BEFORE_INIT: 301,
       STORE_BEFORE_INIT: 301,
@@ -1414,7 +1414,7 @@ this.Scorm12API = (function () {
       VALUE_OUT_OF_RANGE: 405,
       DEPENDENCY_NOT_ESTABLISHED: 408
   });
-  var scorm2004_errors = _object_spread_props$5(_object_spread$9({}, global_errors), {
+  var scorm2004_errors = _object_spread_props$6(_object_spread$9({}, global_errors), {
       INITIALIZATION_FAILED: 102,
       INITIALIZED: 103,
       TERMINATED: 104,
@@ -1677,7 +1677,7 @@ this.Scorm12API = (function () {
       }
       return target;
   }
-  function ownKeys$4(object, enumerableOnly) {
+  function ownKeys$5(object, enumerableOnly) {
       var keys = Object.keys(object);
       if (Object.getOwnPropertySymbols) {
           var symbols = Object.getOwnPropertySymbols(object);
@@ -1685,11 +1685,11 @@ this.Scorm12API = (function () {
       }
       return keys;
   }
-  function _object_spread_props$4(target, source) {
+  function _object_spread_props$5(target, source) {
       source = source != null ? source : {};
       if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
       else {
-          ownKeys$4(Object(source)).forEach(function(key) {
+          ownKeys$5(Object(source)).forEach(function(key) {
               Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
           });
       }
@@ -1939,7 +1939,7 @@ this.Scorm12API = (function () {
                           errorCode: 0
                       }, navigation);
                   }
-                  return _object_spread_props$4(_object_spread$8({}, navigation), {
+                  return _object_spread_props$5(_object_spread$8({}, navigation), {
                       result: httpResult.result,
                       errorCode: typeof httpResult.errorCode === "number" ? httpResult.errorCode : httpResult.result === true || httpResult.result === global_constants.SCORM_TRUE ? 0 : 101
                   });
@@ -4842,6 +4842,24 @@ this.Scorm12API = (function () {
       }
       return target;
   }
+  function ownKeys$4(object, enumerableOnly) {
+      var keys = Object.keys(object);
+      if (Object.getOwnPropertySymbols) {
+          var symbols = Object.getOwnPropertySymbols(object);
+          keys.push.apply(keys, symbols);
+      }
+      return keys;
+  }
+  function _object_spread_props$4(target, source) {
+      source = source != null ? source : {};
+      if (Object.getOwnPropertyDescriptors) Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+      else {
+          ownKeys$4(Object(source)).forEach(function(key) {
+              Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key));
+          });
+      }
+      return target;
+  }
   function _possible_constructor_return$a(self, call) {
       if (call && (_type_of$j(call) === "object" || typeof call === "function")) return call;
       return _assert_this_initialized$a(self);
@@ -4916,6 +4934,7 @@ this.Scorm12API = (function () {
           __publicField$j(this, "_progressStatus", false);
           // SN 4.2.1.7: an unknown shared value invalidates only a previous read copy.
           __publicField$j(this, "_mappedSatisfaction", false);
+          __publicField$j(this, "_sharedSatisfactionWithdrawn", false);
           __publicField$j(this, "_mappedMeasure", false);
           __publicField$j(this, "_mappedProgress", false);
           // Dirty flags for tracking which properties have been modified locally
@@ -5005,6 +5024,15 @@ this.Scorm12API = (function () {
               set: function set(value) {
                   if (this._satisfiedStatusKnown !== value) this._mappedSatisfaction = false;
                   this._satisfiedStatusKnown = value;
+              }
+          },
+          {
+              key: "sharedSatisfactionWithdrawn",
+              get: /** Another activity set the shared status this objective was showing back to unknown. */ function get() {
+                  return this._sharedSatisfactionWithdrawn;
+              },
+              set: function set(value) {
+                  this._sharedSatisfactionWithdrawn = value;
               }
           },
           {
@@ -5371,6 +5399,7 @@ this.Scorm12API = (function () {
                       this._satisfiedStatusKnown = true;
                       this._progressStatus = true;
                   } else if (this._satisfiedByMeasure ? state.normalizedMeasureKnown === false && this._mappedMeasure : state.satisfiedStatusKnown === false && this._mappedSatisfaction) {
+                      this._sharedSatisfactionWithdrawn = !this._satisfiedByMeasure;
                       this._mappedSatisfaction = false;
                       this._satisfiedStatus = false;
                       this._satisfiedStatusKnown = false;
@@ -5419,6 +5448,7 @@ this.Scorm12API = (function () {
      * @spec SCORM 2004 4th Ed. ADLSEQ objectives extension - score map fields are unknown until transferred or read
      */ key: "resetState",
               value: function resetState() {
+                  this._sharedSatisfactionWithdrawn = false;
                   this._mappedSatisfaction = false;
                   this._mappedMeasure = false;
                   this._mappedProgress = false;
@@ -7091,9 +7121,12 @@ this.Scorm12API = (function () {
      */ key: "getObjectiveStateSnapshot",
               value: function getObjectiveStateSnapshot() {
                   var _this_progressMeasure;
-                  var primarySnapshot = this._primaryObjective ? {
+                  var primarySnapshot = this._primaryObjective ? _object_spread_props$4(_object_spread$6({
                       id: this._primaryObjective.id,
-                      satisfiedStatus: this.objectiveSatisfiedStatus,
+                      satisfiedStatus: this.objectiveSatisfiedStatus
+                  }, this._primaryObjective.sharedSatisfactionWithdrawn && {
+                      sharedSatisfactionWithdrawn: true
+                  }), {
                       measureStatus: this.objectiveMeasureStatus,
                       normalizedMeasure: this.objectiveNormalizedMeasure,
                       rawScore: this._primaryObjective.rawScore,
@@ -7108,11 +7141,14 @@ this.Scorm12API = (function () {
                       completionStatus: this._primaryObjective.completionStatus,
                       satisfiedByMeasure: this._primaryObjective.satisfiedByMeasure,
                       minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure
-                  } : null;
+                  }) : null;
                   var additionalSnapshots = this._objectives.map(function(objective) {
-                      return {
+                      return _object_spread_props$4(_object_spread$6({
                           id: objective.id,
-                          satisfiedStatus: objective.satisfiedStatus,
+                          satisfiedStatus: objective.satisfiedStatus
+                      }, objective.sharedSatisfactionWithdrawn && {
+                          sharedSatisfactionWithdrawn: true
+                      }), {
                           measureStatus: objective.measureStatus,
                           normalizedMeasure: objective.normalizedMeasure,
                           rawScore: objective.rawScore,
@@ -7127,7 +7163,7 @@ this.Scorm12API = (function () {
                           completionStatus: objective.completionStatus,
                           satisfiedByMeasure: objective.satisfiedByMeasure,
                           minNormalizedMeasure: objective.minNormalizedMeasure
-                      };
+                      });
                   });
                   return {
                       primary: primarySnapshot,
@@ -7156,7 +7192,7 @@ this.Scorm12API = (function () {
                   if (snapshot.primary) {
                       var primary = this.getObjectiveById(snapshot.primary.id);
                       if (primary && primary.isPrimary) {
-                          var _state_satisfiedByMeasure;
+                          var _state_satisfiedByMeasure, _state_sharedSatisfactionWithdrawn;
                           var state = snapshot.primary;
                           primary.objective.satisfiedByMeasure = (_state_satisfiedByMeasure = state.satisfiedByMeasure) !== null && _state_satisfiedByMeasure !== void 0 ? _state_satisfiedByMeasure : primary.objective.satisfiedByMeasure;
                           primary.objective.minNormalizedMeasure = state.minNormalizedMeasure !== void 0 ? state.minNormalizedMeasure : primary.objective.minNormalizedMeasure;
@@ -7166,6 +7202,7 @@ this.Scorm12API = (function () {
                               this._isCompleted = this._completionStatus === CompletionStatus.COMPLETED;
                           }
                           this.applyObjectiveScoreSnapshot(primary.objective, state);
+                          primary.objective.sharedSatisfactionWithdrawn = (_state_sharedSatisfactionWithdrawn = state.sharedSatisfactionWithdrawn) !== null && _state_sharedSatisfactionWithdrawn !== void 0 ? _state_sharedSatisfactionWithdrawn : false;
                           primary.objective.clearAllDirty();
                       }
                   }
@@ -7175,7 +7212,7 @@ this.Scorm12API = (function () {
                           var state1 = _step.value;
                           var match = this.getObjectiveById(state1.id);
                           if (match && !match.isPrimary) {
-                              var _state_satisfiedByMeasure1;
+                              var _state_satisfiedByMeasure1, _state_sharedSatisfactionWithdrawn1;
                               var objective = match.objective;
                               objective.satisfiedStatus = state1.satisfiedStatus;
                               objective.measureStatus = state1.measureStatus;
@@ -7186,6 +7223,7 @@ this.Scorm12API = (function () {
                               this.applyObjectiveScoreSnapshot(objective, state1);
                               objective.satisfiedByMeasure = (_state_satisfiedByMeasure1 = state1.satisfiedByMeasure) !== null && _state_satisfiedByMeasure1 !== void 0 ? _state_satisfiedByMeasure1 : objective.satisfiedByMeasure;
                               objective.minNormalizedMeasure = state1.minNormalizedMeasure !== void 0 ? state1.minNormalizedMeasure : objective.minNormalizedMeasure;
+                              objective.sharedSatisfactionWithdrawn = (_state_sharedSatisfactionWithdrawn1 = state1.sharedSatisfactionWithdrawn) !== null && _state_sharedSatisfactionWithdrawn1 !== void 0 ? _state_sharedSatisfactionWithdrawn1 : false;
                               objective.clearAllDirty();
                           }
                       }
@@ -7392,10 +7430,13 @@ this.Scorm12API = (function () {
                       selectionCountStatus: this._sequencingControls.selectionCountStatus,
                       reorderChildren: this._sequencingControls.reorderChildren,
                       // Objective state preservation
-                      primaryObjective: this._primaryObjective ? {
+                      primaryObjective: this._primaryObjective ? _object_spread_props$4(_object_spread$6({
                           id: this._primaryObjective.id,
                           satisfiedStatus: this._primaryObjective.satisfiedStatus,
-                          satisfiedStatusKnown: this._primaryObjective.satisfiedStatusKnown,
+                          satisfiedStatusKnown: this._primaryObjective.satisfiedStatusKnown
+                      }, this._primaryObjective.sharedSatisfactionWithdrawn && {
+                          sharedSatisfactionWithdrawn: true
+                      }), {
                           measureStatus: this._primaryObjective.measureStatus,
                           normalizedMeasure: this._primaryObjective.normalizedMeasure,
                           rawScore: this._primaryObjective.rawScore,
@@ -7411,12 +7452,15 @@ this.Scorm12API = (function () {
                           minNormalizedMeasure: this._primaryObjective.minNormalizedMeasure,
                           progressStatus: this._primaryObjective.progressStatus,
                           mapInfo: this._primaryObjective.mapInfo
-                      } : null,
+                      }) : null,
                       objectives: this._objectives.map(function(obj) {
-                          return {
+                          return _object_spread_props$4(_object_spread$6({
                               id: obj.id,
                               satisfiedStatus: obj.satisfiedStatus,
-                              satisfiedStatusKnown: obj.satisfiedStatusKnown,
+                              satisfiedStatusKnown: obj.satisfiedStatusKnown
+                          }, obj.sharedSatisfactionWithdrawn && {
+                              sharedSatisfactionWithdrawn: true
+                          }), {
                               measureStatus: obj.measureStatus,
                               normalizedMeasure: obj.normalizedMeasure,
                               rawScore: obj.rawScore,
@@ -7432,7 +7476,7 @@ this.Scorm12API = (function () {
                               minNormalizedMeasure: obj.minNormalizedMeasure,
                               progressStatus: obj.progressStatus,
                               mapInfo: obj.mapInfo
-                          };
+                          });
                       }),
                       // Recursively save children state
                       children: this._children.map(function(child) {
@@ -7516,7 +7560,7 @@ this.Scorm12API = (function () {
                       this._processedChildren = null;
                   }
                   if (state.primaryObjective && this._primaryObjective) {
-                      var _objectiveState_satisfiedStatus, _objectiveState_satisfiedStatusKnown, _objectiveState_measureStatus, _objectiveState_normalizedMeasure, _objectiveState_progressMeasure, _objectiveState_progressMeasureStatus, _objectiveState_completionStatus, _objectiveState_progressStatus;
+                      var _objectiveState_satisfiedStatus, _objectiveState_satisfiedStatusKnown, _objectiveState_measureStatus, _objectiveState_normalizedMeasure, _objectiveState_progressMeasure, _objectiveState_progressMeasureStatus, _objectiveState_completionStatus, _objectiveState_progressStatus, _objectiveState_sharedSatisfactionWithdrawn;
                       var objective = this._primaryObjective;
                       var objectiveState = state.primaryObjective;
                       objective.satisfiedStatus = (_objectiveState_satisfiedStatus = objectiveState.satisfiedStatus) !== null && _objectiveState_satisfiedStatus !== void 0 ? _objectiveState_satisfiedStatus : objective.satisfiedStatus;
@@ -7542,6 +7586,7 @@ this.Scorm12API = (function () {
                           objective.maxScore = objectiveState.maxScore;
                           objective.maxScoreKnown = (_objectiveState_maxScoreKnown = objectiveState.maxScoreKnown) !== null && _objectiveState_maxScoreKnown !== void 0 ? _objectiveState_maxScoreKnown : objectiveState.maxScore !== "";
                       }
+                      objective.sharedSatisfactionWithdrawn = (_objectiveState_sharedSatisfactionWithdrawn = objectiveState.sharedSatisfactionWithdrawn) !== null && _objectiveState_sharedSatisfactionWithdrawn !== void 0 ? _objectiveState_sharedSatisfactionWithdrawn : false;
                       objective.clearAllDirty();
                   }
                   if (state.objectives) {
@@ -7553,7 +7598,7 @@ this.Scorm12API = (function () {
                                   return o.id === objState.id;
                               });
                               if (objective) {
-                                  var _objState_satisfiedStatus, _objState_satisfiedStatusKnown, _objState_measureStatus, _objState_normalizedMeasure, _objState_progressMeasure, _objState_progressMeasureStatus, _objState_completionStatus, _objState_progressStatus;
+                                  var _objState_satisfiedStatus, _objState_satisfiedStatusKnown, _objState_measureStatus, _objState_normalizedMeasure, _objState_progressMeasure, _objState_progressMeasureStatus, _objState_completionStatus, _objState_progressStatus, _objState_sharedSatisfactionWithdrawn;
                                   objective.satisfiedStatus = (_objState_satisfiedStatus = objState.satisfiedStatus) !== null && _objState_satisfiedStatus !== void 0 ? _objState_satisfiedStatus : objective.satisfiedStatus;
                                   objective.satisfiedStatusKnown = (_objState_satisfiedStatusKnown = objState.satisfiedStatusKnown) !== null && _objState_satisfiedStatusKnown !== void 0 ? _objState_satisfiedStatusKnown : objective.satisfiedStatusKnown;
                                   objective.measureStatus = (_objState_measureStatus = objState.measureStatus) !== null && _objState_measureStatus !== void 0 ? _objState_measureStatus : objective.measureStatus;
@@ -7577,6 +7622,7 @@ this.Scorm12API = (function () {
                                       objective.maxScore = objState.maxScore;
                                       objective.maxScoreKnown = (_objState_maxScoreKnown = objState.maxScoreKnown) !== null && _objState_maxScoreKnown !== void 0 ? _objState_maxScoreKnown : objState.maxScore !== "";
                                   }
+                                  objective.sharedSatisfactionWithdrawn = (_objState_sharedSatisfactionWithdrawn = objState.sharedSatisfactionWithdrawn) !== null && _objState_sharedSatisfactionWithdrawn !== void 0 ? _objState_sharedSatisfactionWithdrawn : false;
                                   objective.clearAllDirty();
                               }
                           };
