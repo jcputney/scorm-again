@@ -16,7 +16,7 @@ export type EventCallback = (eventType: string, data?: unknown) => void;
  * and experienced (actual learning time) durations.
  *
  * @spec SN Book: RB.1.4 (Duration Rollup Process)
- * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup happens before optimization check
+ * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup runs first
  */
 export class DurationRollupProcessor {
   private eventCallback: EventCallback | null;
@@ -33,10 +33,10 @@ export class DurationRollupProcessor {
   /**
    * Duration Rollup Process
    * Aggregates duration information from child activities to parent cluster
-   * Called ALWAYS for cluster activities, even when other rollup is skipped due to optimization
+   * Called for every cluster on the path to the root
    *
    * @spec SN Book: RB.1.4 (Duration Rollup Process)
-   * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup happens before optimization check
+   * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup runs first
    * @param activity - The parent cluster activity
    */
   public durationRollupProcess(activity: Activity): void {

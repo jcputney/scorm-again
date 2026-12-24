@@ -670,7 +670,10 @@ export class SequencingService {
       this.updateActivityFromCMI(currentActivity);
 
       // Trigger rollup process
-      this.rollupProcess.overallRollupProcess(currentActivity);
+      this.rollupProcess.overallRollupProcess(
+        currentActivity,
+        this.overallSequencingProcess?.getGlobalObjectiveMap(),
+      );
 
       // Synchronize global objectives after rollup (required for cross-activity preconditions)
       if (this.overallSequencingProcess) {
@@ -843,7 +846,10 @@ export class SequencingService {
         this.updateActivityFromCMI(currentActivity);
 
         // Trigger rollup
-        this.rollupProcess.overallRollupProcess(currentActivity);
+        this.rollupProcess.overallRollupProcess(
+          currentActivity,
+          this.overallSequencingProcess?.getGlobalObjectiveMap(),
+        );
 
         // Synchronize global objectives after final rollup
         if (this.overallSequencingProcess) {
