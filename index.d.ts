@@ -8,21 +8,21 @@ export { default as CrossFrameAPI } from "./dist/types/CrossFrameAPI.js";
 export { default as CrossFrameLMS } from "./dist/types/CrossFrameLMS.js";
 
 // Re-export all other types
-export * from "./dist/types/BaseAPI.js";
-export * from "./dist/types/constants/api_constants.js";
-export * from "./dist/types/constants/error_codes.js";
-export * from "./dist/types/constants/enums.js";
-export * from "./dist/types/constants/language_constants.js";
-export * from "./dist/types/constants/regex.js";
-export * from "./dist/types/constants/response_constants.js";
-export * from "./dist/types/utilities/index.js";
-export * from "./dist/types/exceptions/index.js";
-export * from "./dist/types/types/api_types.js";
+export type * from "./dist/types/BaseAPI.js";
+export type * from "./dist/types/constants/api_constants.js";
+export type * from "./dist/types/constants/error_codes.js";
+export type * from "./dist/types/constants/enums.js";
+export type * from "./dist/types/constants/language_constants.js";
+export type * from "./dist/types/constants/regex.js";
+export type * from "./dist/types/constants/response_constants.js";
+export type * from "./dist/types/utilities/index.js";
+export type * from "./dist/types/exceptions/index.js";
+export type * from "./dist/types/types/api_types.js";
 
 // CMI Types
-export * from "./dist/types/cmi/scorm12/cmi.js";
-export * from "./dist/types/cmi/scorm2004/cmi.js";
-export * from "./dist/types/cmi/scorm2004/adl.js";
+export type * from "./dist/types/cmi/scorm12/cmi.js";
+export type * from "./dist/types/cmi/scorm2004/cmi.js";
+export type * from "./dist/types/cmi/scorm2004/adl.js";
 
 // Service Types
-export * from "./dist/types/interfaces/services.js";
+export type * from "./dist/types/interfaces/services.js";

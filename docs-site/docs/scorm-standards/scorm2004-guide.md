@@ -340,7 +340,7 @@ if (scorm.initialize()) {
 import { Scorm2004API } from "scorm-again";
 
 // Option 2: Using only the SCORM 2004 API
-import { Scorm2004API } from "scorm-again/dist/scorm2004";
+import { Scorm2004API } from "scorm-again/scorm2004";
 
 // Create settings object
 const settings = {

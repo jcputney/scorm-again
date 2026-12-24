@@ -165,6 +165,8 @@ const entries = {
   "cross-frame-lms": "src/CrossFrameLMS.ts",
 };
 const esmEntries = {
+  "utilities/PlayerEventAdapter": "src/utilities/PlayerEventAdapter.ts",
+  "utilities/scorm12-lms-helpers": "src/utilities/scorm12-lms-helpers/index.ts",
   scorm12: "src/esm/Scorm12API.esm.ts",
   scorm2004: "src/esm/Scorm2004API.esm.ts",
   "scorm-again": "src/esm/ScormAgain.esm.ts",
@@ -300,7 +302,7 @@ Object.entries(esmEntries).forEach(([name, input]) => {
   });
 
   // ESM minified copies (skip in dev for faster builds)
-  if (!skipMinified) {
+  if (!skipMinified && !name.startsWith("utilities/")) {
     configs.push({
       input,
       output: {
@@ -360,7 +362,7 @@ Object.entries(cjsEntries).forEach(([name, input]) => {
   });
 
   // CommonJS minified copies (skip in dev for faster builds)
-  if (!skipMinified) {
+  if (!skipMinified && !name.startsWith("utilities/")) {
     configs.push({
       input,
       output: {
