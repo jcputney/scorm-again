@@ -5593,8 +5593,8 @@ class Activity extends BaseCMI {
     this.auxiliaryResources = [...this._auxiliaryResources, resource];
   }
   /**
-   * Capture current rollup status for optimization comparison
-   * Used by Overall Rollup Process (RB.1.5) to detect when status stops changing
+   * Capture current rollup status for comparison
+   * Used by Overall Rollup Process (RB.1.5) to identify affected activities
    * @return {RollupStatusSnapshot} - Snapshot of current rollup-relevant status
    */
   captureRollupStatus() {
@@ -12697,10 +12697,10 @@ class DurationRollupProcessor {
   /**
    * Duration Rollup Process
    * Aggregates duration information from child activities to parent cluster
-   * Called ALWAYS for cluster activities, even when other rollup is skipped due to optimization
+   * Called for every cluster on the path to the root
    *
    * @spec SN Book: RB.1.4 (Duration Rollup Process)
-   * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup happens before optimization check
+   * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup runs first
    * @param activity - The parent cluster activity
    */
   durationRollupProcess(activity) {
@@ -12940,7 +12940,6 @@ class RollupProcess {
   durationProcessor;
   globalObjectiveSynchronizer;
   stateValidator;
-  eventCallback;
   /**
    * Create a new RollupProcess orchestrator
    *
@@ -12949,7 +12948,6 @@ class RollupProcess {
    *   process's `now` and `getAttemptElapsedSeconds` so rollup and sequencing rules agree
    */
   constructor(eventCallback, clock = {}) {
-    this.eventCallback = eventCallback || null;
     this.childFilter = new RollupChildFilter();
     this.ruleEvaluator = new RollupRuleEvaluator(this.childFilter, clock);
     this.measureProcessor = new MeasureRollupProcessor(this.childFilter, eventCallback);
@@ -12983,46 +12981,35 @@ class RollupProcess {
   /**
    * Overall Rollup Process
    * Performs rollup from a given activity up through its ancestors
-   * OPTIMIZATION: Stops propagating rollup when status stops changing (SCORM 2004 4.6.1)
+   * Always continues to the root. SN 4.6.1 allows stopping at a cluster whose status does not
+   * change, but a cluster that a new attempt has reset can look unchanged while its parent
+   * still holds a result from the previous attempt.
    *
    * @spec SN Book: RB.1.5 (Overall Rollup Process)
    * @param activity - The activity to start rollup from
    * @param globalObjectives - Shared global objectives
    * @param includeActivity - Start with the activity itself instead of its parent
-   * @returns Array of activities that had status changes
+   * @returns The first activity processed and any later activities whose status changed
    */
   overallRollupProcess(activity, globalObjectives, includeActivity = false) {
     const affectedActivities = [];
     let currentActivity = includeActivity ? activity : activity.parent;
-    let onlyDurationRollup = false;
     let isFirst = true;
     while (currentActivity) {
       if (currentActivity.children.length > 0) {
         this.durationProcessor.durationRollupProcess(currentActivity);
       }
-      if (!onlyDurationRollup) {
-        const beforeStatus = currentActivity.captureRollupStatus();
-        this.rollupActivity(currentActivity);
-        if (globalObjectives) {
-          this.globalObjectiveSynchronizer.syncGlobalObjectivesReadPhase(
-            currentActivity,
-            globalObjectives
-          );
-        }
-        const afterStatus = currentActivity.captureRollupStatus();
-        if (!isFirst) {
-          const changed = !Activity.compareRollupStatus(beforeStatus, afterStatus);
-          if (!changed) {
-            this.eventCallback?.("rollup_optimization_activated", {
-              activityId: currentActivity.id,
-              depth: affectedActivities.length
-            });
-            onlyDurationRollup = true;
-          }
-        }
-        if (isFirst || !Activity.compareRollupStatus(beforeStatus, afterStatus)) {
-          affectedActivities.push(currentActivity);
-        }
+      const beforeStatus = currentActivity.captureRollupStatus();
+      this.rollupActivity(currentActivity);
+      if (globalObjectives) {
+        this.globalObjectiveSynchronizer.syncGlobalObjectivesReadPhase(
+          currentActivity,
+          globalObjectives
+        );
+      }
+      const afterStatus = currentActivity.captureRollupStatus();
+      if (isFirst || !Activity.compareRollupStatus(beforeStatus, afterStatus)) {
+        affectedActivities.push(currentActivity);
       }
       currentActivity = currentActivity.parent;
       isFirst = false;
@@ -16716,7 +16703,10 @@ class SequencingService {
         return;
       }
       this.updateActivityFromCMI(currentActivity);
-      this.rollupProcess.overallRollupProcess(currentActivity);
+      this.rollupProcess.overallRollupProcess(
+        currentActivity,
+        this.overallSequencingProcess?.getGlobalObjectiveMap()
+      );
       if (this.overallSequencingProcess) {
         this.overallSequencingProcess.synchronizeGlobalObjectives();
       }
@@ -16844,7 +16834,10 @@ class SequencingService {
       const currentActivity = this.sequencing.getCurrentActivity();
       if (currentActivity) {
         this.updateActivityFromCMI(currentActivity);
-        this.rollupProcess.overallRollupProcess(currentActivity);
+        this.rollupProcess.overallRollupProcess(
+          currentActivity,
+          this.overallSequencingProcess?.getGlobalObjectiveMap()
+        );
         if (this.overallSequencingProcess) {
           this.overallSequencingProcess.synchronizeGlobalObjectives();
         }

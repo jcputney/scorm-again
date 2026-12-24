@@ -7920,8 +7920,8 @@ this.Scorm2004API = (function () {
           },
           {
               /**
-     * Capture current rollup status for optimization comparison
-     * Used by Overall Rollup Process (RB.1.5) to detect when status stops changing
+     * Capture current rollup status for comparison
+     * Used by Overall Rollup Process (RB.1.5) to identify affected activities
      * @return {RollupStatusSnapshot} - Snapshot of current rollup-relevant status
      */ key: "captureRollupStatus",
               value: function captureRollupStatus() {
@@ -18634,10 +18634,10 @@ this.Scorm2004API = (function () {
               /**
      * Duration Rollup Process
      * Aggregates duration information from child activities to parent cluster
-     * Called ALWAYS for cluster activities, even when other rollup is skipped due to optimization
+     * Called for every cluster on the path to the root
      *
      * @spec SN Book: RB.1.4 (Duration Rollup Process)
-     * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup happens before optimization check
+     * @spec Reference: Overall Rollup Process [RB.1.5] - duration rollup runs first
      * @param activity - The parent cluster activity
      */ key: "durationRollupProcess",
               value: function durationRollupProcess(activity) {
@@ -19007,8 +19007,6 @@ this.Scorm2004API = (function () {
           __publicField$w(this, "durationProcessor");
           __publicField$w(this, "globalObjectiveSynchronizer");
           __publicField$w(this, "stateValidator");
-          __publicField$w(this, "eventCallback");
-          this.eventCallback = eventCallback || null;
           this.childFilter = new RollupChildFilter();
           this.ruleEvaluator = new RollupRuleEvaluator(this.childFilter, clock);
           this.measureProcessor = new MeasureRollupProcessor(this.childFilter);
@@ -19037,45 +19035,33 @@ this.Scorm2004API = (function () {
               /**
      * Overall Rollup Process
      * Performs rollup from a given activity up through its ancestors
-     * OPTIMIZATION: Stops propagating rollup when status stops changing (SCORM 2004 4.6.1)
+     * Always continues to the root. SN 4.6.1 allows stopping at a cluster whose status does not
+     * change, but a cluster that a new attempt has reset can look unchanged while its parent
+     * still holds a result from the previous attempt.
      *
      * @spec SN Book: RB.1.5 (Overall Rollup Process)
      * @param activity - The activity to start rollup from
      * @param globalObjectives - Shared global objectives
      * @param includeActivity - Start with the activity itself instead of its parent
-     * @returns Array of activities that had status changes
+     * @returns The first activity processed and any later activities whose status changed
      */ key: "overallRollupProcess",
               value: function overallRollupProcess(activity, globalObjectives) {
                   var includeActivity = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
                   var affectedActivities = [];
                   var currentActivity = includeActivity ? activity : activity.parent;
-                  var onlyDurationRollup = false;
                   var isFirst = true;
                   while(currentActivity){
                       if (currentActivity.children.length > 0) {
                           this.durationProcessor.durationRollupProcess(currentActivity);
                       }
-                      if (!onlyDurationRollup) {
-                          var beforeStatus = currentActivity.captureRollupStatus();
-                          this.rollupActivity(currentActivity);
-                          if (globalObjectives) {
-                              this.globalObjectiveSynchronizer.syncGlobalObjectivesReadPhase(currentActivity, globalObjectives);
-                          }
-                          var afterStatus = currentActivity.captureRollupStatus();
-                          if (!isFirst) {
-                              var changed = !Activity.compareRollupStatus(beforeStatus, afterStatus);
-                              if (!changed) {
-                                  var _this_eventCallback, _this;
-                                  (_this_eventCallback = (_this = this).eventCallback) === null || _this_eventCallback === void 0 ? void 0 : _this_eventCallback.call(_this, "rollup_optimization_activated", {
-                                      activityId: currentActivity.id,
-                                      depth: affectedActivities.length
-                                  });
-                                  onlyDurationRollup = true;
-                              }
-                          }
-                          if (isFirst || !Activity.compareRollupStatus(beforeStatus, afterStatus)) {
-                              affectedActivities.push(currentActivity);
-                          }
+                      var beforeStatus = currentActivity.captureRollupStatus();
+                      this.rollupActivity(currentActivity);
+                      if (globalObjectives) {
+                          this.globalObjectiveSynchronizer.syncGlobalObjectivesReadPhase(currentActivity, globalObjectives);
+                      }
+                      var afterStatus = currentActivity.captureRollupStatus();
+                      if (isFirst || !Activity.compareRollupStatus(beforeStatus, afterStatus)) {
+                          affectedActivities.push(currentActivity);
                       }
                       currentActivity = currentActivity.parent;
                       isFirst = false;
@@ -24549,6 +24535,7 @@ this.Scorm2004API = (function () {
                       return;
                   }
                   try {
+                      var _this_overallSequencingProcess;
                       this.log("debug", "Triggering rollup due to CMI change: ".concat(cmiElement, " = ").concat(newValue, " (was ").concat(oldValue, ")"));
                       var currentActivity = this.sequencing.getCurrentActivity();
                       if (!currentActivity) {
@@ -24556,7 +24543,7 @@ this.Scorm2004API = (function () {
                           return;
                       }
                       this.updateActivityFromCMI(currentActivity);
-                      this.rollupProcess.overallRollupProcess(currentActivity);
+                      this.rollupProcess.overallRollupProcess(currentActivity, (_this_overallSequencingProcess = this.overallSequencingProcess) === null || _this_overallSequencingProcess === void 0 ? void 0 : _this_overallSequencingProcess.getGlobalObjectiveMap());
                       if (this.overallSequencingProcess) {
                           this.overallSequencingProcess.synchronizeGlobalObjectives();
                       }
@@ -24713,8 +24700,9 @@ this.Scorm2004API = (function () {
                   try {
                       var currentActivity = this.sequencing.getCurrentActivity();
                       if (currentActivity) {
+                          var _this_overallSequencingProcess;
                           this.updateActivityFromCMI(currentActivity);
-                          this.rollupProcess.overallRollupProcess(currentActivity);
+                          this.rollupProcess.overallRollupProcess(currentActivity, (_this_overallSequencingProcess = this.overallSequencingProcess) === null || _this_overallSequencingProcess === void 0 ? void 0 : _this_overallSequencingProcess.getGlobalObjectiveMap());
                           if (this.overallSequencingProcess) {
                               this.overallSequencingProcess.synchronizeGlobalObjectives();
                           }

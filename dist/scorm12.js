@@ -7732,8 +7732,8 @@ this.Scorm12API = (function () {
           },
           {
               /**
-     * Capture current rollup status for optimization comparison
-     * Used by Overall Rollup Process (RB.1.5) to detect when status stops changing
+     * Capture current rollup status for comparison
+     * Used by Overall Rollup Process (RB.1.5) to identify affected activities
      * @return {RollupStatusSnapshot} - Snapshot of current rollup-relevant status
      */ key: "captureRollupStatus",
               value: function captureRollupStatus() {

@@ -18,7 +18,6 @@ export declare class RollupProcess {
     private durationProcessor;
     private globalObjectiveSynchronizer;
     private stateValidator;
-    private eventCallback;
     constructor(eventCallback?: EventCallback, clock?: RollupClockOptions);
     rollupActivity(activity: Activity): void;
     overallRollupProcess(activity: Activity, globalObjectives?: Map<string, GlobalObjective>, includeActivity?: boolean): Activity[];
