@@ -112,6 +112,7 @@ export default defineConfig({
             { text: "API Events Reference", link: "/docs/lms-integration/api-events-reference" },
             { text: "Data Requirements", link: "/docs/lms-integration/data-requirements" },
             { text: "Sequencing Integration", link: "/docs/lms-integration/sequencing-integration" },
+            { text: "Player Event Adapter", link: "/docs/lms-integration/player-event-adapter" },
           ],
         },
         {

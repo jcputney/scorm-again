@@ -49,6 +49,8 @@ Import only what you need. This helps most with SCORM 1.2, whose build is far sm
 
 Add `/min` to any of these paths for the minified build, for example `scorm-again/scorm12/min`. `require()` works with the same paths.
 
+Two helpers for LMS players have their own paths, with no `/min` build: `scorm-again/utilities/scorm12-lms-helpers` for [SCORM 1.2 multi-SCO courses](https://jcputney.github.io/scorm-again/docs/lms-integration/multi-sco-support) and `scorm-again/utilities/PlayerEventAdapter` for [player UI callbacks](https://jcputney.github.io/scorm-again/docs/lms-integration/player-event-adapter).
+
 Without a bundler, load a script from a CDN. It adds `Scorm12API` or `Scorm2004API` to the page:
 
 ```html

@@ -61,6 +61,18 @@
       "require": "./dist/cjs/cross-frame-lms.min.cjs",
       "default": "./dist/cross-frame-lms.min.js"
     },
+    "./utilities/PlayerEventAdapter": {
+      "types": "./dist/types/utilities/PlayerEventAdapter.d.ts",
+      "import": "./dist/esm/utilities/PlayerEventAdapter.js",
+      "require": "./dist/cjs/utilities/PlayerEventAdapter.cjs",
+      "default": "./dist/esm/utilities/PlayerEventAdapter.js"
+    },
+    "./utilities/scorm12-lms-helpers": {
+      "types": "./dist/types/utilities/scorm12-lms-helpers/index.d.ts",
+      "import": "./dist/esm/utilities/scorm12-lms-helpers.js",
+      "require": "./dist/cjs/utilities/scorm12-lms-helpers.cjs",
+      "default": "./dist/esm/utilities/scorm12-lms-helpers.js"
+    },
     "./min": {
       "types": "./index.d.ts",
       "import": "./dist/esm/scorm-again.min.js",

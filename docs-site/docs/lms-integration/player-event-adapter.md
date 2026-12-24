@@ -1,3 +1,9 @@
+---
+sidebar_position: 8
+title: Player Event Adapter
+description: API reference for PlayerEventAdapter, which turns scorm-again events into callbacks for a player UI
+---
+
 # Player Event Adapter API Reference
 
 The `PlayerEventAdapter` provides a simplified interface for integrating scorm-again events with your existing player UI.

@@ -179,6 +179,22 @@ describe("documentation code snippets", () => {
     }
     check(violations, `Derived events: ${[...events].sort().join(", ")}`);
   });
+  it("imports only subpaths the package exports", () => {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    const exported = new Set(Object.keys(pkg.exports));
+    const violations: string[] = [];
+    for (const block of blocks) {
+      for (const match of block.text.matchAll(
+        /\b(?:from|import|require)\s*\(?\s*(["'])scorm-again(\/[^"']*)?\1/g,
+      )) {
+        if (!exported.has(`.${match[2] ?? ""}`))
+          violations.push(
+            location(block, match.index!, `scorm-again${match[2] ?? ""} is not exported`),
+          );
+      }
+    }
+    check(violations, `Exported subpaths: ${[...exported].join(", ")}`);
+  });
   it("puts the log level before the message in onLogMessage callbacks", () => {
     check(
       matches(
