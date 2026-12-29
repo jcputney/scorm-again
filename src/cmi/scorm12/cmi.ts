@@ -228,18 +228,19 @@ export class CMI extends BaseRootCMI {
 
   /**
    * Setter for _comments
+   *
+   * SCORM 1.2 RTE 3.4.2.6: once the SCO is running, each call appends to the existing
+   * comments instead of overwriting them. Before initialization the LMS loads the stored
+   * comments, and that replaces the value. The size limit applies to the combined text.
+   *
    * @param {string} comments
    */
   set comments(comments: string) {
+    const value = this.initialized ? this._comments + comments : comments;
     if (
-      check12ValidFormat(
-        this._cmi_element + ".comments",
-        comments,
-        scorm12_regex.CMIString4096,
-        true,
-      )
+      check12ValidFormat(this._cmi_element + ".comments", value, scorm12_regex.CMIString4096, true)
     ) {
-      this._comments = comments;
+      this._comments = value;
     }
   }
 
