@@ -236,11 +236,25 @@ export class CMI extends BaseRootCMI {
    * @param {string} comments
    */
   set comments(comments: string) {
-    const value = this.initialized ? this._comments + comments : comments;
+    this.replaceComments(this.initialized ? this._comments + comments : comments);
+  }
+
+  /**
+   * Replaces the stored comments, also after initialization. An offline snapshot already
+   * holds the combined text, so it must not be appended to the comments loaded by the LMS.
+   *
+   * @param {string} comments
+   */
+  replaceComments(comments: string): void {
     if (
-      check12ValidFormat(this._cmi_element + ".comments", value, scorm12_regex.CMIString4096, true)
+      check12ValidFormat(
+        this._cmi_element + ".comments",
+        comments,
+        scorm12_regex.CMIString4096,
+        true,
+      )
     ) {
-      this._comments = value;
+      this._comments = comments;
     }
   }
 
