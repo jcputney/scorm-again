@@ -350,6 +350,15 @@ class Scorm12API extends BaseAPI {
     return this.getDiagnostic("LMSGetDiagnostic", CMIErrorCode);
   }
 
+  /** The snapshot holds the combined comments: replace them instead of appending again. */
+  protected override restoreOfflineValue(element: string, value: any): void {
+    if (element === "cmi.comments") {
+      this.cmi.replaceComments(value);
+    } else {
+      super.restoreOfflineValue(element, value);
+    }
+  }
+
   /**
    * Sets a value on the CMI Object
    *

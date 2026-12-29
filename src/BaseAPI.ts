@@ -360,6 +360,11 @@ export default abstract class BaseAPI implements IBaseAPI {
 
   protected restoreOfflineExtensions?(runtime: StringKeyMap, shared: unknown): void;
 
+  /** Restores one value of an offline snapshot. */
+  protected restoreOfflineValue(element: string, value: any): void {
+    this.setCMIValue(element, value);
+  }
+
   protected restoreOfflineData(): void {
     if (!this.settings.enableOfflineSupport || !this._courseId || !this.isNotInitialized()) {
       return;
@@ -379,7 +384,7 @@ export default abstract class BaseAPI implements IBaseAPI {
           !/^cmi\.comments_from_lms(\.|$)/.test(element)
         ) {
           try {
-            this.setCMIValue(element, value);
+            this.restoreOfflineValue(element, value);
           } catch {
             // Read-only or invalid values must not prevent other values from restoring.
           }
