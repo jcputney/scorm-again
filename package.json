@@ -113,7 +113,7 @@
     "@vitest/ui": "5.1.2",
     "acorn": "^8.19.0",
     "esbuild": "0.28.2",
-    "fast-check": "4.11.1",
+    "fast-check": "5.0.1",
     "fflate": "0.8.4",
     "jsdom": "31.3.0",
     "monocart-coverage-reports": "^3.2.1",
