@@ -236,7 +236,9 @@ export class CMI extends BaseRootCMI {
    * @param {string} comments
    */
   set comments(comments: string) {
-    this.replaceComments(this.initialized ? this._comments + comments : comments);
+    // A missing value must reach the validation unchanged, not as the text "undefined".
+    const appends = this.initialized && comments !== undefined;
+    this.replaceComments(appends ? this._comments + comments : comments);
   }
 
   /**
