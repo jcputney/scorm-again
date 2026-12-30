@@ -51,6 +51,16 @@ describe("Scorm12API cmi.comments", () => {
     expect(api.lmsGetValue("cmi.comments")).toHaveLength(4096);
   });
 
+  it("keeps the comments when the SCO passes no value", () => {
+    const api = new Scorm12API();
+    api.loadFromJSON({ cmi: { comments: "Stored." } });
+    api.lmsInitialize();
+
+    api.lmsSetValue("cmi.comments", undefined);
+
+    expect(api.lmsGetValue("cmi.comments")).toBe("Stored.");
+  });
+
   it("starts empty again after a reset", () => {
     const api = new Scorm12API();
     api.lmsInitialize();
