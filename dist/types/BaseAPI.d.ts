@@ -33,6 +33,7 @@ export default abstract class BaseAPI implements IBaseAPI {
     protected getOfflineLearnerId(): string;
     protected captureOfflineSharedData?(): Record<string, string>;
     protected restoreOfflineExtensions?(runtime: StringKeyMap, shared: unknown): void;
+    protected restoreOfflineValue(element: string, value: any): void;
     protected restoreOfflineData(): void;
     initialize(callbackName: string, initializeMessage?: string, terminationMessage?: string): string;
     abstract lmsInitialize(parameter?: string): string;

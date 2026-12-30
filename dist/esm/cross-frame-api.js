@@ -136,7 +136,9 @@ class CrossFrameAPI {
           return "";
         }
         if (isSet && args.length >= 2) {
-          target._cache.write(args[0], args[1]);
+          const key = args[0];
+          const appends = methodName === "LMSSetValue" && key === "cmi.comments";
+          target._cache.write(key, appends ? target._cache.read(key) + String(args[1]) : args[1]);
           target._lastError = "0";
         }
         const request = { time: Date.now(), order: target._counter };

@@ -13147,6 +13147,12 @@ this.Scorm12API = (function () {
               }
           },
           {
+              /** Restores one value of an offline snapshot. */ key: "restoreOfflineValue",
+              value: function restoreOfflineValue(element, value) {
+                  this.setCMIValue(element, value);
+              }
+          },
+          {
               key: "restoreOfflineData",
               value: function restoreOfflineData() {
                   var _this = this;
@@ -13161,7 +13167,7 @@ this.Scorm12API = (function () {
                       var restoreValue = function restoreValue(element, value) {
                           if (!/^cmi\.(core\.)?(session_time|exit)$/.test(element) && !/^cmi\.comments_from_lms(\.|$)/.test(element)) {
                               try {
-                                  _this.setCMIValue(element, value);
+                                  _this.restoreOfflineValue(element, value);
                               } catch (unused) {}
                           }
                       };
@@ -16591,8 +16597,25 @@ this.Scorm12API = (function () {
               },
               set: /**
      * Setter for _comments
+     *
+     * SCORM 1.2 RTE 3.4.2.6: once the SCO is running, each call appends to the existing
+     * comments instead of overwriting them. Before initialization the LMS loads the stored
+     * comments, and that replaces the value. The size limit applies to the combined text.
+     *
      * @param {string} comments
      */ function set(comments) {
+                  var appends = this.initialized && comments !== void 0;
+                  this.replaceComments(appends ? this._comments + comments : comments);
+              }
+          },
+          {
+              /**
+     * Replaces the stored comments, also after initialization. An offline snapshot already
+     * holds the combined text, so it must not be appended to the comments loaded by the LMS.
+     *
+     * @param {string} comments
+     */ key: "replaceComments",
+              value: function replaceComments(comments) {
                   if (check12ValidFormat(this._cmi_element + ".comments", comments, scorm12_regex.CMIString4096, true)) {
                       this._comments = comments;
                   }
@@ -17249,6 +17272,16 @@ this.Scorm12API = (function () {
      */ key: "lmsGetDiagnostic",
               value: function lmsGetDiagnostic(CMIErrorCode) {
                   return this.getDiagnostic("LMSGetDiagnostic", CMIErrorCode);
+              }
+          },
+          {
+              /** The snapshot holds the combined comments: replace them instead of appending again. */ key: "restoreOfflineValue",
+              value: function restoreOfflineValue(element, value) {
+                  if (element === "cmi.comments") {
+                      this.cmi.replaceComments(value);
+                  } else {
+                      _get(_get_prototype_of(_Scorm12API.prototype), "restoreOfflineValue", this).call(this, element, value);
+                  }
               }
           },
           {

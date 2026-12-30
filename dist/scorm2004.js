@@ -25984,6 +25984,12 @@ this.Scorm2004API = (function () {
               }
           },
           {
+              /** Restores one value of an offline snapshot. */ key: "restoreOfflineValue",
+              value: function restoreOfflineValue(element, value) {
+                  this.setCMIValue(element, value);
+              }
+          },
+          {
               key: "restoreOfflineData",
               value: function restoreOfflineData() {
                   var _this = this;
@@ -25998,7 +26004,7 @@ this.Scorm2004API = (function () {
                       var restoreValue = function restoreValue(element, value) {
                           if (!/^cmi\.(core\.)?(session_time|exit)$/.test(element) && !/^cmi\.comments_from_lms(\.|$)/.test(element)) {
                               try {
-                                  _this.setCMIValue(element, value);
+                                  _this.restoreOfflineValue(element, value);
                               } catch (unused) {}
                           }
                       };

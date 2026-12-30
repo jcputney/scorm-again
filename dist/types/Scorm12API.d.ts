@@ -31,6 +31,7 @@ declare class Scorm12API extends BaseAPI {
     lmsGetLastError(): string;
     lmsGetErrorString(CMIErrorCode: string): string;
     lmsGetDiagnostic(CMIErrorCode: string): string;
+    protected restoreOfflineValue(element: string, value: any): void;
     setCMIValue(CMIElement: string, value: any): string;
     private _updateGlobalPreference;
     getCMIValue(CMIElement: string): any;

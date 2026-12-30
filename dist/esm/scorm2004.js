@@ -17820,6 +17820,10 @@ class BaseAPI {
   getOfflineLearnerId() {
     return this.getCMIValue("core" in this.cmi ? "cmi.core.student_id" : "cmi.learner_id") || "";
   }
+  /** Restores one value of an offline snapshot. */
+  restoreOfflineValue(element, value) {
+    this.setCMIValue(element, value);
+  }
   restoreOfflineData() {
     if (!this.settings.enableOfflineSupport || !this._courseId || !this.isNotInitialized()) {
       return;
@@ -17833,7 +17837,7 @@ class BaseAPI {
       const restoreValue = (element, value) => {
         if (!/^cmi\.(core\.)?(session_time|exit)$/.test(element) && !/^cmi\.comments_from_lms(\.|$)/.test(element)) {
           try {
-            this.setCMIValue(element, value);
+            this.restoreOfflineValue(element, value);
           } catch {
           }
         }

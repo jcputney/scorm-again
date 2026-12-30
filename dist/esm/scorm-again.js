@@ -18052,6 +18052,10 @@ class BaseAPI {
   getOfflineLearnerId() {
     return this.getCMIValue("core" in this.cmi ? "cmi.core.student_id" : "cmi.learner_id") || "";
   }
+  /** Restores one value of an offline snapshot. */
+  restoreOfflineValue(element, value) {
+    this.setCMIValue(element, value);
+  }
   restoreOfflineData() {
     if (!this.settings.enableOfflineSupport || !this._courseId || !this.isNotInitialized()) {
       return;
@@ -18065,7 +18069,7 @@ class BaseAPI {
       const restoreValue = (element, value) => {
         if (!/^cmi\.(core\.)?(session_time|exit)$/.test(element) && !/^cmi\.comments_from_lms(\.|$)/.test(element)) {
           try {
-            this.setCMIValue(element, value);
+            this.restoreOfflineValue(element, value);
           } catch {
           }
         }
@@ -20805,9 +20809,24 @@ let CMI$1 = class CMI extends BaseRootCMI {
   }
   /**
    * Setter for _comments
+   *
+   * SCORM 1.2 RTE 3.4.2.6: once the SCO is running, each call appends to the existing
+   * comments instead of overwriting them. Before initialization the LMS loads the stored
+   * comments, and that replaces the value. The size limit applies to the combined text.
+   *
    * @param {string} comments
    */
   set comments(comments) {
+    const appends = this.initialized && comments !== void 0;
+    this.replaceComments(appends ? this._comments + comments : comments);
+  }
+  /**
+   * Replaces the stored comments, also after initialization. An offline snapshot already
+   * holds the combined text, so it must not be appended to the comments loaded by the LMS.
+   *
+   * @param {string} comments
+   */
+  replaceComments(comments) {
     if (check12ValidFormat(
       this._cmi_element + ".comments",
       comments,
@@ -21172,6 +21191,14 @@ class Scorm12API extends BaseAPI {
    */
   lmsGetDiagnostic(CMIErrorCode) {
     return this.getDiagnostic("LMSGetDiagnostic", CMIErrorCode);
+  }
+  /** The snapshot holds the combined comments: replace them instead of appending again. */
+  restoreOfflineValue(element, value) {
+    if (element === "cmi.comments") {
+      this.cmi.replaceComments(value);
+    } else {
+      super.restoreOfflineValue(element, value);
+    }
   }
   /**
    * Sets a value on the CMI Object
@@ -28897,7 +28924,9 @@ class CrossFrameAPI {
           return "";
         }
         if (isSet && args.length >= 2) {
-          target._cache.write(args[0], args[1]);
+          const key = args[0];
+          const appends = methodName === "LMSSetValue" && key === "cmi.comments";
+          target._cache.write(key, appends ? target._cache.read(key) + String(args[1]) : args[1]);
           target._lastError = "0";
         }
         const request = { time: Date.now(), order: target._counter };

@@ -39,6 +39,7 @@ export declare class CMI extends BaseRootCMI {
     set launch_data(launch_data: string);
     get comments(): string;
     set comments(comments: string);
+    replaceComments(comments: string): void;
     get comments_from_lms(): string;
     set comments_from_lms(comments_from_lms: string);
     getCurrentTotalTime(): string;
