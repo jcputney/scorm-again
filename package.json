@@ -105,7 +105,7 @@
   },
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "^7.0.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@rollup/plugin-terser": "1.1.0",
     "@swc/core": "^1.16.22",
     "@types/node": "^26.5.1",
@@ -118,9 +118,9 @@
     "jsdom": "31.3.0",
     "monocart-coverage-reports": "^3.2.1",
     "monocart-reporter": "^2.15.1",
-    "oxlint": "1.98.0",
+    "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.0.2009",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "prettier": "3.10.3",
     "rollup": "4.71.1",
     "rollup-plugin-esbuild": "6.2.1",
@@ -128,7 +128,7 @@
     "terser": "5.51.4",
     "tsx": "4.23.16",
     "typescript": "7.0.2",
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "engines": {
