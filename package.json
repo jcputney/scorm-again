@@ -122,7 +122,7 @@
     "oxlint-tsgolint": "7.1.2000",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
-    "rollup": "4.71.1",
+    "rollup": "5.2.1",
     "rollup-plugin-esbuild": "6.2.1",
     "rollup-plugin-swc3": "^0.12.1",
     "terser": "5.51.4",
@@ -201,6 +201,12 @@
   },
   "homepage": "https://github.com/jcputney/scorm-again",
   "overrides": {
+    "rollup-plugin-esbuild": {
+      "rollup": "$rollup"
+    },
+    "rollup-plugin-swc3": {
+      "rollup": "$rollup"
+    },
     "@codecov/bundler-plugin-core": {
       "@actions/github": "^9.0.0",
       "@actions/http-client": "^4.0.0"

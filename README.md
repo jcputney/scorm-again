@@ -518,7 +518,7 @@ LMS is the library's core function. To be clear about what that access does and 
 
 ## Contributing
 
-I welcome any and all feedback and contributions. You need Node.js 20.19 or later:
+I welcome any and all feedback and contributions. You need Node.js 22.22 or later:
 
 ```sh
 npm install
