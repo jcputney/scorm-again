@@ -1,6 +1,6 @@
-import Scorm12API from "../Scorm12API.js";
-import Scorm2004API from "../Scorm2004API.js";
-import { NavigationValidityUpdate } from "../types/sequencing_types.js";
+import type Scorm12API from "../Scorm12API.js";
+import type Scorm2004API from "../Scorm2004API.js";
+import type { NavigationValidityUpdate } from "../types/sequencing_types.js";
 export interface NavigationState {
     canPrevious: boolean;
     canNext: boolean;
