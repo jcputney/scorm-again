@@ -228,9 +228,26 @@ export class CMI extends BaseRootCMI {
 
   /**
    * Setter for _comments
+   *
+   * SCORM 1.2 RTE 3.4.2.6: once the SCO is running, each call appends to the existing
+   * comments instead of overwriting them. Before initialization the LMS loads the stored
+   * comments, and that replaces the value. The size limit applies to the combined text.
+   *
    * @param {string} comments
    */
   set comments(comments: string) {
+    // A missing value must reach the validation unchanged, not as the text "undefined".
+    const appends = this.initialized && comments !== undefined;
+    this.replaceComments(appends ? this._comments + comments : comments);
+  }
+
+  /**
+   * Replaces the stored comments, also after initialization. An offline snapshot already
+   * holds the combined text, so it must not be appended to the comments loaded by the LMS.
+   *
+   * @param {string} comments
+   */
+  replaceComments(comments: string): void {
     if (
       check12ValidFormat(
         this._cmi_element + ".comments",

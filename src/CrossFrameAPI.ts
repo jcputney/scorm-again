@@ -135,7 +135,10 @@ export default class CrossFrameAPI {
 
         // Synchronous cache update for setter calls
         if (isSet && args.length >= 2) {
-          target._cache.write(args[0] as string, args[1]);
+          const key = args[0] as string;
+          // SCORM 1.2: the LMS appends to cmi.comments, so the optimistic value must too.
+          const appends = methodName === "LMSSetValue" && key === "cmi.comments";
+          target._cache.write(key, appends ? target._cache.read(key) + String(args[1]) : args[1]);
           target._lastError = "0";
         }
 

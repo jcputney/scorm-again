@@ -676,7 +676,7 @@ scorm-again is intentionally lenient with field sizes. These are the **actual en
 |-------|-----------|-------------------|-------|
 | `cmi.suspend_data` | 4096 (1.2) / 64000 (2004) | 64000 (1.2) / No cap (2004) | |
 | `cmi.core.lesson_location` (1.2) / `cmi.location` (2004) | 255 (1.2) / 1000 (2004) | 255 (1.2) / No cap (2004) | |
-| `cmi.comments` (1.2) | 4096 | 4096 | |
+| `cmi.comments` (1.2) | 4096 | 4096 | Each `LMSSetValue` appends; the limit applies to the combined text |
 | `cmi.objectives.n.id` | 255 (1.2) / 4000 (2004) | 255 (1.2) / 4000 (2004) | For a 2004 URN, the 4000 characters start after `urn:<namespace>:` |
 | `cmi.interactions.n.id` | 255 (1.2) / 4000 (2004) | 255 (1.2) / 4000 (2004) | Same as for objectives |
 
