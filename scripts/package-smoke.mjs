@@ -15,6 +15,23 @@ const namedExports = {
   "./cross-frame-lms": "CrossFrameLMS",
 };
 
+const utilityExports = {
+  "./utilities/PlayerEventAdapter": ["PlayerEventAdapter", "default"],
+  "./utilities/scorm12-lms-helpers": [
+    "CourseRollupCalculator",
+    "DEFAULT_ROLLUP_OPTIONS",
+    "ScoStateTracker",
+    "Scorm12Sequencer",
+    "addScormTime",
+    "compareScormTime",
+    "formatHumanReadable",
+    "formatScormTime",
+    "hasExceededTimeLimit",
+    "parseScormTime",
+    "scormTimeToHumanReadable",
+  ],
+};
+
 function run(command, args, cwd) {
   // File capture also works when a sandbox restricts subprocess pipes.
   const stdout = path.join(tmp, "stdout");
@@ -56,6 +73,10 @@ function check(consumer, subpath, source, expected, label = "keys") {
 function checkTypes(consumer, tsc) {
   const imports = [
     'import { Scorm12API, Scorm2004API, CrossFrameAPI, CrossFrameLMS } from "scorm-again";',
+    'import { PlayerEventAdapter } from "scorm-again/utilities/PlayerEventAdapter";',
+    'import { ScoStateTracker, DEFAULT_ROLLUP_OPTIONS } from "scorm-again/utilities/scorm12-lms-helpers";',
+    'import type { Settings, NavigationState } from "scorm-again";',
+    'import { PlayerEventAdapter as RootAdapter, LogLevelEnum, global_errors, flatten } from "scorm-again";',
   ];
   const classes = Object.values(namedExports);
   for (const [subpath, name] of Object.entries(namedExports)) {
@@ -82,6 +103,22 @@ function checkTypes(consumer, tsc) {
       const cmi: number = api.cmi;
     }`;
   });
+  probes.push(`
+    const settings: Settings = { logLevel: 5 };
+    new PlayerEventAdapter(new Scorm12API(settings), {
+      onNavigationStateChange: (state: NavigationState) => { void state; },
+    }).destroy();
+    new ScoStateTracker().getAllStates();
+    void DEFAULT_ROLLUP_OPTIONS;
+    // @ts-expect-error The adapter is only a value on its subpath.
+    void RootAdapter;
+    // @ts-expect-error Root enums are type-only.
+    void LogLevelEnum;
+    // @ts-expect-error Root constants are type-only.
+    void global_errors;
+    // @ts-expect-error Root utilities are type-only.
+    void flatten;
+  `);
   const file = path.join(consumer.dir, consumer.kind === "CJS" ? "probe.cts" : "probe.ts");
   fs.writeFileSync(file, [...imports, ...probes].join("\n"));
   const resolutions = consumer.kind === "CJS" ? ["nodenext"] : ["nodenext", "bundler"];
@@ -127,6 +164,7 @@ try {
     if (subpath === "." || subpath === "./min") {
       return [subpath, Object.values(namedExports).sort()];
     }
+    if (utilityExports[subpath]) return [subpath, utilityExports[subpath].sort()];
     const mapping = Object.entries(namedExports).find(([prefix]) => subpath.startsWith(prefix));
     if (!mapping) throw new Error(`No expected exports mapped for ${subpath}`);
     return [subpath, [mapping[1], "default"].sort()];
@@ -158,7 +196,11 @@ try {
         consumer,
         subpath,
         `const mod = ${load(spec)};
-         console.log(JSON.stringify(Object.keys(mod).filter(key => typeof mod[key] === "function").sort()));`,
+         for (const key of Object.keys(mod)) {
+           const type = key === "DEFAULT_ROLLUP_OPTIONS" ? "object" : "function";
+           if (!mod[key] || typeof mod[key] !== type) throw new Error("Invalid export " + key);
+         }
+         console.log(JSON.stringify(Object.keys(mod).sort()));`,
         expected,
       );
     }
@@ -168,6 +210,24 @@ try {
       `const { Scorm12API } = ${load("scorm-again/scorm12")};
        console.log(JSON.stringify(new Scorm12API({ logLevel: 5 }).lmsInitialize("")));`,
       "true",
+      "result",
+    );
+    check(
+      consumer,
+      "PlayerEventAdapter.destroy()",
+      `const { Scorm12API } = ${load(pkg.name)};
+       const { PlayerEventAdapter } = ${load("scorm-again/utilities/PlayerEventAdapter")};
+       new PlayerEventAdapter(new Scorm12API({ logLevel: 5 }), {}).destroy();
+       console.log(true);`,
+      true,
+      "result",
+    );
+    check(
+      consumer,
+      "ScoStateTracker.getAllStates()",
+      `const { ScoStateTracker } = ${load("scorm-again/utilities/scorm12-lms-helpers")};
+       console.log(JSON.stringify(new ScoStateTracker().getAllStates()));`,
+      [],
       "result",
     );
     if (kind === "CJS") {

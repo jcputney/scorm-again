@@ -18,9 +18,9 @@
  * ```
  */
 
-import Scorm12API from "../Scorm12API";
-import Scorm2004API from "../Scorm2004API";
-import { NavigationValidityUpdate } from "../types/sequencing_types";
+import type Scorm12API from "../Scorm12API";
+import type Scorm2004API from "../Scorm2004API";
+import type { NavigationValidityUpdate } from "../types/sequencing_types";
 
 // =============================================================================
 // Types

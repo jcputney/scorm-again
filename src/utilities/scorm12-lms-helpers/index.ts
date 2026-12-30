@@ -27,7 +27,7 @@
  */
 
 // Types
-export {
+export type {
   LessonStatus,
   ExitAction,
   ScoScore,
@@ -37,14 +37,14 @@ export {
   RollupOptions,
   CourseRollupResult,
   ScoStateChangeEvent,
-  DEFAULT_ROLLUP_OPTIONS,
 } from "./types";
+export { DEFAULT_ROLLUP_OPTIONS } from "./types";
 
 // State Tracker
-export { ScoStateTracker, StateChangeListener, ScormCmiData } from "./sco_state_tracker";
+export { ScoStateTracker, type StateChangeListener, type ScormCmiData } from "./sco_state_tracker";
 
 // Sequencer
-export { Scorm12Sequencer, ScoAvailabilityFilter } from "./scorm12_sequencer";
+export { Scorm12Sequencer, type ScoAvailabilityFilter } from "./scorm12_sequencer";
 
 // Rollup Calculator
 export { CourseRollupCalculator } from "./course_rollup_calculator";

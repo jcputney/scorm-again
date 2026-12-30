@@ -417,7 +417,7 @@ For SCORM 2004 without sequencing, the implementation is similar with key differ
 5. **Navigation Requests**: Handle `adl.nav.request` for SCO-initiated navigation
 
 ```javascript
-import Scorm2004API from 'scorm-again/Scorm2004API';
+import Scorm2004API from 'scorm-again/scorm2004';
 
 class Scorm2004SimplePlayer {
   initApi() {

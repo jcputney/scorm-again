@@ -39,7 +39,7 @@ See [SCORM compatibility](./compatibility#scorm-1-2) for values that scorm-again
 import { Scorm12API } from "scorm-again";
 
 // Option 2: Using only the SCORM 1.2 API
-import { Scorm12API } from "scorm-again/dist/scorm12";
+import { Scorm12API } from "scorm-again/scorm12";
 
 // Create settings object
 const settings = {
