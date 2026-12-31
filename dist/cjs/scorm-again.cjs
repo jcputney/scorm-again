@@ -12054,6 +12054,10 @@ class OfflineStorageService {
           );
         }
       }
+      const syncedCount = syncQueue.length - remainingQueue.length;
+      const seenIds = new Set(syncQueue.map((item) => item.id));
+      const currentQueue = this.getFromStorage(this.syncQueue) || [];
+      remainingQueue.push(...currentQueue.filter((item) => !seenIds.has(item.id)));
       this.saveToStorage(this.syncQueue, remainingQueue);
       for (const courseId of new Set(syncQueue.filter(matches).map((item) => item.courseId))) {
         if (!remainingQueue.some((item) => item.courseId === courseId)) {
@@ -12062,7 +12066,7 @@ class OfflineStorageService {
       }
       this.apiLog(
         "OfflineStorageService",
-        `Sync completed. ${syncQueue.length - remainingQueue.length} items synced, ${remainingQueue.length} items remaining`,
+        `Sync completed. ${syncedCount} items synced, ${remainingQueue.length} items remaining`,
         LogLevelEnum.INFO
       );
       success = allAccepted;
