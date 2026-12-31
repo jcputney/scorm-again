@@ -88,6 +88,30 @@ describe("OfflineStorageService replay failures", () => {
     ]);
   });
 
+  it("keeps a commit stored while a sync is still waiting for the LMS", async () => {
+    let answerFirstRequest: (response: Response) => void = () => {};
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(new Promise<Response>((resolve) => (answerFirstRequest = resolve)))
+      .mockResolvedValue(Response.json({ result: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const laterPayload = { "cmi.location": "page 3" };
+    const storage = createService();
+    expect(storage.storeOffline(courseId, payload).result).toBe("true");
+
+    const sync = storage.syncOfflineData();
+    // The connection drops again before the LMS answers, and the learner moves on.
+    expect(storage.storeOffline(courseId, laterPayload).result).toBe("true");
+    answerFirstRequest(Response.json({ result: true }));
+    await sync;
+
+    expect(storage.getPendingOfflineData(courseId, learnerId)).toEqual([laterPayload]);
+    await expect(storage.getOfflineData(courseId)).resolves.toEqual(laterPayload);
+    await expect(storage.syncOfflineData()).resolves.toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body)).toEqual(laterPayload);
+    expect(storage.getPendingOfflineData(courseId, learnerId)).toEqual([]);
+  });
+
   it.each([
     [new DOMException("storage denied", "SecurityError"), /storage denied/],
     [new DOMException("storage full", "QuotaExceededError"), /storage quota exceeded/],
