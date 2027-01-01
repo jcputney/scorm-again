@@ -312,6 +312,20 @@ export class SequencingStatePersistence {
         state.sequencing.globalObjectiveMap = state.globalObjectiveMap;
       }
 
+      // A shared value can be withdrawn between sessions. The CMI overlay
+      // below only copies known values, so clear stale flags before read maps run.
+      for (const id of Object.keys(state.globalObjectiveMap || {})) {
+        const entry = state.globalObjectiveMap[id];
+        for (const map of [
+          state.sequencing?.globalObjectiveMap,
+          state.suspensionState?.globalObjectives,
+        ]) {
+          if (!map?.[id]) continue;
+          if (entry?.satisfiedStatusKnown === false) map[id].satisfiedStatusKnown = false;
+          if (entry?.normalizedMeasureKnown === false) map[id].normalizedMeasureKnown = false;
+        }
+      }
+
       // Restore sequencing state
       let sequencingRestoreFailed = false;
       let suspensionStateApplied = false;

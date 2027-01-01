@@ -24,6 +24,7 @@ import {
 } from "./cmi/scorm2004/sequencing/objectives/global_objective_synchronizer";
 import {
   CompletionStatus,
+  DefaultSettings,
   global_constants,
   LogLevelEnum,
   scorm2004_constants,
@@ -791,7 +792,9 @@ class Scorm2004API extends BaseAPI {
       requestToProcess = normalizedRequest;
       targetForProcessing = normalizedTarget || undefined;
     } else if (this._sequencing.getCurrentActivity()) {
-      requestToProcess = "exit";
+      // A course consisting of one SCO has always reported an implicit Exit.
+      requestToProcess =
+        this._sequencing.getRootActivity()?.children.length === 0 ? "exit" : "_none_";
     }
 
     // Run termination tracking and objective-map writes before serializing the
@@ -806,6 +809,7 @@ class Scorm2004API extends BaseAPI {
             requestToProcess,
             targetForProcessing,
             exitType,
+            requestToProcess === normalizedRequest,
           )
         : null;
 
@@ -954,7 +958,20 @@ class Scorm2004API extends BaseAPI {
       if (this._extractedScoItemIds.length > 0) {
         return String(this._extractedScoItemIds.includes(target));
       }
+      if (
+        !this.settings.sequencing &&
+        (!this.settings.scoItemIds || this.settings.scoItemIds === DefaultSettings.scoItemIds) &&
+        !Object.keys(this.adl.nav.request_valid[request].getAll()).length
+      ) {
+        return "unknown";
+      }
       return String(this.settings?.scoItemIds?.includes(target));
+    }
+
+    // @spec SN 5.6.7 - Jump requires a target.
+    if (/^adl\.nav\.request_valid\.jump(?:\.|$)/.test(CMIElement)) {
+      this.lastErrorCode = String(scorm2004_errors.GENERAL_GET_FAILURE);
+      return global_constants.SCORM_FALSE;
     }
 
     if (CMIElement === "cmi.completion_status") {
@@ -978,6 +995,16 @@ class Scorm2004API extends BaseAPI {
   lmsSetValue(element: string, value: any): string {
     // Use plain collection indexes for writes, listeners, and logs (#1836).
     const { canonical: CMIElement, segments } = parseCMIPath(element);
+    // @spec SN 5.6.6 - only SCO writes use the restricted vocabulary.
+    if (
+      this.isInitialized() &&
+      CMIElement === "adl.nav.request" &&
+      /^_?(choice|jump|start|resumeAll|retry|retryAll)$/.test(value)
+    ) {
+      this.throwSCORMError(CMIElement, scorm2004_errors.TYPE_MISMATCH);
+      this.processListeners("SetValue", CMIElement, String(value));
+      return global_constants.SCORM_FALSE;
+    }
     const createsStore =
       segments[0] === "adl" &&
       /^adl\.data\.\d+\.store$/.test(CMIElement) &&

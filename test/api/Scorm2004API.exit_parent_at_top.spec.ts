@@ -38,7 +38,7 @@ const exitParent = { sequencingRules: { postConditionRules: [rule("exitParent")]
 
 /** @spec SCORM 2004 4th Ed. SN TB.2.3 step 3.3.5.1 and SB.2.11 step 3 */
 describe("Exit Parent on a top-level SCO", () => {
-  it.each(["continue", "{target=two}choice", "exit", "_none_"])(
+  it.each(["continue", "{target=two}choice", "exit"])(
     "ends the session once when the SCO asks for %s",
     (request) => {
       const { api, delivered, ended } = setup(exitParent);
@@ -51,6 +51,15 @@ describe("Exit Parent on a top-level SCO", () => {
     },
   );
 
+  it("waits without running Exit Parent for _none_", () => {
+    const { api, delivered, ended } = setup(exitParent);
+    expect(api.SetValue("adl.nav.request", "_none_")).toBe("true");
+    expect(api.Terminate("")).toBe("true");
+    expect(delivered).toEqual(["one"]);
+    expect(ended).not.toHaveBeenCalled();
+    expect(api.getSequencingState().currentActivity).toMatchObject({ id: "one", isActive: false });
+  });
+
   it.each(["continue", "exit"])("ends the session when the LMS asks for %s", (request) => {
     const { api, delivered, ended } = setup(exitParent);
     expect(api.processNavigationRequest(request)).toBe(true);
@@ -60,6 +69,7 @@ describe("Exit Parent on a top-level SCO", () => {
 
   it("lets the learner start the course again", () => {
     const { api, delivered } = setup(exitParent);
+    expect(api.SetValue("adl.nav.request", "exit")).toBe("true");
     api.Terminate("");
     api.reset();
     expect(api.processNavigationRequest("start")).toBe(true);
@@ -82,6 +92,7 @@ describe("Exit Parent on a top-level SCO", () => {
     const { api, delivered, ended } = setup(exitParent, {
       sequencingRules: { postConditionRules: [rule("retry")] },
     });
+    expect(api.SetValue("adl.nav.request", "exit")).toBe("true");
     api.Terminate("");
     expect(delivered).toEqual(["one", "one"]);
     expect(ended).not.toHaveBeenCalled();

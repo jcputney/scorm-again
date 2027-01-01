@@ -209,6 +209,11 @@ export class TerminationHandler {
     // TB.2.3 step 3.1: Apply End Attempt Process
     this.endAttempt(currentActivity);
 
+    return this.applyExitRules(currentActivity);
+  }
+
+  // @spec SN TB.2.3 steps 3.2-3.6 - the attempt has already ended.
+  public applyExitRules(currentActivity: Activity): TerminationResult {
     // TB.2.3 step 3.2: Apply Sequencing Exit Action Rules Subprocess
     const exitActionResult = this.evaluateExitRules(currentActivity);
     if (exitActionResult.action === "EXIT_ALL") {

@@ -141,6 +141,7 @@ export class NavigationValidityService {
   public validateRequest(
     request: NavigationRequestType,
     targetActivityId: string | null = null,
+    fromSCO = false,
   ): NavigationRequestResult {
     // Enhanced logging for debugging
     this.fireEvent("onNavigationRequestProcessing", { request, targetActivityId });
@@ -161,7 +162,7 @@ export class NavigationValidityService {
         return this.validatePreviousRequest(currentActivity);
 
       case NavigationRequestType.CHOICE:
-        return this.validateChoiceRequest(currentActivity, targetActivityId);
+        return this.validateChoiceRequest(currentActivity, targetActivityId, fromSCO);
 
       case NavigationRequestType.JUMP:
         return this.validateJumpRequest(currentActivity, targetActivityId);
@@ -265,6 +266,7 @@ export class NavigationValidityService {
   private validateChoiceRequest(
     currentActivity: Activity | null,
     targetActivityId: string | null,
+    fromSCO: boolean,
   ): NavigationRequestResult {
     if (!targetActivityId) {
       return new NavigationRequestResult(false, null, null, null, "NB.2.1-9");
@@ -275,7 +277,7 @@ export class NavigationValidityService {
     }
 
     // Enhanced Choice Path Validation
-    const choiceValidation = this.validateChoicePath(currentActivity, targetActivity);
+    const choiceValidation = this.validateChoicePath(currentActivity, targetActivity, fromSCO);
     if (!choiceValidation.valid) {
       return new NavigationRequestResult(false, null, null, null, choiceValidation.exception);
     }
@@ -377,6 +379,7 @@ export class NavigationValidityService {
   public validateChoicePath(
     currentActivity: Activity | null,
     targetActivity: Activity,
+    deferHideRule = false,
   ): { valid: boolean; exception: string | null } {
     // Check if target is hidden from choice or otherwise unavailable
     // Per NB.2.1 Step 7.1.1.1: Only check static properties here, not preconditions
@@ -392,7 +395,7 @@ export class NavigationValidityService {
     }
 
     // Check if target is disabled by precondition rules (e.g., DISABLED action with ALWAYS condition)
-    if (this.isActivityDisabled(targetActivity)) {
+    if (this.isActivityDisabled(targetActivity, deferHideRule)) {
       return { valid: false, exception: "NB.2.1-11" };
     }
 
@@ -438,6 +441,7 @@ export class NavigationValidityService {
         currentActivity,
         targetActivity,
         commonAncestor,
+        deferHideRule,
       );
       if (!choiceSetValidation.valid) {
         return choiceSetValidation;
@@ -502,6 +506,7 @@ export class NavigationValidityService {
     _currentActivity: Activity,
     targetActivity: Activity,
     commonAncestor: Activity,
+    deferHideRule = false,
   ): { valid: boolean; exception: string | null } {
     // Check if target is within the valid choice set
     // Ensure the target is contained within the common ancestor's subtree
@@ -516,7 +521,11 @@ export class NavigationValidityService {
     // Per NB.2.1: Check availability, visibility, and precondition rules
     let node: Activity | null = targetActivity;
     while (node && node !== commonAncestor) {
-      if (!node.isAvailable || node.isHiddenFromChoice || this.isActivityDisabled(node)) {
+      if (
+        !node.isAvailable ||
+        node.isHiddenFromChoice ||
+        this.isActivityDisabled(node, deferHideRule)
+      ) {
         return { valid: false, exception: "NB.2.1-11" };
       }
       node = node.parent;
@@ -530,7 +539,7 @@ export class NavigationValidityService {
    * @param {Activity} activity - Activity to check
    * @return {boolean} - True if disabled
    */
-  public isActivityDisabled(activity: Activity): boolean {
+  public isActivityDisabled(activity: Activity, deferHideRule = false): boolean {
     if (!activity.isAvailable) {
       return true;
     }
@@ -546,7 +555,8 @@ export class NavigationValidityService {
 
     return (
       preConditionResult === RuleActionType.DISABLED ||
-      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
+      // @spec SN SB.2.9 - check Hide from Choice after the SCO ends.
+      (!deferHideRule && preConditionResult === RuleActionType.HIDE_FROM_CHOICE)
     );
   }
 
