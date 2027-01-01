@@ -12,10 +12,7 @@ const createAPI = () => new Scorm2004API({ autocommit: false, logLevel: 5 });
 describe("SCORM 2004 LMS request validity maps", () => {
   for (const request of ["choice", "jump"] as const) {
     it.each(["assignment", "JSON"])("reads %s entries for " + request, (source) => {
-      const baseline = createAPI();
-      baseline.Initialize("");
       const path = (target: string) => `adl.nav.request_valid.${request}.{target=${target}}`;
-      const fallback = baseline.GetValue(path("other"));
       const api = createAPI();
       if (source === "assignment") {
         api.adl.nav.request_valid[request] = values;
@@ -28,7 +25,7 @@ describe("SCORM 2004 LMS request validity maps", () => {
       for (const [target, value] of Object.entries(values)) {
         expect(api.GetValue(`adl.nav.request_valid.${request}.${target}`)).toBe(value);
       }
-      expect(api.GetValue(path("other"))).toBe(fallback);
+      expect(api.GetValue(path("other"))).toBe("false");
       expect(() => {
         api.adl.nav.request_valid[request] = values;
       }).toThrow(Scorm2004ValidationError);

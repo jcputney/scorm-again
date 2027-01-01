@@ -1,5 +1,6 @@
 import { createObjectiveProjection } from "./objectives/objective_evaluation_context";
 import { Activity } from "./activity";
+import { RuleActionType } from "./sequencing_rules";
 import { ActivityTree } from "./activity_tree";
 import {
   DeliveryRequestType,
@@ -26,7 +27,7 @@ import {
 import {
   NavigationValidityService,
   NavigationRequestType,
-  type NavigationRequestResult,
+  NavigationRequestResult,
 } from "./services/navigation_validity_service";
 import { GlobalObjectiveService } from "./services/global_objective_service";
 import {
@@ -96,6 +97,7 @@ export class OverallSequencingProcess {
   private eventCallback: ((eventType: string, data?: any) => void) | null = null;
 
   // Extracted services
+  private pendingExitActivityId: string | undefined;
   private terminationHandler: TerminationHandler;
   private deliveryHandler: DeliveryHandler;
   private navigationValidityService: NavigationValidityService;
@@ -315,11 +317,29 @@ export class OverallSequencingProcess {
     navigationRequest: NavigationRequestType,
     targetActivityId: string | null = null,
     exitType?: string,
+    fromSCO = false,
   ): PreparedNavigationRequest {
+    const current = this.activityTree.currentActivity;
+    // @spec SN 5.6.6, UP.4 - without navigation, end the attempt and wait.
+    if (fromSCO && navigationRequest === NavigationRequestType.NOT_VALID) {
+      if (current?.isActive) {
+        if (exitType === "suspend") current.isSuspended = true;
+        this.pendingExitActivityId = current.id;
+        this.terminationHandler.endAttempt(current);
+      }
+      return {
+        navigationRequest,
+        navResult: new NavigationRequestResult(true),
+        deliveryRequest: null,
+        sessionEndReason: null,
+      };
+    }
+
     // Step 1: Navigation Request Process (NB.2.1)
     const navResult = this.navigationValidityService.validateRequest(
       navigationRequest,
       targetActivityId,
+      fromSCO,
     );
 
     if (!navResult.valid) {
@@ -331,14 +351,28 @@ export class OverallSequencingProcess {
       };
     }
 
+    // NB.2.1 omits Exit for an inactive SCO. Only consume the pending
+    // rules after validation, before a rule can trigger another navigation.
+    const deferred =
+      current &&
+      !current.isActive &&
+      this.pendingExitActivityId === current.id &&
+      (navResult.sequencingRequest || navResult.terminationRequest === SequencingRequestType.EXIT)
+        ? current
+        : null;
+    this.pendingExitActivityId = undefined;
+    if (deferred) navResult.terminationRequest = SequencingRequestType.EXIT;
+
     // Step 2: Termination Request Process (TB.2.3) if needed
     if (navResult.terminationRequest) {
       const hadSequencingRequest = !!navResult.sequencingRequest;
-      const termResult = this.terminationHandler.processTerminationRequest(
-        navResult.terminationRequest,
-        hadSequencingRequest,
-        exitType,
-      );
+      const termResult = deferred
+        ? this.terminationHandler.applyExitRules(deferred)
+        : this.terminationHandler.processTerminationRequest(
+            navResult.terminationRequest,
+            hadSequencingRequest,
+            exitType,
+          );
 
       if (!termResult.valid) {
         return {
@@ -347,6 +381,22 @@ export class OverallSequencingProcess {
           deliveryRequest: new DeliveryRequest(false, null, termResult.exception || "TB.2.3-1"),
           sessionEndReason: null,
         };
+      }
+
+      // A root Exit already ended the whole tree. Only a retry restarts it.
+      if (
+        fromSCO &&
+        navigationRequest === NavigationRequestType.EXIT &&
+        current &&
+        current === this.activityTree.root &&
+        !current.children.length &&
+        exitType !== "suspend" &&
+        !current.isSuspended
+      ) {
+        const action = this.sequencingProcess.getRuleEngine().evaluatePostConditionAction(current);
+        if (action === RuleActionType.RETRY || action === RuleActionType.RETRY_ALL) {
+          termResult.sequencingRequest = SequencingRequestType.RETRY_ALL;
+        }
       }
 
       // Per TB.2.3 Step 3.6/4.5: Post-condition sequencing request overrides navigation request
@@ -524,6 +574,7 @@ export class OverallSequencingProcess {
     const deliveryResult = this.deliveryHandler.processDeliveryRequest(targetActivity);
 
     if (deliveryResult.valid) {
+      this.pendingExitActivityId = undefined;
       // Step 5: Content Delivery Environment Process (DB.2)
       const draws = this.sequencingProcess
         .getTraversalService()
@@ -629,7 +680,9 @@ export class OverallSequencingProcess {
    * @return {SequencingState} - Serializable sequencing state
    */
   public getSequencingState(): SequencingState {
-    return this.stateManager.getState();
+    const state = this.stateManager.getState();
+    if (this.pendingExitActivityId) state.pendingExitActivityId = this.pendingExitActivityId;
+    return state;
   }
 
   /**
@@ -638,7 +691,9 @@ export class OverallSequencingProcess {
    * @return {boolean} - True if successful
    */
   public restoreSequencingState(state: SequencingState): boolean {
-    return this.stateManager.restoreState(state);
+    if (!this.stateManager.restoreState(state)) return false;
+    this.pendingExitActivityId = state.pendingExitActivityId;
+    return true;
   }
 
   /**

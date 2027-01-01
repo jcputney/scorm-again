@@ -502,6 +502,7 @@ export class SequencingService {
     request: string,
     targetActivityId?: string,
     exitType?: string,
+    fromSCO = false,
   ): PreparedSequencingNavigation | null {
     if (!this.isInitialized || !this.overallSequencingProcess) {
       this.log("warn", `Navigation request '${request}' ignored - sequencing not initialized`);
@@ -515,7 +516,9 @@ export class SequencingService {
       );
 
       // Fire navigation request event
-      this.fireEvent("onNavigationRequest", request, targetActivityId);
+      if (!fromSCO || request !== "_none_") {
+        this.fireEvent("onNavigationRequest", request, targetActivityId);
+      }
 
       // Parse the request to NavigationRequestType
       const navRequestType = this.parseNavigationRequest(request);
@@ -529,6 +532,7 @@ export class SequencingService {
         navRequestType,
         targetActivityId || null,
         exitType,
+        fromSCO,
       );
 
       return { request, operation, rollbackState };

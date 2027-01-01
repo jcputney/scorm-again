@@ -487,7 +487,12 @@ If the LMS calls `processNavigationRequest` while a SCO is open, the API follows
 If the request opens another SCO or ends the session, a later `Terminate` from the old SCO commits its
 data but does not navigate again. Call `reset()` before the next SCO starts.
 
-The SCORM 2004 API supports the following navigation requests through `adl.nav.request`:
+With no navigation request (or `_none_`), `Terminate` records the lesson’s results and waits
+to run its exit and post-condition rules until the next request that would exit the lesson.
+A course whose only SCO is the root still ends at `Terminate`, as does a session when `cmi.exit` forces Exit All.
+
+The following list includes LMS and rule actions. A SCO can write any of these to
+`adl.nav.request` except `start`, `resumeAll`, `retry` and `retryAll`:
 
 - `start` - Start the sequencing session from the root. If the root has only one child and it is a
   SCO, that SCO starts even when `flow` is `false`

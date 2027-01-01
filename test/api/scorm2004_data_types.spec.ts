@@ -132,7 +132,7 @@ describe("SCORM 2004 data types", () => {
   });
   it.each(["a.b", "act.", "été"])("resolves request_valid for %s", (target) => {
     const baseline = api.GetValue("adl.nav.request_valid.choice.{target=act1}");
-    expect(baseline).not.toBe("unknown");
+    expect(baseline).toBe("unknown");
     expect(api.GetValue(`adl.nav.request_valid.choice.{target=${target}}`)).toBe(baseline);
     expect(api.GetLastError()).toBe("0");
   });
