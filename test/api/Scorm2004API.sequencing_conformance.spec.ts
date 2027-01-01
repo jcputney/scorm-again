@@ -95,6 +95,10 @@ describe("unevaluated targets", () => {
     expect(api.GetValue(valid + kind + ".{target=x}")).toBe("unknown");
     expect(api.GetLastError()).toBe("0");
   });
+  it.each(["choice", "jump"])("returns unknown for %s with empty sequencing settings", (kind) => {
+    const api = open(new Scorm2004API({ sequencing: {} }));
+    expect(api.GetValue(valid + kind + ".{target=x}")).toBe("unknown");
+  });
   it.each([[], ["y"]].map((scoItemIds) => ({ scoItemIds })))(
     "rejects targets absent from the LMS list %j",
     ({ scoItemIds }) => {
@@ -140,6 +144,17 @@ describe("hiddenFromChoice during Terminate", () => {
     const api = start(tree);
     finish(api, "{target=E}choice");
     expect(api.getSequencingState().currentActivity.isActive).toBe(true);
+  });
+  it("keeps A active when a Disabled rule follows the hide rule", () => {
+    const rules = [always(RuleActionType.HIDE_FROM_CHOICE), always(RuleActionType.DISABLED)];
+    const api = start(
+      course({ ...leaf("A"), sequencingRules: post(RuleActionType.CONTINUE) }, leaf("B"), {
+        ...leaf("E"),
+        sequencingRules: { preConditionRules: rules },
+      }),
+    );
+    finish(api, "{target=E}choice");
+    expect(api.getSequencingState().currentActivity).toMatchObject({ id: "A", isActive: true });
   });
   it("keeps A active for a missing target", () => {
     const api = start(tree(false));
@@ -367,6 +382,31 @@ describe("Terminate without navigation", () => {
       expect(api.getSequencingState().currentActivity?.id).not.toBe("B");
     },
   );
+  it("keeps deferred rules when a later termination commit fails", () => {
+    let saved = true;
+    const api = new Scorm2004API({
+      logLevel: 5,
+      lmsCommitUrl: "/commit",
+      httpService: {
+        processHttpRequest: () =>
+          saved ? { result: "true", errorCode: 0 } : { result: "false", errorCode: 391 },
+        updateSettings: () => undefined,
+      },
+      sequencing: { activityTree: tree() },
+    });
+    expect(api.processNavigationRequest("start")).toBe(true);
+    open(api);
+    finish(api);
+    api.reset();
+    open(api);
+    expect(api.SetValue(nav, "exit")).toBe("true");
+    saved = false;
+    expect(api.Terminate("")).toBe("false");
+    expect(api.getSequencingState().currentActivity.id).toBe("A");
+    saved = true;
+    expect(api.Terminate("")).toBe("true");
+    expect(api.getSequencingState().currentActivity.id).toBe("B");
+  });
   it("consumes a deferred exit once even without delivery", () => {
     const api = start(course(leaf("A"), leaf("B")));
     finish(api);
@@ -486,6 +526,20 @@ describe("shared objective changes during suspension", () => {
     expect.soft(api.GetValue(scaled)).toBe("");
     expect.soft(api.GetLastError()).toBe("403");
     expect(api.GetValue("cmi.objectives.1.success_status")).toBe("failed");
+  });
+  it("ignores a __proto__ id missing from the other saved maps", () => {
+    const saved = JSON.parse(start(tree()).serializeSequencingState());
+    Object.defineProperty(saved.globalObjectiveMap, "__proto__", {
+      value: { satisfiedStatusKnown: false, normalizedMeasureKnown: false },
+      enumerable: true,
+    });
+    try {
+      create(tree()).deserializeSequencingState(JSON.stringify(saved));
+      expect(Object.keys(Object.prototype)).toEqual([]);
+    } finally {
+      delete (Object.prototype as Record<string, unknown>).satisfiedStatusKnown;
+      delete (Object.prototype as Record<string, unknown>).normalizedMeasureKnown;
+    }
   });
   it("drops values cleared in every saved map", () => {
     const api = resume("choice", "both", true);

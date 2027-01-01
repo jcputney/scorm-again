@@ -79,6 +79,8 @@ export interface SequencingState {
   timestamp: string;
   contentDelivered: boolean;
   currentActivity: string | null;
+  /** Inactive current activity whose exit and post-condition rules have not run yet. */
+  pendingExitActivityId?: string;
   suspendedActivity: string | null;
   activityStates: Record<string, ActivityStateData>;
   navigationState: NavigationState | null;

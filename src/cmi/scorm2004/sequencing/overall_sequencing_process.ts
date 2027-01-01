@@ -680,7 +680,9 @@ export class OverallSequencingProcess {
    * @return {SequencingState} - Serializable sequencing state
    */
   public getSequencingState(): SequencingState {
-    return this.stateManager.getState();
+    const state = this.stateManager.getState();
+    if (this.pendingExitActivityId) state.pendingExitActivityId = this.pendingExitActivityId;
+    return state;
   }
 
   /**
@@ -690,8 +692,7 @@ export class OverallSequencingProcess {
    */
   public restoreSequencingState(state: SequencingState): boolean {
     if (!this.stateManager.restoreState(state)) return false;
-    // Restoring makes the current activity active, so its next Exit runs the rules.
-    this.pendingExitActivityId = undefined;
+    this.pendingExitActivityId = state.pendingExitActivityId;
     return true;
   }
 

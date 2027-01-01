@@ -320,7 +320,7 @@ export class SequencingStatePersistence {
           state.sequencing?.globalObjectiveMap,
           state.suspensionState?.globalObjectives,
         ]) {
-          if (!map?.[id]) continue;
+          if (!map || !Object.prototype.hasOwnProperty.call(map, id) || !map[id]) continue;
           if (entry?.satisfiedStatusKnown === false) map[id].satisfiedStatusKnown = false;
           if (entry?.normalizedMeasureKnown === false) map[id].normalizedMeasureKnown = false;
         }

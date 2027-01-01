@@ -959,7 +959,7 @@ class Scorm2004API extends BaseAPI {
         return String(this._extractedScoItemIds.includes(target));
       }
       if (
-        !this.settings.sequencing &&
+        !this.settings.sequencing?.activityTree &&
         (!this.settings.scoItemIds || this.settings.scoItemIds === DefaultSettings.scoItemIds) &&
         !Object.keys(this.adl.nav.request_valid[request].getAll()).length
       ) {

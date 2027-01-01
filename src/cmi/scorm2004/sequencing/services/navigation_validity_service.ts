@@ -548,15 +548,11 @@ export class NavigationValidityService {
       return true;
     }
 
-    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity);
-    if (!preConditionResult) {
-      return false;
-    }
+    const preConditionResult = this.evaluatePreConditionRulesForChoice(activity, deferHideRule);
 
     return (
       preConditionResult === RuleActionType.DISABLED ||
-      // @spec SN SB.2.9 - check Hide from Choice after the SCO ends.
-      (!deferHideRule && preConditionResult === RuleActionType.HIDE_FROM_CHOICE)
+      preConditionResult === RuleActionType.HIDE_FROM_CHOICE
     );
   }
 
@@ -677,9 +673,13 @@ export class NavigationValidityService {
   /**
    * Evaluate pre-condition rules for choice navigation
    * @param {Activity} activity - Activity to evaluate
+   * @param {boolean} deferHideRule - Skip Hide from Choice rules, which SB.2.9 checks after the SCO ends
    * @return {string | null} - Rule result or null
    */
-  private evaluatePreConditionRulesForChoice(activity: Activity): RuleActionType | string | null {
+  private evaluatePreConditionRulesForChoice(
+    activity: Activity,
+    deferHideRule = false,
+  ): RuleActionType | string | null {
     if (!activity.sequencingRules) {
       return null;
     }
@@ -688,7 +688,9 @@ export class NavigationValidityService {
     return this.sequencingProcess.getRuleEngine().checkSequencingRules(
       activity,
       activity.sequencingRules.preConditionRules.filter(
-        (rule) => rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL,
+        (rule) =>
+          rule.action !== RuleActionType.STOP_FORWARD_TRAVERSAL &&
+          !(deferHideRule && rule.action === RuleActionType.HIDE_FROM_CHOICE),
       ),
     );
   }
